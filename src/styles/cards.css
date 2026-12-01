@@ -2,7 +2,8 @@
    from the page, headers that read as headers, and the section's own accent
    (--section, set on <main> from its sidebar group). */
 .panel-card,
-.tile {
+.tile,
+.deck-card {
   background: var(--surface);
   border: 1px solid var(--card-edge);
   border-radius: var(--radius-l);

@@ -1,7 +1,7 @@
 {
  "page": "/home/user/arenacoach-lab/dist/index.html",
  "url": "http://127.0.0.1:5200/index.html",
- "at": "2026-12-01T06:38:35.239Z",
+ "at": "2026-12-01T06:47:37.865Z",
  "out": "/home/user/arenacoach-lab/.taste-skill/gate/consistency",
  "widths": [
   {
@@ -26,7 +26,7 @@
      "sev": "WARN",
      "sel": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(1)",
      "text": "Standard",
-     "msg": "cut 34px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+     "msg": "cut 35px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
      "stop": 5,
      "crop": "1440-13-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
