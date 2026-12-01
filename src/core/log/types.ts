@@ -34,6 +34,8 @@ export interface ArenaMatch {
   onPlay?: boolean
   gameWins: number
   gameLosses: number
+  /** Each game's result in order, from the room's final result (a game that ended by concession may only be here). */
+  gameResults?: { outcome: MatchOutcome; reason?: string }[]
   /** ISO 8601 */
   startedAt?: string
   endedAt?: string

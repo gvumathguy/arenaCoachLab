@@ -211,3 +211,33 @@ describe('Detailed Logs check', () => {
     expect(s.sync.detailedLogs).toBe('off')
   })
 })
+
+describe('a game ended by concession', () => {
+  it('keeps its replay, takes the result from the match, and counts turns as Arena does', async () => {
+    const { MemoryReplayStore } = await import('./replayStore')
+    const bo3 = '11111111-aaaa-bbbb-cccc-000000000001'
+    // Game 1 of the fixture without its game-over state: the room's result is the only record (a concession).
+    const lines = log('player_gre.log').split('\n')
+    const cut = lines.findIndex((l) => l.includes('GameStage_GameOver') && l.includes('"gameNumber": 1'))
+    const g1 = lines.slice(0, cut)
+    const done = JSON.stringify({ matchGameRoomStateChangedEvent: { gameRoomInfo: {
+      gameRoomConfig: { matchId: bo3, reservedPlayers: [{ systemSeatId: 1, teamId: 1, playerName: 'Tester#12345', eventId: 'Traditional_Ladder' }, { systemSeatId: 2, teamId: 2, playerName: 'Rival#999', eventId: 'Traditional_Ladder' }] },
+      stateType: 'MatchGameRoomStateType_MatchCompleted',
+      finalMatchResult: { matchId: bo3, resultList: [{ scope: 'MatchScope_Game', winningTeamId: 1, reason: 'ResultReason_Concede' }, { scope: 'MatchScope_Match', winningTeamId: 1 }] },
+    } } })
+    const text = `[UnityCrossThreadLogger]1/1/2026 12:59:00 PM\n${JSON.stringify({ authenticateResponse: { clientId: 'tester', screenName: 'Tester#12345' } })}\n${g1.join('\n')}\n[UnityCrossThreadLogger]1/1/2026 2:00:00 PM\n${done}\n`
+    const repo = new InMemoryDeckRepository([], [])
+    const replays = new MemoryReplayStore()
+    await new LogSyncService(new InMemoryLogSource([{ name: 'Player.log', text }]), cards, repo, { minStepMs: 0, replays }).sync()
+    const [g] = repo.getMatch(bo3)
+    expect(g).toMatchObject({ won: true, endReason: 'Concede', gameTurns: 12 })
+    expect(g.turns).toBeGreaterThan(0)
+    expect((await replays.get(bo3))?.result).toEqual({ won: true, reason: 'Concede' })
+    const { gameLine } = await import('../analysis/matchReport')
+    expect(gameLine(g)).toMatch(/^Won on the play on turn 12 \(they conceded\)/)
+  })
+  it('a game without detail never says "0 turns"', async () => {
+    const { gameLine } = await import('../analysis/matchReport')
+    expect(gameLine({ id: 'x', deckId: 'd', playedAt: '', won: true, opponentColors: [], onPlay: true, turns: 0 })).toBe('Won on the play. No turn-by-turn detail for this game.')
+  })
+})

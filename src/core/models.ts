@@ -27,7 +27,12 @@ export interface MatchResult {
   won: boolean
   opponentColors: ManaColor[]
   onPlay: boolean
+  /** Your turns this game (the length of `timeline` and `landsByTurn`). */
   turns: number
+  /** Arena's own turn count (both players' turns, as Arena shows it), from a real log. */
+  gameTurns?: number
+  /** How the game ended, from a real log: Game, Concede, Timeout… */
+  endReason?: string
   // Detail (always present in fixtures; optional so hand-built test games stay short)
   /** Games of one Bo3 match share it; a Bo1 game's matchId is its own id. */
   matchId?: string

@@ -63,6 +63,8 @@ export interface GameReplay {
   openingHand: number[]
   openingLands: number
   turns: ReplayTurn[]
+  /** How it ended: from the game-over state, or the match's result when that's the only record (a concession). */
+  result?: { won: boolean | null; reason?: string }
 }
 
 /** One game: summary numbers plus its replay. */
@@ -426,6 +428,7 @@ export class GameLogReader {
       openingHand: g.openingHand ?? [],
       openingLands: g.openingLands,
       turns,
+      ...(g.result ? { result: { won: winner == null ? null : winner === me, ...(reason ? { reason } : {}) } } : {}),
     }
     return {
       matchId: g.matchId,
