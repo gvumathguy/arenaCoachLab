@@ -1,24 +1,45 @@
-import type { CardEntry, Deck, SpellKind } from '../../core/models'
+import type { CardEntry, Deck, ManaColor, SpellKind } from '../../core/models'
 import { SPELL_KINDS } from '../../core/models'
 import { spellKind } from '../../core/cards/cardInfo'
 import { useCards } from '../../core/services/appServices'
 import type { CardService } from '../../core/services/cardService'
 import { CardName } from '../../components/CardName'
-import { COLORLESS, MANA } from '../../core/mana'
+import { MANA } from '../../core/mana'
 import { parseManaCost, type ManaSymbol } from '../../core/cards/manaCost'
 
-/** The fill for one cost symbol: its color, a split for hybrid, gray for generic. */
-export function symbolFill(sym: ManaSymbol): string {
-  if (sym.kind === 'generic') return COLORLESS
-  if (sym.kind === 'split') return `linear-gradient(135deg, ${COLORLESS} 50%, ${MANA[sym.color].fill} 50%)`
-  const fills = sym.colors.map((x) => MANA[x].fill)
-  return fills.length === 1 ? fills[0] : `linear-gradient(135deg, ${fills[0]} 50%, ${fills[1]} 50%)`
-}
+/** Pip colors: a cool mid-gray for generic mana and a brighter white, so the two never read alike. */
+export const PIP_GENERIC = '#9EA3AB'
+export const PIP_WHITE = '#FFF9E3'
+const pipColor = (c: ManaColor) => (c === 'W' ? PIP_WHITE : MANA[c].fill)
 
 const symbolLabel = (sym: ManaSymbol): string =>
   sym.kind === 'generic' ? (/^\d+$/.test(sym.text) ? `${sym.text} generic` : sym.text)
   : sym.kind === 'split' ? `${sym.text} or ${MANA[sym.color].name}`
   : `${sym.colors.map((x) => MANA[x].name).join(' or ')}${sym.phyrexian ? ' (Phyrexian)' : ''}`
+
+/** One cost symbol as a 16-unit SVG: exact centering for its number, halves for hybrid and {2/W}. */
+function Symbol({ sym }: { sym: ManaSymbol }) {
+  const halves = sym.kind === 'split' ? [PIP_GENERIC, pipColor(sym.color)] : sym.kind === 'colored' && sym.colors.length > 1 ? sym.colors.map(pipColor) : null
+  const fill = sym.kind === 'generic' ? PIP_GENERIC : sym.kind === 'colored' ? pipColor(sym.colors[0]) : PIP_GENERIC
+  const text = sym.kind === 'generic' ? sym.text : sym.kind === 'split' ? sym.text : sym.phyrexian ? 'ϕ' : ''
+  const small = text.length > 1
+  return (
+    <svg className={`mana-sym mana-sym--${sym.kind}`} viewBox="0 0 16 16" aria-hidden="true" data-fill={fill}>
+      {halves ? (
+        <>
+          <path d="M8 0.5 A7.5 7.5 0 0 0 2.7 13.3 L13.3 2.7 A7.5 7.5 0 0 0 8 0.5 Z" fill={halves[0]} />
+          <path d="M13.3 2.7 L2.7 13.3 A7.5 7.5 0 0 0 13.3 2.7 Z" fill={halves[1]} />
+        </>
+      ) : (
+        <circle cx="8" cy="8" r="7.5" fill={fill} />
+      )}
+      <circle cx="8" cy="8" r="7.5" fill="none" stroke="rgb(0 0 0 / 0.35)" strokeWidth="1" />
+      {text && (
+        <text x={sym.kind === 'split' ? 5.6 : 8} y={sym.kind === 'split' ? 6.2 : 8} textAnchor="middle" dominantBaseline="central" fontSize={sym.kind === 'split' ? 6.5 : small ? 8 : 10.5}>{text}</text>
+      )}
+    </svg>
+  )
+}
 
 /** The card’s mana cost as pips at the right end of its row, as in Arena: {2}{W}{W} is a gray "2" and two white pips. Lands show none. */
 export function ManaCost({ cost }: { cost?: string }) {
@@ -26,11 +47,7 @@ export function ManaCost({ cost }: { cost?: string }) {
   if (!syms.length) return null
   return (
     <span className="mana-cost" role="img" aria-label={`Mana cost: ${syms.map(symbolLabel).join(', ')}`}>
-      {syms.map((sym, i) => (
-        <span key={i} className={`mana-sym mana-sym--${sym.kind}`} style={{ background: symbolFill(sym) }} aria-hidden="true">
-          {sym.kind === 'generic' ? sym.text : sym.kind === 'split' ? <span className="mana-sym__half">{sym.text}</span> : sym.phyrexian ? 'ϕ' : null}
-        </span>
-      ))}
+      {syms.map((sym, i) => <Symbol key={i} sym={sym} />)}
     </span>
   )
 }
