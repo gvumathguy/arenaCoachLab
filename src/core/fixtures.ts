@@ -111,10 +111,26 @@ const DEMO_KINDS: SpellKind[] = ['instant', 'sorcery', 'enchantment', 'artifact'
 function withKinds(d: Deck): Deck {
   return {
     ...d,
-    cards: d.cards.map((card) =>
-      card.kind || (card.type !== 'spell' && card.type !== 'other') ? card
-      : { ...card, kind: card.type === 'other' ? 'artifact' : DEMO_KINDS[hashSeed(card.name) % DEMO_KINDS.length] }),
+    cards: d.cards.map((card) => {
+      const kind = card.kind || (card.type !== 'spell' && card.type !== 'other') ? card.kind
+        : card.type === 'other' ? 'artifact' : DEMO_KINDS[hashSeed(card.name) % DEMO_KINDS.length]
+      return { ...card, kind, manaCost: card.manaCost ?? demoCost(card) }
+    }),
   }
+}
+
+/**
+ * A stable made-up mana cost for an invented demo card (lands have none):
+ * mana value 1–5, one or two pips in the card's colors, the rest generic.
+ */
+export function demoCost(card: CardEntry): string | undefined {
+  if (card.type === 'land') return undefined
+  const h = hashSeed(card.name)
+  const mv = 1 + (h % 5)
+  if (!card.colors.length) return `{${mv}}`
+  const colored = Math.min(mv, card.colors.length > 1 ? card.colors.length : 1 + ((h >> 4) % 2))
+  const pips = Array.from({ length: colored }, (_, i) => `{${card.colors[i % card.colors.length]}}`).join('')
+  return (mv > colored ? `{${mv - colored}}` : '') + pips
 }
 
 export const FIXTURE_DECKS: Deck[] = [...BASE_DECKS, ...EXTRA_DECKS].map(withKinds)

@@ -12,5 +12,11 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/gvumathguy/arenaCoachLab/pulls/*/merge *)",
+      "Bash(gh api -X PUT repos/schroederssoftwaresolutionsllc/sssbrain/pulls/*/merge *)"
+    ]
   }
 }

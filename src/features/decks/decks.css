@@ -171,10 +171,7 @@
 .deck-changes li { display: grid; gap: var(--space-1); }
 .deck-changes__add { color: var(--win); }
 .deck-changes__cut { color: var(--loss); }
-.color-pick { border: 0; padding: 0; margin: 0; }
-.color-pick legend { font-size: 14px; color: var(--ink-muted); margin-bottom: var(--space-2); }
 .chip.is-on { border-color: var(--petrol); background: color-mix(in srgb, var(--petrol) 18%, var(--surface)); }
-.deck-picker__end { display: inline-flex; gap: var(--space-2); align-items: center; flex: none; }
 
 /* The deck's colors through the page (scoped to .deck-page: --deck/--deck-g are set there).
    A faint corner wash on each card, deck-colored heading accents, and a pip per card in its own colors. */
@@ -185,8 +182,10 @@
 .decklist__h { display: flex; align-items: center; gap: var(--space-2); }
 .decklist__h::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--deck-g, var(--ink-faint)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
 .decklist li { align-items: center; }
-.card-pip { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28); margin-right: -4px; }
-.card-pip--land { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
-@media (hover: hover) { .decklist li:hover .card-pip { transform: scale(1.25); } }
-.card-pip { transition: transform var(--dur-fast, 120ms) ease; }
-@media (prefers-reduced-motion: reduce) { .card-pip { transition: none; } }
+.mana-cost { display: inline-flex; gap: 2px; flex: none; align-items: center; }
+.mana-sym { width: 15px; height: 15px; border-radius: 50%; display: inline-grid; place-items: center; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3); font: 600 9.5px/1 var(--font-mono, ui-monospace, monospace); color: #1b1815; }
+.mana-sym--split { place-items: start; }
+.mana-sym__half { font-size: 8px; padding: 2px 0 0 3px; }
+@media (hover: hover) { .decklist li:hover .mana-cost { transform: translateX(1px); } }
+.mana-cost { transition: transform var(--dur-fast, 120ms) ease; }
+@media (prefers-reduced-motion: reduce) { .mana-cost { transition: none; } }

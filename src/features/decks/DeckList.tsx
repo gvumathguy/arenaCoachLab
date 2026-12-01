@@ -4,24 +4,39 @@ import { spellKind } from '../../core/cards/cardInfo'
 import { useCards } from '../../core/services/appServices'
 import type { CardService } from '../../core/services/cardService'
 import { CardName } from '../../components/CardName'
-import { COLORLESS, MANA, sortColors } from '../../core/mana'
+import { COLORLESS, MANA } from '../../core/mana'
+import { parseManaCost, type ManaSymbol } from '../../core/cards/manaCost'
 
-/** The fill for a card's pip: its color, a split for multicolor, gray for colorless. */
-export function pipFill(c: CardEntry): string | undefined {
-  if (c.type === 'land') return undefined
-  const fills = sortColors(c.colors).map((x) => MANA[x].fill)
-  if (fills.length === 0) return COLORLESS
-  if (fills.length === 1) return fills[0]
-  const step = 360 / fills.length
-  return `conic-gradient(${fills.map((f, i) => `${f} ${i * step}deg ${(i + 1) * step}deg`).join(', ')})`
+/** The fill for one cost symbol: its color, a split for hybrid, gray for generic. */
+export function symbolFill(sym: ManaSymbol): string {
+  if (sym.kind === 'generic') return COLORLESS
+  if (sym.kind === 'split') return `linear-gradient(135deg, ${COLORLESS} 50%, ${MANA[sym.color].fill} 50%)`
+  const fills = sym.colors.map((x) => MANA[x].fill)
+  return fills.length === 1 ? fills[0] : `linear-gradient(135deg, ${fills[0]} 50%, ${fills[1]} 50%)`
 }
 
-/** A small dot in the card's own colors (a hollow ring for lands), so the list carries the deck's colors. */
-function CardPip({ card }: { card: CardEntry }) {
-  const fill = pipFill(card)
-  const label = card.type === 'land' ? 'Land' : card.colors.length ? sortColors(card.colors).map((x) => MANA[x].name).join(' and ') : 'Colorless'
-  return <span className={`card-pip ${fill ? '' : 'card-pip--land'}`} style={fill ? { background: fill } : undefined} role="img" aria-label={label} title={label} />
+const symbolLabel = (sym: ManaSymbol): string =>
+  sym.kind === 'generic' ? (/^\d+$/.test(sym.text) ? `${sym.text} generic` : sym.text)
+  : sym.kind === 'split' ? `${sym.text} or ${MANA[sym.color].name}`
+  : `${sym.colors.map((x) => MANA[x].name).join(' or ')}${sym.phyrexian ? ' (Phyrexian)' : ''}`
+
+/** The card's mana cost as pips, like the printed card: {2}{W}{W} is a gray "2" and two white pips. Lands show none. */
+export function ManaCost({ cost }: { cost?: string }) {
+  const syms = parseManaCost(cost)
+  if (!syms.length) return null
+  return (
+    <span className="mana-cost" role="img" aria-label={`Mana cost: ${syms.map(symbolLabel).join(', ')}`}>
+      {syms.map((sym, i) => (
+        <span key={i} className={`mana-sym mana-sym--${sym.kind}`} style={{ background: symbolFill(sym) }} aria-hidden="true">
+          {sym.kind === 'generic' ? sym.text : sym.kind === 'split' ? <span className="mana-sym__half">{sym.text}</span> : sym.phyrexian ? 'ϕ' : null}
+        </span>
+      ))}
+    </span>
+  )
 }
+
+/** A card's cost: saved with the card, or from the card list (decks saved before costs were kept). */
+const costOf = (c: CardEntry, cards: CardService) => (c.type === 'land' ? undefined : c.manaCost ?? cards.byName(c.name)?.manaCost)
 
 type Group = 'creature' | SpellKind | 'other' | 'land'
 
@@ -63,7 +78,7 @@ export function DeckList({ deck }: { deck: Deck }) {
             <h3 className="decklist__h">{LABEL[g]} <span className="num">{count}</span></h3>
             <ul>
               {inGroup.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardPip card={c} /><CardName name={c.name} /></li>
+                <li key={c.name}><span className="decklist__n num">{c.count}</span><ManaCost cost={costOf(c, cards)} /><CardName name={c.name} /></li>
               ))}
             </ul>
           </div>
@@ -74,7 +89,7 @@ export function DeckList({ deck }: { deck: Deck }) {
           <h3 className="decklist__h">Sideboard <span className="num">{deck.sideboard.reduce((n, c) => n + c.count, 0)}</span></h3>
           <ul>
             {deck.sideboard.map((c) => (
-              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardPip card={c} /><CardName name={c.name} /></li>
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><ManaCost cost={costOf(c, cards)} /><CardName name={c.name} /></li>
             ))}
           </ul>
         </div>

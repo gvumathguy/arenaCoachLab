@@ -48,12 +48,24 @@ it('renames Explorer to Pioneer in data saved by older builds', () => {
   expect(m.ranks[0].format).toBe('Pioneer')
 })
 
-it('gives each card a pip in its own colors: one color, a split for multicolor, gray for colorless, none for lands', async () => {
-  const { pipFill } = await import('./DeckList')
-  expect(pipFill({ name: 'a', count: 1, colors: ['R'], type: 'creature' })).toBe('#B3261E')
-  expect(pipFill({ name: 'b', count: 1, colors: ['U', 'W'], type: 'spell' })).toMatch(/^conic-gradient\(#F4ECD0 0deg 180deg, #4B9FE0 180deg 360deg\)$/)
-  expect(pipFill({ name: 'c', count: 1, colors: [], type: 'other' })).toBe('#B9B4AA')
-  expect(pipFill({ name: 'd', count: 1, colors: [], type: 'land' })).toBeUndefined()
-  renderList({ id: 'd', name: 'D', format: 'Standard', colors: [], cards: [card('Bear', 4, 'creature')] })
-  expect(screen.getByRole('img', { name: 'Colorless' })).toBeInTheDocument()
+it('shows each card’s real mana cost as pips; lands show none', () => {
+  const deck: Deck = {
+    id: 'd', name: 'D', format: 'Standard', colors: [],
+    cards: [
+      { name: 'Beza, the Bounding Spring', count: 1, colors: ['W'], type: 'creature', manaCost: '{2}{W}{W}' },
+      { name: 'Plains', count: 20, colors: [], type: 'land' },
+    ],
+  }
+  renderList(deck)
+  const cost = screen.getByRole('img', { name: /Mana cost/ })
+  expect(cost).toHaveAccessibleName('Mana cost: 2 generic, White, White')
+  expect(cost.querySelectorAll('.mana-sym')).toHaveLength(3)
+  expect(cost.querySelector('.mana-sym--generic')?.textContent).toBe('2')
+  expect(screen.getAllByRole('img', { name: /Mana cost/ })).toHaveLength(1)
+})
+
+it('looks up the cost from the card list when a saved card has none', () => {
+  const deck: Deck = { id: 'd', name: 'D', format: 'Standard', colors: [], cards: [{ name: 'Lightning Strike', count: 4, colors: ['R'], type: 'spell', kind: 'instant' }] }
+  renderList(deck, new InMemoryCardService([{ grpId: 1, name: 'Lightning Strike', colors: ['R'], manaCost: '{1}{R}' }]))
+  expect(screen.getByRole('img', { name: /Mana cost/ })).toHaveAccessibleName('Mana cost: 1 generic, Red')
 })
