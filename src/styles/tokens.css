@@ -17,9 +17,10 @@
   --accent-strong: #a3bdd6;
   --accent-ink: #0d1520;
   --petrol: #4f8f9a;
+  --petrol-text: #6fb0bb;  /* petrol lifted for text on dark surfaces */
   --brass: #d4b06a;
-  --win: #7fb38f;
-  --loss: #c47a72;
+  --win: #8fc0a0;
+  --loss: #d98c82;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
   /* chart series (dataviz validator: all checks pass on --surface) */
   --grp-games: #a3bdd6;
@@ -47,6 +48,7 @@
   --accent-strong: #2f5172;
   --accent-ink: #f4f7fa;
   --petrol: #2f6b75;
+  --petrol-text: #2f6b75;
   --brass: #7d5f22;
   --win: #3f7a52;
   --loss: #a5463c;

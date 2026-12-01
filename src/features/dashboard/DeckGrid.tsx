@@ -9,6 +9,9 @@ import { deckSummary, formatPercent } from '../../core/stats'
 // One entrance per visit: cards rise in with a short, shrinking stagger (choreograph: 30–80ms, < 300ms total).
 const delays = [0, 0.05, 0.09, 0.12, 0.14]
 
+/** Above 50% reads as winning, below as losing; even stays neutral. */
+const tone = (r: number | null) => (r == null || r === 0.5 ? '' : r > 0.5 ? 'is-up' : 'is-down')
+
 export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResult[] }) {
   return (
     <ul className="deck-grid" aria-label="Decks">
@@ -25,14 +28,19 @@ export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResu
             <Link to={`/app/decks/${deck.id}`} className="deck-card card-link" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}><CardArrow />
               <span className="deck-card__edge" aria-hidden="true" />
               <span className="deck-card__top">
-                <ManaPips colors={deck.colors} />
-                <span className="deck-card__format">{deck.format}</span>
+                <span className="deck-card__name">{deck.name}</span>
+                <span className="deck-card__meta"><ManaPips colors={deck.colors} /> {deck.format}<span className="visually-hidden"> · {colorLabel(deck.colors)}</span></span>
               </span>
-              <span className="deck-card__name">{deck.name}</span>
-              <span className="deck-card__meta">{colorLabel(deck.colors)}</span>
-              <span className="deck-card__stats num">
-                <span>{s.record.wins}–{s.record.losses}</span>
-                <span className="deck-card__rate">{formatPercent(s.winRate)}</span>
+              <span className="deck-card__stats">
+                <span className={`deck-card__rate num ${tone(s.winRate)}`}>{formatPercent(s.winRate)}</span>
+                <span className="deck-card__rec num">{s.record.wins}–{s.record.losses}</span>
+              </span>
+              <span className="deck-card__wl" aria-hidden="true">
+                <b style={{ flexGrow: s.record.wins }} /><s style={{ flexGrow: s.record.losses }} />
+              </span>
+              <span className="deck-card__foot">
+                <span>{s.record.wins + s.record.losses} games</span>
+                <span className="deck-card__open">Open deck</span>
               </span>
             </Link>
           </motion.li>
