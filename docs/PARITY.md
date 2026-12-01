@@ -82,8 +82,8 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 |---|---|---|
 | Sign in: guest, email, Google, Apple; password reset | Fake | `LocalAuthService` in this browser; Apple not shown |
 | Delete account and data | **Real** for local data | |
-| RevenueCat catalogue: Ad-free, AI Coach, All access yearly, Data export, Limited Overlay | Fake checkout | Same ids, prices, entitlements; checks fail closed |
-| 3-day trial, restore purchases, cancel | Fake | |
+| RevenueCat catalogue: Ad-free, AI Coach, All access yearly, Data export, Limited Overlay | Fake checkout, **new plans** | Offered: Free, Pro ($7.99/mo, $69/yr) and Pro + Coach ($19.99/mo, $179/yr), plus the one-off Data export. The live catalogue stays as earlier plans (hidden, honored; Coach, Overlay and All access include Pro). Every free limit is in `core/billing/tiers.ts`: replays of the newest 10 games, one play flag written out per game, overlay on pick 1 of each pack, Analysis Overview and Games, 5 Coach questions a week (Pro 10, Pro + Coach 50). Before the swap: create the new products in RevenueCat and map the old ones |
+| 3-day trial, restore purchases, cancel | Fake | The trial now includes Pro and the overlay ("try everything") |
 | Paid exports (credits) | Fake credits, **real** files | Demo data exports free |
 | Ads (AdMob/AdSense), hidden for Ad-free | Fake | House ad placeholder |
 | Invite friends (week of Ad-free per friend) | Fake | Link and counts; nobody can actually join |

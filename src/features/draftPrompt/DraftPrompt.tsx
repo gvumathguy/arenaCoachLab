@@ -50,7 +50,7 @@ export function DraftPrompt() {
     }
     if (document.visibilityState === 'hidden') {
       if (!document.title.startsWith(TITLE_MARK)) document.title = TITLE_MARK + document.title
-      notify(started, subscribed, () => navigate(subscribed ? '/app/overlay' : '/app/plans'))
+      notify(started, subscribed, () => navigate('/app/overlay'))
     }
     const vis = () => document.visibilityState === 'visible' && clean()
     document.addEventListener('visibilitychange', vis)
@@ -68,14 +68,11 @@ export function DraftPrompt() {
         <strong>{what}.</strong>{' '}
         {subscribed
           ? 'Open the overlay beside Arena: it ranks each pack and suggests your build.'
-          : 'The Limited Overlay ranks each pack as you pick and suggests your 40 cards with the land split. It’s part of the Limited Overlay plan.'}
+          : 'Open the overlay beside Arena: it ranks the first pick of each pack for free; Pro ranks every pick and suggests your 40.'}
       </div>
       <div className="draft-prompt__actions">
-        {subscribed ? (
-          <button type="button" className="chip chip--sm connect__primary" onClick={() => navigate('/app/overlay')}>Open overlay</button>
-        ) : (
-          <Link className="chip chip--sm connect__primary" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See the plan</Link>
-        )}
+        <button type="button" className="chip chip--sm connect__primary" onClick={() => navigate('/app/overlay')}>Open overlay</button>
+        {!subscribed && <Link className="chip chip--sm" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See Pro</Link>}
         <button type="button" className="chip chip--sm" onClick={() => draftWatch?.dismiss()}>Not now</button>
         <button type="button" className="connect__link" onClick={() => { settings.set({ draftPrompt: false }); draftWatch?.dismiss() }}>Don’t show again</button>
       </div>

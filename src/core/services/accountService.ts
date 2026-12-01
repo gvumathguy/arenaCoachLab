@@ -211,7 +211,7 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (!this.tester()) return this.plan
     // Same object until the plan changes, so React's external store stays stable.
     if (this.testerCache?.base !== this.plan) {
-      const products = PRODUCTS.filter((p) => p.period !== 'once').map((p) => p.id)
+      const products = ['mtgac_procoach_yearly']
       this.testerCache = { base: this.plan, plan: { ...this.plan, products, exportCredits: Math.max(this.plan.exportCredits, 999) } }
     }
     return this.testerCache.plan
@@ -226,6 +226,8 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (!this.uid()) return out // fail closed
     for (const id of this.plan.products) for (const e of productById(id)?.entitlements ?? []) out.add(e)
     if (this.plan.adFreeUntil && Date.parse(this.plan.adFreeUntil) > this.clock()) out.add('ad_free')
+    // The free trial is "try everything": Pro, the overlay and no ads (Coach has its own daily trial allowance).
+    if (this.trialActive()) for (const e of ['pro', 'limited_overlay', 'ad_free'] as const) out.add(e)
     if (this.auth.user()?.admin) for (const p of PRODUCTS) for (const e of p.entitlements) out.add(e) // admins get everything
     return out
   }

@@ -22,7 +22,7 @@ const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
 describe('replay on the match page', () => {
   it('steps through turns showing your hand, the boards and what happened', async () => {
     const g = games[0]
-    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [bo1.id]: g.replay }) })
+    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: g.replay }) })
     const replay = await screen.findByTestId('replay')
     expect(within(replay).getByText(/On the play · kept seven/)).toBeInTheDocument()
     expect(within(replay).getByText('Turn 1')).toBeInTheDocument()
@@ -41,7 +41,7 @@ describe('replay on the match page', () => {
     const g = games[0]
     const r = { ...g.replay, turns: g.replay.turns.map((t, i) => (i === 2 && t.mine ? { ...t, offered: { land: false, castable: [67440] } } : t)) }
     const mine = r.turns.findIndex((t, i) => i === 2 && t.mine)
-    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [bo1.id]: r }) })
+    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: r }) })
     const flags = await screen.findByRole('list', { name: 'Play flags' })
     if (mine >= 0) {
       const turn = r.turns[mine].turn
@@ -49,6 +49,20 @@ describe('replay on the match page', () => {
       expect(screen.getByText(new RegExp(`^Turn ${turn}$`))).toBeInTheDocument()
       expect(screen.getByRole('list', { name: 'Flags this turn' })).toHaveTextContent('Test Bear castable')
     }
+  })
+
+  it('free: an older game’s replay is Pro; a recent one shows the first flag and counts the rest', async () => {
+    const newest = [...FIXTURE_MATCHES].sort((a, b) => b.playedAt.localeCompare(a.playedAt))
+    const old = newest[newest.length - 1]
+    const r = { ...games[0].replay, turns: games[0].replay.turns.map((t, i) => (t.mine && i < 6 ? { ...t, offered: { land: true, castable: [67440] } } : t)) }
+    const a = renderApp(`/app/matches/${old.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [old.id]: r }) })
+    expect(await screen.findByTestId('pro-lock')).toHaveTextContent('Replays of older games are part of Pro')
+    a.unmount()
+    const recent = newest[0]
+    renderApp(`/app/matches/${recent.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [recent.id]: r }) })
+    const flags = await screen.findByRole('list', { name: 'Play flags' })
+    expect(within(flags).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByTestId('pro-lock')).toHaveTextContent(/more flags? in this game/)
   })
 
   it('your own game without detail says why, and the page still works', async () => {

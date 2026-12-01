@@ -14,12 +14,13 @@ function services() {
 }
 
 describe('draft-start prompt', () => {
-  it('offers the plan to someone without the overlay', async () => {
+  it('offers the free overlay (first picks) and Pro to someone without the plan', async () => {
     renderApp('/app', services())
     const region = await screen.findByRole('region', { name: 'Draft started' })
     expect(region).toHaveTextContent(/Premier Draft.*draft started/)
-    expect(region).toHaveTextContent(/part of the Limited Overlay plan/)
-    expect(screen.getByRole('link', { name: 'See the plan' })).toHaveAttribute('href', '/app/plans')
+    expect(region).toHaveTextContent(/first pick of each pack for free/)
+    expect(screen.getByRole('button', { name: 'Open overlay' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See Pro' })).toHaveAttribute('href', '/app/plans')
   })
 
   it('offers to open the overlay to a subscriber, and clears once it is open', async () => {
