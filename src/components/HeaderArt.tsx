@@ -65,10 +65,14 @@ export function PackArt() {
   )
 }
 
+/** The five colors in the app's own off-shades: brass for white, steel blue, silver for black, brick, sage. */
+const FIELD_COLORS = ['#c9a96a', '#7b98b6', '#a7abb3', '#b2665c', '#6f9c7c']
+
 /**
- * The dashboard's signature, the same every time: a field of tiles in the app's
- * own palette (steel outlines, a scatter of filled steel, petrol and brass),
- * denser toward the right. Not data: the app's mark, behind its home page.
+ * The dashboard's signature, the same every time: a field of tiles flowing
+ * through the five colors left to right (W, U, B, R, G in the app's off-shades),
+ * dithered where one color hands over to the next, denser toward the right,
+ * with quiet outlines between. Not data: the app's mark on its home page.
  */
 export function BrandField() {
   const cols = 58
@@ -85,21 +89,28 @@ export function BrandField() {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-  const tiles: { x: number; y: number; kind: 'line' | 'steel' | 'petrol' | 'brass' }[] = []
+  const tiles: { x: number; y: number; fill: string | null; strong: boolean }[] = []
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
-      const toward = c / cols // denser toward the right
+      const p = c / (cols - 1)
+      // The left third sits under the fade that keeps the title clear: the flow spans what's visible.
+      const q = Math.max(0, Math.min(1, (p - 0.3) / 0.7))
+      // Where along W→U→B→R→G this column sits; between two colors, pick by chance (dithered hand-over).
+      const f = Math.max(0, q * (FIELD_COLORS.length - 1) + (r - rows / 2) * 0.08)
+      const lo = Math.max(0, Math.min(FIELD_COLORS.length - 1, Math.floor(f)))
+      const hi = Math.min(FIELD_COLORS.length - 1, lo + 1)
+      const color = rand() < f - lo ? FIELD_COLORS[hi] : FIELD_COLORS[lo]
       const v = rand()
-      const kind = v < 0.035 + toward * 0.05 ? 'brass' : v < 0.1 + toward * 0.12 ? 'petrol' : v < 0.22 + toward * 0.2 ? 'steel' : 'line'
-      tiles.push({ x: c * size, y: r * size, kind })
+      const filled = v < 0.16 + p * 0.3
+      tiles.push({ x: c * size, y: r * size, fill: filled ? color : null, strong: filled && rand() < 0.45 })
     }
   }
   const s = size - gap
   return (
     <svg className="art-field" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-      {tiles.map((t, i) => t.kind === 'line'
-        ? <rect key={i} x={t.x + 0.75} y={t.y + 0.75} width={s - 1.5} height={s - 1.5} rx="4" fill="none" stroke="var(--accent)" strokeOpacity="0.28" strokeWidth="1.2" />
-        : <rect key={i} x={t.x} y={t.y} width={s} height={s} rx="4" fill={t.kind === 'brass' ? 'var(--brass)' : t.kind === 'petrol' ? 'var(--petrol)' : 'var(--accent)'} fillOpacity={t.kind === 'steel' ? 0.32 : 0.85} />)}
+      {tiles.map((t, i) => t.fill
+        ? <rect key={i} x={t.x} y={t.y} width={s} height={s} rx="4" fill={t.fill} fillOpacity={t.strong ? 0.9 : 0.45} />
+        : <rect key={i} x={t.x + 0.75} y={t.y + 0.75} width={s - 1.5} height={s - 1.5} rx="4" fill="none" stroke="var(--accent)" strokeOpacity="0.22" strokeWidth="1.2" />)}
     </svg>
   )
 }

@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { CardName } from '../../components/CardName'
-import { playFlags } from '../../core/analysis/playFlags'
+import { playFlags, type PlayFlag } from '../../core/analysis/playFlags'
 import { cardType } from '../../core/cards/cardInfo'
-import type { GameReplay, ReplayCard, ReplayEvent, ReplayTurn } from '../../core/log/gameLog'
+import type { GameReplay, ReplayEvent, ReplayTurn } from '../../core/log/gameLog'
 import { useCards } from '../../core/services/appServices'
 import { ProLock } from '../account/ProLock'
 
 type Names = { name: (id: number) => string; isLand: (id: number) => boolean }
 
 /**
- * A game turn by turn, as you saw it: your hand, both battlefields,
- * graveyards and exile at the end of each turn, what happened, and the play
- * flags for that turn. The opponent's hand is a count: nothing hidden is shown.
+ * The game as a short story, one line per turn: what each side played and
+ * cast, what died, the damage, and life after the turn. Questionable plays and
+ * keeps are highlighted on the turn they happened; a hand only appears when it
+ * explains one (the land you didn't play). Nothing hidden is shown.
  */
 export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameReplay; flagLimit?: number }) {
   const cards = useCards()
@@ -27,84 +28,99 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
   )
   const allFlags = useMemo(() => playFlags(replay, names), [replay, names])
   // Free: the count and the first flag(s) written out; Pro: all of them.
-  const flags = allFlags.slice(0, flagLimit)
-  const hidden = allFlags.length - flags.length
-  const [i, setI] = useState(0)
+  const shown = allFlags.slice(0, flagLimit)
+  const hidden = allFlags.length - shown.length
   const turns = replay.turns
   if (!turns.length) return null
-  const t = turns[Math.min(i, turns.length - 1)]
-  const mineIndex = turns.slice(0, i + 1).filter((x) => x.mine).length
-  const here = flags.filter((f) => f.turn === t.turn)
-  // The last turn ends with how the game ended (a concession often has no other trace).
-  const last = i >= turns.length - 1
   const r = replay.result
-  const ending = last && r ? endingText(r) : null
-  const go = (turn: number) => setI(Math.max(0, turns.findIndex((x) => x.turn === turn)))
+  const lastTurn = turns[turns.length - 1].turn
 
   return (
     <div className="panel-card replay" data-testid="replay">
-      <h2 className="panel-card__h">Replay</h2>
+      <h2 className="panel-card__h">Play by play</h2>
       <p className="muted replay__lede">
-        {replay.onPlay == null ? '' : replay.onPlay ? 'On the play' : 'On the draw'}
-        {replay.mulligans ? ` · mulliganed to ${7 - replay.mulligans}` : ' · kept seven'}
+        {replay.onPlay == null ? 'Turn by turn' : replay.onPlay ? 'You were on the play' : 'You were on the draw'}
+        {replay.mulligans ? ` · you mulliganed to ${7 - replay.mulligans}` : ''}
         {replay.oppMulligans ? ` · they mulliganed to ${7 - replay.oppMulligans}` : ''}
-        {' · opening hand: '}
-        {replay.openingHand.length ? <CardList ids={replay.openingHand} names={names} inline /> : 'not in the log'}
+        {allFlags.length ? <> · <strong>{allFlags.length}</strong> {allFlags.length === 1 ? 'thing' : 'things'} worth a look</> : ' · nothing flagged'}
       </p>
+      {hidden > 0 && <ProLock compact title={`${hidden} more ${hidden === 1 ? 'flag' : 'flags'} in this game`}>Every play flag, on every game, is part of Pro.</ProLock>}
 
-      {allFlags.length > 0 && (
-        <div className="replay__flags">
-          <h3 className="matchp__h3">Worth a look <span className="muted num">{allFlags.length}</span></h3>
-          <ul aria-label="Play flags">
-            {flags.map((f, k) => (
-              <li key={k} className={`flag flag--${f.tone}`}>
-                <button type="button" className="flag__turn num" onClick={() => go(f.turn)} aria-label={`Go to turn ${f.turn}`}>T{f.turn}</button>
-                <span>{f.text}</span>
-              </li>
-            ))}
-          </ul>
-          {hidden > 0 && <ProLock compact title={`${hidden} more ${hidden === 1 ? 'flag' : 'flags'} in this game`}>Every play flag, on every game, is part of Pro.</ProLock>}
-        </div>
-      )}
-
-      <div className="replay__nav" role="group" aria-label="Turn">
-        <button type="button" className="chip chip--sm" aria-label="Previous turn" disabled={i === 0} onClick={() => setI(i - 1)}>‹</button>
-        <input type="range" min={0} max={turns.length - 1} value={i} onChange={(e) => setI(Number(e.target.value))} aria-label="Turn" aria-valuetext={`Turn ${t.turn}`} />
-        <button type="button" className="chip chip--sm" aria-label="Next turn" disabled={i >= turns.length - 1} onClick={() => setI(i + 1)}>›</button>
-        <p className="replay__where" aria-live="polite">
-          <strong>Turn {t.turn}</strong> · {t.mine ? `your turn (your ${ordinal(mineIndex)})` : 'their turn'}
-          <span className="num replay__life"> · life {t.life[0]} – {t.life[1]}</span>
-        </p>
-      </div>
-
-      {here.length > 0 && (
-        <ul className="replay__here" aria-label="Flags this turn">
-          {here.map((f, k) => <li key={k} className={`flag flag--${f.tone}`}>{f.text}</li>)}
-        </ul>
-      )}
-
-      <div className="replay__grid">
-        <section aria-label="What happened">
-          <h3 className="replay__h">What happened</h3>
-          {t.events.length || ending ? (
-            <ol className="replay__events">
-              {t.events.map((e, k) => <li key={k}><EventLine e={e} names={names} /></li>)}
-              {ending && <li className={`replay__end replay__end--${replay.result?.won ? 'w' : 'l'}`}>{ending}</li>}
-            </ol>
-          ) : <p className="muted">Nothing logged this turn.</p>}
-        </section>
-        <section aria-label="Your hand">
-          <h3 className="replay__h">Your hand <span className="muted num">{t.hand.length}</span></h3>
-          {t.hand.length ? <CardList ids={t.hand} names={names} /> : <p className="muted">Empty</p>}
-          <p className="muted replay__small">Their hand: <span className="num">{t.oppHand}</span> {t.oppHand === 1 ? 'card' : 'cards'} · libraries <span className="num">{t.library[0]}</span> / <span className="num">{t.library[1]}</span></p>
-        </section>
-        <Board title="Your battlefield" cards={t.battlefield[0]} names={names} />
-        <Board title="Their battlefield" cards={t.battlefield[1]} names={names} />
-        <Piles t={t} names={names} />
-      </div>
-      <p className="muted replay__small">End of turn. Only what you could see: their hand is a count, libraries are counts.</p>
+      <ol className="pbp" aria-label="Play by play">
+        {/* A flagged keep belongs before turn 1. */}
+        {shown.filter((f) => f.kind === 'risky-keep').map((f, k) => (
+          <li key={`keep-${k}`} className="pbp__turn is-flagged">
+            <span className="pbp__t">Keep</span>
+            <div className="pbp__body"><Flag f={f} hand={replay.openingHand} names={names} /></div>
+            <span />
+          </li>
+        ))}
+        {turns.map((t) => {
+          const flags = shown.filter((f) => f.turn === t.turn && f.kind !== 'risky-keep')
+          const ending = t.turn === lastTurn && r ? endingText(r) : null
+          const story = summary(t, names)
+          return (
+            <li key={t.turn} className={`pbp__turn ${t.mine ? 'is-mine' : 'is-theirs'} ${flags.length ? 'is-flagged' : ''}`}>
+              <span className="pbp__t"><span className="num">T{t.turn}</span> {t.mine ? 'You' : 'Them'}</span>
+              <div className="pbp__body">
+                <p className="pbp__what">{story.length ? story.map((s, k) => <span key={k}>{k ? ' · ' : ''}{s}</span>) : <span className="muted">No plays</span>}</p>
+                {ending && <p className={`pbp__end ${r?.won ? 'is-w' : 'is-l'}`}>{ending}</p>}
+                {flags.map((f, k) => <Flag key={k} f={f} hand={t.hand} names={names} />)}
+              </div>
+              <span className="pbp__life num" title="Life after the turn: you – them">{t.life[0]}–{t.life[1]}</span>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="muted replay__small">Only what you could see: their hand and both libraries stay hidden. Life after each turn, yours first.</p>
     </div>
   )
+}
+
+/** A flag on its turn; a missed land drop shows the land that stayed in hand, a risky keep the hand kept. */
+function Flag({ f, hand, names }: { f: PlayFlag; hand: number[]; names: Names }) {
+  const show = f.kind === 'missed-land' ? hand.filter((id) => names.isLand(id)) : f.kind === 'risky-keep' ? hand : []
+  return (
+    <div className={`pbp__flag pbp__flag--${f.tone}`}>
+      <span>{f.text}</span>
+      {show.length > 0 && <span className="pbp__hand">{f.kind === 'risky-keep' ? 'Kept: ' : 'In hand: '}<Cards ids={show} names={names} /></span>}
+    </div>
+  )
+}
+
+function Cards({ ids, names }: { ids: number[]; names: Names }) {
+  const counts = new Map<number, number>()
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return <>{[...counts].map(([id, n], k) => <span key={id}>{k ? ', ' : ''}<CardName name={names.name(id)} grpId={id} />{n > 1 ? ` ×${n}` : ''}</span>)}</>
+}
+
+/** A turn in a few phrases: lands and spells per side, what was removed, the damage. Draws are left out. */
+function summary(t: ReplayTurn, names: Names): ReactNode[] {
+  const out: ReactNode[] = []
+  const card = (id?: number) => (id != null ? <CardName name={names.name(id)} grpId={id} /> : 'a card')
+  const list = (ids: (number | undefined)[]) => ids.map((id, k) => <span key={k}>{k ? (k === ids.length - 1 ? ' and ' : ', ') : ''}{card(id)}</span>)
+  for (const who of [t.mine ? 'me' : 'opp', t.mine ? 'opp' : 'me'] as const) {
+    const ev = t.events.filter((e) => e.who === who)
+    const lands = ev.filter((e) => e.kind === 'land').map((e) => (e as { grpId?: number }).grpId)
+    const casts = ev.filter((e) => e.kind === 'cast').map((e) => (e as { grpId?: number }).grpId)
+    const discards = ev.filter((e) => e.kind === 'discard').map((e) => (e as { grpId?: number }).grpId)
+    const subject = who === 'me' ? 'You' : 'They'
+    if (lands.length || casts.length) {
+      out.push(<>{subject} {lands.length ? <>played {list(lands)}</> : null}{lands.length && casts.length ? ' and ' : ''}{casts.length ? <>cast {list(casts)}</> : null}</>)
+    }
+    if (discards.length) out.push(<>{subject} discarded {list(discards)}</>)
+  }
+  for (const e of t.events) {
+    if (e.kind !== 'removed') continue
+    const how = ({ Destroy: 'was destroyed', Exile: 'was exiled', Sacrifice: 'was sacrificed', Countered: 'was countered', SBA_Damage: 'died', SBA_ZeroToughness: 'died', SBA_Deathtouch: 'died' } as Record<string, string>)[e.how] ?? 'was removed'
+    out.push(<>{e.who === 'me' ? 'Your' : 'Their'} {card(e.grpId)} {how}{e.by != null ? <> to {card(e.by)}</> : null}</>)
+  }
+  // Damage to each player, added up for the turn.
+  for (const who of ['opp', 'me'] as const) {
+    const total = t.events.reduce((n, e: ReplayEvent) => n + (e.kind === 'damage' && e.who === who ? e.amount : 0), 0)
+    if (total) out.push(<>{who === 'me' ? 'You took' : 'They took'} <span className="num">{total}</span></>)
+  }
+  return out
 }
 
 function endingText(r: NonNullable<GameReplay['result']>): string {
@@ -112,79 +128,4 @@ function endingText(r: NonNullable<GameReplay['result']>): string {
   if (r.reason === 'Concede') return r.won ? 'They conceded: you won' : 'You conceded'
   if (r.reason === 'Timeout') return r.won ? 'They ran out of time: you won' : 'You ran out of time'
   return r.won ? 'You won the game' : 'They won the game'
-}
-
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
-
-function CardList({ ids, names, inline }: { ids: number[]; names: Names; inline?: boolean }) {
-  // Same card twice reads "Forest ×2".
-  const counts = new Map<number, number>()
-  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
-  const items = [...counts].sort((a, b) => Number(names.isLand(a[0])) - Number(names.isLand(b[0])))
-  if (inline) return <>{items.map(([id, n], k) => <span key={id}>{k ? ', ' : ''}<CardName name={names.name(id)} grpId={id} />{n > 1 ? ` ×${n}` : ''}</span>)}</>
-  return (
-    <ul className="replay__cards">
-      {items.map(([id, n]) => <li key={id}><CardName name={names.name(id)} grpId={id} />{n > 1 && <span className="muted num"> ×{n}</span>}</li>)}
-    </ul>
-  )
-}
-
-function Board({ title, cards, names }: { title: string; cards: ReplayCard[]; names: Names }) {
-  const lands = cards.filter((c) => c.land)
-  const others = cards.filter((c) => !c.land)
-  const untapped = lands.filter((c) => !c.tapped).length
-  return (
-    <section aria-label={title}>
-      <h3 className="replay__h">{title}</h3>
-      {others.length ? (
-        <ul className="replay__cards">
-          {others.map((c, k) => (
-            <li key={k} className={c.tapped ? 'is-tapped' : ''}>
-              {c.token ? <span>{names.name(c.grpId).startsWith('Card #') ? 'Token' : `${names.name(c.grpId)} (token)`}</span> : <CardName name={names.name(c.grpId)} grpId={c.grpId} />}
-              {c.tapped && <span className="muted"> · tapped</span>}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="muted">No creatures or other permanents</p>}
-      <p className="muted replay__small">
-        <span className="num">{lands.length}</span> {lands.length === 1 ? 'land' : 'lands'}{lands.length ? <> (<span className="num">{untapped}</span> untapped): <CardList ids={lands.map((c) => c.grpId)} names={names} inline /></> : ''}
-      </p>
-    </section>
-  )
-}
-
-function Piles({ t, names }: { t: ReplayTurn; names: Names }) {
-  const piles: [string, number[]][] = [['Your graveyard', t.graveyard[0]], ['Their graveyard', t.graveyard[1]], ['Your exile', t.exile[0]], ['Their exile', t.exile[1]]]
-  return (
-    <section aria-label="Graveyards and exile" className="replay__piles">
-      <h3 className="replay__h">Graveyards and exile</h3>
-      {piles.map(([label, ids]) => (
-        <details key={label}>
-          <summary>{label} <span className="muted num">{ids.length}</span></summary>
-          {ids.length ? <CardList ids={ids} names={names} /> : <p className="muted">Empty</p>}
-        </details>
-      ))}
-    </section>
-  )
-}
-
-function EventLine({ e, names }: { e: ReplayEvent; names: Names }) {
-  const you = e.who === 'me'
-  const card = (id?: number) => (id != null ? <CardName name={names.name(id)} grpId={id} /> : <>a card</>)
-  switch (e.kind) {
-    case 'draw':
-      return you ? <>You drew {card(e.grpId)}</> : <>They drew a card</>
-    case 'land':
-      return <>{you ? 'You' : 'They'} played {card(e.grpId)}</>
-    case 'cast':
-      return <>{you ? 'You' : 'They'} cast {card(e.grpId)}</>
-    case 'discard':
-      return <>{you ? 'You' : 'They'} discarded {card(e.grpId)}</>
-    case 'removed': {
-      const how = { Destroy: 'destroyed', Exile: 'exiled', Sacrifice: 'sacrificed', Countered: 'countered', SBA_Damage: 'died to damage', SBA_ZeroToughness: 'died (0 toughness)', SBA_Deathtouch: 'died to deathtouch' }[e.how] ?? 'removed'
-      return <>{you ? 'Your' : 'Their'} {card(e.grpId)} {how === 'died to damage' || how.startsWith('died') ? how : `was ${how}`}{e.by != null ? <> by {card(e.by)}</> : null}</>
-    }
-    case 'damage':
-      return <>{you ? 'You took' : 'They took'} <span className="num">{e.amount}</span>{e.by != null ? <> from {card(e.by)}</> : null}</>
-  }
 }

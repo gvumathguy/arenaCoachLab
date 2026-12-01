@@ -21,7 +21,9 @@ export function moments(g: MatchResult): Moment[] {
     if (dt >= 6) out.push({ turn: i + 1, text: `You dealt ${dt}`, tone: 'good' })
     if (dy >= 6) out.push({ turn: i + 1, text: `You took ${dy}`, tone: 'bad' })
   }
-  out.push({ turn: g.turns, text: g.won ? 'You won the game' : 'They won the game', tone: g.won ? 'good' : 'bad' })
+  // The ending, on your last turn of the timeline (never a "turn 0" when there's no detail).
+  const end = Math.max(g.turns, tl.life.length)
+  if (end > 0) out.push({ turn: end, text: g.endReason === 'Concede' ? (g.won ? 'They conceded' : 'You conceded') : g.won ? 'You won the game' : 'They won the game', tone: g.won ? 'good' : 'bad' })
   return out.sort((a, b) => a.turn - b.turn)
 }
 

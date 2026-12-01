@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS } from '../../core/fixtures'
 import { parseLog } from '../../core/log/mtgaLogParser'
@@ -20,35 +19,30 @@ const cards = new InMemoryCardService([
 const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
 
 describe('replay on the match page', () => {
-  it('steps through turns showing your hand, the boards and what happened', async () => {
+  it('tells the game one line per turn: what each side played, the damage, life after the turn', async () => {
     const g = games[0]
     renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: g.replay }) })
     const replay = await screen.findByTestId('replay')
-    expect(within(replay).getByText(/On the play · kept seven/)).toBeInTheDocument()
-    expect(within(replay).getByText('Turn 1')).toBeInTheDocument()
-    expect(within(replay).getByRole('region', { name: 'Your hand' })).toBeInTheDocument()
-    await userEvent.click(within(replay).getByRole('button', { name: 'Next turn' }))
-    expect(within(replay).getByText('Turn 2').parentElement).toHaveTextContent('their turn')
-    // Their hand is only ever a count.
-    expect(within(replay).getByText(/Their hand:/)).toHaveTextContent(/\d+ cards?/)
-    // Your land drops show in "What happened".
-    const first = g.landDrops.find(([t]) => t > 2)!
-    for (let i = 2; i < first[0]; i++) await userEvent.click(within(replay).getByRole('button', { name: 'Next turn' }))
-    expect(within(within(replay).getByRole('region', { name: 'What happened' })).getByText(/You played/)).toBeInTheDocument()
+    expect(within(replay).getByText(/You were on the play/)).toBeInTheDocument()
+    const rows = within(within(replay).getByRole('list', { name: 'Play by play' })).getAllByRole('listitem')
+    expect(rows).toHaveLength(g.replay.turns.length)
+    const firstLand = g.landDrops[0]
+    const row = rows[g.replay.turns.findIndex((t) => t.turn === firstLand[0])]
+    expect(row).toHaveTextContent(/T\d+ You/)
+    expect(row).toHaveTextContent(/You played/)
+    // No hand or board dumps: the hand only shows with a flag.
+    expect(within(replay).queryByRole('region', { name: 'Your hand' })).not.toBeInTheDocument()
+    expect(rows[rows.length - 1]).toHaveTextContent(/won the game|conceded/)
   })
 
-  it('a flag’s turn button jumps the replay to that turn', async () => {
+  it('a questionable play is highlighted on its turn', async () => {
     const g = games[0]
-    const r = { ...g.replay, turns: g.replay.turns.map((t, i) => (i === 2 && t.mine ? { ...t, offered: { land: false, castable: [67440] } } : t)) }
-    const mine = r.turns.findIndex((t, i) => i === 2 && t.mine)
+    const at = g.replay.turns.findIndex((t, i) => i > 0 && i < g.replay.turns.length - 1 && t.mine)
+    const r = { ...g.replay, turns: g.replay.turns.map((t, i) => (i === at ? { ...t, offered: { land: false, castable: [67440] } } : t)) }
     renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: r }) })
-    const flags = await screen.findByRole('list', { name: 'Play flags' })
-    if (mine >= 0) {
-      const turn = r.turns[mine].turn
-      await userEvent.click(within(flags).getByRole('button', { name: `Go to turn ${turn}` }))
-      expect(screen.getByText(new RegExp(`^Turn ${turn}$`))).toBeInTheDocument()
-      expect(screen.getByRole('list', { name: 'Flags this turn' })).toHaveTextContent('Test Bear castable')
-    }
+    const rows = within(await screen.findByRole('list', { name: 'Play by play' })).getAllByRole('listitem')
+    expect(rows[at]).toHaveTextContent('Test Bear castable')
+    expect(screen.getByText(/thing(s)? worth a look/)).toBeInTheDocument()
   })
 
   it('free: an older game’s replay is Pro; a recent one shows the first flag and counts the rest', async () => {
@@ -60,8 +54,8 @@ describe('replay on the match page', () => {
     a.unmount()
     const recent = newest[0]
     renderApp(`/app/matches/${recent.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [recent.id]: r }) })
-    const flags = await screen.findByRole('list', { name: 'Play flags' })
-    expect(within(flags).getAllByRole('listitem')).toHaveLength(1)
+    await screen.findByRole('list', { name: 'Play by play' })
+    expect(document.querySelectorAll('.pbp__flag')).toHaveLength(1)
     expect(screen.getByTestId('pro-lock')).toHaveTextContent(/more flags? in this game/)
   })
 
