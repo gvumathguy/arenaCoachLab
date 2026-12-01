@@ -7,6 +7,7 @@ import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
+import { DraftWatch } from './draftWatch'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
@@ -30,6 +31,8 @@ export interface AppServices {
   ready: ReadyService
   share: ShareService
   admin: AdminService
+  /** Notices a draft starting (the app only; tests pass one when they need it). */
+  draftWatch?: DraftWatch
 }
 
 const FRIENDS_READY = [
@@ -75,6 +78,7 @@ export function createAppServices(): AppServices {
     billing: new LocalSubscriptionService(auth),
     support: new FakeSupportService(),
     ...social(decks),
+    draftWatch: new DraftWatch(logs),
   }
 }
 

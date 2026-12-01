@@ -21,6 +21,7 @@ Updated 2026-12-01 (hosting checklist added).
 | Per-game detail (turns, mulligans, life, cards drawn) | Partial | Demo data has it; the real parser gives one record per match (score, play/draw, opponent, event). Port `match_log.dart` next |
 | Live draft from the log (Quick, Premier, Sealed) | **Real** | `draftLog.ts` ported from `draft_log.dart`; overlay polls every second |
 | Land count and suggested build in the overlay | **Lab only** | 17 lands to start (12–20); the pack ranking's curve, the spell slots (40 − lands), the suggested build and the basic split follow it; Copy for Arena (`core/draft/landPlan.ts`) |
+| "Use the overlay" when a draft starts | **Lab only** | While the app is open: banner on any page (subscribers: Open overlay; others: what it does + See the plan), tab-title marker and optional desktop notification in a background tab; once per event; Settings toggle. Needs a log that grows (connected folder) to catch a draft live |
 | Draft pick ratings from 17lands | Partial | Ranked by your colors and curve instead (no 17lands feed); live uses `ensureDraftRatings` |
 | Deck tracker during games | Not yet | |
 

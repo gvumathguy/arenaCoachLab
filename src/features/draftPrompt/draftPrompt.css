@@ -1,0 +1,4 @@
+.draft-prompt { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-5); background: color-mix(in srgb, var(--petrol) 16%, var(--surface)); border-bottom: 1px solid var(--line); }
+.draft-prompt__text { flex: 1 1 360px; }
+.draft-prompt__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.draft-prompt a.chip { text-decoration: none; }

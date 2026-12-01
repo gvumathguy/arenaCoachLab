@@ -8,9 +8,11 @@ export interface Settings {
   autoSync: boolean
   /** Lands in a Limited build (overlay suggestions); 17 to start. */
   limitedLands: number
+  /** Show "use the overlay" when a draft starts. */
+  draftPrompt: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true, limitedLands: 17 }
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true, limitedLands: 17, draftPrompt: true }
 
 export interface SettingsStore {
   get(): Settings
