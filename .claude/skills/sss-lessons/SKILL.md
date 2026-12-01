@@ -28,7 +28,8 @@ this one task. Most changes teach nothing new; then skip it.
 2. **Otherwise add** `lessons/<topic>-<short-slug>.md` (lowercase, hyphens), using
    the format below. One lesson per file, under about 1,500 characters.
 3. **Include it in the same push** as the change. Then offer to run the brain-sync
-   skill, which sends it to sssBrain and every SSS project.
+   skill, which sends it to sssBrain; other projects get it when someone working
+   on them updates their brain.
 4. **Promote it if it's a rule.** If every session must follow it, also add
    one line to the standards with the brain-update skill.
 
