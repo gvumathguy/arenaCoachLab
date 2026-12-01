@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest'
+import { NOW } from '../clock'
+import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../fixtures'
+import type { MatchResult } from '../models'
+import { applyFilter, DEFAULT_FILTER } from './filters'
+import { summary } from './summary'
+import { matchups } from './matchups'
+import { hands } from './hands'
+import { bestCard, cardStats, troubleCard } from './cards'
+import { monthly, rolling } from './trends'
+import { deckHealth, nextSteps } from './advice'
+
+let n = 0
+const g = (p: Partial<MatchResult>): MatchResult => ({
+  id: `t${n++}`, deckId: 'ember-rush', playedAt: '2026-11-20T10:00:00Z', won: true, opponentColors: ['R'], onPlay: true, turns: 8,
+  bo: 'Bo1', gameNo: 1, postBoard: false, keptCards: 7, landsInOpener: 3, minutes: 10, opponentArchetype: 'Mono-Red Aggro', drawn: [], mana: 'normal', ...p,
+})
+
+describe('summary', () => {
+  it('is empty-safe', () => {
+    const s = summary([])
+    expect(s.games).toBe(0)
+    expect(s.gameWinRate).toBeNull()
+    expect(s.matchWinRate).toBeNull()
+    expect(s.avgTurns).toBeNull()
+    expect(s.streak).toBeNull()
+    expect(s.last10).toEqual([])
+  })
+  it('computes rates from a small sample', () => {
+    const games = [
+      g({ won: true, onPlay: true }),
+      g({ won: false, onPlay: false, keptCards: 6 }),
+      g({ id: 'b1', matchId: 'M', bo: 'Bo3', gameNo: 1, won: false, onPlay: true, playedAt: '2026-11-21T10:00:00Z' }),
+      g({ id: 'b2', matchId: 'M', bo: 'Bo3', gameNo: 2, postBoard: true, won: true, onPlay: false, playedAt: '2026-11-21T10:15:00Z' }),
+      g({ id: 'b3', matchId: 'M', bo: 'Bo3', gameNo: 3, postBoard: true, won: true, onPlay: true, playedAt: '2026-11-21T10:30:00Z' }),
+    ]
+    const s = summary(games)
+    expect(s.games).toBe(5)
+    expect(s.matches).toBe(3)
+    expect(s.gameWinRate).toBeCloseTo(3 / 5)
+    expect(s.matchWinRate).toBeCloseTo(2 / 3) // the Bo3 2–1 is one match win
+    expect(s.onPlay).toBeCloseTo(2 / 3)
+    expect(s.onDraw).toBeCloseTo(1 / 2)
+    expect(s.postBoard).toBeCloseTo(1)
+    expect(s.game1).toBeCloseTo(0) // only the Bo3's game 1 counts
+    expect(s.mulliganRate).toBeCloseTo(1 / 5)
+    expect(s.streak).toEqual({ kind: 'W', n: 2 })
+  })
+})
+
+describe('filters', () => {
+  it('keeps only the last 7 days', () => {
+    const out = applyFilter(FIXTURE_MATCHES, { ...DEFAULT_FILTER, period: '7d' }, FIXTURE_DECKS)
+    const cutoff = Date.parse(NOW) - 7 * 86_400_000
+    expect(out.length).toBeGreaterThan(0)
+    expect(out.every((m) => Date.parse(m.playedAt) >= cutoff)).toBe(true)
+  })
+  it('filters by format and Bo', () => {
+    const lim = applyFilter(FIXTURE_MATCHES, { ...DEFAULT_FILTER, format: 'Limited' }, FIXTURE_DECKS)
+    expect(lim.every((m) => FIXTURE_DECKS.find((d) => d.id === m.deckId)!.format === 'Limited')).toBe(true)
+    const none = applyFilter(FIXTURE_MATCHES, { ...DEFAULT_FILTER, bo: 'Bo3', deckId: 'clockwork' }, FIXTURE_DECKS)
+    expect(none).toEqual([])
+  })
+  it('every analysis accepts an empty filter result', () => {
+    expect(() => [summary([]), matchups([]), hands([]), cardStats([]), monthly([]), rolling([]), nextSteps([], FIXTURE_DECKS), deckHealth([])]).not.toThrow()
+    expect(JSON.stringify([summary([]), matchups([]), hands([]), monthly([]), rolling([])])).not.toMatch(/NaN|Infinity/)
+  })
+})
+
+describe('matchups, hands, cards', () => {
+  it('groups by opponent archetype, most played first', () => {
+    const m = matchups(FIXTURE_MATCHES)
+    expect(m.length).toBeGreaterThan(3)
+    for (let i = 1; i < m.length; i++) expect(m[i - 1].games).toBeGreaterThanOrEqual(m[i].games)
+    expect(m.reduce((s, x) => s + x.games, 0)).toBe(FIXTURE_MATCHES.length)
+  })
+  it('splits hands by lands and by cards kept', () => {
+    const h = hands(FIXTURE_MATCHES)
+    expect(h.byLands.reduce((s, x) => s + x.games, 0)).toBe(FIXTURE_MATCHES.length)
+    expect(h.byKept.map((k) => k.kept)).toContain(7)
+    expect(h.screwFlood.find((x) => x.kind === 'normal')!.share).toBeGreaterThan(0.5)
+  })
+  it('needs 5 draws before naming a best or trouble card', () => {
+    const few = [g({ drawn: ['A'] }), g({ drawn: ['A'] })]
+    expect(bestCard(few)).toBeNull()
+    expect(troubleCard(few)).toBeNull()
+    const ember = FIXTURE_MATCHES.filter((m) => m.deckId === 'ember-rush')
+    expect(cardStats(ember).every((c) => c.drawn > 0)).toBe(true)
+  })
+})
+
+describe('trends and advice', () => {
+  it('covers September to November', () => {
+    expect(monthly(FIXTURE_MATCHES).map((x) => x.month)).toEqual(['2026-09', '2026-10', '2026-11'])
+    const r = rolling(FIXTURE_MATCHES, 20)
+    expect(r.length).toBe(FIXTURE_MATCHES.length - 19)
+  })
+  it('gives one to three next steps with words', () => {
+    const steps = nextSteps(FIXTURE_MATCHES, FIXTURE_DECKS)
+    expect(steps.length).toBeGreaterThanOrEqual(1)
+    expect(steps.length).toBeLessThanOrEqual(3)
+    for (const s of steps) { expect(s.title.length).toBeGreaterThan(5); expect(s.body.length).toBeGreaterThan(10) }
+    const h = deckHealth(FIXTURE_MATCHES.filter((m) => m.deckId === 'ember-rush'))
+    expect(h.good.length + h.watch.length).toBeGreaterThan(0)
+  })
+})
