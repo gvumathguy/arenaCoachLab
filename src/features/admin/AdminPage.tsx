@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { Navigate } from 'react-router'
 import { Bars } from '../../components/charts/Bars'
 import { Kpis, Section, Table } from '../analysis/parts'
@@ -29,7 +30,7 @@ export function AdminPage() {
   const note = admin.broadcast()
   return (
     <section className="container fmt admin">
-      <header className="fmt__head"><p className="eyebrow">Admin</p><h1>Admin</h1><p className="fmt__lede">Lab: every number here is made up. Blocks, tickets and the broadcast work in this browser.</p></header>
+      <PageHeader title="Admin" tint="petrol" lede="Lab: every number here is made up. Blocks, tickets and the broadcast work in this browser." />
       <Kpis items={[
         { lbl: 'Online now', val: online.length, sub: `of ${accounts.length} accounts` },
         { lbl: 'Paying', val: paid.length, sub: `${accounts.filter((a) => a.plan === 'Trial').length} on a trial` },

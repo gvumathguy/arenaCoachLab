@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router'
+import { PageHeader } from '../../components/PageHeader'
+import { deckWash } from '../../core/mana'
 import { ManaPips } from '../../components/ManaPips'
 import { useLadders } from '../../core/services/appServices'
 import '../formats.css'
@@ -15,10 +17,7 @@ export function PlayerPage() {
   return (
     <section className="container fmt">
       <Link className="matchp__back" to={`/app/ladders/${ladder.id}`}><span aria-hidden="true">←</span> {ladder.name}</Link>
-      <header className="fmt__head">
-        <p className="eyebrow"><ManaPips colors={p.colors} size={14} /> {p.deckName}{p.you ? ' · You' : ''}</p>
-        <h1>{p.name}</h1>
-      </header>
+      <PageHeader title={p.name} sub={<><ManaPips colors={p.colors} size={14} /> {p.deckName}{p.you ? ' · You' : ''}</>} wash={p.colors.length ? deckWash(p.colors) : undefined} />
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           <div><dt>Record</dt><dd className="num">{p.wins}–{p.losses}</dd></div>

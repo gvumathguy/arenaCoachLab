@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { formatPercent } from '../../core/stats'
@@ -19,18 +20,14 @@ export function PublicProfilePage() {
   if (!p) {
     return (
       <section className="container fmt">
-        <header className="fmt__head"><p className="eyebrow">Profile</p><h1>Not shared</h1></header>
+        <PageHeader title="Not shared" sub="Arena Coach profile" />
         <p className="muted">This profile isn’t shared, or the link was replaced.</p>
       </section>
     )
   }
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Arena Coach profile</p>
-        <h1>{p.displayName}</h1>
-        <p className="muted">Updated {new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
-      </header>
+      <PageHeader title={p.displayName} sub={<>Arena Coach profile · updated {new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</>} tint="petrol" />
       {p.record && (
         <div className="profile__stats">
           <div className="panel-card"><p className="muted">Win rate</p><p className="profile__big num">{formatPercent(p.record.winRate)}</p></div>

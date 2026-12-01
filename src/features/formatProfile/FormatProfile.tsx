@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { ManaPips } from '../../components/ManaPips'
 import type { FormatProfile } from '../../core/analysis/formatProfile'
 import { COLORLESS, MANA, deckWash } from '../../core/mana'
@@ -15,17 +16,17 @@ const colorName = (c: ManaColor | 'C') => (c === 'C' ? 'Colorless' : MANA[c].nam
  * With no games yet it stays neutral.
  */
 export function FormatHeader({ title, sub, profile, nav }: { title: string; sub?: ReactNode; profile: FormatProfile; nav?: ReactNode }) {
-  const main = profile.colors.filter((c) => c.share >= 0.12 && c.color !== 'C').sort((a, b) => b.share - a.share).map((c) => c.color as ManaColor)
-  const style = main.length ? ({ ['--fmt-wash' as string]: deckWash(main) } as CSSProperties) : undefined
   return (
-    <header className={`fhead ${main.length ? 'has-wash' : ''}`} style={style}>
-      <span className="fhead__wash" aria-hidden="true" />
-      {nav}
-      <h1 className="fhead__title">{title}</h1>
-      {sub && <p className="fhead__sub">{sub}</p>}
+    <PageHeader title={title} sub={sub} nav={nav} wash={colorWash(profile)}>
       {profile.games > 0 && <ColorBand colors={profile.colors} />}
-    </header>
+    </PageHeader>
   )
+}
+
+/** A wash from the main colors of a set of games (none when there are no games). */
+export function colorWash(profile: FormatProfile): string | undefined {
+  const main = profile.colors.filter((c) => c.share >= 0.12 && c.color !== 'C').sort((a, b) => b.share - a.share).map((c) => c.color as ManaColor)
+  return main.length ? deckWash(main) : undefined
 }
 
 /** Your games split by deck color, as one band with a legend. */

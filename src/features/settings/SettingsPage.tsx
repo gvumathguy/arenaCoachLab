@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ConnectLog } from '../sync/ConnectLog'
 import { InviteSection } from '../account/InviteSection'
@@ -39,9 +40,13 @@ export function SettingsPage() {
 
   return (
     <section className="container fmt settings">
-      <header className="fmt__head"><p className="eyebrow">Settings</p><h1>Settings</h1></header>
+      <PageHeader title="Settings">
+        <nav className="jump" aria-label="Settings sections">
+          {[['appearance', 'Appearance'], ['arena-log', 'Arena log'], ['plan', 'Plan'], ['sharing', 'Sharing'], ['help', 'Help'], ['reset', 'Reset data']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a>)}
+        </nav>
+      </PageHeader>
 
-      <div className="panel-card">
+      <div className="panel-card" id="appearance">
         <h2 className="panel-card__h">Appearance</h2>
         <div className="seg" role="radiogroup" aria-label="Theme">
           {(['dark', 'light'] as const).map((t) => (
@@ -77,7 +82,7 @@ export function SettingsPage() {
         )}
       </div>
 
-      <div className="panel-card">
+      <div className="panel-card" id="plan">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
         <label className="settings__check">
@@ -90,7 +95,7 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <div className="panel-card">
+      <div className="panel-card" id="sharing">
         <h2 className="panel-card__h">Share my profile</h2>
         <SharePanel />
       </div>
@@ -100,7 +105,7 @@ export function SettingsPage() {
         <InviteSection />
       </div>
 
-      <div className="panel-card">
+      <div className="panel-card" id="help">
         <h2 className="panel-card__h">Support and community</h2>
         <SupportChat />
         <div className="settings__row">
@@ -110,7 +115,7 @@ export function SettingsPage() {
         {outward && <NotInLab action={outward} />}
       </div>
 
-      <div className="panel-card settings__danger">
+      <div className="panel-card settings__danger" id="reset">
         <h2 className="panel-card__h">Reset data</h2>
         <p className="muted">{source === 'player' ? 'Deletes the decks and games synced from your Arena log (kept only in this browser) and clears Syncs and settings.' : 'Puts back the made-up decks and games and clears your notes, Syncs and settings.'}</p>
         {!confirm ? (

@@ -4,6 +4,9 @@ import { useMatches, usePro, useServices } from '../../core/services/appServices
 import { FREE } from '../../core/billing/tiers'
 import { ProLock, ProTag } from '../account/ProLock'
 import { FilterBar } from './FilterBar'
+import { PageHeader } from '../../components/PageHeader'
+import { PlotArt } from '../../components/HeaderArt'
+import { rolling } from '../../core/analysis/trends'
 import { Cards } from './tabs/Cards'
 import { Games } from './tabs/Games'
 import { Hands } from './tabs/Hands'
@@ -42,10 +45,11 @@ export function AnalysisPage() {
 
   return (
     <section className="container analysis">
-      <header className="analysis__head">
-        <p className="eyebrow">Analysis</p>
-        <h1>{games.length} games</h1>
-      </header>
+      <PageHeader
+        title={`${games.length} games`}
+        sub="Analysis · filter by period, deck and format"
+        art={<PlotArt values={rolling(games, 20).map((r) => r.winRate)} />}
+      />
       <FilterBar filter={filter} set={setFilter} decks={all} />
       <div className="a-tabs" role="tablist" aria-label="Analysis">
         {TABS.map((t) => (

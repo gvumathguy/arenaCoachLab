@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { fromBackup, toBackup, toCsv, toJson } from '../../core/export'
 import { downloadText } from '../../core/download'
 import { useRef } from 'react'
@@ -70,11 +71,13 @@ export function ExportPage() {
 
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Export</p>
-        <h1>Export your games</h1>
-        <p className="fmt__lede">Every game as a spreadsheet-ready CSV or as JSON. Demo games export free; your own games use a data export, as in the live app.</p>
-      </header>
+      <PageHeader
+        title="Export your games"
+        sub="Export · CSV and JSON"
+        lede="Every game as a spreadsheet-ready CSV or as JSON. Demo games export free; your own games use a data export, as in the live app."
+      >
+        <Manifest />
+      </PageHeader>
       <div className="fbar">
         <div className="seg" role="group" aria-label="File type">
           {(['CSV', 'JSON'] as const).map((k) => <button key={k} type="button" className={kind === k ? 'is-on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
@@ -113,5 +116,19 @@ export function ExportPage() {
         <p role="status" className="muted">{backupStatus}</p>
       </div>
     </section>
+  )
+}
+
+/** What an export holds, counted from your data: games, matches, decks, opponents. */
+function Manifest() {
+  const { decks } = useServices()
+  const matches = useMatches()
+  const matchIds = new Set(matches.map((m) => m.matchId ?? m.id))
+  const opponents = new Set(matches.map((m) => m.opponentName ?? m.opponentArchetype).filter(Boolean))
+  const items: [string, number][] = [['games', matches.length], ['matches', matchIds.size], ['decks', decks.listDecks().length], ['opponents', opponents.size]]
+  return (
+    <ul className="manifest" aria-label="What an export holds">
+      {items.map(([k, n]) => <li key={k}><span className="num">{n.toLocaleString('en')}</span> {k}</li>)}
+    </ul>
   )
 }

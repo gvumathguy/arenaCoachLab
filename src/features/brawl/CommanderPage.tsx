@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router'
+import { PageHeader } from '../../components/PageHeader'
+import { deckWash } from '../../core/mana'
 import { ManaPips } from '../../components/ManaPips'
 import { bestCard } from '../../core/analysis/cards'
 import { summary } from '../../core/analysis/summary'
@@ -21,10 +23,7 @@ export function CommanderPage() {
   return (
     <section className="container fmt">
       <Link className="matchp__back" to="/app/brawl"><span aria-hidden="true">←</span> Brawl</Link>
-      <header className="fmt__head">
-        <p className="eyebrow"><ManaPips colors={c.colors} size={14} /> {colorLabel(c.colors)} · 100 cards</p>
-        <h1>{c.name}</h1>
-      </header>
+      <PageHeader title={c.name} sub={<><ManaPips colors={c.colors} size={14} /> {colorLabel(c.colors)} · 100 cards</>} wash={deckWash(c.colors)} />
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           <div><dt>Games</dt><dd className="num">{s.games}</dd></div>

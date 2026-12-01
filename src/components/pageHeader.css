@@ -1,0 +1,47 @@
+/* The shared page header: title, subtitle, and one accent from the page's own information. */
+.phead { position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; padding-bottom: var(--space-2); }
+.phead__main { display: grid; gap: var(--space-3); min-width: 0; flex: 1 1 320px; }
+.phead__wash {
+  position: absolute; z-index: -2; pointer-events: none;
+  inset: -120px calc(-1 * var(--gutter)) auto; height: 480px;
+  background: var(--phead-wash, none); opacity: 0;
+  /* Faded on every side, so it never shows an edge (a back link above, a narrow page). */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 45%, transparent 100%), linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 45%, transparent 100%), linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+  transition: opacity 400ms ease;
+}
+.phead.has-wash .phead__wash { opacity: 0.26; }
+[data-theme='light'] .phead.has-wash .phead__wash { opacity: 0.15; }
+.phead__art { position: absolute; z-index: -1; right: 0; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; color: var(--section, var(--accent)); }
+.phead__art svg { display: block; max-width: 100%; height: auto; }
+.phead__title { font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; margin: var(--space-2) 0 0; text-wrap: balance; }
+.phead__sub { margin: 0; color: var(--ink-muted); font-size: 15px; }
+.phead__sub .pips { vertical-align: -3px; margin-right: 2px; }
+.phead__lede { margin: 0; color: var(--ink-muted); max-width: 62ch; }
+.phead__actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: var(--space-3); flex: 0 0 auto; }
+@media (max-width: 720px) { .phead__actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: stretch; } }
+@media (max-width: 860px) { .phead__art { opacity: 0.5; } }
+@media (max-width: 640px) { .phead__title { font-size: 40px; } .phead__art { display: none; } }
+
+/* Settings: jump links to each section (the page stays quiet otherwise). */
+.jump { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.jump a { font-size: 13px; padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); color: var(--ink-muted); text-decoration: none; transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+@media (hover: hover) { .jump a:hover { color: var(--ink); border-color: var(--section, var(--accent)); } }
+.jump a:focus-visible { outline: 2px solid var(--section, var(--accent)); outline-offset: 2px; }
+
+/* Export: what an export holds (data, so the numbers read as data). */
+.manifest { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.manifest li { font-size: 13px; color: var(--ink-muted); padding: 6px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.manifest .num { font-family: var(--font-mono); color: var(--ink); }
+
+/* A Limited run as its slots. */
+.run-track { display: flex; align-items: center; gap: var(--space-4); }
+.run-track > span { display: flex; gap: 5px; }
+.run-track i { width: 14px; height: 14px; border-radius: 4px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.run-track__wins i.is-on { background: var(--brass); box-shadow: none; }
+.run-track__losses i.is-on { background: var(--loss); box-shadow: none; }
+
+/* Settings sections land below the sticky top bar. */
+.settings .panel-card[id] { scroll-margin-top: 88px; }
