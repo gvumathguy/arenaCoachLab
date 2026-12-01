@@ -10,6 +10,8 @@ export interface SyncService {
   readonly lastAdded: number
   /** Runs a sync. While one is running, returns the same promise. */
   sync(): Promise<{ added: number }>
+  /** Back to "never synced" (Settings → Reset). */
+  reset(): void
   subscribe(fn: () => void): () => void
 }
 
@@ -41,6 +43,12 @@ export class FakeSyncService implements SyncService {
       this.inFlight = null
     })
     return this.inFlight
+  }
+
+  reset() {
+    this.lastSyncedAt = null
+    this.lastAdded = 0
+    this.set('idle')
   }
 
   private async run(): Promise<{ added: number }> {

@@ -6,7 +6,6 @@ import { useServices } from './core/services/appServices'
 import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
-import * as Stub from './features/placeholders'
 import { AnalysisPage } from './features/analysis/AnalysisPage'
 import { BrainPage } from './features/brain/BrainPage'
 import { MatchPage } from './features/match/MatchPage'
@@ -15,6 +14,13 @@ import { CommanderPage } from './features/brawl/CommanderPage'
 import { ConstructedPage } from './features/constructed/ConstructedPage'
 import { LimitedPage } from './features/limited/LimitedPage'
 import { RunPage } from './features/limited/RunPage'
+import { ExportPage } from './features/export/ExportPage'
+import { LadderPage } from './features/ladders/LadderPage'
+import { LaddersPage } from './features/ladders/LaddersPage'
+import { PlayerPage } from './features/ladders/PlayerPage'
+import { OverlayPage } from './features/overlay/OverlayPage'
+import { SettingsPage } from './features/settings/SettingsPage'
+import { TutorialPage } from './features/tutorial/TutorialPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -62,13 +68,13 @@ function CommanderRoute() {
 }
 function LadderRoute() {
   const { ladderId = '' } = useParams()
-  return useServices().ladders.get(ladderId) ? <Stub.LadderStub /> : <Navigate to="/app/ladders" replace />
+  return useServices().ladders.get(ladderId) ? <LadderPage /> : <Navigate to="/app/ladders" replace />
 }
 function PlayerRoute() {
   const { ladderId = '', playerId = '' } = useParams()
   const { ladders } = useServices()
   if (!ladders.get(ladderId)) return <Navigate to="/app/ladders" replace />
-  return ladders.player(ladderId, playerId) ? <Stub.PlayerStub /> : <Navigate to={`/app/ladders/${ladderId}`} replace />
+  return ladders.player(ladderId, playerId) ? <PlayerPage /> : <Navigate to={`/app/ladders/${ladderId}`} replace />
 }
 
 export function AppRoutes() {
@@ -90,13 +96,13 @@ export function AppRoutes() {
           <Route path="/app/limited/:runId" element={page(<RunRoute />)} />
           <Route path="/app/brawl" element={page(<BrawlPage />)} />
           <Route path="/app/brawl/:commanderId" element={page(<CommanderRoute />)} />
-          <Route path="/app/ladders" element={page(<Stub.LaddersStub />)} />
+          <Route path="/app/ladders" element={page(<LaddersPage />)} />
           <Route path="/app/ladders/:ladderId" element={page(<LadderRoute />)} />
           <Route path="/app/ladders/:ladderId/players/:playerId" element={page(<PlayerRoute />)} />
-          <Route path="/app/export" element={page(<Stub.ExportStub />)} />
-          <Route path="/app/overlay" element={page(<Stub.OverlayStub />)} />
-          <Route path="/app/settings" element={page(<Stub.SettingsStub />)} />
-          <Route path="/app/tutorial" element={page(<Stub.TutorialStub />)} />
+          <Route path="/app/export" element={page(<ExportPage />)} />
+          <Route path="/app/overlay" element={page(<OverlayPage />)} />
+          <Route path="/app/settings" element={page(<SettingsPage />)} />
+          <Route path="/app/tutorial" element={page(<TutorialPage />)} />
           <Route path="/app/brain" element={page(<BrainPage />)} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>

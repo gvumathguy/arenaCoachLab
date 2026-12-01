@@ -33,3 +33,4 @@
 .chat__send:active:not(:disabled) { transform: scale(0.92); }
 .chat__send:disabled { opacity: 0.3; cursor: default; }
 @media (max-width: 640px) { .msg { max-width: 92%; } .chat { padding: var(--space-4); } }
+.coach__plan { font-size: 13px; color: var(--ink-faint); }

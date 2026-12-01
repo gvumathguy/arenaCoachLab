@@ -81,6 +81,7 @@ function Conversation({ deck }: { deck: Deck }) {
         <h1>
           <span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span>
         </h1>
+        <p className="coach__plan">Lab build: unlimited questions. The live app's AI Coach plan allows 50 a day.</p>
       </header>
 
       <div className="chat">
