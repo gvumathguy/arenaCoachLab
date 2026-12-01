@@ -97,7 +97,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
   const matches: MatchResult[] = []
   const replays: Record<string, GameReplay> = {}
   const gamesByMatch = new Map<string, ArenaGame[]>()
-  for (const g of log.games ?? []) if (g.complete) gamesByMatch.set(g.matchId, [...(gamesByMatch.get(g.matchId) ?? []), g])
+  for (const g of log.games ?? []) gamesByMatch.set(g.matchId, [...(gamesByMatch.get(g.matchId) ?? []), g])
   for (const m of log.matches) {
     if (!m.deckId || !known.has(m.deckId)) {
       unassigned++
@@ -108,7 +108,11 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     const started = m.startedAt ? Date.parse(m.startedAt) : NaN
     const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
     // Turn by turn when the log has the games: one record per game, each with its replay.
-    const games = (gamesByMatch.get(m.matchId) ?? []).sort((a, b) => a.gameNumber - b.gameNumber)
+    // A game without a game-over state (often a concession) takes its result from the match's per-game results.
+    const games = (gamesByMatch.get(m.matchId) ?? [])
+      .map((g) => withResult(g, m))
+      .filter((g): g is ArenaGame => g != null)
+      .sort((a, b) => a.gameNumber - b.gameNumber)
     if (games.length) {
       for (const g of games) {
         const r = gameResult(g, m, games[0], cards)
@@ -140,6 +144,15 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
   }
   return { decks, matches, ranks: ranksFrom(log.rank), playerName: log.playerName, unassigned, allDeckIds: log.allDeckIds, deletedDeckIds: log.deletedDeckIds ?? [], replays }
+}
+
+/** The game with its result: its own game-over state, else the match's result for that game; null when neither says. */
+function withResult(g: ArenaGame, m: ArenaMatch): ArenaGame | null {
+  if (g.complete) return g
+  const r = m.gameResults?.[g.gameNumber - 1]
+  if (!r) return null
+  const won = r.outcome === 'draw' ? null : r.outcome === 'win'
+  return { ...g, complete: true, won, endReason: r.reason ?? g.endReason, replay: { ...g.replay, result: { won, ...(r.reason ? { reason: r.reason } : {}) } } }
 }
 
 /** A game's id: game 1 keeps the match id (so a Bo1 game, and older saved matches, keep theirs). */
@@ -188,6 +201,8 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
     opponentColors: MANA_ORDER.filter((c) => opp.has(c)),
     onPlay: g.onPlay ?? m.onPlay ?? false,
     turns: n,
+    gameTurns: g.turns,
+    ...(g.endReason ? { endReason: g.endReason } : {}),
     minutes: Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.max(1, Math.round((end - start) / 60000)) : undefined,
     keptCards: Math.max(5, 7 - g.mulligans) as 7 | 6 | 5,
     landsInOpener: g.openingLands,

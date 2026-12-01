@@ -543,10 +543,13 @@ export class MtgaLogState {
     let wins = 0
     let losses = 0
     let outcome: MatchOutcome | undefined
+    const gameResults: { outcome: MatchOutcome; reason?: string }[] = []
     for (const r of results) {
       const winner = isNum(r.winningTeamId) ? r.winningTeamId : undefined
       const isDraw = r.result === 'ResultType_Draw'
       if (r.scope === 'MatchScope_Game') {
+        const reason = isStr(r.reason) ? r.reason.replace('ResultReason_', '') : undefined
+        gameResults.push({ outcome: isDraw || winner == null ? 'draw' : winner === team ? 'win' : 'loss', ...(reason ? { reason } : {}) })
         if (isDraw || winner == null) continue
         if (winner === team) wins++
         else losses++
@@ -572,6 +575,7 @@ export class MtgaLogState {
       onPlay,
       gameWins: wins,
       gameLosses: losses,
+      gameResults,
       startedAt: iso(mb.startedAt),
       endedAt: iso(mb.endedAt),
     }

@@ -55,3 +55,6 @@
 }
 .replay__grid p.muted { font-size: 14px; margin: 0; }
 .replay__grid .replay__small { font-size: 13px; margin-top: var(--space-2); }
+.replay__end { font-weight: 600; }
+.replay__end--w { color: var(--win); }
+.replay__end--l { color: var(--loss); }

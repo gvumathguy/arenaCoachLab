@@ -29,7 +29,12 @@ export function moments(g: MatchResult): Moment[] {
 export function gameLine(g: MatchResult): string {
   const lands = g.landsByTurn ? g.landsByTurn[Math.min(3, g.turns - 1)] : null
   const mana = g.mana === 'screw' ? 'mana screw' : g.mana === 'flood' ? 'mana flood' : 'smooth mana'
-  return `${g.won ? 'Won' : 'Lost'} on the ${g.onPlay ? 'play' : 'draw'} in ${g.turns} turns${g.keptCards && g.keptCards < 7 ? `, after a mulligan to ${g.keptCards}` : ''}. ${mana[0].toUpperCase() + mana.slice(1)}${lands != null ? `: ${lands} of your first 4 land drops` : ''}.`
+  // Arena's own turn count when the log gave it (turn 2 is the opponent's first turn on the play).
+  const t = g.gameTurns ?? g.turns
+  const when = t > 0 ? ` on turn ${t}` : ''
+  const how = g.endReason === 'Concede' ? (g.won ? ' (they conceded)' : ' (you conceded)') : g.endReason === 'Timeout' ? ' (on time)' : ''
+  const detail = g.landsByTurn ? ` ${mana[0].toUpperCase() + mana.slice(1)}${lands != null ? `: ${lands} of your first ${Math.min(4, g.landsByTurn.length)} land drops` : ''}.` : g.turns ? '' : ' No turn-by-turn detail for this game.'
+  return `${g.won ? 'Won' : g.draw ? 'Drew' : 'Lost'} on the ${g.onPlay ? 'play' : 'draw'}${when}${how}${g.keptCards && g.keptCards < 7 ? `, after a mulligan to ${g.keptCards}` : ''}.${detail}`
 }
 
 export function couldDoBetter(games: MatchResult[]): string[] {

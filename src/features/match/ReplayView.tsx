@@ -35,6 +35,10 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
   const t = turns[Math.min(i, turns.length - 1)]
   const mineIndex = turns.slice(0, i + 1).filter((x) => x.mine).length
   const here = flags.filter((f) => f.turn === t.turn)
+  // The last turn ends with how the game ended (a concession often has no other trace).
+  const last = i >= turns.length - 1
+  const r = replay.result
+  const ending = last && r ? endingText(r) : null
   const go = (turn: number) => setI(Math.max(0, turns.findIndex((x) => x.turn === turn)))
 
   return (
@@ -82,8 +86,11 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
       <div className="replay__grid">
         <section aria-label="What happened">
           <h3 className="replay__h">What happened</h3>
-          {t.events.length ? (
-            <ol className="replay__events">{t.events.map((e, k) => <li key={k}><EventLine e={e} names={names} /></li>)}</ol>
+          {t.events.length || ending ? (
+            <ol className="replay__events">
+              {t.events.map((e, k) => <li key={k}><EventLine e={e} names={names} /></li>)}
+              {ending && <li className={`replay__end replay__end--${replay.result?.won ? 'w' : 'l'}`}>{ending}</li>}
+            </ol>
           ) : <p className="muted">Nothing logged this turn.</p>}
         </section>
         <section aria-label="Your hand">
@@ -98,6 +105,13 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
       <p className="muted replay__small">End of turn. Only what you could see: their hand is a count, libraries are counts.</p>
     </div>
   )
+}
+
+function endingText(r: NonNullable<GameReplay['result']>): string {
+  if (r.won == null) return 'The game ended in a draw'
+  if (r.reason === 'Concede') return r.won ? 'They conceded: you won' : 'You conceded'
+  if (r.reason === 'Timeout') return r.won ? 'They ran out of time: you won' : 'You ran out of time'
+  return r.won ? 'You won the game' : 'They won the game'
 }
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
