@@ -1,11 +1,11 @@
 {
  "page": "dist/index.html",
  "url": null,
- "root": "dist",
+ "root": null,
  "kind": "software",
  "category": null,
  "primary": null,
  "rounds": 3,
- "start": "2026-12-01T06:38:29.975Z",
+ "start": "2026-12-01T06:47:37.497Z",
  "by": "gate.mjs --start"
 }
