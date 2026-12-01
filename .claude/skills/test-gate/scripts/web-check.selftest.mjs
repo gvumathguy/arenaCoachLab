@@ -1,5 +1,7 @@
 // Checks web-check.mjs on two throwaway sites: one clean, one that overflows a
-// phone screen and logs a console error. Run: node web-check.test.mjs
+// phone screen and logs a console error. Run: node web-check.selftest.mjs
+// (Named .selftest, not .test: projects that run Vitest or Jest would pick up a
+// .test file as a suite and fail on it; lessons/testing-selftests-outside-runner-globs.md.)
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,4 +34,4 @@ assert.match(bad.out, /overflow .*index\.html.* 320px/)
 assert.match(bad.out, /console .*index\.html.*boom/)
 assert.match(bad.out, /web-check: FAIL/)
 
-console.log('web-check.test: PASS')
+console.log('web-check.selftest: PASS')

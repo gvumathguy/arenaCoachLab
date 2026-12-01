@@ -41,6 +41,10 @@ independent checks, research that would flood the main context.
 - Agents answer in their report format (`ux-research`, the builder's hand-back,
   `test-gate`). Read the verdict line first.
 - Agents can't call each other; the conductor passes results along, trimmed to what the next one needs.
+- A session only knows the agents that existed when it started. Right after
+  brain-sync adds or changes one, run it as `general-purpose` with "You are the
+  <name> agent: read `.claude/agents/<name>.md` and follow it exactly", the
+  same tool limits stated in the prompt, and its model; new sessions get it by name.
 
 ## Only the conductor
 Asks the user, approves designs, commits to shared branches, opens and merges

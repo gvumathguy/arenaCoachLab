@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Theme A · Petrol Ledger · Arena Coach Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Theme A "Petrol Ledger"
+   Fed by mtga.untapped.gg (raised, edged cards; section headers with a colour tick)
+   and curious.co (quiet ground, generous air). Accents: petrol #4f8f9a + brass #d4b06a.
+   Contrast on --surface #151a20: ink 14.0, muted 6.8, petrol-text 7.2, brass 8.5, win 8.5, loss 6.7. */
+:root {
+  color-scheme: dark;
+  --bg: #0d0f12;
+  --bg-band: #11151a;
+  --surface: #151a20;
+  --surface-2: #1c232b;
+  --edge: rgb(255 255 255 / 0.12);
+  --edge-strong: rgb(255 255 255 / 0.20);
+  --line: rgb(255 255 255 / 0.08);
+  --ink: #e8e6e1;
+  --ink-muted: #9aa3ad;
+  --ink-faint: #6b737d;
+  --petrol: #4f8f9a;
+  --petrol-text: #6fb0bb;   /* petrol lifted for text on dark */
+  --brass: #d4b06a;
+  --win: #8fc0a0;
+  --loss: #d98c82;
+  --mana-w: #F4ECD0; --mana-u: #4B9FE0; --mana-b: #8A7B8E; --mana-r: #B3261E; --mana-g: #3FA862;
+  --radius: 14px;
+  --radius-s: 8px;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 36px -22px rgb(0 0 0 / 0.75);
+  --font: 'Urbanist', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 40px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--petrol-text); outline-offset: 3px; border-radius: 6px; }
+
+/* Top bar */
+.top { position: sticky; top: 0; z-index: 5; background: rgb(13 15 18 / 0.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top__in { max-width: 1240px; margin: 0 auto; padding: 12px var(--gutter); display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+.brand__mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--petrol), #2e5960); display: grid; place-items: center; font: 600 13px var(--mono); color: #e8f3f4; }
+.nav { display: flex; gap: 4px; }
+.nav a { padding: 8px 12px; border-radius: 8px; color: var(--ink-muted); font-weight: 500; font-size: 15px; }
+.nav a[aria-current] { color: var(--ink); background: var(--surface-2); }
+.top__spacer { flex: 1; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--edge); display: grid; place-items: center; font: 500 13px var(--mono); color: var(--ink-muted); }
+
+main { max-width: 1240px; margin: 0 auto; padding: 36px var(--gutter) 64px; display: grid; gap: 36px; }
+
+.head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.eyebrow { font: 500 12px/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
+.head h1 { font-size: clamp(30px, 4vw, 40px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-muted); font-size: 14px; background: var(--surface); }
+.chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--petrol); }
+
+/* Section header: colour tick + rule, after untapped */
+.sec__h { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 17px; font-weight: 600; letter-spacing: -0.005em; }
+.sec__h::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: var(--tick, var(--petrol)); }
+.sec__h::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.sec__h small { order: 2; font: 400 13px var(--mono); color: var(--ink-faint); }
+
+.card { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.tile { padding: 20px 22px; display: grid; gap: 6px; }
+.tile__label { font-size: 14px; color: var(--ink-muted); font-weight: 500; }
+.tile__value { font: 500 36px/1.1 var(--mono); letter-spacing: -0.02em; }
+.tile__value .sep { color: var(--ink-faint); padding: 0 2px; }
+.tile__value .w { color: var(--win); } .tile__value .l { color: var(--loss); }
+.tile__meter { margin-top: 8px; height: 6px; border-radius: 3px; background: var(--surface-2); position: relative; overflow: hidden; }
+.tile__meter i { position: absolute; inset: 0 auto 0 0; background: var(--petrol); border-radius: 3px; }
+.tile__meter::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--bg); }
+.tile__note { font-size: 13px; color: var(--ink-faint); }
+
+/* Deck cards: clickable */
+.decks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.deck { position: relative; display: grid; gap: 14px; padding: 18px 18px 16px; cursor: pointer;
+  transition: translate 160ms cubic-bezier(.2,.8,.2,1), border-color 160ms ease-out, background-color 160ms ease-out; }
+.deck__bar { position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--deck-colors); }
+.deck__top { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding-right: 26px; }
+.deck__name { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.deck__fmt { font-size: 13px; color: var(--ink-muted); margin-top: 3px; }
+.pips { display: flex; gap: 4px; margin-top: 2px; }
+.pip { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px rgb(255 255 255 / 0.10); }
+.pip--w { background: var(--mana-w); } .pip--u { background: var(--mana-u); } .pip--b { background: var(--mana-b); } .pip--r { background: var(--mana-r); } .pip--g { background: var(--mana-g); }
+.deck__stats { display: flex; align-items: baseline; justify-content: space-between; }
+.deck__wr { font: 500 28px/1 var(--mono); letter-spacing: -0.02em; }
+.deck__wr.is-up { color: var(--win); } .deck__wr.is-down { color: var(--loss); }
+.deck__rec { font: 400 14px var(--mono); color: var(--ink-muted); }
+.wl { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.wl b { background: var(--win); opacity: .85; } .wl s { background: var(--loss); opacity: .55; }
+.deck__foot { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-muted); }
+.deck__open { color: var(--petrol-text); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.arrow { position: absolute; top: 16px; right: 14px; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-faint); background: var(--surface-2); transition: color 160ms ease-out, translate 160ms ease-out, background-color 160ms; }
+@media (hover: hover) {
+  .deck:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--petrol) 60%, var(--edge)); background: #171d24; }
+  .deck:hover .arrow { color: var(--ink); background: var(--petrol); translate: 1px -1px; }
+}
+.deck:active { scale: .985; }
+
+/* Next steps */
+.steps { padding: 6px 6px; }
+.step { display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 10px; cursor: pointer; transition: background-color 140ms ease-out; }
+.step + .step { border-top: 1px solid var(--line); }
+@media (hover: hover) { .step:hover { background: var(--surface-2); } .step:hover .step__go { color: var(--brass); translate: 2px 0; } }
+.step__n { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 500 14px var(--mono); color: #1b1408; background: var(--brass); }
+.step__t { font-weight: 600; }
+.step__d { font-size: 14px; color: var(--ink-muted); margin-top: 2px; }
+.step__go { color: var(--ink-faint); font-size: 20px; transition: color 140ms, translate 140ms; }
+
+footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter) 40px; font-size: 12px; color: var(--ink-faint); }
+
+@media (max-width: 1080px) { .decks { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .nav { display: none; }
+  main { padding-top: 24px; gap: 28px; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { padding: 16px; }
+  .tile:first-child { grid-column: 1 / -1; }
+  .tile__value { font-size: 30px; }
+  .decks { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top__in">
+    <a class="brand" href="#"><span class="brand__mark" aria-hidden="true">AC</span>Arena Coach</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#" aria-current="page">Dashboard</a><a href="#">Decks</a><a href="#">Matches</a><a href="#">Coach</a>
+    </nav>
+    <span class="top__spacer"></span>
+    <span class="avatar" aria-label="Account">P</span>
+  </div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <p class="eyebrow">Season overview</p>
+      <h1>Dashboard</h1>
+    </div>
+    <span class="chip">Tracking is on</span>
+  </div>
+
+  <section aria-labelledby="h-summary">
+    <h2 class="sec__h" id="h-summary">Summary</h2>
+    <div class="tiles">
+      <div class="card tile">
+        <span class="tile__label">Games tracked</span>
+        <span class="tile__value num">405</span>
+        <span class="tile__note">All formats</span>
+      </div>
+      <div class="card tile">
+        <span class="tile__label">Record</span>
+        <span class="tile__value num"><span class="w">211</span><span class="sep">–</span><span class="l">194</span></span>
+        <span class="tile__note">Wins – losses</span>
+      </div>
+      <div class="card tile">
+        <span class="tile__label">Win rate</span>
+        <span class="tile__value num">52%</span>
+        <div class="tile__meter" role="img" aria-label="52 percent, line marks 50 percent"><i style="width:52%"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-decks">
+    <h2 class="sec__h" id="h-decks" style="--tick: var(--brass)">Your decks <small>4 active</small></h2>
+    <div class="decks">
+      <a class="card deck" href="#" style="--deck-colors: var(--mana-r)">
+        <span class="deck__bar" aria-hidden="true"></span>
+        <span class="arrow" aria-hidden="true">↗</span>
+        <div class="deck__top">
+          <div><h3 class="deck__name">Ember Rush</h3><p class="deck__fmt">Standard</p></div>
+          <span class="pips" role="img" aria-label="Red"><span class="pip pip--r"></span></span>
+        </div>
+        <div class="deck__stats"><span class="deck__wr num is-up">63%</span><span class="deck__rec">10–6</span></div>
+        <div class="wl" aria-hidden="true"><b style="flex:10"></b><s style="flex:6"></s></div>
+        <div class="deck__foot"><span>16 games</span><span class="deck__open">Open deck</span></div>
+      </a>
+      <a class="card deck" href="#" style="--deck-colors: linear-gradient(90deg, var(--mana-w) 50%, var(--mana-u) 50%)">
+        <span class="deck__bar" aria-hidden="true"></span>
+        <span class="arrow" aria-hidden="true">↗</span>
+        <div class="deck__top">
+          <div><h3 class="deck__name">Tidal Ward Control</h3><p class="deck__fmt">Explorer</p></div>
+          <span class="pips" role="img" aria-label="White and blue"><span class="pip pip--w"></span><span class="pip pip--u"></span></span>
+        </div>
+        <div class="deck__stats"><span class="deck__wr num is-down">43%</span><span class="deck__rec">6–8</span></div>
+        <div class="wl" aria-hidden="true"><b style="flex:6"></b><s style="flex:8"></s></div>
+        <div class="deck__foot"><span>14 games</span><span class="deck__open">Open deck</span></div>
+      </a>
+      <a class="card deck" href="#" style="--deck-colors: linear-gradient(90deg, var(--mana-b) 50%, var(--mana-g) 50%)">
+        <span class="deck__bar" aria-hidden="true"></span>
+        <span class="arrow" aria-hidden="true">↗</span>
+        <div class="deck__top">
+          <div><h3 class="deck__name">Rootrot Midrange</h3><p class="deck__fmt">Standard</p></div>
+          <span class="pips" role="img" aria-label="Black and green"><span class="pip pip--b"></span><span class="pip pip--g"></span></span>
+        </div>
+        <div class="deck__stats"><span class="deck__wr num">50%</span><span class="deck__rec">6–6</span></div>
+        <div class="wl" aria-hidden="true"><b style="flex:6"></b><s style="flex:6"></s></div>
+        <div class="deck__foot"><span>12 games</span><span class="deck__open">Open deck</span></div>
+      </a>
+      <a class="card deck" href="#" style="--deck-colors: linear-gradient(90deg, var(--mana-w) 25%, var(--mana-u) 25% 50%, var(--mana-r) 50% 75%, var(--mana-g) 75%)">
+        <span class="deck__bar" aria-hidden="true"></span>
+        <span class="arrow" aria-hidden="true">↗</span>
+        <div class="deck__top">
+          <div><h3 class="deck__name">Prism Court</h3><p class="deck__fmt">Historic</p></div>
+          <span class="pips" role="img" aria-label="Four colors: white, blue, red, green"><span class="pip pip--w"></span><span class="pip pip--u"></span><span class="pip pip--r"></span><span class="pip pip--g"></span></span>
+        </div>
+        <div class="deck__stats"><span class="deck__wr num is-down">20%</span><span class="deck__rec">2–8</span></div>
+        <div class="wl" aria-hidden="true"><b style="flex:2"></b><s style="flex:8"></s></div>
+        <div class="deck__foot"><span>10 games</span><span class="deck__open">Open deck</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-next">
+    <h2 class="sec__h" id="h-next">Next steps</h2>
+    <div class="card steps">
+      <a class="step" href="#">
+        <span class="step__n">1</span>
+        <span><span class="step__t">Review Prism Court's losses</span><span class="step__d" style="display:block">2–8 in Historic. The coach found a pattern in 6 of the 8 losses.</span></span>
+        <span class="step__go" aria-hidden="true">→</span>
+      </a>
+      <a class="step" href="#">
+        <span class="step__n">2</span>
+        <span><span class="step__t">Queue Ember Rush in Standard</span><span class="step__d" style="display:block">Your best deck at 63% over 16 games.</span></span>
+        <span class="step__go" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+</main>
+<footer>Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</footer>
+</body>
+</html>

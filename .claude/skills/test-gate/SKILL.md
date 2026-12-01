@@ -46,6 +46,7 @@ stronger every time something breaks anywhere.
 |---|---|---|
 | Any shell step | `set -o pipefail`; exit codes read per step | `tooling-pipes-hide-failures.md` |
 | Tests with dates | fixed clock, UTC dates, passes in another `TZ` | `testing-dates-in-utc.md` |
+| Test runner | the suite's own exit code is 0, not only "N passed"; no stray `*.test.*` scripts | `testing-selftests-outside-runner-globs.md` |
 | Web layout | web-check at 320/390; hidden tables wrapped in a hidden div | `web-hidden-table-stretches-page.md` |
 | Web CSS | new class names grepped first; pages sharing names screenshotted | `web-css-class-names-collide.md` |
 | Web hosting | hash routes, relative assets, storage in try/catch | `web-static-hosting-routes.md`, `web-hosting-cache-headers.md` |
