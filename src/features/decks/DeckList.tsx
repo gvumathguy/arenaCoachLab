@@ -20,7 +20,7 @@ const symbolLabel = (sym: ManaSymbol): string =>
   : sym.kind === 'split' ? `${sym.text} or ${MANA[sym.color].name}`
   : `${sym.colors.map((x) => MANA[x].name).join(' or ')}${sym.phyrexian ? ' (Phyrexian)' : ''}`
 
-/** The card's mana cost as pips, like the printed card: {2}{W}{W} is a gray "2" and two white pips. Lands show none. */
+/** The card’s mana cost as pips at the right end of its row, as in Arena: {2}{W}{W} is a gray "2" and two white pips. Lands show none. */
 export function ManaCost({ cost }: { cost?: string }) {
   const syms = parseManaCost(cost)
   if (!syms.length) return null
@@ -78,7 +78,7 @@ export function DeckList({ deck }: { deck: Deck }) {
             <h3 className="decklist__h">{LABEL[g]} <span className="num">{count}</span></h3>
             <ul>
               {inGroup.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span><ManaCost cost={costOf(c, cards)} /><CardName name={c.name} /></li>
+                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
               ))}
             </ul>
           </div>
@@ -89,7 +89,7 @@ export function DeckList({ deck }: { deck: Deck }) {
           <h3 className="decklist__h">Sideboard <span className="num">{deck.sideboard.reduce((n, c) => n + c.count, 0)}</span></h3>
           <ul>
             {deck.sideboard.map((c) => (
-              <li key={c.name}><span className="decklist__n num">{c.count}</span><ManaCost cost={costOf(c, cards)} /><CardName name={c.name} /></li>
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
             ))}
           </ul>
         </div>

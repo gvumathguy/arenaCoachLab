@@ -69,3 +69,10 @@ it('looks up the cost from the card list when a saved card has none', () => {
   renderList(deck, new InMemoryCardService([{ grpId: 1, name: 'Lightning Strike', colors: ['R'], manaCost: '{1}{R}' }]))
   expect(screen.getByRole('img', { name: /Mana cost/ })).toHaveAccessibleName('Mana cost: 1 generic, Red')
 })
+
+it('puts the mana cost after the card name, at the right of the row', () => {
+  renderList({ id: 'd', name: 'D', format: 'Standard', colors: [], cards: [{ name: 'Beza, the Bounding Spring', count: 1, colors: ['W'], type: 'creature', manaCost: '{2}{W}{W}' }] })
+  const row = screen.getByText('Beza, the Bounding Spring').closest('li')!
+  const order = [...row.children].map((el) => el.className.split(' ')[0])
+  expect(order).toEqual(['decklist__n', 'decklist__name', 'mana-cost'])
+})
