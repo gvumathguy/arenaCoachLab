@@ -7,7 +7,30 @@ import './cardName.css'
 
 /** How long the mouse rests on a name before its card shows (a quick pass over a list shows nothing). */
 export const HOVER_DELAY_MS = 250
-const PREVIEW = { w: 220, h: 306 }
+const PREVIEW = { w: 300, h: 418 }
+/** The popover's padding and button row around the image. */
+const CHROME = { w: 16, h: 64 }
+
+type Box = { left: number; right: number; top: number; bottom: number }
+
+/**
+ * Where the preview goes: to the left of the panel that holds the name (the
+ * decklist), vertically centered on the name, kept on screen. No room on the
+ * left: to the right of the panel, then beside the name. Phones: under the name.
+ */
+export function placePreview(name: Box, panel: Box, vw: number, vh: number, size = PREVIEW): { left: number; top: number } {
+  const w = size.w + CHROME.w
+  const h = size.h + CHROME.h
+  const gap = 16
+  if (vw < 560) return { left: Math.max(8, Math.min(vw - w - 8, name.left)), top: Math.max(8, Math.min(vh - h - 8, name.bottom + 8)) }
+  let left = panel.left - w - gap
+  if (left < 8) left = panel.right + gap
+  if (left + w > vw - 8) left = name.left - w - gap
+  if (left < 8) left = Math.max(8, Math.min(vw - w - 8, name.right + gap))
+  const mid = (name.top + name.bottom) / 2
+  const top = Math.max(8, Math.min(vh - h - 8, mid - h / 2))
+  return { left: Math.round(left), top: Math.round(top) }
+}
 
 /**
  * A card name that shows the card: hover (after a short rest), focus or tap
@@ -39,21 +62,12 @@ function KnownCard({ name, label, className }: { name: string; label: string; cl
   }
   useEffect(() => clear, [])
 
-  // Place beside the name, flipping to the other side or above when it would leave the screen.
+  // To the left of the decklist, centered on the name (see placePreview).
   useLayoutEffect(() => {
     if (!open || !anchor.current) return
     const r = anchor.current.getBoundingClientRect()
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-    const w = PREVIEW.w + 16
-    const h = PREVIEW.h + 64
-    let left = r.right + 12
-    if (left + w > vw) left = Math.max(8, r.left - w - 12)
-    if (left < 8) left = Math.max(8, Math.min(vw - w - 8, r.left))
-    let top = r.top - 40
-    if (vw < 560) top = r.bottom + 8
-    top = Math.max(8, Math.min(vh - h - 8, top))
-    setPos({ left, top })
+    const panel = (anchor.current.closest('.panel-card, .decklist') ?? anchor.current).getBoundingClientRect()
+    setPos(placePreview(r, panel, window.innerWidth, window.innerHeight))
   }, [open])
 
   useEffect(() => {
