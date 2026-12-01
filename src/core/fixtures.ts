@@ -1,4 +1,5 @@
-import type { CardEntry, Commander, Deck, Ladder, LimitedRun, ManaColor, MatchResult, RankInfo } from './models'
+import type { CardEntry, Commander, Deck, Ladder, LimitedRun, ManaColor, MatchResult, RankInfo, SpellKind } from './models'
+import { hashSeed } from './rand'
 import { EXTRA_DECKS } from './data/decks'
 import { enrich, generateGames, runGames } from './data/games'
 import { makeLadder } from './data/ladders'
@@ -20,7 +21,7 @@ const BASE_DECKS: Deck[] = [
     ],
   },
   {
-    id: 'tidal-ward', name: 'Tidal Ward Control', format: 'Explorer', colors: ['W', 'U'],
+    id: 'tidal-ward', name: 'Tidal Ward Control', format: 'Pioneer', colors: ['W', 'U'],
     cards: [
       c('Lighthouse Sentinel', 3, ['W'], 'creature'), c('Tide Oracle', 2, ['U'], 'creature'), c('Mistcaller', 2, ['U'], 'creature'), c('Gull Herald', 3, ['W'], 'creature'),
       c('Counter the Current', 4, ['U'], 'spell'), c('Dawn Sweep', 3, ['W'], 'spell'),
@@ -101,7 +102,22 @@ function makeMatches(prefix: string, startIso: string, days: number, perDeck: Re
 const deckById = (id: string) => [...BASE_DECKS, ...EXTRA_DECKS].find((d) => d.id === id)!
 const byDate = (a: MatchResult, b: MatchResult) => a.playedAt.localeCompare(b.playedAt)
 
-export const FIXTURE_DECKS: Deck[] = [...BASE_DECKS, ...EXTRA_DECKS]
+/**
+ * Demo spells are invented, so they have no type line: give each a stable
+ * made-up group (an "other" card is an artifact) so the deck list splits them
+ * the way it splits real cards.
+ */
+const DEMO_KINDS: SpellKind[] = ['instant', 'sorcery', 'enchantment', 'artifact', 'instant', 'sorcery']
+function withKinds(d: Deck): Deck {
+  return {
+    ...d,
+    cards: d.cards.map((card) =>
+      card.kind || (card.type !== 'spell' && card.type !== 'other') ? card
+      : { ...card, kind: card.type === 'other' ? 'artifact' : DEMO_KINDS[hashSeed(card.name) % DEMO_KINDS.length] }),
+  }
+}
+
+export const FIXTURE_DECKS: Deck[] = [...BASE_DECKS, ...EXTRA_DECKS].map(withKinds)
 
 // The original 60 games, now with detail; Clockwork's games are its current Quick Draft run.
 const BASE_MATCHES = makeMatches('m', '2026-11-01T00:00:00Z', 28, GAMES, 7)
@@ -153,5 +169,5 @@ export const FIXTURE_LADDERS: Ladder[] = [
 export const FIXTURE_RANKS: RankInfo[] = [
   { format: 'Standard', tier: 'Mythic', step: 1, mythicPercent: 87 },
   { format: 'Historic', tier: 'Diamond', step: 2 },
-  { format: 'Explorer', tier: 'Platinum', step: 1 },
+  { format: 'Pioneer', tier: 'Platinum', step: 1 },
 ]

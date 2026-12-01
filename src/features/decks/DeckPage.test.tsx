@@ -97,7 +97,7 @@ describe('DeckPage', () => {
     expect(hits).toHaveLength(1)
     await userEvent.click(hits[0])
     expect(await screen.findByRole('tab', { name: /tidal ward/i })).toHaveAttribute('aria-selected', 'true')
-    expect(within(screen.getByRole('group', { name: 'Formats' })).getByRole('button', { name: /^Explorer/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('group', { name: 'Formats' })).getByRole('button', { name: /^Pioneer/ })).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'All decks' })).toBeNull())
   })
 

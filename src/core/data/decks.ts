@@ -41,7 +41,7 @@ function brawl(id: string, commander: string, colors: ManaColor[], seed: number)
 export const EXTRA_DECKS: Deck[] = [
   constructed('gilded-bastion', 'Gilded Bastion', 'Standard', ['W'], 101, 22),
   constructed('mindsilt', 'Mindsilt Tempo', 'Historic', ['U', 'B'], 102, 23),
-  constructed('thornwake', 'Thornwake Ramp', 'Explorer', ['R', 'G'], 103, 25),
+  constructed('thornwake', 'Thornwake Ramp', 'Pioneer', ['R', 'G'], 103, 25),
   limited('skyforge', 'Skyforge Draft', ['W', 'U'], 201),
   limited('ashfall', 'Ashfall Sealed', ['B', 'R'], 202),
   brawl('brawl-matron', 'Verdant Matron', ['G', 'W'], 301),
