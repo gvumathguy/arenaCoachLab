@@ -5,9 +5,10 @@
   color-scheme: dark;
   --bg: #0d0f12;
   --bg-raise: #12151a;
-  --surface: #171b21;
-  --surface-2: #1f252d;
-  --line: rgb(255 255 255 / 0.08);
+  --surface: #1a1816;
+  --surface-2: #24201d;
+  --line: rgb(255 255 255 / 0.10);
+  --card-edge: rgb(255 255 255 / 0.14);
   --line-strong: rgb(255 255 255 / 0.16);
   --ink: #ebe7e1;
   --ink-muted: #9aa1aa;
@@ -35,8 +36,9 @@
   color-scheme: light;
   --bg: #f1eee9;
   --bg-raise: #ebe7e1;
-  --surface: #fbfaf8;
-  --surface-2: #e6e1da;
+  --surface: #fbf9f6;
+  --surface-2: #ece6de;
+  --card-edge: rgb(40 30 20 / 0.14);
   --line: rgb(26 23 20 / 0.09);
   --line-strong: rgb(26 23 20 / 0.18);
   --ink: #1b1815;

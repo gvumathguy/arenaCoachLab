@@ -19,6 +19,17 @@ describe('brand', () => {
   })
 })
 
+describe('section accent', () => {
+  it.each([
+    ['/app/decks/ember-rush', 'games'],
+    ['/app/brawl', 'formats'],
+    ['/app/brain', 'lab'],
+  ])('tints the page by its sidebar group (%s)', async (path, group) => {
+    renderApp(path)
+    expect(await screen.findByRole('main')).toHaveAttribute('data-group', group)
+  })
+})
+
 describe('navigation', () => {
   it('lists all 13 sections and marks the current one', async () => {
     renderApp('/app/analysis')

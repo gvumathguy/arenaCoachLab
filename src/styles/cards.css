@@ -1,0 +1,20 @@
+/* Cards and section headers, after untapped.gg: each card clearly edged and raised
+   from the page, headers that read as headers, and the section's own accent
+   (--section, set on <main> from its sidebar group). */
+.panel-card,
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+.panel-card { padding: var(--space-5); min-width: 0; }
+
+.panel-card__h {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: 0 0 var(--space-4); font-size: 16px; font-weight: 600; letter-spacing: -0.005em;
+}
+.panel-card__h::before {
+  content: ''; flex: none; width: 3px; height: 14px; border-radius: 2px; background: var(--section, var(--accent));
+}
+.panel-card__h::after { content: ''; flex: 1; height: 1px; background: var(--line); }

@@ -54,7 +54,7 @@
   transition: color var(--dur-fast) ease;
 }
 .side-link > :not(.side-link__bg) { position: relative; }
-.side-link__bg { position: absolute; inset: 0; border-radius: inherit; background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
+.side-link__bg { position: absolute; inset: 0; border-radius: inherit; background: var(--surface-2); box-shadow: inset 2px 0 0 var(--grp, var(--accent)); }
 .side-link.is-on { color: var(--ink); }
 @media (hover: hover) { .side-link:hover { color: var(--ink); } }
 .side-link:active { transform: scale(0.98); }

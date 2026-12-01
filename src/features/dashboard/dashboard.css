@@ -32,7 +32,7 @@
 
 /* Stat tiles */
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.tile { padding: var(--space-5); position: relative; overflow: hidden; }
 .tile dt { color: var(--ink-muted); font-size: 14px; }
 .tile__num { margin: var(--space-2) 0 0; font: 500 clamp(36px, 4.4vw, 52px) / 1 var(--font-display); letter-spacing: -0.03em; }
 .tile--rate { background: linear-gradient(160deg, color-mix(in srgb, var(--espresso) 55%, var(--surface)), var(--surface) 70%); }
@@ -83,8 +83,6 @@
 .kpi__dots .is-w { background: var(--win); }
 .kpi__dots .is-l { background: var(--loss); }
 .dash__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
-.panel-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); min-width: 0; }
-.panel-card__h { font-size: 16px; font-weight: 600; margin-bottom: var(--space-4); letter-spacing: -0.005em; }
 
 /* Next steps */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
