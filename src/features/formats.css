@@ -5,7 +5,7 @@
 .fmt-chip { min-height: 40px; display: inline-flex; align-items: center; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line-strong); text-decoration: none; color: var(--ink-muted); font-weight: 600; }
 .fmt-chip.is-on { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .rank { display: flex; align-items: center; gap: var(--space-4); }
-.rank__gem { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font: 600 13px/1 var(--font-text); color: var(--bg); background: conic-gradient(from 200deg, var(--accent-strong), var(--crema), var(--accent-strong)); }
+.rank__gem { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font: 600 13px/1 var(--font-text); color: var(--bg); background: conic-gradient(from 200deg, var(--accent-strong), var(--brass), var(--accent-strong)); }
 .rank__tier { font: 500 28px/1.1 var(--font-display); }
 .rank__sub { color: var(--ink-muted); font-size: 14px; }
 .cards3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
@@ -20,7 +20,7 @@
 .fcard__big { font: 500 22px/1 var(--font-display); color: var(--ink); }
 .badge { font: 600 11px/1 var(--font-text); padding: 4px 8px; border-radius: var(--radius-pill); }
 .badge--live { color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.badge--trophy { color: var(--crema); background: color-mix(in srgb, var(--crema) 18%, transparent); }
+.badge--trophy { color: var(--brass); background: color-mix(in srgb, var(--brass) 18%, transparent); }
 .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .pack h3 { font-size: 14px; font-weight: 600; margin-bottom: var(--space-2); }
 .pack ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }

@@ -36,7 +36,7 @@ Project-specific rules:
 - Components never read fixtures directly; they go through `useServices()`.
 - Never write to mtgArenaCoach or any SSS Firebase project.
 - WUBRG colors are standard, recognizable shades; the rest of the palette is
-  muted blues, blacks, grays, and espresso.
+  muted blues, blacks and grays, with petrol (teal) and brass (gold) accents.
 - No Wizards card art or official mana symbol files. Keep the Fan Content notice.
 
 ## Notes for Claude

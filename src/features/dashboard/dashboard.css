@@ -35,9 +35,9 @@
 .tile { padding: var(--space-5); position: relative; overflow: hidden; }
 .tile dt { color: var(--ink-muted); font-size: 14px; }
 .tile__num { margin: var(--space-2) 0 0; font: 500 clamp(36px, 4.4vw, 52px) / 1 var(--font-display); letter-spacing: -0.03em; }
-.tile--rate { background: linear-gradient(160deg, color-mix(in srgb, var(--espresso) 55%, var(--surface)), var(--surface) 70%); }
+.tile--rate { background: linear-gradient(160deg, color-mix(in srgb, var(--petrol) 22%, var(--surface)), var(--surface) 70%); }
 .tile__meter { display: block; height: 4px; margin-top: var(--space-4); border-radius: 2px; background: var(--line); overflow: hidden; }
-.tile__meter i { display: block; height: 100%; background: var(--crema); transform-origin: left; transition: transform 600ms var(--ease-out); }
+.tile__meter i { display: block; height: 100%; background: var(--brass); transform-origin: left; transition: transform 600ms var(--ease-out); }
 
 /* Deck grid */
 .deck-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4); }
@@ -89,7 +89,7 @@
 .step { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); }
 .step__tone { font: 600 11px/1 var(--font-text); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 3px; }
 .step--fix .step__tone { color: var(--loss); }
-.step--watch .step__tone { color: var(--crema); }
+.step--watch .step__tone { color: var(--brass); }
 .step--good .step__tone { color: var(--win); }
 .step__title { font-weight: 600; }
 .step__body { font-size: 14px; color: var(--ink-muted); }
@@ -101,7 +101,7 @@
 .health { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .health__col { padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); border-left: 3px solid; }
 .health__col--good { border-color: var(--win); }
-.health__col--watch { border-color: var(--crema); }
+.health__col--watch { border-color: var(--brass); }
 .health__h { font-weight: 600; font-size: 14px; margin-bottom: var(--space-2); }
 .health ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .muted { color: var(--ink-muted); }

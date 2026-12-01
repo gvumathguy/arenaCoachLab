@@ -2,11 +2,11 @@
 .brain__head { display: grid; gap: var(--space-3); max-width: 760px; }
 .brain__head h1 { font-size: clamp(40px, 6vw, 64px); font-weight: 500; letter-spacing: -0.035em; }
 .brain__lede { color: var(--ink-muted); font-size: 18px; }
-.brain__notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); border: 1px solid color-mix(in srgb, var(--crema) 45%, transparent); background: color-mix(in srgb, var(--espresso) 35%, transparent); font-size: 15px; }
-.est { font: 600 11px/1 var(--font-text); letter-spacing: 0.04em; text-transform: uppercase; color: var(--crema); border: 1px solid color-mix(in srgb, var(--crema) 40%, transparent); padding: 3px 6px; border-radius: var(--radius-pill); vertical-align: middle; }
+.brain__notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); background: color-mix(in srgb, var(--brass) 8%, transparent); font-size: 15px; }
+.est { font: 600 11px/1 var(--font-text); letter-spacing: 0.04em; text-transform: uppercase; color: var(--brass); border: 1px solid color-mix(in srgb, var(--brass) 40%, transparent); padding: 3px 6px; border-radius: var(--radius-pill); vertical-align: middle; }
 .brain__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .brain .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow); }
-.brain .tile--net { background: linear-gradient(160deg, color-mix(in srgb, var(--espresso) 55%, var(--surface)), var(--surface) 70%); }
+.brain .tile--net { background: linear-gradient(160deg, color-mix(in srgb, var(--petrol) 22%, var(--surface)), var(--surface) 70%); }
 .tile__lbl { color: var(--ink-muted); font-size: 14px; display: flex; gap: var(--space-2); align-items: center; }
 .brain .tile__num { font: 500 clamp(30px, 3.4vw, 44px) / 1.1 var(--font-display); letter-spacing: -0.03em; margin-top: var(--space-2); }
 .tile__sub { color: var(--ink-faint); font-size: 13px; margin-top: var(--space-1); }
@@ -39,7 +39,7 @@
 .verdict { font: 600 12px/1 var(--font-text); padding: 4px 8px; border-radius: var(--radius-pill); text-transform: capitalize; }
 .verdict--helped { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .verdict--conflicted { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
-.verdict--missing { background: color-mix(in srgb, var(--crema) 20%, transparent); color: var(--crema); }
+.verdict--missing { background: color-mix(in srgb, var(--brass) 20%, transparent); color: var(--brass); }
 .verdict--na { background: var(--line); color: var(--ink-muted); }
 .entry__what { color: var(--ink); font-size: 15px; }
 .entry { overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 /**
  * The Arena Coach mark (mtgArenaCoach/app/assets/branding/logo.svg) in Lab colors:
  * steel-blue bars, the gold trend arrow and a five-color strip in the standard
- * mana shades, on a near-black badge with a crema edge. Plain shapes, no mana symbols.
+ * mana shades, on a near-black badge with a brass edge. Plain shapes, no mana symbols.
  * index.html and public/favicon.svg carry copies of the same drawing.
  */
 export function Logo({ size = 28, title }: { size?: number; title?: string }) {
@@ -16,7 +16,7 @@ export function Logo({ size = 28, title }: { size?: number; title?: string }) {
       aria-hidden={title ? undefined : true}
     >
       {title && <title>{title}</title>}
-      <rect x="40.96" y="40.96" width="430.08" height="430.08" rx="102.14" fill="var(--logo-badge, #161a20)" stroke="#c9a47c" strokeWidth="20" />
+      <rect x="40.96" y="40.96" width="430.08" height="430.08" rx="102.14" fill="var(--logo-badge, #161a20)" stroke="#d4b06a" strokeWidth="20" />
       <g fill="#7b98b6">
         <rect x="145.79" y="317.82" width="53.76" height="61.82" rx="10.75" />
         <rect x="223.74" y="272.13" width="53.76" height="107.52" rx="10.75" />

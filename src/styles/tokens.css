@@ -1,12 +1,12 @@
 /* Arena Coach Lab design tokens.
-   Base: muted blues, blacks, grays, espresso. WUBRG: standard shades (src/core/mana.ts). */
+   Base: muted blues, blacks, grays; petrol (teal) and brass (gold) as the two accents. WUBRG: standard shades (src/core/mana.ts). */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
   --bg: #0d0f12;
   --bg-raise: #12151a;
-  --surface: #1a1816;
-  --surface-2: #24201d;
+  --surface: #161b21;
+  --surface-2: #1f262e;
   --line: rgb(255 255 255 / 0.10);
   --card-edge: rgb(255 255 255 / 0.14);
   --line-strong: rgb(255 255 255 / 0.16);
@@ -16,18 +16,17 @@
   --accent: #7b98b6;        /* muted steel blue */
   --accent-strong: #a3bdd6;
   --accent-ink: #0d1520;
-  --espresso: #3a2a22;
-  --espresso-2: #5b4135;
-  --crema: #c9a47c;
+  --petrol: #4f8f9a;
+  --brass: #d4b06a;
   --win: #7fb38f;
   --loss: #c47a72;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
   /* chart series (dataviz validator: all checks pass on --surface) */
   --grp-games: #a3bdd6;
-  --grp-formats: #c9a47c;
+  --grp-formats: var(--brass);
   --grp-ai: #ebe7e1;
   --grp-account: #9aa1aa;
-  --grp-lab: #b08a72;
+  --grp-lab: var(--petrol);
   --series-1: #4f97de;
   --series-2: #c9843f;
 }
@@ -36,9 +35,9 @@
   color-scheme: light;
   --bg: #f1eee9;
   --bg-raise: #ebe7e1;
-  --surface: #fbf9f6;
-  --surface-2: #ece6de;
-  --card-edge: rgb(40 30 20 / 0.14);
+  --surface: #fcfcfb;
+  --surface-2: #e8e9eb;
+  --card-edge: rgb(20 28 38 / 0.14);
   --line: rgb(26 23 20 / 0.09);
   --line-strong: rgb(26 23 20 / 0.18);
   --ink: #1b1815;
@@ -47,19 +46,18 @@
   --accent: #46698c;
   --accent-strong: #2f5172;
   --accent-ink: #f4f7fa;
-  --espresso: #4a3328;
-  --espresso-2: #6d4c3d;
-  --crema: #9a7352;
+  --petrol: #2f6b75;
+  --brass: #7d5f22;
   --win: #3f7a52;
   --loss: #a5463c;
   --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
   --series-1: #3a74b0;
   --series-2: #b06b2b;
   --grp-games: #46698c;
-  --grp-formats: #8a6440;
+  --grp-formats: var(--brass);
   --grp-ai: #3d4652;
   --grp-account: #5d6670;
-  --grp-lab: #6e4e3d;
+  --grp-lab: var(--petrol);
 }
 
 :root {
