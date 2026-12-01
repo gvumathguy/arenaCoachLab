@@ -68,7 +68,7 @@
   .tiles { grid-template-columns: 1fr 1fr; }
   .tile--rate { grid-column: 1 / -1; }
   .sync, .sync__btn { width: 100%; justify-items: stretch; }
-  .sync__bar { max-width: none; }
+  .sync__bar, .sync__countdown { max-width: none; }
 }
 
 /* Key numbers */
@@ -117,3 +117,16 @@
 @media (max-width: 860px) { .dash__two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .kpis, .yg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .health { grid-template-columns: 1fr; } }
 .dash__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; justify-content: flex-end; }
+
+/* Auto-sync countdown: the icon turns slowly in brass, its glow brightening as the next sync nears. */
+.sync__btn.is-auto .sync__icon {
+  /* The icon keeps the button's ink (readable on steel blue); the brass is a halo behind it. */
+  filter: drop-shadow(0 0 calc(1px + var(--glow, 0) * 5px) color-mix(in srgb, var(--brass) calc(var(--glow, 0) * 100%), transparent));
+  transition: filter 1s linear;
+}
+.sync__btn.is-counting .sync__icon { animation: spin 7s linear infinite; }
+.sync__btn.is-paused .sync__icon { opacity: 0.6; filter: none; }
+.sync__next { font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; margin-top: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .sync__btn.is-counting .sync__icon { animation: none; }
+}

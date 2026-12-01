@@ -7,6 +7,7 @@ import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
+import { AutoSync, type AutoSyncState } from './autoSync'
 import { DraftWatch } from './draftWatch'
 import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
 import { FakeSupportService, type SupportService } from './supportService'
@@ -33,6 +34,8 @@ export interface AppServices {
   share: ShareService
   admin: AdminService
   ratings: RatingsService
+  /** The auto-sync timer, for the countdown (the app only; tests pass one when they need it). */
+  autoSync?: AutoSyncState & { start(): void; stop(): void }
   /** Notices a draft starting (the app only; tests pass one when they need it). */
   draftWatch?: DraftWatch
 }
@@ -81,6 +84,7 @@ export function createAppServices(): AppServices {
     billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
     support: new FakeSupportService(),
     ...social(decks),
+    autoSync: new AutoSync(sync),
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
   }
@@ -212,4 +216,12 @@ export function useRatings(set?: string) {
 export function useLadders() {
   const { ladders } = useServices()
   return useSyncExternalStore(ladders.subscribe, ladders.list)
+}
+
+/** The auto-sync timer's state (re-renders when a wait starts, pauses or stops); undefined without one. */
+export function useAutoSync(): AutoSyncState | undefined {
+  const { autoSync } = useServices()
+  const noop = (fn: () => void) => { void fn; return () => {} }
+  useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}` : ''))
+  return autoSync
 }

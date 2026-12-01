@@ -174,31 +174,4 @@ export class LogSyncService implements SyncService {
   }
 }
 
-/**
- * Auto-sync, as in the live app: while the page is open and visible, every
- * `intervalMs` (30 s) a quiet Sync that reads nothing when the log hasn't
- * changed and never asks for permission.
- */
-export class AutoSync {
-  private timer: ReturnType<typeof setInterval> | null = null
-  private readonly sync: LogSyncService
-  private readonly intervalMs: number
-  constructor(sync: LogSyncService, intervalMs = 30_000) {
-    this.sync = sync
-    this.intervalMs = intervalMs
-  }
-  get running() {
-    return this.timer != null
-  }
-  start() {
-    if (this.timer) return
-    this.timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-      void this.sync.syncQuietly()
-    }, this.intervalMs)
-  }
-  stop() {
-    if (this.timer) clearInterval(this.timer)
-    this.timer = null
-  }
-}
+export { AutoSync } from './autoSync'

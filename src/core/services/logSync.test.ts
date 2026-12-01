@@ -125,3 +125,30 @@ it('a Sync whose log no longer lists a deck removes it from Decks and keeps its 
   expect(repo.getDeck('deck-wu')?.deletedInArena).toBeFalsy()
   expect(repo.matchesFor('deck-red')).toHaveLength(games)
 })
+
+it('auto-sync reports where the wait is, pauses while the tab is hidden, and flags a folder that needs a click', async () => {
+  vi.useFakeTimers()
+  let t = 0
+  const sync = { problem: null as string | null, syncQuietly: vi.fn(async () => {}) }
+  const auto = new AutoSync(sync, 1000, { now: () => t })
+  auto.start()
+  t = 250
+  expect(auto.progressAt(t)).toBeCloseTo(0.25)
+  const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(auto.paused).toBe('hidden')
+  expect(auto.progressAt(t)).toBeNull()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(sync.syncQuietly).not.toHaveBeenCalled()
+  vis.mockReturnValue('visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(auto.paused).toBeNull()
+  sync.problem = 'needs-permission'
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(sync.syncQuietly).toHaveBeenCalledTimes(1)
+  expect(auto.paused).toBe('permission')
+  auto.stop()
+  expect(auto.running).toBe(false)
+  vis.mockRestore()
+  vi.useRealTimers()
+})

@@ -18,6 +18,9 @@ Updated 2026-12-01 (hosting checklist added).
 | Desktop app reads the log straight from disk (Windows/macOS) | Not in Lab | The Lab is web only; the website path (folder/upload/drop) covers it |
 | Auto-sync every 30 s, only when the log changed | **Real** | Settings toggle; pauses while the tab is hidden |
 | Detailed Logs off / no log / empty log explained | **Real** | |
+| Countdown to the next auto-sync | **Real** | Sync button: brass countdown line, "Next sync in Ns", icon turns slowly and its brass halo brightens near the sync; paused when the tab is hidden or the folder needs a click (`autoSync.ts`, `useSyncCountdown.ts`) |
+| First-games guide for new players | **Real** | The player's own dashboard with no games says how the first ones arrive (folder watched / auto-sync off / uploaded file / nothing connected / phone), with "Watching for new games…"; the tutorial and Sync messages share the text (`core/firstGames.ts`) |
+| Reconnect banner after the move to arenacoach.io | **Ready** | Under the page header for a signed-in player who synced before and has no folder in this browser. Today: a dismissible nudge to connect the folder. At launch flip `CONFIG.siteMoved` (`core/config.ts`): the move text, no dismiss. "Synced before" is this browser's last sync until the backend gives the account's sync profile |
 | Per-game detail (turns, mulligans, life, cards drawn) | Partial | Demo data has it; the real parser gives one record per match (score, play/draw, opponent, event). Port `match_log.dart` next |
 | Live draft from the log (Quick, Premier, Sealed) | **Real** | `draftLog.ts` ported from `draft_log.dart`; overlay polls every second |
 | Land count and suggested build in the overlay | **Lab only** | 17 lands to start (12–20); the pack ranking's curve, the spell slots (40 − lands), the suggested build and the basic split follow it; Copy for Arena (`core/draft/landPlan.ts`) |
@@ -111,6 +114,7 @@ Every fake is one class behind an interface in `src/core/services/`, built in
 5. `ShareService`, `ReadyService`, `AdminService`, ladders → the existing functions and collections.
 6. Port `match_log.dart` for per-game detail and move the ratings build to a scheduled job (blending in pooled player results).
 7. Remove the Lab tester switch (Settings › Plan, `labAllAccess`, on by default for testing): real entitlements must come only from RevenueCat.
+8. At launch on arenacoach.io: set `CONFIG.siteMoved = true` so the reconnect banner explains the move (the browser keeps folder access per app, so every player connects the folder once more), and feed it the account's sync profile.
 
 Then: hosting, store/legal pages, and a data check against the live app before archiving it.
 
