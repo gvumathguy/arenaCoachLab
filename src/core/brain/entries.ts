@@ -160,10 +160,10 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
   {
     n: 20, when: 'Brain sync', part: '`brain-sync` skill + `projects.txt`', kind: 'workflow', verdict: 'missing',
     what: 'The Lab was left out of `projects.txt`, so brain-sync never refreshed its copy and the lessons it learned had no way back to sssBrain. Two new lessons (hidden tables, pipes hiding failures) sat in the Lab only.',
-    change: 'Add the Lab to `projects.txt` so the sync refreshes it and rescues its lessons, the same as the app repos.',
+    change: 'Done 2026-12-01: [sssBrain#4](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/4) added the Lab to `projects.txt` and the two lessons; synced to every project at f8ec9db.',
     minutes: { low: 10, high: 20 },
     basis: 'Reading the sync scripts to find how lessons return, diffing the Lab’s copy against sssBrain, and copying the lessons over by hand.',
   },
 ]
 
-export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is on db45f1b).'
+export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'

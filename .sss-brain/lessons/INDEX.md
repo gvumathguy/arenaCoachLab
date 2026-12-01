@@ -25,7 +25,11 @@ Don't edit by hand. Open a lesson file for the details.
 ## testing
 - [Fix test dates in UTC so tests pass in any time zone and across daylight-saving changes.](testing-dates-in-utc.md) (mtgArenaCoach)
 
+## tooling
+- [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
+
 ## web
+- [Wrap a screen-reader-only table in a hidden div; the visually-hidden class alone doesn't shrink a table.](web-hidden-table-stretches-page.md) (arenaCoachLab)
 - [Set hosting cache headers so web users get new builds.](web-hosting-cache-headers.md) (mtgArenaCoach)
 - [Build marketing and landing pages with taste-skill and run its gate; copy only the kit files the page uses.](web-landing-pages-taste-skill.md) (arenaCoachLab)
 - [In React apps, keep the services container and fakes, and never write refs or state during render.](web-react-service-container.md) (arenaCoachLab)
