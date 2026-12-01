@@ -1,16 +1,18 @@
 import { MotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery'
 import { useTheme } from '../../hooks/useTheme'
+import { BottomBar } from './BottomBar'
+import { Sidebar } from './Sidebar'
 import './shell.css'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme()
-  const inApp = useLocation().pathname.startsWith('/app')
+  const phone = useMediaQuery(PHONE_QUERY)
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">
-      <div className="shell">
+      <div className={`shell ${phone ? 'shell--phone' : ''}`}>
         <header className="topbar">
           {/* The landing is a separate static page (index.html), so this is a plain link. */}
           <a href="./" className="brand" aria-label="Arena Coach home">
@@ -19,13 +21,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="brand__tag">Lab</span>
           </a>
           <div className="topbar__right">
-            {inApp && <Link to="/app" className="topbar__link">Dashboard</Link>}
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
               <span className={`theme-toggle__dot theme-toggle__dot--${theme}`} aria-hidden="true" />
             </button>
           </div>
         </header>
-        <main className="shell__main">{children}</main>
+        <div className="shell__body">
+          {!phone && <Sidebar />}
+          <div className="shell__content">
+            <main className="shell__main">{children}</main>
         <footer className="footer">
           <p>
             Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
@@ -33,6 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
           <p className="footer__lab">Lab build: all data is made up and stays in your browser.</p>
         </footer>
+          </div>
+        </div>
+        {phone && <BottomBar />}
       </div>
     </MotionConfig>
   )

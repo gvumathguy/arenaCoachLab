@@ -1,30 +1,66 @@
 import { AnimatePresence } from 'motion/react'
+import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
 import { useServices } from './core/services/appServices'
-import { AppShell } from './features/shell/AppShell'
-import { useFlowDirection } from './hooks/useFlowDirection'
 import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
+import * as Stub from './features/placeholders'
+import { AppShell } from './features/shell/AppShell'
+import { sectionOf } from './features/shell/nav'
+import { useFlowDirection } from './hooks/useFlowDirection'
 
-/** Where each route sits in the flow; drives transition direction. */
-function depthOf(pathname: string): number {
-  if (pathname.startsWith('/app/coach')) return 3
-  if (pathname.startsWith('/app/decks')) return 2
-  if (pathname.startsWith('/app')) return 1
-  return 0
+/** Where each route sits in the flow; drives transition direction. List pages 1, detail 2, deepest 3. */
+export function depthOf(pathname: string): number {
+  const parts = pathname.split('/').filter(Boolean) // ['app', section, id?, sub?, subId?]
+  if (parts[0] !== 'app') return 0
+  const section = parts[1]
+  if (!section) return 1
+  if (section === 'coach') return 3
+  if (section === 'matches') return 3
+  if (section === 'ladders' && parts[3] === 'players') return 3
+  if (section === 'analysis' || section === 'constructed') return 1
+  return parts[2] ? 2 : 1
 }
 
-/** Switching deck tabs stays on one "page", so it isn't a page transition. */
+/** One key per page: switching tabs inside a page (decks, analysis, formats) is not a page transition. */
 function pageKey(pathname: string): string {
-  return ['landing', 'dashboard', 'decks', 'coach'][depthOf(pathname)]
+  const parts = pathname.split('/').filter(Boolean)
+  const section = sectionOf(pathname)
+  if (section === 'decks' || section === 'analysis' || section === 'constructed') return section
+  if (parts[1] === 'matches') return `match-${parts[2]}`
+  return parts.slice(1, 5).join('/') || 'dashboard'
 }
+
+const page = (el: ReactNode) => <PageTransition>{el}</PageTransition>
 
 function DeckRoute() {
   const { deckId = '' } = useParams()
   const { decks } = useServices()
   return decks.getDeck(deckId) ? <DeckPage deckId={deckId} /> : <Navigate to="/app" replace />
+}
+function MatchRoute() {
+  const { matchId = '' } = useParams()
+  return useServices().decks.getMatch(matchId).length ? <Stub.MatchStub /> : <Navigate to="/app/analysis" replace />
+}
+function RunRoute() {
+  const { runId = '' } = useParams()
+  return useServices().decks.getRun(runId) ? <Stub.RunStub /> : <Navigate to="/app/limited" replace />
+}
+function CommanderRoute() {
+  const { commanderId = '' } = useParams()
+  return useServices().decks.getCommander(commanderId) ? <Stub.CommanderStub /> : <Navigate to="/app/brawl" replace />
+}
+function LadderRoute() {
+  const { ladderId = '' } = useParams()
+  return useServices().ladders.get(ladderId) ? <Stub.LadderStub /> : <Navigate to="/app/ladders" replace />
+}
+function PlayerRoute() {
+  const { ladderId = '', playerId = '' } = useParams()
+  const { ladders } = useServices()
+  if (!ladders.get(ladderId)) return <Navigate to="/app/ladders" replace />
+  return ladders.player(ladderId, playerId) ? <Stub.PlayerStub /> : <Navigate to={`/app/ladders/${ladderId}`} replace />
 }
 
 export function AppRoutes() {
@@ -36,9 +72,24 @@ export function AppRoutes() {
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <Routes location={location} key={pageKey(location.pathname)}>
           <Route path="/" element={<Navigate to="/app" replace />} />
-          <Route path="/app" element={<PageTransition><Dashboard /></PageTransition>} />
-          <Route path="/app/decks/:deckId" element={<PageTransition><DeckRoute /></PageTransition>} />
-          <Route path="/app/coach" element={<PageTransition><CoachPage /></PageTransition>} />
+          <Route path="/app" element={page(<Dashboard />)} />
+          <Route path="/app/decks/:deckId/:tab?" element={page(<DeckRoute />)} />
+          <Route path="/app/matches/:matchId" element={page(<MatchRoute />)} />
+          <Route path="/app/analysis/:tab?" element={page(<Stub.AnalysisStub />)} />
+          <Route path="/app/coach" element={page(<CoachPage />)} />
+          <Route path="/app/constructed/:format?" element={page(<Stub.ConstructedStub />)} />
+          <Route path="/app/limited" element={page(<Stub.LimitedStub />)} />
+          <Route path="/app/limited/:runId" element={page(<RunRoute />)} />
+          <Route path="/app/brawl" element={page(<Stub.BrawlStub />)} />
+          <Route path="/app/brawl/:commanderId" element={page(<CommanderRoute />)} />
+          <Route path="/app/ladders" element={page(<Stub.LaddersStub />)} />
+          <Route path="/app/ladders/:ladderId" element={page(<LadderRoute />)} />
+          <Route path="/app/ladders/:ladderId/players/:playerId" element={page(<PlayerRoute />)} />
+          <Route path="/app/export" element={page(<Stub.ExportStub />)} />
+          <Route path="/app/overlay" element={page(<Stub.OverlayStub />)} />
+          <Route path="/app/settings" element={page(<Stub.SettingsStub />)} />
+          <Route path="/app/tutorial" element={page(<Stub.TutorialStub />)} />
+          <Route path="/app/brain" element={page(<Stub.BrainStub />)} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </AnimatePresence>
