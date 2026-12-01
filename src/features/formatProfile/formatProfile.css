@@ -1,0 +1,63 @@
+/* Format pages: a header in the colors you play there, and "how you play" panels. */
+.fhead { position: relative; isolation: isolate; display: grid; gap: var(--space-3); padding-bottom: var(--space-2); }
+.fhead__wash {
+  position: absolute; z-index: -1; pointer-events: none;
+  inset: calc(-1 * var(--space-7)) calc(-1 * var(--gutter)) auto; height: 380px;
+  background: var(--fmt-wash, none); opacity: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  transition: opacity 400ms ease;
+}
+.fhead.has-wash .fhead__wash { opacity: 0.2; }
+[data-theme='light'] .fhead.has-wash .fhead__wash { opacity: 0.16; }
+.fhead__title { font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; margin: var(--space-2) 0 0; }
+.fhead__sub { margin: 0; color: var(--ink-muted); font-size: 15px; }
+@media (max-width: 640px) { .fhead__title { font-size: 40px; } }
+
+/* Color band: your games by deck color. */
+.cband { margin: var(--space-2) 0 0; display: grid; gap: var(--space-2); max-width: 560px; }
+.cband__bar { display: flex; gap: 3px; height: 8px; }
+.cband__bar i { display: block; min-width: 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
+.cband__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 13px; color: var(--ink-muted); }
+.cband__legend b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+
+/* Panels */
+.fprof { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 1.25fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 1180px) { .fprof { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fprof__results { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .fprof { grid-template-columns: 1fr; } }
+.fprof > section { display: grid; gap: var(--space-3); align-content: start; }
+.fprof__big { margin: 0; display: flex; align-items: baseline; gap: var(--space-3); font: 500 44px/1 var(--font-display); letter-spacing: -0.03em; }
+.fprof__rec { font: 500 18px/1 var(--font-display); color: var(--ink-muted); letter-spacing: 0; }
+.fprof__dots { display: flex; gap: 5px; }
+.fprof__dots i { width: 10px; height: 10px; border-radius: 3px; }
+.fprof__dots .is-w { background: var(--win); }
+.fprof__dots .is-l { background: var(--loss); }
+.fprof__list { margin: 0; display: grid; gap: var(--space-2); }
+.fprof__list > div { display: flex; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--line); font-size: 14px; }
+.fprof__list dt { color: var(--ink-muted); }
+.fprof__list dd { margin: 0; text-align: right; }
+.fprof__note { margin: 0; font-size: 14px; }
+.fprof__foot { margin: 0; font-size: 12px; }
+
+/* Win-rate meters: a bar against the 50% line. */
+.meters { display: grid; gap: var(--space-2); }
+.meter-row, .meters__head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(56px, 1fr) 44px 32px; gap: var(--space-3); align-items: center; font-size: 14px; }
+.meters__head { font-size: 11px; color: var(--ink-faint); letter-spacing: 0.04em; }
+.meters__head span:nth-child(n + 3), .meter-row__val, .meter-row__n { text-align: right; }
+.meter-row__label { display: flex; align-items: center; gap: var(--space-2); min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.meter-row__label .pips { flex: none; }
+.meter-row__n { color: var(--ink-faint); }
+.meter { position: relative; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: color-mix(in srgb, var(--win) 75%, transparent); }
+.meter.is-down i { background: color-mix(in srgb, var(--loss) 75%, transparent); }
+.meter b { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--ink-faint); }
+
+/* Mana: smooth, screw, flood, both. */
+.mbar { margin: 0; display: grid; gap: var(--space-2); }
+.mbar__bar { display: flex; gap: 3px; height: 8px; }
+.mbar__bar i { display: block; min-width: 6px; border-radius: 4px; }
+.mbar__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 13px; }
+.mbar__legend b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.mbar .is-normal { background: color-mix(in srgb, var(--ink-faint) 70%, transparent); }
+.mbar .is-screw { background: var(--brass); }
+.mbar .is-flood { background: var(--petrol); }
+.mbar .is-both { background: var(--loss); }

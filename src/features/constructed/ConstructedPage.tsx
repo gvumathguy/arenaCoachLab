@@ -1,7 +1,8 @@
 import { CardArrow } from '../../components/CardArrow'
 import { Link, Navigate, useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
-import { summary } from '../../core/analysis/summary'
+import { formatProfile } from '../../core/analysis/formatProfile'
+import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import { colorLabel, deckAccent } from '../../core/mana'
 import type { Format } from '../../core/models'
 import { useMatches, useServices } from '../../core/services/appServices'
@@ -21,28 +22,21 @@ export function ConstructedPage() {
   const format = (raw as Format) ?? 'Standard'
   const fDecks = decks.listDecks().filter((d) => d.format === format)
   const games = matches.filter((m) => fDecks.some((d) => d.id === m.deckId))
-  const s = summary(games)
+  const p = formatProfile(games, fDecks)
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Constructed</p>
-        <h1>{format}</h1>
-      </header>
+      <FormatHeader
+        title={format}
+        profile={p}
+        sub={<>Constructed · <span className="num">{p.games}</span> {p.games === 1 ? 'game' : 'games'} with <span className="num">{fDecks.length}</span> {fDecks.length === 1 ? 'deck' : 'decks'}</>}
+        nav={
+          <nav className="fmt-chips" aria-label="Formats">
+            {FORMATS.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
+          </nav>
+        }
+      />
       <RankStrip ladder="Constructed" />
-      <nav className="fmt-chips" aria-label="Formats">
-        {FORMATS.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
-      </nav>
-      <div>
-        <div className="panel-card">
-          <h2 className="panel-card__h">This format</h2>
-          <dl className="profile">
-            <div><dt>Games</dt><dd className="num">{s.games}</dd></div>
-            <div><dt>Win rate</dt><dd className="num">{formatPercent(s.gameWinRate)}</dd></div>
-            <div><dt>Match win rate</dt><dd className="num">{formatPercent(s.matchWinRate)}</dd></div>
-            <div><dt>Average game</dt><dd className="num">{s.avgMinutes == null ? '—' : `${s.avgMinutes.toFixed(1)} min`}</dd></div>
-          </dl>
-        </div>
-      </div>
+      <FormatProfileView p={p} name={format} />
       <div className="panel-card">
         <h2 className="panel-card__h">{format} decks</h2>
         <ul className="cards3">

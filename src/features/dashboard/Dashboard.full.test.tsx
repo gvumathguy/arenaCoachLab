@@ -8,12 +8,15 @@ import { renderApp } from '../../test/renderApp'
 const s = summary(FIXTURE_MATCHES)
 
 describe('Dashboard (full)', () => {
-  it('has the ten-tile stat grid', async () => {
+  it('keeps the account-wide numbers; format detail moved to each format’s page', async () => {
     renderApp('/app')
     const grid = await screen.findByRole('list', { name: /key numbers/i })
     const names = within(grid).getAllByRole('listitem').map((li) => li.querySelector('.kpi__lbl')!.textContent)
-    expect(names).toEqual(['Matches', 'Match win rate', 'Best deck', 'Streak', 'Last 10', 'Average game', 'Mulligans', 'Screw / flood', 'Play / draw', 'Most faced'])
+    expect(names).toEqual(['Matches', 'Match win rate', 'Best deck', 'Streak', 'Last 10', 'Average game'])
     expect(within(grid).getByText(`${s.matches}`)).toBeInTheDocument()
+    const formats = screen.getByRole('list', { name: 'Your formats' })
+    expect(within(formats).getByRole('link', { name: /Pioneer/ })).toHaveAttribute('href', '/app/constructed/Pioneer')
+    expect(within(formats).getByRole('link', { name: /Limited/ })).toHaveAttribute('href', '/app/limited')
   })
   it('shows next steps from the analysis', async () => {
     renderApp('/app')

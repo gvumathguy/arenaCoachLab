@@ -2,7 +2,9 @@ import { CardArrow } from '../../components/CardArrow'
 import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
-import { useServices } from '../../core/services/appServices'
+import { useMatches, useServices } from '../../core/services/appServices'
+import { formatProfile } from '../../core/analysis/formatProfile'
+import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
 import { RankHistory } from '../ranks/RankHistory'
@@ -14,13 +16,12 @@ export function LimitedPage() {
   const runs = [...decks.listRuns()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
   const done = runs.filter((r) => !r.active)
   const avgWins = done.length ? done.reduce((n, r) => n + r.wins, 0) / done.length : null
+  const matches = useMatches()
+  const lDecks = decks.listDecks().filter((d) => d.format === 'Limited')
+  const p = formatProfile(matches.filter((m) => lDecks.some((d) => d.id === m.deckId)), lDecks)
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Limited</p>
-        <h1>{runs.length} runs</h1>
-        <p className="fmt__lede">Drafts and sealed events, each with its picks, its deck and its games.</p>
-      </header>
+      <FormatHeader title="Limited" profile={p} sub={<>Drafts and sealed · <span className="num">{runs.length}</span> {runs.length === 1 ? 'run' : 'runs'}, <span className="num">{p.games}</span> games</>} />
       <RankStrip ladder="Limited" />
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
@@ -30,6 +31,7 @@ export function LimitedPage() {
           <div><dt>Gems won</dt><dd className="num">{runs.reduce((n, r) => n + r.gems, 0).toLocaleString('en')}</dd></div>
         </dl>
       </div>
+      <FormatProfileView p={p} name="Limited" />
       <ul className="cards3" aria-label="Runs">
         {runs.map((r) => {
           const deck = decks.getDeck(r.deckId)!

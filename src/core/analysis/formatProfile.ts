@@ -1,0 +1,98 @@
+import { colorLabel, sortColors } from '../mana'
+import { MANA_ORDER, type Deck, type ManaColor, type MatchResult } from '../models'
+import { avg, byDate, groupMatches, matchWon, rate, won } from './util'
+
+export interface Split {
+  games: number
+  winRate: number | null
+}
+
+/** One format's numbers: results, how games open, and who you face. */
+export interface FormatProfile {
+  games: number
+  matches: number
+  wins: number
+  losses: number
+  winRate: number | null
+  matchWinRate: number | null
+  bo1: Split
+  /** Bo3 counted per match. */
+  bo3: Split
+  onPlay: Split
+  onDraw: Split
+  /** Your games by the colors of the deck you played (a two-color deck counts half to each). */
+  colors: { color: ManaColor | 'C'; share: number }[]
+  /** Games with turn-by-turn detail: mulligans and mana come only from these. */
+  detailed: number
+  mulligan: { rate: number; kept7: Split; mulled: Split } | null
+  mana: { kind: 'normal' | 'screw' | 'flood' | 'both'; share: number; winRate: number | null }[] | null
+  /** Most faced first: deck archetype when known, else the colors they showed. */
+  opponents: { label: string; colors: ManaColor[]; games: number; winRate: number | null }[]
+  avgTurns: number | null
+  avgMinutes: number | null
+  /** Newest first. */
+  last10: boolean[]
+}
+
+const split = (gs: readonly MatchResult[]): Split => ({ games: gs.length, winRate: rate(gs, won) })
+
+/** What to call an opponent: their archetype, or the colors of the cards they showed. */
+export function opponentLabel(g: MatchResult): string {
+  if (g.opponentArchetype) return g.opponentArchetype
+  return g.opponentColors.length ? colorLabel(g.opponentColors) : 'Unknown deck'
+}
+
+export function formatProfile(games: readonly MatchResult[], decks: readonly Deck[]): FormatProfile {
+  const sorted = [...games].sort(byDate)
+  const matches = groupMatches(games)
+  const bo3 = matches.filter((m) => (m[0].bo ?? 'Bo1') === 'Bo3')
+  const wins = games.filter(won).length
+  const deckOf = new Map(decks.map((d) => [d.id, d]))
+
+  const colorGames = new Map<ManaColor | 'C', number>()
+  for (const g of games) {
+    const cs = sortColors(deckOf.get(g.deckId)?.colors ?? [])
+    const keys: (ManaColor | 'C')[] = cs.length ? cs : ['C']
+    for (const k of keys) colorGames.set(k, (colorGames.get(k) ?? 0) + 1 / keys.length)
+  }
+  const colors = [...MANA_ORDER, 'C' as const]
+    .filter((c) => colorGames.get(c))
+    .map((c) => ({ color: c, share: (colorGames.get(c) ?? 0) / games.length }))
+
+  // Mulligans and mana only from games the log gave turn by turn (an older record would count as a smooth keep).
+  const detail = games.filter((g) => g.landsByTurn?.length)
+  const mulled = detail.filter((g) => (g.keptCards ?? 7) < 7)
+  const kept7 = detail.filter((g) => (g.keptCards ?? 7) === 7)
+
+  const byOpp = new Map<string, MatchResult[]>()
+  for (const g of games) byOpp.set(opponentLabel(g), [...(byOpp.get(opponentLabel(g)) ?? []), g])
+  const opponents = [...byOpp.entries()]
+    .map(([label, gs]) => ({ label, colors: sortColors([...new Set(gs.flatMap((g) => g.opponentColors))]), games: gs.length, winRate: rate(gs, won) }))
+    .sort((a, b) => Number(a.label === 'Unknown deck') - Number(b.label === 'Unknown deck') || b.games - a.games || a.label.localeCompare(b.label))
+
+  return {
+    games: games.length,
+    matches: matches.length,
+    wins,
+    losses: games.length - wins - games.filter((g) => g.draw).length,
+    winRate: rate(games, won),
+    matchWinRate: matches.length ? matches.filter(matchWon).length / matches.length : null,
+    bo1: split(games.filter((g) => (g.bo ?? 'Bo1') === 'Bo1')),
+    bo3: { games: bo3.length, winRate: bo3.length ? bo3.filter(matchWon).length / bo3.length : null },
+    onPlay: split(games.filter((g) => g.onPlay)),
+    onDraw: split(games.filter((g) => !g.onPlay)),
+    colors,
+    detailed: detail.length,
+    mulligan: detail.length ? { rate: mulled.length / detail.length, kept7: split(kept7), mulled: split(mulled) } : null,
+    mana: detail.length
+      ? (['normal', 'screw', 'flood', 'both'] as const).map((kind) => {
+          const gs = detail.filter((g) => (g.mana ?? 'normal') === kind)
+          return { kind, share: gs.length / detail.length, winRate: rate(gs, won) }
+        })
+      : null,
+    opponents,
+    avgTurns: avg(games.map((g) => g.gameTurns ?? g.turns).filter((t) => t > 0)),
+    avgMinutes: avg(games.map((g) => g.minutes).filter((m): m is number => m != null)),
+    last10: [...sorted].reverse().slice(0, 10).map((g) => g.won),
+  }
+}

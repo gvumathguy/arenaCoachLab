@@ -8,6 +8,7 @@ import { DetailedLogsNotice } from '../sync/DetailedLogs'
 import { DeckGrid } from './DeckGrid'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
+import { FormatStrip } from './FormatStrip'
 import { NextSteps } from './NextSteps'
 import { StatTiles } from './StatTiles'
 import { SyncButton } from './SyncButton'
@@ -54,6 +55,10 @@ export function Dashboard() {
       <StatTiles matches={matches} />
       <AdSlot place="dashboard" />
       <KpiGrid games={matches} decks={all} />
+      <div className="dash__section">
+        <h2 className="dash__h2">By format</h2>
+        <FormatStrip games={matches} decks={all} />
+      </div>
       <div className="dash__two">
         <NextSteps steps={nextSteps(matches, all)} />
         <DeckHealth games={matches} decks={all} />
