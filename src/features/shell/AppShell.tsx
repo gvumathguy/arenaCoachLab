@@ -8,6 +8,8 @@ import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import { groupOf, sectionOf } from './nav'
 import { LogDropZone } from '../sync/LogDropZone'
+import { BroadcastBanner } from '../admin/BroadcastBanner'
+import '../../components/sheet.css'
 import { Link } from 'react-router'
 import { useUser } from '../../core/services/appServices'
 import '../account/account.css'
@@ -58,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        <BroadcastBanner />
         <div className="shell__body">
           {!phone && <Sidebar />}
           <div className="shell__content">

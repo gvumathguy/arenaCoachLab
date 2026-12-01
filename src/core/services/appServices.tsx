@@ -8,6 +8,7 @@ import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository,
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { FakeSupportService, type SupportService } from './supportService'
+import { FakeAdminService, type AdminService } from './adminService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService } from './ladderService'
@@ -28,6 +29,7 @@ export interface AppServices {
   support: SupportService
   ready: ReadyService
   share: ShareService
+  admin: AdminService
 }
 
 const FRIENDS_READY = [
@@ -41,7 +43,7 @@ function social(decks: DeckRepository) {
   const publish = () => share.publish(decks.listDecks(), decks.allMatches())
   decks.subscribe(publish)
   share.subscribe(publish)
-  return { ready: new LocalReadyService(FRIENDS_READY), share }
+  return { ready: new LocalReadyService(FRIENDS_READY), share, admin: new FakeAdminService() }
 }
 
 const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
@@ -179,6 +181,13 @@ export function useReady() {
 export function useShare() {
   const { share } = useServices()
   return useSyncExternalStore(share.subscribe, share.settings)
+}
+
+/** Re-renders on admin changes (blocks, tickets, broadcast). */
+export function useAdmin() {
+  const { admin } = useServices()
+  useSyncExternalStore(admin.subscribe, () => `${admin.accounts().filter((a) => a.blocked).length}|${admin.tickets().map((t) => t.status).join()}|${admin.broadcast()?.until ?? ''}`)
+  return admin
 }
 
 export function useLadders() {

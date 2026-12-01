@@ -26,6 +26,7 @@ import { TutorialPage } from './features/tutorial/TutorialPage'
 import { AccountPage } from './features/account/AccountPage'
 import { PlansPage } from './features/account/PlansPage'
 import { PublicProfilePage } from './features/social/PublicProfilePage'
+import { AdminPage } from './features/admin/AdminPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -121,6 +122,7 @@ export function AppRoutes() {
           <Route path="/app/account" element={page(<AccountPage />)} />
           <Route path="/app/plans" element={page(<PlansPage />)} />
           <Route path="/app/u/:shareId" element={page(<PublicProfilePage />)} />
+          <Route path="/app/admin" element={page(<AdminPage />)} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </AnimatePresence>
