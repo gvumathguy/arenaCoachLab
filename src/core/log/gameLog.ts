@@ -154,6 +154,8 @@ export class GameLogReader {
   private game?: GameBuilder
   private done: ArenaGame[] = []
   private lastDeck: number[] = []
+  /** Games already over: Arena repeats the game-over state (game complete, then match complete); later messages for them are ignored. */
+  private finished = new Set<string>()
 
   /** One `greToClientEvent`; `at` is the log line's time. */
   gre(ev: unknown, at?: Date) {
@@ -167,9 +169,9 @@ export class GameLogReader {
   }
 
   games(): ArenaGame[] {
-    const out = [...this.done]
-    if (this.game && this.game.turn > 0) out.push(this.build(this.game))
-    return out
+    const all = [...this.done]
+    if (this.game && this.game.turn > 0) all.push(this.build(this.game))
+    return dedupeGames(all)
   }
 
   private message(msg: Json, at?: Date) {
@@ -192,6 +194,7 @@ export class GameLogReader {
     const mid = isStr(info.matchID) ? info.matchID : this.game?.matchId
     const gnum = isNum(info.gameNumber) ? info.gameNumber : (this.game?.gameNumber ?? 1)
     if (!mid) return
+    if (this.finished.has(`${mid}#${gnum}`)) return
     if (!this.game || this.game.matchId !== mid || this.game.gameNumber !== gnum) {
       if (this.game && this.game.turn > 0 && !this.game.result) this.done.push(this.build(this.game))
       this.game = new GameBuilder(mid, gnum)
@@ -229,10 +232,11 @@ export class GameLogReader {
     if (isNum(ti.turnNumber) && ti.turnNumber > 0) {
       if (ti.turnNumber !== g.turn) this.closeTurn(g)
       g.turn = ti.turnNumber
-      if (isNum(ti.activePlayer)) {
-        g.turnOwner.set(g.turn, ti.activePlayer)
-        if (g.startingSeat == null && g.turn === 1) g.startingSeat = ti.activePlayer
-      }
+    }
+    // Real logs often send the active player without repeating the turn number.
+    if (g.turn > 0 && isNum(ti.activePlayer)) {
+      g.turnOwner.set(g.turn, ti.activePlayer)
+      if (g.startingSeat == null && g.turn === 1) g.startingSeat = ti.activePlayer
     }
     if (isStr(ti.phase)) g.phase = ti.phase
 
@@ -296,6 +300,7 @@ export class GameLogReader {
         g.endedAt = at?.toISOString()
         this.closeTurn(g)
         this.done.push(this.build(g))
+        this.finished.add(`${g.matchId}#${g.gameNumber}`)
         this.game = undefined
       }
     }
@@ -457,3 +462,15 @@ export class GameLogReader {
     }
   }
 }
+
+/** One copy per game (match and game number): a finished one over one cut short, then the one with more turns. */
+export function dedupeGames(games: readonly ArenaGame[]): ArenaGame[] {
+  const by = new Map<string, ArenaGame>()
+  for (const g of games) {
+    const k = `${g.matchId}#${g.gameNumber}`
+    const old = by.get(k)
+    if (!old || better(g, old)) by.set(k, g)
+  }
+  return [...by.values()]
+}
+const better = (a: ArenaGame, b: ArenaGame) => (a.complete !== b.complete ? a.complete : a.replay.turns.length > b.replay.turns.length || (a.replay.turns.length === b.replay.turns.length && a.turns > b.turns))

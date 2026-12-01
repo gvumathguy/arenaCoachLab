@@ -40,3 +40,16 @@ describe('game reader (parity with the live app on player_gre.log)', () => {
     expect(casts).toEqual(g.cast)
   })
 })
+
+it('Arena repeating the game-over state (game complete, then match complete) does not make an empty second game', () => {
+  const lines = fixture('player_gre.log').split('\n')
+  const i = lines.findIndex((l) => l.includes('GameStage_GameOver') && l.includes('"gameNumber": 1'))
+  // The match-complete copy: the same game-over state again, as real logs send it.
+  const again = lines[i].replace('"stage": "GameStage_GameOver"', '"stage": "GameStage_GameOver", "matchState": "MatchState_MatchComplete"').replace(/"turnInfo": \{[^}]*\}/, '"turnInfo": {"decisionPlayer": 1}')
+  const log = [...lines.slice(0, i + 1), lines[i - 1].startsWith('[') ? lines[i - 1] : '[UnityCrossThreadLogger]', again, ...lines.slice(i + 1)].join('\n')
+  const id = /"matchID": "([^"]+)"/.exec(lines[i])![1]
+  const games = (parseLog(log).games ?? []).filter((g) => g.gameNumber === 1 && g.matchId === id)
+  expect(games).toHaveLength(1)
+  expect(games[0].turns).toBe(12)
+  expect(games[0].replay.turns.length).toBe(12)
+})

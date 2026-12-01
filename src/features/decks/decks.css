@@ -190,20 +190,23 @@
 .mana-cost { transition: transform var(--dur-fast, 120ms) ease; }
 @media (prefers-reduced-motion: reduce) { .mana-cost { transition: none; } }
 
-/* The backdrop from the deck's signature cards: coarse mosaics of their art's colors. */
-.deck-mosaic {
-  position: absolute; inset: 0 0 auto 0; z-index: -1; pointer-events: none;
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: start; gap: 6px; opacity: 0.55;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
-  animation: mosaic-in 900ms var(--ease-out) both;
+/* The deck header's accent: line art of its standout cards. */
+.deck-lines {
+  position: absolute; top: 56px; right: 0; z-index: -1; pointer-events: none;
+  width: min(62%, 760px); height: 300px; display: flex; justify-content: flex-end; gap: var(--space-3);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(180deg, #000 60%, transparent 100%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(180deg, #000 60%, transparent 100%); mask-composite: intersect;
+  animation: lines-in 1100ms var(--ease-out) both;
 }
-[data-theme='light'] .deck-mosaic { opacity: 0.4; }
-.deck-mosaic__panel { display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; aspect-ratio: 3 / 2; }
-.deck-mosaic__panel i { display: block; border-radius: 4px; min-height: 0; }
-/* The mosaic replaces the plain wash once it's there. */
-.deck-page:has(.deck-mosaic) .deck-page__wash { opacity: 0.12; }
-.deck-mosaic__credit { flex-basis: 100%; font-size: 12px; color: var(--ink-faint); margin-top: calc(-1 * var(--space-2)); }
+.deck-lines svg { flex: 1 1 0; height: 100%; min-width: 0; }
+.deck-lines--1 svg { flex: 0 1 420px; }
+.deck-lines--2 svg { flex: 0 1 360px; }
+[data-theme='light'] .deck-lines svg { filter: saturate(1.2) brightness(0.8); }
+.deck-page:has(.deck-lines) .deck-page__wash { opacity: 0.14; }
+.deck-lines__credit { flex-basis: 100%; font-size: 12px; color: var(--ink-faint); margin-top: calc(-1 * var(--space-2)); }
+.deck-lines__why { color: var(--ink-faint); }
 .deck-head__meta { flex-wrap: wrap; }
 .deck-head > div:first-child { min-width: 0; flex: 1 1 360px; }
-@keyframes mosaic-in { from { opacity: 0; filter: blur(8px); } }
-@media (prefers-reduced-motion: reduce) { .deck-mosaic { animation: none; } }
+@keyframes lines-in { from { opacity: 0; clip-path: inset(0 0 0 100%); } }
+@media (prefers-reduced-motion: reduce) { .deck-lines { animation: none; } }
+@media (max-width: 860px) { .deck-lines { width: 100%; height: 220px; opacity: 0.6; } }

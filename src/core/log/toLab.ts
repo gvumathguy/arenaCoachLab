@@ -5,7 +5,7 @@ import type { CardService } from '../services/cardService'
 import { classifyEvent, formatFromDeckFormat } from './eventFormat'
 import { isPlayerCreated } from './mtgaLogParser'
 import type { ArenaCard, ArenaDeck, ArenaMatch, ParsedLog, PlayerRank } from './types'
-import type { ArenaGame, GameReplay } from './gameLog'
+import { dedupeGames, type ArenaGame, type GameReplay } from './gameLog'
 
 export interface Imported {
   decks: Deck[]
@@ -97,7 +97,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
   const matches: MatchResult[] = []
   const replays: Record<string, GameReplay> = {}
   const gamesByMatch = new Map<string, ArenaGame[]>()
-  for (const g of log.games ?? []) gamesByMatch.set(g.matchId, [...(gamesByMatch.get(g.matchId) ?? []), g])
+  for (const g of dedupeGames(log.games ?? [])) gamesByMatch.set(g.matchId, [...(gamesByMatch.get(g.matchId) ?? []), g])
   for (const m of log.matches) {
     if (!m.deckId || !known.has(m.deckId)) {
       unassigned++
