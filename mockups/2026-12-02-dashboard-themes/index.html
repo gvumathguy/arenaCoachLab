@@ -6,10 +6,15 @@
 <title>Arena Coach dashboard: two theme mockups</title>
 <style>
   body { margin: 0; background: #0d0f12; color: #e8e6e1; font: 16px/1.55 system-ui, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 60px; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 20px 60px; }
   h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
   p { color: #9aa3ad; margin: 0 0 22px; }
-  .opts { display: grid; gap: 14px; }
+  .opts { display: grid; gap: 18px; }
+  .shots { display: grid; grid-template-columns: 1fr 120px; gap: 10px; margin: 12px 0 10px; align-items: start; }
+  .shots img { width: 100%; height: auto; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.1); display: block; }
+  .sw { display: flex; gap: 6px; margin-top: 8px; }
+  .sw i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgb(255 255 255 / 0.15); }
+  @media (max-width: 560px) { .shots { grid-template-columns: 1fr 90px; } }
   a.opt { display: block; padding: 18px 20px; border-radius: 14px; background: #151a20; border: 1px solid rgb(255 255 255 / 0.12); color: inherit; text-decoration: none; }
   a.opt:hover { border-color: #4f8f9a; }
   .opt b { font-size: 18px; display: block; margin-bottom: 4px; }
@@ -21,10 +26,10 @@
 <body>
 <main>
   <h1>Dashboard: two theme mockups</h1>
-  <p>Made by the SSS UX agent on its first run, from untapped.gg, curious.co and linear.app. Same content in both, so only the look differs.</p>
+  <p>Made by the SSS UX agent on its first run, from untapped.gg, curious.co and linear.app. Same content in both, so only the look differs. Tap a theme to open the live mockup.</p>
   <div class="opts">
-    <a class="opt" href="a.html"><b>A · Petrol Ledger</b><span>Closest to untapped and today's Lab: raised, edged cards, a mana bar on each deck, a corner arrow and "Open deck", petrol and brass accents.</span></a>
-    <a class="opt" href="b.html"><b>B · Quiet Slate</b><span>Closest to linear and curious: calmer, hairline surfaces, a side menu, a win/loss strip per deck. Swaps petrol for steel, because petrol sits between the blue and green mana colors.</span></a>
+    <a class="opt" href="a.html"><b>A · Petrol Ledger</b><div class="shots"><img src="a-1440.png" alt="Theme A on desktop" loading="lazy"><img src="a-390.png" alt="Theme A on a phone" loading="lazy"></div><span>Closest to untapped and today's Lab: raised, edged cards, a mana bar on each deck, a corner arrow and "Open deck", petrol and brass accents.</span><div class="sw" aria-hidden="true"><i style="background:#0d0f12"></i><i style="background:#151a20"></i><i style="background:#4f8f9a"></i><i style="background:#d4b06a"></i><i style="background:#8fc0a0"></i><i style="background:#d98c82"></i></div></a>
+    <a class="opt" href="b.html"><b>B · Quiet Slate</b><div class="shots"><img src="b-1440.png" alt="Theme B on desktop" loading="lazy"><img src="b-390.png" alt="Theme B on a phone" loading="lazy"></div><span>Closest to linear and curious: calmer, hairline surfaces, a side menu, a win/loss strip per deck. Swaps petrol for steel, because petrol sits between the blue and green mana colors.</span><div class="sw" aria-hidden="true"><i style="background:#0b0c0e"></i><i style="background:#121519"></i><i style="background:#9db3c9"></i><i style="background:#d4b06a"></i><i style="background:#8fc0a0"></i><i style="background:#d98c82"></i></div></a>
   </div>
   <div class="pick">The agent's pick: <b>A</b>, borrowing B's discipline (steel for the win-rate meter, brass only on actions). Pick B instead if petrol next to the blue and green pips bothers you.</div>
   <small>Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</small>
