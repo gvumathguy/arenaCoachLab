@@ -62,7 +62,8 @@ export function SyncButton() {
         <AnimatePresence mode="wait" initial={false}>
           {phase === 'saved' && (
             <motion.span key="saved" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24 }}>
-              Synced · {sync.lastAdded === 0 ? 'no new games' : `${sync.lastAdded} new games`}
+              Synced · {sync.lastAdded === 0 ? 'no new games' : `${sync.lastAdded} new ${sync.lastAdded === 1 ? 'game' : 'games'}`}
+              {sync.report ? ` · ${sync.report.decks} decks, ${sync.report.games} games in the log` : ''}
             </motion.span>
           )}
         </AnimatePresence>

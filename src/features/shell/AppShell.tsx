@@ -7,6 +7,7 @@ import { Logo } from '../../components/Logo'
 import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import { groupOf, sectionOf } from './nav'
+import { LogDropZone } from '../sync/LogDropZone'
 import './shell.css'
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -62,11 +63,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
             Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
           </p>
-          <p className="footer__lab">Lab build: all data is made up and stays in your browser.</p>
+          <p className="footer__lab">Lab build: demo data is made up; your own Arena log is read and kept only in this browser.</p>
         </footer>
           </div>
         </div>
         {phone && <BottomBar />}
+        <LogDropZone />
       </div>
     </MotionConfig>
   )

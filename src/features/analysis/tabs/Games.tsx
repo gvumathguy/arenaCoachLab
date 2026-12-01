@@ -19,7 +19,7 @@ export function Games({ games, decks }: { games: MatchResult[]; decks: Deck[] })
           g.opponentArchetype ?? '—',
           g.bo === 'Bo3' ? `Bo3 · game ${g.gameNo}` : 'Bo1',
           <Link to={`/app/matches/${g.matchId ?? g.id}`} className={`res res--${g.won ? 'w' : 'l'}`}>{g.won ? 'Win' : 'Loss'}</Link>,
-          <span className="num">{g.turns}</span>,
+          <span className="num">{g.turns || '—'}</span>,
           <span className="num">{g.minutes == null ? '—' : `${g.minutes} min`}</span>,
         ])} />
       {!all && sorted.length > 50 && <button type="button" className="chip chip--sm a-more" onClick={() => setAll(true)}>Show all {sorted.length}</button>}

@@ -10,6 +10,9 @@ import { NextSteps } from './NextSteps'
 import { StatTiles } from './StatTiles'
 import { SyncButton } from './SyncButton'
 import { YourGames } from './YourGames'
+import { DataBanner } from '../sync/DataBanner'
+import { SyncProblemNote } from '../sync/ConnectLog'
+import { monthSpan, visibleDecks } from '../../core/stats'
 import '../../components/chip.css'
 import './dashboard.css'
 
@@ -19,18 +22,20 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 export function Dashboard() {
   const { decks } = useServices()
   const matches = useMatches()
-  const all = decks.listDecks()
+  const all = visibleDecks(decks.listDecks())
   const months = monthly(matches)
   const roll = rolling(matches, 20)
   return (
     <section className="container dash">
+      <DataBanner />
       <header className="dash__head">
         <div>
-          <p className="eyebrow">All formats · September to November</p>
+          <p className="eyebrow">All formats{monthSpan(matches) ? ` · ${monthSpan(matches)}` : ''}</p>
           <h1>Dashboard</h1>
         </div>
         <SyncButton />
       </header>
+      <SyncProblemNote />
       <StatTiles matches={matches} />
       <KpiGrid games={matches} decks={all} />
       <div className="dash__two">

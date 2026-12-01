@@ -13,6 +13,12 @@ export interface SyncService {
   sync(): Promise<{ added: number }>
   /** Back to "never synced" (Settings → Reset). */
   reset(): void
+  /** Real Sync only: why the last Sync saved nothing, and what it found. */
+  problem?: import('./logSyncService').SyncProblem | null
+  problemDetail?: string
+  report?: import('./logSyncService').SyncReport | null
+  /** Real Sync only: sync dropped or uploaded files. */
+  syncFiles?(files: File[] | import('./logSource').LogText[]): Promise<{ added: number }>
   subscribe(fn: () => void): () => void
 }
 

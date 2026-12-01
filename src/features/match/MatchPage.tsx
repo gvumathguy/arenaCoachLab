@@ -23,7 +23,7 @@ export function MatchPage() {
     <section className="container matchp">
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
       <header className="matchp__head">
-        <h1>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype}</h1>
+        <h1>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype ?? games[0].opponentName ?? 'opponent'}</h1>
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>
           <span className="pill">{DAY.format(new Date(games[0].playedAt))}</span>
@@ -44,7 +44,7 @@ export function MatchPage() {
       <div className="matchp__games" role="tablist" aria-label="Games">
         {games.map((x, i) => (
           <button key={x.id} type="button" role="tab" aria-selected={i === sel} className={`mgame ${i === sel ? 'is-on' : ''} ${x.won ? 'is-w' : 'is-l'}`} onClick={() => setSel(i)}>
-            <span>Game {x.gameNo ?? 1}</span><strong>{x.won ? 'Won' : 'Lost'}</strong><small>{x.turns} turns</small>
+            <span>Game {x.gameNo ?? 1}</span><strong>{x.won ? 'Won' : 'Lost'}</strong><small>{x.turns ? `${x.turns} turns` : x.bo === 'Bo3' && x.gameWins != null ? `${x.gameWins}–${x.gameLosses} in games` : ''}</small>
           </button>
         ))}
       </div>

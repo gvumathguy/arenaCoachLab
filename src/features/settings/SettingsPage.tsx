@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useServices, useSettings } from '../../core/services/appServices'
+import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
+import { ConnectLog } from '../sync/ConnectLog'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
 import '../../components/chip.css'
@@ -12,12 +13,14 @@ export function SettingsPage() {
   const { theme, set } = useTheme()
   const settings = useSettings()
   const svc = useServices()
+  const source = useDataSource()
   const [outward, setOutward] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [done, setDone] = useState(false)
 
   function reset() {
     svc.decks.reset()
+    if (svc.decks.source?.() === 'player') svc.decks.setSource?.('demo')
     svc.ladders.reset()
     svc.sync.reset()
     svc.settings.reset()
@@ -39,12 +42,23 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <div className="panel-card">
+      <div className="panel-card" id="arena-log">
         <h2 className="panel-card__h">Arena log</h2>
-        <label className="sel" style={{ maxWidth: 560 }}><span>Folder that holds Player.log</span>
-          <input className="settings__input" value={settings.syncFolder} onChange={(e) => svc.settings.set({ syncFolder: e.target.value })} />
+        <ConnectLog />
+        <label className="settings__check">
+          <input type="checkbox" checked={settings.autoSync} onChange={(e) => svc.settings.set({ autoSync: e.target.checked })} />
+          <span>Sync automatically every 30 seconds while this page is open <span className="muted">(only reads when the log changed)</span></span>
         </label>
-        <p className="muted settings__hint">The Lab never reads files; this is kept only so the screen behaves like the live app.</p>
+        {svc.decks.setSource && (
+          <div className="settings__row">
+            <span className="muted">Showing:</span>
+            <div className="seg" role="radiogroup" aria-label="Games shown">
+              {(['player', 'demo'] as const).map((src) => (
+                <button key={src} type="button" role="radio" aria-checked={source === src} className={source === src ? 'is-on' : ''} onClick={() => svc.decks.setSource?.(src)}>{src === 'player' ? 'My games' : 'Demo games'}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="panel-card">
@@ -65,10 +79,10 @@ export function SettingsPage() {
       </div>
 
       <div className="panel-card settings__danger">
-        <h2 className="panel-card__h">Reset Lab data</h2>
-        <p className="muted">Puts back the made-up decks and games and clears your notes, Syncs and settings.</p>
+        <h2 className="panel-card__h">Reset data</h2>
+        <p className="muted">{source === 'player' ? 'Deletes the decks and games synced from your Arena log (kept only in this browser) and clears Syncs and settings.' : 'Puts back the made-up decks and games and clears your notes, Syncs and settings.'}</p>
         {!confirm ? (
-          <button type="button" className="chip chip--sm" onClick={() => { setConfirm(true); setDone(false) }}>Reset Lab data</button>
+          <button type="button" className="chip chip--sm" onClick={() => { setConfirm(true); setDone(false) }}>{source === 'player' ? 'Delete my synced data' : 'Reset Lab data'}</button>
         ) : (
           <div className="settings__row">
             <button type="button" className="chip chip--sm settings__yes" onClick={reset}>Yes, reset</button>

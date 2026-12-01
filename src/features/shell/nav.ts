@@ -14,7 +14,7 @@ export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
 /** The real app's sections in its nav order, minus Admin, plus Analysis, Tutorial and the Lab's Brain page. */
 export const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', path: '/app', icon: 'dash', phone: 'bar', group: 'games' },
-  { id: 'decks', label: 'Decks', path: '/app/decks/ember-rush', icon: 'decks', phone: 'bar', group: 'games' },
+  { id: 'decks', label: 'Decks', path: '/app/decks', icon: 'decks', phone: 'bar', group: 'games' },
   { id: 'ladders', label: 'Ladders', path: '/app/ladders', icon: 'ladders', phone: 'more', group: 'games' },
   { id: 'analysis', label: 'Analysis', path: '/app/analysis', icon: 'analysis', phone: 'bar', group: 'games' },
   { id: 'constructed', label: 'Constructed', path: '/app/constructed', icon: 'constructed', phone: 'more', group: 'formats' },

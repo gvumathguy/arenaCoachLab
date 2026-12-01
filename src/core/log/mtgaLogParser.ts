@@ -54,7 +54,10 @@ class DeckBuilder {
   lastUpdated?: Date
   arenaProvided = false
   limitedEvent?: string
-  constructor(readonly id: string) {}
+  readonly id: string
+  constructor(id: string) {
+    this.id = id
+  }
 
   event(eventId: string) {
     if (classifyEvent(eventId).limitedPool) this.limitedEvent = eventId
@@ -95,7 +98,10 @@ class MatchBuilder {
   firstActive?: number
   dieWinner?: number
   deckCards?: number[]
-  constructor(readonly matchId: string) {}
+  readonly matchId: string
+  constructor(matchId: string) {
+    this.matchId = matchId
+  }
   get needsGre() {
     return this.greSeat == null || this.firstActive == null || this.deckCards == null
   }

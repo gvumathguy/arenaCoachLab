@@ -17,3 +17,5 @@
 .tut h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
 .tut code { font-family: var(--font-mono); font-size: 13px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
 .settings .sel { width: min(100%, 560px); }
+.settings__check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding-top: var(--space-2); cursor: pointer; }
+.settings__check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--petrol); flex: none; }

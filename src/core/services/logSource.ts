@@ -1,0 +1,214 @@
+import { Listeners } from './listeners'
+
+/** One log file's text. Player-prev.log comes before Player.log. */
+export interface LogText {
+  name: string
+  text: string
+}
+
+export type ReadResult =
+  | { kind: 'ok'; files: LogText[] }
+  | { kind: 'unchanged' }
+  | { kind: 'no-source' }
+  /** A remembered folder the browser needs one click to read again. */
+  | { kind: 'needs-permission' }
+  | { kind: 'failed'; message: string }
+
+export type SourceKind = 'none' | 'folder' | 'files'
+
+/**
+ * Where Sync reads Player.log from. The website can't open a path on disk, so
+ * (as in the live app's web build) the player either connects the Arena log
+ * folder once (Chromium's File System Access API; remembered across visits),
+ * uploads the file, or drops it anywhere on the page.
+ */
+export interface LogSource {
+  kind(): SourceKind
+  /** "MTGA folder" / "Player.log (uploaded)". */
+  label(): string
+  /** The browser can remember a folder (Chrome, Edge, Opera). */
+  canPickFolder(): boolean
+  /** Asks the player for the folder that holds Player.log. Must run from a click. */
+  pickFolder(): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'>
+  /** Uses picked or dropped files (only .log files are kept). */
+  useFiles(files: File[] | LogText[]): void
+  /** Reads the logs. `quiet`: never ask for permission and skip when nothing changed (auto-sync). */
+  read(opts?: { quiet?: boolean }): Promise<ReadResult>
+  /** Forgets the source. */
+  disconnect(): void
+  subscribe(fn: () => void): () => void
+}
+
+const isLog = (name: string) => /\.log$/i.test(name) || /\.txt$/i.test(name)
+const order = (a: { name: string }, b: { name: string }) => Number(/prev/i.test(b.name)) - Number(/prev/i.test(a.name))
+
+/** Logs given as text (tests, and the demo "use a sample log" button). */
+export class InMemoryLogSource implements LogSource {
+  private files: (LogText | File)[] = []
+  private readCount = 0
+  private lastRead = -1
+  private listeners = new Listeners()
+  constructor(files: LogText[] = []) {
+    this.files = files
+  }
+  kind = (): SourceKind => (this.files.length ? 'files' : 'none')
+  label = () => this.files.map((f) => f.name).join(', ')
+  canPickFolder = () => false
+  pickFolder = async () => 'unsupported' as const
+  useFiles(files: File[] | LogText[]) {
+    this.files = [...(files as (LogText | File)[])].filter((f) => isLog(f.name)).sort(order)
+    this.readCount++
+    this.listeners.notify()
+  }
+  async read(opts: { quiet?: boolean } = {}): Promise<ReadResult> {
+    if (!this.files.length) return { kind: 'no-source' }
+    if (opts.quiet && this.lastRead === this.readCount) return { kind: 'unchanged' }
+    this.lastRead = this.readCount
+    const files = await Promise.all(this.files.map(async (f) => ({ name: f.name, text: typeof f.text === 'function' ? await f.text() : f.text })))
+    return { kind: 'ok', files }
+  }
+  disconnect() {
+    this.files = []
+    this.listeners.notify()
+  }
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+}
+
+// ---- Browser ---------------------------------------------------------------
+
+interface FsHandle {
+  kind: 'file' | 'directory'
+  name: string
+  queryPermission?(o: { mode: 'read' }): Promise<PermissionState>
+  requestPermission?(o: { mode: 'read' }): Promise<PermissionState>
+}
+interface DirHandle extends FsHandle {
+  getFileHandle(name: string): Promise<FsHandle & { getFile(): Promise<File> }>
+}
+type PickerWindow = Window & { showDirectoryPicker?: (o?: { id?: string; mode?: 'read' }) => Promise<DirHandle> }
+
+const DB = 'acl-log-folder'
+function idb<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionMode): Promise<T | undefined> {
+  return new Promise((resolve) => {
+    try {
+      const open = indexedDB.open(DB, 1)
+      open.onupgradeneeded = () => open.result.createObjectStore('h')
+      open.onerror = () => resolve(undefined)
+      open.onsuccess = () => {
+        try {
+          const req = fn(open.result.transaction('h', mode).objectStore('h'))
+          req.onsuccess = () => resolve(req.result)
+          req.onerror = () => resolve(undefined)
+        } catch {
+          resolve(undefined)
+        }
+      }
+    } catch {
+      resolve(undefined)
+    }
+  })
+}
+
+/** Folder (remembered in IndexedDB) or uploaded/dropped files, in a real browser. */
+export class BrowserLogSource implements LogSource {
+  private folder: DirHandle | null = null
+  private files: File[] = []
+  private seen = ''
+  private listeners = new Listeners()
+
+  constructor() {
+    void idb<DirHandle>((s) => s.get('folder') as IDBRequest<DirHandle>, 'readonly').then((h) => {
+      if (h && !this.files.length) {
+        this.folder = h
+        this.listeners.notify()
+      }
+    })
+  }
+
+  kind = (): SourceKind => (this.folder ? 'folder' : this.files.length ? 'files' : 'none')
+  label = () => (this.folder ? `${this.folder.name} folder` : this.files.map((f) => f.name).join(', '))
+  canPickFolder = () => typeof window !== 'undefined' && typeof (window as PickerWindow).showDirectoryPicker === 'function'
+
+  async pickFolder(): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'> {
+    const w = window as PickerWindow
+    if (!w.showDirectoryPicker) return 'unsupported'
+    let h: DirHandle
+    try {
+      h = await w.showDirectoryPicker({ id: 'mtga-logs', mode: 'read' })
+    } catch {
+      return 'cancelled'
+    }
+    try {
+      await h.getFileHandle('Player.log')
+    } catch {
+      return 'no-log'
+    }
+    this.folder = h
+    this.files = []
+    this.seen = ''
+    await idb((s) => s.put(h, 'folder'), 'readwrite')
+    this.listeners.notify()
+    return 'ok'
+  }
+
+  useFiles(files: File[] | LogText[]) {
+    const fs = (files as File[]).filter((f) => isLog(f.name) && typeof (f as File).text === 'function')
+    if (!fs.length) return
+    this.files = fs.sort(order)
+    this.folder = null
+    this.seen = ''
+    void idb((s) => s.delete('folder'), 'readwrite')
+    this.listeners.notify()
+  }
+
+  async read(opts: { quiet?: boolean } = {}): Promise<ReadResult> {
+    try {
+      let files: File[]
+      if (this.folder) {
+        const h = this.folder
+        let perm = (await h.queryPermission?.({ mode: 'read' })) ?? 'granted'
+        if (perm !== 'granted') {
+          if (opts.quiet) return { kind: 'needs-permission' }
+          perm = (await h.requestPermission?.({ mode: 'read' })) ?? 'denied'
+          if (perm !== 'granted') return { kind: 'needs-permission' }
+        }
+        files = []
+        for (const name of ['Player-prev.log', 'Player.log']) {
+          try {
+            files.push(await (await h.getFileHandle(name)).getFile())
+          } catch {
+            /* no Player-prev.log yet */
+          }
+        }
+        if (!files.length) return { kind: 'failed', message: 'Player.log is not in that folder any more.' }
+      } else if (this.files.length) {
+        files = this.files
+      } else {
+        return { kind: 'no-source' }
+      }
+      const stamp = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|')
+      if (opts.quiet && stamp === this.seen) return { kind: 'unchanged' }
+      const texts = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
+      this.seen = stamp
+      return { kind: 'ok', files: texts }
+    } catch (e) {
+      return { kind: 'failed', message: e instanceof Error ? e.message : 'The log could not be read.' }
+    }
+  }
+
+  disconnect() {
+    this.folder = null
+    this.files = []
+    this.seen = ''
+    void idb((s) => s.delete('folder'), 'readwrite')
+    this.listeners.notify()
+  }
+
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+}
+
+/** Where Arena writes Player.log, per OS (Detailed Logs must be on). */
+export const LOG_LOCATIONS = [
+  { os: 'Windows', path: '%USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA', hint: 'AppData is hidden: paste the path into the folder picker’s address bar.' },
+  { os: 'macOS', path: '~/Library/Logs/Wizards Of The Coast/MTGA', hint: 'In the picker press ⌘⇧G and paste the path.' },
+] as const

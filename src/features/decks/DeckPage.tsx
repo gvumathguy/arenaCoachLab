@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
-import { deckSummary, formatPercent, recent } from '../../core/stats'
+import { deckSummary, formatPercent, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
 import { FormatChips } from './FormatChips'
@@ -33,7 +33,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
-  const pickable = decks.listDecks().filter((d) => d.format !== 'Brawl')
+  const pickable = visibleDecks(decks.listDecks()).filter((d) => d.format !== 'Brawl' || d.id === deckId)
   const [params] = useSearchParams()
   const phone = useMediaQuery(PHONE_QUERY)
   const fmt = effectiveFormat(params.get('fmt'), deck)
@@ -43,7 +43,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
     const shown = inFormat(pickable, f)
     openDeck(shown.some((d) => d.id === deckId) ? deckId : shown[0].id, f)
   }
-  const avgTurns = matches.length ? matches.reduce((n, m) => n + m.turns, 0) / matches.length : 0
+  const timed = matches.filter((m) => m.turns > 0)
+  const avgTurns = timed.length ? timed.reduce((n, m) => n + m.turns, 0) / timed.length : 0
 
   return (
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient, ['--deck-wash' as string]: deckWash(deck.colors) }}>
@@ -108,7 +109,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 </div>
                 <div className="deck-stat">
                   <p className="deck-stat__lbl">Average game</p>
-                  <p className="deck-stat__num num">{avgTurns.toFixed(1)} <small>turns</small></p>
+                  <p className="deck-stat__num num">{avgTurns ? <>{avgTurns.toFixed(1)} <small>turns</small></> : '—'}</p>
                 </div>
               </div>
   

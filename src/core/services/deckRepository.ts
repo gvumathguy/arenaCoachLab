@@ -1,5 +1,8 @@
 import type { Commander, Deck, LimitedRun, MatchResult, RankInfo } from '../models'
+import { listChange } from '../log/toLab'
 import { Listeners } from './listeners'
+
+export type DataSource = 'demo' | 'player'
 
 export interface DeckRepository {
   listDecks(): Deck[]
@@ -14,25 +17,40 @@ export interface DeckRepository {
   listCommanders(): Commander[]
   getCommander(id: string): Commander | undefined
   ranks(): RankInfo[]
+  /** Adds or replaces a deck (same id). */
+  saveDeck(deck: Deck): void
+  /** Removes a deck and its games. */
+  removeDeck(id: string): void
   /** Back to the starting data (Settings → Reset). */
   reset(): void
+  /** Which data is showing (only a repository that holds both). */
+  source?(): DataSource
+  setSource?(src: DataSource): void
   /** Live data: called after any change. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void
 }
 
-export class InMemoryDeckRepository implements DeckRepository {
-  private decks: Deck[]
-  private matches: MatchResult[]
-  private listeners = new Listeners()
+/** A repository a Sync can write a whole import into. */
+export interface ImportTarget {
+  /** Merges decks (by id) and games (by id; existing games kept) and replaces ranks when given. Returns games added. */
+  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number
+}
 
-  private readonly initialMatches: MatchResult[]
-  private readonly extras: { runs: LimitedRun[]; commanders: Commander[]; ranks: RankInfo[] }
+type Extras = { runs: LimitedRun[]; commanders: Commander[]; ranks: RankInfo[] }
 
-  constructor(decks: Deck[], matches: MatchResult[], extras: Partial<{ runs: LimitedRun[]; commanders: Commander[]; ranks: RankInfo[] }> = {}) {
+export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
+  protected decks: Deck[]
+  protected matches: MatchResult[]
+  protected listeners = new Listeners()
+  protected extras: Extras
+
+  private readonly initial: { decks: Deck[]; matches: MatchResult[]; extras: Extras }
+
+  constructor(decks: Deck[], matches: MatchResult[], extras: Partial<Extras> = {}) {
     this.decks = [...decks]
     this.matches = [...matches]
-    this.initialMatches = [...matches]
     this.extras = { runs: extras.runs ?? [], commanders: extras.commanders ?? [], ranks: extras.ranks ?? [] }
+    this.initial = { decks: [...decks], matches: [...matches], extras: { ...this.extras } }
   }
 
   getMatch = (matchId: string) =>
@@ -44,8 +62,10 @@ export class InMemoryDeckRepository implements DeckRepository {
   ranks = () => this.extras.ranks
 
   reset() {
-    this.matches = [...this.initialMatches]
-    this.listeners.notify()
+    this.decks = [...this.initial.decks]
+    this.matches = [...this.initial.matches]
+    this.extras = { ...this.initial.extras }
+    this.changed()
   }
 
   listDecks = () => this.decks
@@ -57,8 +77,133 @@ export class InMemoryDeckRepository implements DeckRepository {
     if (matches.length === 0) return
     // New array so React's useSyncExternalStore sees a change.
     this.matches = [...this.matches, ...matches]
+    this.changed()
+  }
+
+  saveDeck(deck: Deck): void {
+    const i = this.decks.findIndex((d) => d.id === deck.id)
+    this.decks = i < 0 ? [...this.decks, deck] : this.decks.map((d) => (d.id === deck.id ? deck : d))
+    this.changed()
+  }
+
+  removeDeck(id: string): void {
+    this.decks = this.decks.filter((d) => d.id !== id)
+    this.matches = this.matches.filter((m) => m.deckId !== id)
+    this.changed()
+  }
+
+  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
+    const byId = new Map(this.decks.map((d) => [d.id, d]))
+    for (const d of data.decks) {
+      const old = byId.get(d.id)
+      // Keep what the player set (name, hidden, format) on a deck Arena sends again.
+      if (!old) {
+        byId.set(d.id, d)
+        continue
+      }
+      const change = old.cards.length && d.cards.length ? listChange(old.cards, d.cards) : { added: [], removed: [] }
+      const history = change.added.length || change.removed.length ? [{ at: d.updatedAt ?? new Date().toISOString(), ...change }, ...(old.history ?? [])].slice(0, 20) : old.history
+      byId.set(d.id, { ...d, name: old.renamed ? old.name : d.name, renamed: old.renamed, format: old.formatSet ? old.format : d.format, formatSet: old.formatSet, hidden: old.hidden ?? d.hidden, history })
+    }
+    const known = new Set(this.matches.map((m) => m.id))
+    const fresh = data.matches.filter((m) => !known.has(m.id))
+    this.decks = [...byId.values()]
+    this.matches = [...this.matches, ...fresh].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+    if (data.ranks?.length) this.extras = { ...this.extras, ranks: data.ranks }
+    this.changed()
+    return fresh.length
+  }
+
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+
+  protected changed() {
+    this.listeners.notify()
+  }
+}
+
+const KEY = 'acl-player-data-v1'
+
+/** The player's own decks and games from their Arena log, kept in this browser (localStorage). */
+export class PlayerDeckRepository extends InMemoryDeckRepository {
+  constructor() {
+    const saved = PlayerDeckRepository.read()
+    super(saved.decks, saved.matches, { ranks: saved.ranks })
+  }
+
+  static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] } {
+    try {
+      const raw = localStorage.getItem(KEY)
+      if (raw) return JSON.parse(raw)
+    } catch {
+      /* nothing saved */
+    }
+    return { decks: [], matches: [], ranks: [] }
+  }
+
+  hasData = () => this.decks.length > 0 || this.matches.length > 0
+
+  /** Forgets every deck and game (Settings → Delete my data). */
+  reset() {
+    this.decks = []
+    this.matches = []
+    this.extras = { ...this.extras, ranks: [] }
+    this.changed()
+  }
+
+  protected changed() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ decks: this.decks, matches: this.matches, ranks: this.extras.ranks }))
+    } catch {
+      /* storage full or blocked: kept for this visit only */
+    }
+    super.changed()
+  }
+}
+
+/** Shows either the demo data or the player's own, and switches between them. */
+export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
+  private listeners = new Listeners()
+  private active: InMemoryDeckRepository
+  private src: DataSource
+  readonly demo: InMemoryDeckRepository
+  readonly player: PlayerDeckRepository
+
+  constructor(demo: InMemoryDeckRepository, player: PlayerDeckRepository, source?: DataSource) {
+    this.demo = demo
+    this.player = player
+    this.src = source ?? (player.hasData() ? 'player' : 'demo')
+    this.active = this.src === 'player' ? player : demo
+    demo.subscribe(() => this.src === 'demo' && this.listeners.notify())
+    player.subscribe(() => this.src === 'player' && this.listeners.notify())
+  }
+
+  source = () => this.src
+  setSource(src: DataSource) {
+    if (src === this.src) return
+    this.src = src
+    this.active = src === 'player' ? this.player : this.demo
     this.listeners.notify()
   }
 
+  listDecks = () => this.active.listDecks()
+  getDeck = (id: string) => this.active.getDeck(id)
+  matchesFor = (deckId: string) => this.active.matchesFor(deckId)
+  allMatches = () => this.active.allMatches()
+  addMatches = (m: MatchResult[]) => this.active.addMatches(m)
+  getMatch = (id: string) => this.active.getMatch(id)
+  listRuns = () => this.active.listRuns()
+  getRun = (id: string) => this.active.getRun(id)
+  listCommanders = () => this.active.listCommanders()
+  getCommander = (id: string) => this.active.getCommander(id)
+  ranks = () => this.active.ranks()
+  saveDeck = (d: Deck) => this.active.saveDeck(d)
+  removeDeck = (id: string) => this.active.removeDeck(id)
+  reset = () => this.active.reset()
+  /** Imports always go to the player's data, and show it. */
+  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
+    const n = this.player.importData(data)
+    this.setSource('player')
+    return n
+  }
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 }
