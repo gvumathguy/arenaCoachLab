@@ -123,3 +123,13 @@ describe('navigation', () => {
     expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()
   })
 })
+
+describe('new version check', async () => {
+  const { isStale } = await import('./NewVersion')
+  it('offers a reload only when the live build differs', () => {
+    expect(isStale('a', { build: 'b' })).toBe(true)
+    expect(isStale('a', { build: 'a' })).toBe(false)
+    expect(isStale('a', null)).toBe(false)
+    expect(isStale('a', { nope: 1 })).toBe(false)
+  })
+})

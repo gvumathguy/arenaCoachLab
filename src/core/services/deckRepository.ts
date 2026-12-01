@@ -118,20 +118,25 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
       // Back only when Arena's list shows it again (a log without a login list proves nothing).
       else if (d.deletedInArena && data.allDeckIds?.includes(id)) byId.set(id, { ...d, hidden: undefined, deletedInArena: undefined })
     }
-    const byGame = new Map(data.matches.map((m) => [m.id, m]))
+    // One record per game id. The log is the source of truth: a game from it replaces the saved copy
+    // whenever it has at least as much turn-by-turn detail (an older build saved some games empty).
     const known = new Set(this.matches.map((m) => m.id))
-    const fresh = data.matches.filter((m) => !known.has(m.id))
-    // A game saved before the log gave turn-by-turn detail gets it now (same id; not a new game).
-    const kept = this.matches.map((m) => {
-      const now = byGame.get(m.id)
-      return now && !m.timeline && now.timeline ? now : m
-    })
+    const games = new Map<string, MatchResult>()
+    for (const m of this.matches) {
+      const old = games.get(m.id)
+      if (!old || detail(m) > detail(old)) games.set(m.id, m)
+    }
+    for (const m of data.matches) {
+      const old = games.get(m.id)
+      if (!old || detail(m) >= detail(old)) games.set(m.id, m)
+    }
+    const added = new Set(data.matches.map((m) => m.id).filter((id) => !known.has(id))).size
     this.decks = [...byId.values()]
-    this.matches = [...kept, ...fresh].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+    this.matches = [...games.values()].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
     // Ranks build a history (one per ladder and season), so last season's final rank stays known.
     if (data.ranks?.length) this.extras = { ...this.extras, ranks: mergeRanks(this.extras.ranks, data.ranks) }
     this.changed()
-    return fresh.length
+    return added
   }
 
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
@@ -140,6 +145,9 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
     this.listeners.notify()
   }
 }
+
+/** How much turn-by-turn detail a game record has (your turns counted). */
+const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
 
 const KEY = 'acl-player-data-v1'
 

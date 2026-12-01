@@ -66,27 +66,40 @@ export function PackArt() {
 }
 
 /**
- * The dashboard's signature: every game you've played as one tile, oldest at
- * the left, newest at the right edge, in the color of the deck you played; a
- * win is solid, a loss a faint outline of it. Your Arena history, at a glance.
+ * The dashboard's signature, the same every time: a field of tiles in the app's
+ * own palette (steel outlines, a scatter of filled steel, petrol and brass),
+ * denser toward the right. Not data: the app's mark, behind its home page.
  */
-export function GameField({ games }: { games: { won: boolean; color: string }[] }) {
+export function BrandField() {
+  const cols = 58
   const rows = 7
-  const cols = Math.max(1, Math.ceil(games.length / rows))
-  const size = Math.max(10, Math.min(26, Math.floor(1240 / cols)))
-  const gap = Math.max(3, Math.round(size * 0.22))
+  const size = 24
+  const gap = 5
   const w = cols * size
   const h = rows * size
+  // A fixed seed: the same field on every visit.
+  let seed = 0x5eed
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const tiles: { x: number; y: number; kind: 'line' | 'steel' | 'petrol' | 'brass' }[] = []
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      const toward = c / cols // denser toward the right
+      const v = rand()
+      const kind = v < 0.035 + toward * 0.05 ? 'brass' : v < 0.1 + toward * 0.12 ? 'petrol' : v < 0.22 + toward * 0.2 ? 'steel' : 'line'
+      tiles.push({ x: c * size, y: r * size, kind })
+    }
+  }
+  const s = size - gap
   return (
     <svg className="art-field" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-      {games.map((g, i) => {
-        const x = Math.floor(i / rows) * size
-        const y = (i % rows) * size
-        const s = size - gap
-        return g.won
-          ? <rect key={i} x={x} y={y} width={s} height={s} rx={size * 0.18} fill={g.color} />
-          : <rect key={i} x={x + 0.75} y={y + 0.75} width={s - 1.5} height={s - 1.5} rx={size * 0.18} fill="none" stroke={g.color} strokeOpacity="0.55" strokeWidth="1.5" />
-      })}
+      {tiles.map((t, i) => t.kind === 'line'
+        ? <rect key={i} x={t.x + 0.75} y={t.y + 0.75} width={s - 1.5} height={s - 1.5} rx="4" fill="none" stroke="var(--accent)" strokeOpacity="0.28" strokeWidth="1.2" />
+        : <rect key={i} x={t.x} y={t.y} width={s} height={s} rx="4" fill={t.kind === 'brass' ? 'var(--brass)' : t.kind === 'petrol' ? 'var(--petrol)' : 'var(--accent)'} fillOpacity={t.kind === 'steel' ? 0.32 : 0.85} />)}
     </svg>
   )
 }
