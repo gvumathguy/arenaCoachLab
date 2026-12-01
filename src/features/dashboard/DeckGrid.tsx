@@ -21,7 +21,7 @@ export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResu
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.36, delay: delays[i] ?? 0.14, ease: [0.23, 1, 0.32, 1] }}
           >
-            <Link to={`/app/decks/${deck.id}`} className="deck-card" style={{ ['--accent' as string]: accent.solid, ['--accent-g' as string]: accent.gradient }}>
+            <Link to={`/app/decks/${deck.id}`} className="deck-card" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
               <span className="deck-card__edge" aria-hidden="true" />
               <span className="deck-card__top">
                 <ManaPips colors={deck.colors} />

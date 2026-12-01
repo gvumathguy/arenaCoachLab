@@ -38,7 +38,7 @@ export function DeckTabs({ decks, selectedId, onSelect }: { decks: Deck[]; selec
             aria-controls="deck-panel"
             tabIndex={selected ? 0 : -1}
             className={`deck-tab ${selected ? 'is-on' : ''}`}
-            style={{ ['--accent' as string]: accent.solid, ['--accent-g' as string]: accent.gradient }}
+            style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}
             onClick={() => onSelect(d.id)}
             onKeyDown={(e) => onKey(e, i)}
           >

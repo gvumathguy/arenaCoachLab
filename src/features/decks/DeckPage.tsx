@@ -23,7 +23,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const avgTurns = matches.length ? matches.reduce((n, m) => n + m.turns, 0) / matches.length : 0
 
   return (
-    <section className="deck-page" style={{ ['--accent' as string]: accent.solid, ['--accent-g' as string]: accent.gradient }}>
+    <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
       <div className="deck-page__wash" aria-hidden="true" />
       <div className="container deck-page__inner">
         <DeckTabs decks={decks.listDecks()} selectedId={deckId} onSelect={(id) => navigate(`/app/decks/${id}`, { replace: true })} />

@@ -1,7 +1,7 @@
 .deck-page { position: relative; isolation: isolate; }
 .deck-page__wash {
   position: absolute; inset: 0 0 auto 0; height: 420px; z-index: -1; opacity: 0.22;
-  background: radial-gradient(70% 100% at 20% 0%, var(--accent), transparent 70%);
+  background: radial-gradient(70% 100% at 20% 0%, var(--deck), transparent 70%);
   transition: background 400ms ease;
 }
 .deck-page__inner { display: grid; gap: var(--space-6); padding-top: var(--space-5); }
@@ -21,8 +21,8 @@
 }
 .deck-tab.is-on { color: var(--ink); }
 @media (hover: hover) { .deck-tab:hover { color: var(--ink); } }
-.deck-tab__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-g); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3); }
-.deck-tab__indicator { position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent-g); }
+.deck-tab__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--deck-g); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3); }
+.deck-tab__indicator { position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--deck-g); }
 
 /* Header */
 .deck-panel { display: grid; gap: var(--space-6); }
