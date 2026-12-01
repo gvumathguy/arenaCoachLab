@@ -39,7 +39,7 @@ describe('play flags', () => {
     expect(playFlags(r, cards, { role: 'midrange' })).toEqual([])
     const f = playFlags(r, cards, { role: 'aggro' })
     expect(f).toMatchObject([{ kind: 'held-up-mana', tone: 'note' }])
-    expect(f[0].text).toContain('held up mana with Consult the Star Charts in hand instead of casting Bear')
+    expect(f[0].text).toContain("You didn't cast Bear. Why you might have held it: you held up Consult the Star Charts")
   })
   it('the deck’s role shapes the wording: aggro’s early mana, control’s land drops, Limited keeps', () => {
     const aggro = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR] } }), turn(2, false)]), cards, { role: 'aggro' })
@@ -56,6 +56,21 @@ describe('play flags', () => {
     expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [EMPEROR] } }), turn(2, false)]), flashy)).toEqual([])
     // Held with a creature castable, flashed in on their turn: the plan, nothing flagged.
     expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR, EMPEROR] }, hand: [BEAR, EMPEROR] }), turn(2, false, { events: [{ who: 'me', kind: 'cast', grpId: EMPEROR }] }), turn(3, true)]), flashy)).toEqual([])
+  })
+  it('a flash card held through their attack is worth a look (flash is best during their combat)', () => {
+    const EMPEROR = 5
+    const flashy = { ...cards, isInstant: (id: number) => id === STARS || id === EMPEROR, hasFlash: (id: number) => id === EMPEROR, name: (id: number) => (id === EMPEROR ? 'The Wandering Emperor' : cards.name(id)) }
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [EMPEROR] }, hand: [EMPEROR] }), turn(2, false, { events: [{ who: 'me', kind: 'damage', amount: 3 }] }), turn(3, true)]), flashy)
+    expect(f).toMatchObject([{ kind: 'flash-held', tone: 'check' }])
+    expect(f[0].text).toContain('They attacked you and The Wandering Emperor stayed in hand')
+    // No attack: holding it was reasonable, nothing to say.
+    expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [EMPEROR] }, hand: [EMPEROR] }), turn(2, false), turn(3, true)]), flashy)).toEqual([])
+  })
+  it('well ahead on board, holding back is explained as playing around a sweeper (a note, not a check)', () => {
+    const bf: ReplayTurn['battlefield'] = [[{ grpId: BEAR, creature: true }, { grpId: BEAR, creature: true }, { grpId: BEAR, creature: true }], []]
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BOLT] }, battlefield: bf }), turn(2, false), turn(3, true)]), cards)
+    expect(f).toMatchObject([{ kind: 'castable-left', tone: 'note' }])
+    expect(f[0].text).toContain('plays around a sweeper')
   })
   it('an instant you could not afford is not "holding up mana": the spell left castable is flagged', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)

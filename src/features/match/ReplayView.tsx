@@ -8,7 +8,7 @@ import { pairedTurn } from '../../core/models'
 import { ProLock } from '../account/ProLock'
 import type { DeckRole } from '../../core/analysis/deckRole'
 
-type Names = { name: (id: number) => string; isLand: (id: number) => boolean; isInstant: (id: number) => boolean }
+type Names = { name: (id: number) => string; isLand: (id: number) => boolean; isInstant: (id: number) => boolean; hasFlash: (id: number) => boolean }
 
 /**
  * The game as a short story, one line per turn: what each side played and
@@ -27,6 +27,7 @@ export function ReplayView({ replay, flagLimit = Infinity, role, limited }: { re
       },
       // Instant timing: instants, and cards with flash (The Wandering Emperor).
       isInstant: (id: number) => /\bInstant\b/.test(cards.byId(id)?.typeLine ?? '') || !!cards.hasFlash?.(id),
+      hasFlash: (id: number) => !!cards.hasFlash?.(id),
     }),
     [cards],
   )

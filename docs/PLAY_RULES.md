@@ -55,12 +55,36 @@ The course: https://magic.wizards.com/en/news/feature/level-one-full-course-2015
 - Plan the turn first. Attack before casting most creatures and sorceries; a land can
   wait until after combat to hide information. *(Sequencing)*
 
+## Why you held it (the reasoning, not a catalog)
+
+A rule per card would never end (The Wandering Emperor alone has several good reasons
+to wait). So a play you could have made and didn't goes through the same few questions,
+using only what the log shows (`heldPlay` in `playFlags.ts`):
+
+1. **Was the mana used on their turn?** You cast something then (an instant, a flash
+   card): the hold was the plan. Nothing is said.
+2. **What could it have been waiting for?** A flash card waits for their turn: a
+   surprise blocker, ambushing an attacker (The Wandering Emperor's −2), dodging their
+   sorcery-speed answers. If they attacked and it stayed in hand, that's worth a look:
+   flash was made for that moment. An affordable instant held up means you were keeping
+   interaction ready.
+3. **Where did the board stand?** Well ahead on board, holding a threat back can be
+   playing around a sweeper.
+4. **Did the reason pay off?** With a reason that fits, the flag is a softer note that
+   names it ("Why you might have held it: …") and says the mana went unused. With no
+   reason the log can see, it's a check. Control and midrange holding up answers is
+   their plan, so nothing is said.
+
+New reasons slot in as one more question (the opponent tapped out or not, a sweeper
+already seen, life in burn range), not a rule per card.
+
 ## What the app checks today
 
 | Flag | Rule | Role | Source |
 |---|---|---|---|
 | Missed land drop | Arena offered a land (or one sat in hand) and none was played; not on the last turn | Worded more strongly for control | Tempo; Control Decks |
-| Spells left castable | Sorcery-speed spells Arena marked castable at your last main-phase priority, and the mana unused on their turn. Instants and flash cards never count | Aggro, first three turns: "spend early mana on threats" | Tempo; Aggro Decks |
+| Spells left castable | Sorcery-speed spells Arena marked castable at your last main-phase priority, the mana unused on their turn, and no reason the log can see (else a note naming the reason) | Aggro, first three turns: "spend early mana on threats" | Tempo; Aggro Decks; Playing Safe and Playing Scared |
+| Flash held through an attack | A flash card you could cast stayed in hand while they attacked you | All | When to Cast Your Spells |
 | Held up mana | You could afford an instant you held, they gave you no use for it, and a castable threat waited | Note for aggro only; control and midrange holding answers is their plan | When to Cast; Control Decks; Permission Spells |
 | No flag | You cast something on their turn (a held Consult the Star Charts, a counterspell) | All | When to Cast |
 | Risky keep | Seven cards with 0–1 or 6–7 lands | Limited wording for one-landers | Mulligans; Mulligans Part II |
