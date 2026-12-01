@@ -4,6 +4,24 @@ import { spellKind } from '../../core/cards/cardInfo'
 import { useCards } from '../../core/services/appServices'
 import type { CardService } from '../../core/services/cardService'
 import { CardName } from '../../components/CardName'
+import { COLORLESS, MANA, sortColors } from '../../core/mana'
+
+/** The fill for a card's pip: its color, a split for multicolor, gray for colorless. */
+export function pipFill(c: CardEntry): string | undefined {
+  if (c.type === 'land') return undefined
+  const fills = sortColors(c.colors).map((x) => MANA[x].fill)
+  if (fills.length === 0) return COLORLESS
+  if (fills.length === 1) return fills[0]
+  const step = 360 / fills.length
+  return `conic-gradient(${fills.map((f, i) => `${f} ${i * step}deg ${(i + 1) * step}deg`).join(', ')})`
+}
+
+/** A small dot in the card's own colors (a hollow ring for lands), so the list carries the deck's colors. */
+function CardPip({ card }: { card: CardEntry }) {
+  const fill = pipFill(card)
+  const label = card.type === 'land' ? 'Land' : card.colors.length ? sortColors(card.colors).map((x) => MANA[x].name).join(' and ') : 'Colorless'
+  return <span className={`card-pip ${fill ? '' : 'card-pip--land'}`} style={fill ? { background: fill } : undefined} role="img" aria-label={label} title={label} />
+}
 
 type Group = 'creature' | SpellKind | 'other' | 'land'
 
@@ -45,7 +63,7 @@ export function DeckList({ deck }: { deck: Deck }) {
             <h3 className="decklist__h">{LABEL[g]} <span className="num">{count}</span></h3>
             <ul>
               {inGroup.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} /></li>
+                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardPip card={c} /><CardName name={c.name} /></li>
               ))}
             </ul>
           </div>
@@ -56,7 +74,7 @@ export function DeckList({ deck }: { deck: Deck }) {
           <h3 className="decklist__h">Sideboard <span className="num">{deck.sideboard.reduce((n, c) => n + c.count, 0)}</span></h3>
           <ul>
             {deck.sideboard.map((c) => (
-              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} /></li>
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardPip card={c} /><CardName name={c.name} /></li>
             ))}
           </ul>
         </div>

@@ -47,3 +47,13 @@ it('renames Explorer to Pioneer in data saved by older builds', () => {
   expect(m.decks[0].format).toBe('Pioneer')
   expect(m.ranks[0].format).toBe('Pioneer')
 })
+
+it('gives each card a pip in its own colors: one color, a split for multicolor, gray for colorless, none for lands', async () => {
+  const { pipFill } = await import('./DeckList')
+  expect(pipFill({ name: 'a', count: 1, colors: ['R'], type: 'creature' })).toBe('#B3261E')
+  expect(pipFill({ name: 'b', count: 1, colors: ['U', 'W'], type: 'spell' })).toMatch(/^conic-gradient\(#F4ECD0 0deg 180deg, #4B9FE0 180deg 360deg\)$/)
+  expect(pipFill({ name: 'c', count: 1, colors: [], type: 'other' })).toBe('#B9B4AA')
+  expect(pipFill({ name: 'd', count: 1, colors: [], type: 'land' })).toBeUndefined()
+  renderList({ id: 'd', name: 'D', format: 'Standard', colors: [], cards: [card('Bear', 4, 'creature')] })
+  expect(screen.getByRole('img', { name: 'Colorless' })).toBeInTheDocument()
+})
