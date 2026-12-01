@@ -60,7 +60,7 @@ The course: https://magic.wizards.com/en/news/feature/level-one-full-course-2015
 | Flag | Rule | Role | Source |
 |---|---|---|---|
 | Missed land drop | Arena offered a land (or one sat in hand) and none was played; not on the last turn | Worded more strongly for control | Tempo; Control Decks |
-| Spells left castable | Sorcery-speed spells Arena marked castable at your last main-phase priority, and the mana unused on their turn. Instants never count | Aggro, first three turns: "spend early mana on threats" | Tempo; Aggro Decks |
+| Spells left castable | Sorcery-speed spells Arena marked castable at your last main-phase priority, and the mana unused on their turn. Instants and flash cards never count | Aggro, first three turns: "spend early mana on threats" | Tempo; Aggro Decks |
 | Held up mana | You could afford an instant you held, they gave you no use for it, and a castable threat waited | Note for aggro only; control and midrange holding answers is their plan | When to Cast; Control Decks; Permission Spells |
 | No flag | You cast something on their turn (a held Consult the Star Charts, a counterspell) | All | When to Cast |
 | Risky keep | Seven cards with 0–1 or 6–7 lands | Limited wording for one-landers | Mulligans; Mulligans Part II |
@@ -87,7 +87,7 @@ instants and sorceries, is control; the rest is midrange.
 
 - The log shows what you saw: your hand, both boards, life, and what Arena offered.
   It doesn't show the opponent's hand, so every flag stays a question.
-- Flash isn't in the bundled card list, so a held flash creature can still be flagged.
+- Flash comes from `public/data/flash.json` (`npm run flash`, Scryfall's keyword:flash game:arena; re-run after a new set). Cards that grant flash to others aren't covered.
 - Lessons read (21 of 45; the Limited drafting and tournament-logistics lessons weren't
   needed for these checks): Basics of Mana, Basics of Card Advantage, Attacking and
   Blocking, Tempo, When to Cast Your Spells, Mulligans, Aggro Decks, Control Decks,

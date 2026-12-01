@@ -25,7 +25,8 @@ export function ReplayView({ replay, flagLimit = Infinity, role, limited }: { re
         const c = cards.byId(id)
         return c ? cardType(c.typeLine) === 'land' : false
       },
-      isInstant: (id: number) => /\bInstant\b/.test(cards.byId(id)?.typeLine ?? ''),
+      // Instant timing: instants, and cards with flash (The Wandering Emperor).
+      isInstant: (id: number) => /\bInstant\b/.test(cards.byId(id)?.typeLine ?? '') || !!cards.hasFlash?.(id),
     }),
     [cards],
   )

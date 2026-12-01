@@ -49,6 +49,14 @@ describe('play flags', () => {
     const keep = playFlags(replay([turn(1, true)], { openingLands: 1 }), cards, { limited: true })
     expect(keep[0].text).toContain('In Limited a one-land keep is almost never right')
   })
+  it('a flash card (The Wandering Emperor) held with mana up is treated like an instant', () => {
+    const EMPEROR = 5
+    const flashy = { ...cards, isInstant: (id: number) => id === STARS || id === EMPEROR, name: (id: number) => (id === EMPEROR ? 'The Wandering Emperor' : cards.name(id)) }
+    // Offered as castable at sorcery speed too: still never "castable but not cast".
+    expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [EMPEROR] } }), turn(2, false)]), flashy)).toEqual([])
+    // Held with a creature castable, flashed in on their turn: the plan, nothing flagged.
+    expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR, EMPEROR] }, hand: [BEAR, EMPEROR] }), turn(2, false, { events: [{ who: 'me', kind: 'cast', grpId: EMPEROR }] }), turn(3, true)]), flashy)).toEqual([])
+  })
   it('an instant you could not afford is not "holding up mana": the spell left castable is flagged', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
     expect(f.map((x) => x.kind)).toEqual(['castable-left'])

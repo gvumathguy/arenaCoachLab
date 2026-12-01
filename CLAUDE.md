@@ -14,8 +14,8 @@ can replace the live app (which will be archived). Parity checklist:
 - No backend yet: no Firebase, real purchases or ads. The player's Arena log is
   read and kept in the browser (localStorage/IndexedDB); accounts, plans, Coach,
   social and admin are fakes behind service interfaces (see `docs/PARITY.md`).
-- Network: only Scryfall (card lookups for ids the bundled list lacks, and card
-  images in hover previews). Nothing about the player is ever sent.
+- Network: only Scryfall (card lookups for ids the bundled list lacks, art crops
+  traced for deck pages, and card images in hover previews). Nothing about the player is ever sent.
 - Draft card ratings: `npm run ratings` builds `public/data/ratings/{SET}.json`
   from 17Lands public datasets (CC BY 4.0). Use the public dataset files only,
   never their API, and keep the visible credit and link in the overlay.
@@ -23,6 +23,7 @@ can replace the live app (which will be archived). Parity checklist:
 ## Commands
 - Run: `npm run dev`
 - Refresh draft ratings: `npm run ratings` (`-- --sets FRA,HOB` for specific sets)
+- Refresh the flash list: `npm run flash` (Scryfall; re-run after a new set)
 - Test: `npm test`
 - Build: `npm run build`
 - Screenshots: `npm run shots` (only when asked)

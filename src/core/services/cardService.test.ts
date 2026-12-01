@@ -30,6 +30,14 @@ describe('BundledCardService', () => {
     expect(fetch.mock.calls.filter(([u]) => u.endsWith('/8'))).toHaveLength(1)
   })
 
+  it('knows which cards have flash, from flash.json', async () => {
+    const fetch = vi.fn(async (u: string) => (u.endsWith('flash.json') ? res(200, { ids: [79464] }) : u.endsWith('cards.json') ? res(200, { '79464': ['The Wandering Emperor', 'Legendary Planeswalker — Kaito', 4, 'W'] }) : res(200, {})))
+    const s = new BundledCardService({ fetch, minGapMs: 0 })
+    await s.ready()
+    expect(s.hasFlash?.(79464)).toBe(true)
+    expect(s.hasFlash?.(1)).toBe(false)
+  })
+
   it('survives a failed list load', async () => {
     const s = new BundledCardService({ fetch: async () => { throw new Error('offline') }, minGapMs: 0 })
     await expect(s.ready()).resolves.toBeUndefined()
