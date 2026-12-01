@@ -6,6 +6,7 @@
  */
 import { classifyEvent } from './eventFormat'
 import { JsonBlockScanner } from './jsonBlockScanner'
+import { DEFAULT_LANDS, curveFit } from '../draft/landPlan'
 
 export interface DraftState {
   sealed: boolean
@@ -200,17 +201,19 @@ export class DraftLogReader {
 
 /**
  * A rough pick order with no win-rate data (the Lab has no 17lands feed):
- * cards in the colors you've picked most rank higher, then cheaper cards,
- * creatures before other spells. Says so in the UI.
+ * cards in the colors you've picked most rank higher, then cards on the curve
+ * for your land count (see landPlan.curveFit), creatures before other spells. Says so in the UI.
  */
-export function rankPack<T extends { grpId: number; colors: string[]; manaValue?: number; type: string }>(pack: T[], picked: { colors: string[] }[]): (T & { score: number; fits: boolean })[] {
+export function rankPack<T extends { grpId: number; colors: string[]; manaValue?: number; type: string }>(pack: T[], picked: { colors: string[] }[], opts: { lands?: number } = {}): (T & { score: number; fits: boolean })[] {
+  const lands = opts.lands ?? DEFAULT_LANDS
   const counts = new Map<string, number>()
   for (const p of picked) for (const c of p.colors) counts.set(c, (counts.get(c) ?? 0) + 1)
   const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c)
   return pack
     .map((c) => {
       const fits = picked.length < 4 || c.colors.length === 0 || c.colors.every((x) => top.includes(x))
-      const curve = c.manaValue == null ? 0 : Math.max(0, 5 - Math.abs(c.manaValue - 3))
+      // The curve follows the land count: cheaper with fewer lands, room for top end with more.
+      const curve = curveFit(c.manaValue, lands)
       const score = (fits ? 10 : 0) + curve + (c.type === 'creature' ? 2 : c.type === 'spell' ? 1 : 0) - (c.type === 'land' ? 4 : 0)
       return { ...c, score, fits }
     })

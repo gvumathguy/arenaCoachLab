@@ -6,9 +6,11 @@ export interface Settings {
   showTutorial: boolean
   /** Sync every 30 seconds while the page is open (live app default: on). */
   autoSync: boolean
+  /** Lands in a Limited build (overlay suggestions); 17 to start. */
+  limitedLands: number
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true }
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true, limitedLands: 17 }
 
 export interface SettingsStore {
   get(): Settings
