@@ -4,6 +4,7 @@ import { nextSteps } from '../../core/analysis/advice'
 import { monthly, rolling } from '../../core/analysis/trends'
 import { useDataSource, useDecks, useMatches, useServices } from '../../core/services/appServices'
 import { PlayAGameFirst } from '../sync/FirstGames'
+import { DetailedLogsNotice } from '../sync/DetailedLogs'
 import { DeckGrid } from './DeckGrid'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
@@ -48,6 +49,7 @@ export function Dashboard() {
       </header>
       {/* The first-games panel already says "no games yet". */}
       <SyncProblemNote hide={firstGames ? ['empty'] : []} />
+      <DetailedLogsNotice />
       {firstGames ? <PlayAGameFirst /> : <>
       <StatTiles matches={matches} />
       <AdSlot place="dashboard" />

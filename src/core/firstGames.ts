@@ -18,3 +18,11 @@ export const FIRST_GAMES = {
   /** The log was read but holds no finished match yet. */
   noMatches: 'Connected, no games found yet. Play a game (make sure Detailed Logs is on in Arena) and it will show up here.',
 } as const
+
+/** Turning on Detailed Logs, said the same way everywhere. */
+export const DETAILED_LOGS = {
+  how: 'In Arena: Options › Account › check Detailed Logs (Plugin Support), then restart Arena.',
+  on: 'Detailed Logs is on: Arena is recording your games turn by turn.',
+  off: 'Detailed Logs is off in Arena, so new games aren’t being recorded.',
+  unknown: 'Before you play: turn on Detailed Logs in Arena, or your games won’t be in the log.',
+} as const

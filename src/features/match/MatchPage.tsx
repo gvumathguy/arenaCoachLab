@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Lines } from '../../components/charts/Lines'
 import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
-import { useServices } from '../../core/services/appServices'
+import { useDataSource, useReplay, useServices } from '../../core/services/appServices'
+import { ReplayView } from './ReplayView'
 import './match.css'
 
 const DAY = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -16,8 +17,10 @@ export function MatchPage() {
   const deck = decks.getDeck(games[0].deckId)!
   const wins = games.filter((x) => x.won).length
   const won = wins > games.length - wins
-  const tl = g.timeline!
-  const swings = moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number])
+  const tl = g.timeline
+  const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
+  const { replay, loading } = useReplay(g.id)
+  const own = useDataSource() === 'player'
 
   return (
     <section className="container matchp">
@@ -49,6 +52,16 @@ export function MatchPage() {
         ))}
       </div>
 
+      {replay ? <ReplayView key={g.id} replay={replay} /> : own && !loading && (
+        <div className="panel-card" data-testid="no-replay">
+          <h2 className="panel-card__h">Replay</h2>
+          <p className="muted">{tl
+            ? 'This game’s turn-by-turn replay isn’t saved in this browser (replays stay on the computer that synced them).'
+            : 'No turn-by-turn detail for this game: the log it came from didn’t have it. With Detailed Logs on in Arena (Options › Account › Detailed Logs (Plugin Support)), your next games get a full replay.'}</p>
+        </div>
+      )}
+
+      {tl && <>
       <div className="matchp__charts" role="tabpanel">
         <div className="panel-card"><h2 className="panel-card__h">Life</h2><Lines label="Life by turn" series={[{ name: 'You', values: tl.life.map(([y]) => y) }, { name: 'Them', values: tl.life.map(([, t]) => t) }]} bands={swings} height={200} /></div>
         <div className="panel-card"><h2 className="panel-card__h">Board</h2><Lines label="Board power by turn" series={[{ name: 'You', values: tl.board.map(([y]) => y) }, { name: 'Them', values: tl.board.map(([, t]) => t) }]} height={180} /></div>
@@ -72,6 +85,7 @@ export function MatchPage() {
           ))}
         </ol>
       </div>
+      </>}
     </section>
   )
 }

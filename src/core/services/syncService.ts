@@ -17,6 +17,8 @@ export interface SyncService {
   problem?: import('./logSyncService').SyncProblem | null
   problemDetail?: string
   report?: import('./logSyncService').SyncReport | null
+  /** Real Sync only: Arena's Detailed Logs setting from the newest log. */
+  detailedLogs?: import('./logSyncService').DetailedLogs
   /** Real Sync only: sync dropped or uploaded files. */
   syncFiles?(files: File[] | import('./logSource').LogText[]): Promise<{ added: number }>
   subscribe(fn: () => void): () => void

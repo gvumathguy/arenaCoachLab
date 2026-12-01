@@ -38,6 +38,8 @@ export interface ImportData {
   allDeckIds?: string[]
   /** Decks deleted in Arena during the log. */
   deletedDeckIds?: string[]
+  /** Turn-by-turn replays by game id (saved apart from the games: they're big). */
+  replays?: Record<string, import('../log/gameLog').GameReplay>
 }
 
 /** Arena decks the import shows are gone: deleted in the log, or missing from a full deck list. */
@@ -116,10 +118,16 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
       // Back only when Arena's list shows it again (a log without a login list proves nothing).
       else if (d.deletedInArena && data.allDeckIds?.includes(id)) byId.set(id, { ...d, hidden: undefined, deletedInArena: undefined })
     }
+    const byGame = new Map(data.matches.map((m) => [m.id, m]))
     const known = new Set(this.matches.map((m) => m.id))
     const fresh = data.matches.filter((m) => !known.has(m.id))
+    // A game saved before the log gave turn-by-turn detail gets it now (same id; not a new game).
+    const kept = this.matches.map((m) => {
+      const now = byGame.get(m.id)
+      return now && !m.timeline && now.timeline ? now : m
+    })
     this.decks = [...byId.values()]
-    this.matches = [...this.matches, ...fresh].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
+    this.matches = [...kept, ...fresh].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
     // Ranks build a history (one per ladder and season), so last season's final rank stays known.
     if (data.ranks?.length) this.extras = { ...this.extras, ranks: mergeRanks(this.extras.ranks, data.ranks) }
     this.changed()

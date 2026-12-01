@@ -133,3 +133,24 @@ describe('reconnect banner', () => {
     expect(localStorage.getItem('acl-reconnect-dismissed')).toBe('1')
   })
 })
+
+describe('Detailed Logs guidance', () => {
+  const withDetailed = (d: 'on' | 'off' | null) => {
+    const services = createFakeServices({ stepMs: 0, delayMs: 0 })
+    Object.assign(services.sync, { detailedLogs: d })
+    return services
+  }
+  it('the dashboard warns when the newest log says Detailed Logs is off', async () => {
+    renderApp('/app', withDetailed('off'))
+    expect(await screen.findByTestId('detailed-logs-off')).toHaveTextContent('Options › Account › check Detailed Logs (Plugin Support)')
+  })
+  it('Settings shows whether it is on, or how to turn it on before the first Sync', async () => {
+    renderApp('/app/settings', withDetailed(null))
+    expect(await screen.findByTestId('detailed-logs-status')).toHaveTextContent('Before you play: turn on Detailed Logs')
+  })
+  it('says so when it is on', async () => {
+    renderApp('/app/settings', withDetailed('on'))
+    expect(await screen.findByTestId('detailed-logs-status')).toHaveTextContent('Detailed Logs is on')
+    expect(screen.queryByTestId('detailed-logs-off')).not.toBeInTheDocument()
+  })
+})

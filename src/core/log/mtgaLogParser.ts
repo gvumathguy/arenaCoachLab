@@ -5,7 +5,9 @@
  */
 import { classifyEvent } from './eventFormat'
 import { JsonBlockScanner } from './jsonBlockScanner'
+import { GameLogReader } from './gameLog'
 import { timestampFromEpoch, timestampFromLine } from './logTimestamp'
+import type { ArenaGame } from './gameLog'
 import type { ArenaCard, ArenaDeck, ArenaMatch, LadderRank, MatchOutcome, ParsedLog, PlayerRank } from './types'
 
 type Json = Record<string, unknown>
@@ -175,6 +177,9 @@ export class MtgaLogState {
   /** Decks at the last login and since (null until a login list is seen). */
   private sessionDecks: Set<string> | null = null
   private deleted = new Set<string>()
+  private games = new GameLogReader()
+  /** What Arena wrote at the top of the log: DETAILED LOGS: ENABLED / DISABLED. */
+  private detailedHeader?: 'on' | 'off'
 
   line(raw: string): void {
     if (this.failed) return
@@ -198,6 +203,7 @@ export class MtgaLogState {
     }
     const ts = timestampFromLine(l)
     if (ts) this.lastTs = ts
+    if (l.startsWith('DETAILED LOGS: ')) this.detailedHeader = l.includes('DISABLED') ? 'off' : l.includes('ENABLED') ? 'on' : this.detailedHeader
 
     let start = 0
     const h = l.includes('==>') || l.includes('<==') ? HEADER_RE.exec(l) : null
@@ -243,10 +249,12 @@ export class MtgaLogState {
       return
     }
     if (text.includes('greToClientEvent')) {
-      const cur = this.current
-      if (!cur || !cur.needsGre) return
+      this.sawApi = true
       const j = decode(text)
-      if (isMap(j) && isMap(j.greToClientEvent)) this.gre(j.greToClientEvent, cur)
+      if (!isMap(j) || !isMap(j.greToClientEvent)) return
+      this.games.gre(j.greToClientEvent, this.lastTs)
+      const cur = this.current
+      if (cur && cur.needsGre) this.gre(j.greToClientEvent, cur)
       return
     }
     if (!KEYWORDS.some((k) => text.includes(k))) return
@@ -609,6 +617,8 @@ export class MtgaLogState {
       playerName: name, playerId: this.playerId, decks, matches: out, linesRead: this.lines, detailedLogsEnabled: this.sawApi, rank: this.rank,
       allDeckIds: this.sessionDecks ? [...this.sessionDecks] : undefined,
       deletedDeckIds: [...this.deleted],
+      games: this.games.games(),
+      detailedLogs: this.detailedHeader,
     }
   }
 }
@@ -628,9 +638,10 @@ export function parseLog(content: string): ParsedLog {
 
 /** Merges Player-prev.log + Player.log results (pass oldest first; later wins, matches deduped by id). */
 export function mergeLogs(logs: ParsedLog[]): ParsedLog {
-  if (!logs.length) return { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [] }
+  if (!logs.length) return { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [], games: [] }
   if (logs.length === 1) return logs[0]
-  const out: ParsedLog = { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [] }
+  const out: ParsedLog = { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [], games: [] }
+  const games = new Map<string, ArenaGame>()
   const deleted = new Set<string>()
   const matches = new Map<string, ArenaMatch>()
   for (const log of logs) {
@@ -647,6 +658,14 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
           : d
     }
     for (const m of log.matches) matches.set(m.matchId, m)
+    // A finished copy of a game beats one cut off at the end of the older log.
+    for (const g of log.games ?? []) {
+      const k = `${g.matchId}#${g.gameNumber}`
+      const old = games.get(k)
+      if (!old || g.complete || !old.complete) games.set(k, g)
+    }
+    // The newest log says whether Detailed Logs is on now.
+    out.detailedLogs = log.detailedLogs ?? out.detailedLogs
     // The newest login list wins; decks seen in later logs exist too.
     if (log.allDeckIds) out.allDeckIds = [...log.allDeckIds]
     else if (out.allDeckIds) out.allDeckIds = [...new Set([...out.allDeckIds, ...Object.keys(log.decks)])]
@@ -655,5 +674,6 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
   }
   out.deletedDeckIds = [...deleted]
   out.matches = [...matches.values()]
+  out.games = [...games.values()]
   return out
 }
