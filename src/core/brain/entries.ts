@@ -159,4 +159,4 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
   },
 ]
 
-export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (not merged, not synced).'
+export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged 2026-12-01; not yet synced into projects, so this Lab's brain copy is still the older one).'
