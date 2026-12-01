@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "shots": "npm run build && node scripts/shots.mjs",
     "brain-log": "node scripts/brain-log.mts",
-    "ratings": "NODE_USE_ENV_PROXY=1 node scripts/build-ratings.mts"
+    "ratings": "NODE_USE_ENV_PROXY=1 node scripts/build-ratings.mts",
+    "deploy:lab": "npm test && npm run build && npx -y firebase-tools@latest deploy --only hosting:lab --project mtg-arena-coach"
   },
   "dependencies": {
     "motion": "^14.14.0",
