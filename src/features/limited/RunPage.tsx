@@ -1,3 +1,4 @@
+import { CardName } from '../../components/CardName'
 import { Link, useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { RecentMatches } from '../decks/RecentMatches'
@@ -48,7 +49,7 @@ export function RunPage() {
               <h3>Pack {p}</h3>
               <ol aria-label={`Pack ${p} picks`}>
                 {run.picks.filter((x) => x.pack === p).map((x) => (
-                  <li key={x.pick}><span className="pack__n num">P{x.pick}</span><span className={`dot dot--${x.colors[0] ?? 'C'}`} aria-label={x.colors[0] ?? 'Colorless'} /><span>{x.card}</span></li>
+                  <li key={x.pick}><span className="pack__n num">P{x.pick}</span><span className={`dot dot--${x.colors[0] ?? 'C'}`} aria-label={x.colors[0] ?? 'Colorless'} /><span><CardName name={x.card} /></span></li>
                 ))}
               </ol>
             </div>

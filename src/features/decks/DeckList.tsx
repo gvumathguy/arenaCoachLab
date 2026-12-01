@@ -1,4 +1,5 @@
 import type { CardEntry, Deck } from '../../core/models'
+import { CardName } from '../../components/CardName'
 
 const GROUPS: { type: CardEntry['type']; label: string }[] = [
   { type: 'creature', label: 'Creatures' },
@@ -19,12 +20,22 @@ export function DeckList({ deck }: { deck: Deck }) {
             <h3 className="decklist__h">{g.label} <span className="num">{count}</span></h3>
             <ul>
               {cards.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span>{c.name}</li>
+                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} /></li>
               ))}
             </ul>
           </div>
         )
       })}
+      {deck.sideboard && deck.sideboard.length > 0 && (
+        <div className="decklist__group">
+          <h3 className="decklist__h">Sideboard <span className="num">{deck.sideboard.reduce((n, c) => n + c.count, 0)}</span></h3>
+          <ul>
+            {deck.sideboard.map((c) => (
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} /></li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

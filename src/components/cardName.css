@@ -1,0 +1,12 @@
+/* A card name that previews the card (CardName.tsx). */
+.card-name { all: unset; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; border-radius: 3px; }
+.card-name:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+@media (hover: hover) { .card-name:hover { color: var(--accent-strong); } }
+.card-pop { position: fixed; z-index: 90; padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--card-edge); box-shadow: var(--shadow), 0 24px 48px -16px rgb(0 0 0 / 0.55); transform-origin: left center; }
+.card-pop img, .card-pop__missing { display: block; border-radius: 10px; background: var(--surface-2); }
+.card-pop__missing { display: grid; place-content: center; text-align: center; gap: 6px; padding: 12px; color: var(--ink); }
+.card-pop__missing small { color: var(--ink-muted); }
+.card-pop__row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.card-pop__btn { all: unset; cursor: pointer; font-size: 13px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); min-height: 32px; display: inline-flex; align-items: center; }
+.card-pop__btn:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+@media (hover: hover) { .card-pop__btn:hover { background: var(--surface-2); } }
