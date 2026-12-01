@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../test/renderApp'
@@ -49,7 +49,8 @@ describe('billing', () => {
     expect(await b.purchase('mtgac_coach_monthly')).toBe('signed-out')
     auth.continueAsGuest()
     expect(await b.purchase('mtgac_all_yearly')).toBe('ok')
-    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack'])
+    // An earlier plan: still honored, and it includes Pro.
+    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack', 'limited_overlay', 'pro'])
     expect(b.state().exportCredits).toBe(50)
     b.cancel('mtgac_all_yearly')
     expect(b.has('coach')).toBe(false)
@@ -94,13 +95,30 @@ describe('account screens', () => {
     expect(await screen.findByRole('link', { name: 'new@player.co' })).toBeInTheDocument()
   })
 
-  it('a test purchase on Plans hides the ad on the dashboard', async () => {
+  it('Plans shows Free, Pro and Pro + Coach; buying Pro unlocks it and hides ads', async () => {
     const { services } = renderApp('/app/plans')
     services.auth.continueAsGuest()
-    const card = (await screen.findByRole('heading', { name: 'Ad-free' })).closest('li')!
+    expect(await screen.findByRole('heading', { name: 'Free' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pro + Coach' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Ad-free' })).not.toBeInTheDocument() // earlier plans aren't offered
+    await userEvent.click(screen.getByRole('radio', { name: 'Yearly' }))
+    const card = screen.getByRole('heading', { name: 'Pro' }).closest('li')!
+    expect(card).toHaveTextContent('$69')
     await userEvent.click(within(card as HTMLElement).getByRole('button', { name: /Subscribe/ }))
     expect(within(card as HTMLElement).getByText('Active')).toBeInTheDocument()
+    expect(services.billing.has('pro')).toBe(true)
     expect(services.billing.has('ad_free')).toBe(true)
+    expect(services.billing.has('coach')).toBe(false)
+  })
+
+  it('someone on an earlier plan sees it, with what it includes', async () => {
+    const { services } = renderApp('/app/plans')
+    await act(async () => {
+      services.auth.continueAsGuest()
+      await services.billing.purchase('mtgac_limited_overlay_monthly')
+    })
+    expect(await screen.findByRole('heading', { name: 'Your earlier plans' })).toBeInTheDocument()
+    expect(screen.getByText(/Limited Overlay · .* includes Pro/)).toBeInTheDocument()
   })
 
   it('shows an ad on the dashboard for free users', async () => {
@@ -116,9 +134,9 @@ describe('Lab tester mode', () => {
     const auth = new LocalAuthService()
     const b = new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } })
     expect(settings.get().labAllAccess).toBe(true)
-    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack', 'limited_overlay'])
+    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack', 'limited_overlay', 'pro'])
     expect(b.planLabel()).toBe('Lab tester: everything included')
-    expect(b.state().products).toContain('mtgac_all_yearly')
+    expect(b.state().products).toContain('mtgac_procoach_yearly')
     expect(b.state()).toBe(b.state()) // stable for React
     expect(b.useExportCredit()).toBe(true)
     let changed = 0

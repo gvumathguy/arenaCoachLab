@@ -4,6 +4,7 @@ import { playFlags } from '../../core/analysis/playFlags'
 import { cardType } from '../../core/cards/cardInfo'
 import type { GameReplay, ReplayCard, ReplayEvent, ReplayTurn } from '../../core/log/gameLog'
 import { useCards } from '../../core/services/appServices'
+import { ProLock } from '../account/ProLock'
 
 type Names = { name: (id: number) => string; isLand: (id: number) => boolean }
 
@@ -12,7 +13,7 @@ type Names = { name: (id: number) => string; isLand: (id: number) => boolean }
  * graveyards and exile at the end of each turn, what happened, and the play
  * flags for that turn. The opponent's hand is a count: nothing hidden is shown.
  */
-export function ReplayView({ replay }: { replay: GameReplay }) {
+export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameReplay; flagLimit?: number }) {
   const cards = useCards()
   const names: Names = useMemo(
     () => ({
@@ -24,7 +25,10 @@ export function ReplayView({ replay }: { replay: GameReplay }) {
     }),
     [cards],
   )
-  const flags = useMemo(() => playFlags(replay, names), [replay, names])
+  const allFlags = useMemo(() => playFlags(replay, names), [replay, names])
+  // Free: the count and the first flag(s) written out; Pro: all of them.
+  const flags = allFlags.slice(0, flagLimit)
+  const hidden = allFlags.length - flags.length
   const [i, setI] = useState(0)
   const turns = replay.turns
   if (!turns.length) return null
@@ -44,9 +48,9 @@ export function ReplayView({ replay }: { replay: GameReplay }) {
         {replay.openingHand.length ? <CardList ids={replay.openingHand} names={names} inline /> : 'not in the log'}
       </p>
 
-      {flags.length > 0 && (
+      {allFlags.length > 0 && (
         <div className="replay__flags">
-          <h3 className="matchp__h3">Worth a look</h3>
+          <h3 className="matchp__h3">Worth a look <span className="muted num">{allFlags.length}</span></h3>
           <ul aria-label="Play flags">
             {flags.map((f, k) => (
               <li key={k} className={`flag flag--${f.tone}`}>
@@ -55,6 +59,7 @@ export function ReplayView({ replay }: { replay: GameReplay }) {
               </li>
             ))}
           </ul>
+          {hidden > 0 && <ProLock compact title={`${hidden} more ${hidden === 1 ? 'flag' : 'flags'} in this game`}>Every play flag, on every game, is part of Pro.</ProLock>}
         </div>
       )}
 

@@ -96,7 +96,8 @@ export function createAppServices(): AppServices {
 }
 
 /** All fakes (tests): demo data, a Sync that adds made-up games, no network. */
-export function createFakeServices(opts: { stepMs?: number; delayMs?: number } = {}): AppServices {
+/** All fakes (tests). `pro`: the account has every plan (for tests of Pro features). */
+export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pro?: boolean } = {}): AppServices {
   const decks = demoRepo()
   return {
     decks,
@@ -107,16 +108,17 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
     brain: { entries: () => BRAIN_ENTRIES },
     cards: new InMemoryCardService(),
     logs: new InMemoryLogSource(),
-    ...accounts(),
+    ...accounts(opts.pro),
     ...social(decks),
     ratings: new InMemoryRatingsService(),
     replays: new MemoryReplayStore(),
   }
 }
 
-function accounts() {
+function accounts(pro = false) {
   const auth = new LocalAuthService()
-  return { auth, billing: new LocalSubscriptionService(auth), support: new FakeSupportService({ delayMs: 0 }) }
+  const allAccess = pro ? { get: () => true, subscribe: () => () => {} } : undefined
+  return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }) }
 }
 
 const ServicesContext = createContext<AppServices | null>(null)
@@ -247,4 +249,9 @@ export function useReplay(gameId: string | undefined) {
     }
   }, [gameId, replays])
   return state.id === gameId ? { loading: false, replay: state.replay } : { loading: !!gameId, replay: undefined }
+}
+
+/** Whether the account has Pro (full replays, every flag, deep analysis). */
+export function usePro() {
+  return usePlan().has('pro')
 }

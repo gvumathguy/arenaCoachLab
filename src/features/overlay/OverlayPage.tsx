@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { Link } from 'react-router'
 import { CardName } from '../../components/CardName'
 import { cardType } from '../../core/cards/cardInfo'
 import { rankPack } from '../../core/log/draftLog'
@@ -14,6 +13,8 @@ import { MANA_ORDER } from '../../core/models'
 import { ManaCost } from '../decks/DeckList'
 import { useState } from 'react'
 import { ConnectLog } from '../sync/ConnectLog'
+import { FREE } from '../../core/billing/tiers'
+import { ProLock } from '../account/ProLock'
 import '../formats.css'
 import '../settings/settings.css'
 import './overlay.css'
@@ -29,17 +30,13 @@ export function OverlayPage() {
         <h1>Limited overlay</h1>
         <p className="fmt__lede">Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen. (The live app still lists the overlay as coming soon.)</p>
       </header>
-      {entitled ? <LiveOverlay /> : (
-        <div className="panel-card">
-          <p>The overlay is part of the <strong>Limited Overlay</strong> plan ($9.99 a month).</p>
-          <Link className="chip chip--sm connect__primary" to="/app/plans">See plans</Link>
-        </div>
-      )}
+      {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
+      <LiveOverlay full={entitled} />
     </section>
   )
 }
 
-function LiveOverlay() {
+function LiveOverlay({ full }: { full: boolean }) {
   const { logs } = useServices()
   const cards = useCards()
   const live = useMemo(() => new LiveDraft(logs), [logs])
@@ -84,6 +81,8 @@ function LiveOverlay() {
         <RatingsCredit ratings={ratings} set={s.setCode} />
         {s.complete ? (
           <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync.</p>
+        ) : !full && (s.sealed || !FREE.overlayPicks.includes(s.pickNumber)) ? (
+          <ProLock compact title={s.sealed ? 'Sealed pool help is part of Pro' : `Pick ${s.pickNumber}: live pick help is part of Pro`}>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>
         ) : ranked.length ? (
           <ol className="overlay-picks" aria-label="Pack, best first">
             {ranked.map((c, i) => (
@@ -99,7 +98,9 @@ function LiveOverlay() {
           Order: {ratings?.baseline != null ? 'win rate when drawn' : ratings ? 'how early 17Lands players pick it' : 'card type'}, your colors, and the curve for {lands} lands (centered near {curveCenter(lands)} mana).
         </p>
       </div>
-      <BuildPanel picked={picked} lands={lands} quality={quality} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} />
+      {full ? <BuildPanel picked={picked} lands={lands} quality={quality} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
+        <div className="panel-card overlay-build"><h2 className="panel-card__h">Your build</h2><ProLock compact title="Your suggested 40 is part of Pro">Land count, playables against slots, the basics split and Copy for Arena.</ProLock></div>
+      )}
       <div className="panel-card">
         <h2 className="panel-card__h">Your picks <span className="num muted">{picked.length}</span></h2>
         <p className="muted">{[...colorCount].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(' · ') || 'No picks yet'}</p>

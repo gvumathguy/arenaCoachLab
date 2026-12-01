@@ -37,7 +37,7 @@ export function SideboardPlans({ games }: { games: MatchResult[] }) {
     <div className="panel-card">
       <h2 className="panel-card__h">Sideboard plans</h2>
       {plans.length === 0 ? <p className="muted">No Bo3 games with this deck yet, so there are no sideboard plans.</p> : (
-        <ul className="plans">
+        <ul className="deck-plans">
           {plans.map((p) => (
             <li key={p.opp} className="plan-row">
               <p className="plan-row__opp">vs {p.opp}</p>

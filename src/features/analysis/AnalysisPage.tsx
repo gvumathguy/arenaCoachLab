@@ -1,6 +1,8 @@
 import { Link, useLocation, useParams } from 'react-router'
 import { applyFilter } from '../../core/analysis/filters'
-import { useMatches, useServices } from '../../core/services/appServices'
+import { useMatches, usePro, useServices } from '../../core/services/appServices'
+import { FREE } from '../../core/billing/tiers'
+import { ProLock, ProTag } from '../account/ProLock'
 import { FilterBar } from './FilterBar'
 import { Cards } from './tabs/Cards'
 import { Games } from './tabs/Games'
@@ -12,6 +14,14 @@ import { Empty } from './parts'
 import { useFilter } from './useFilter'
 import '../../components/chip.css'
 import './analysis.css'
+
+/** What a locked tab would show, for its Pro lock. */
+const PRO_WHY: Record<string, string> = {
+  matchups: 'Your win rate against each color pair and archetype, and where you lose most.',
+  hands: 'How your keeps, mulligans and land counts turn into wins.',
+  cards: 'Which cards win when you draw them, and which sit dead.',
+  sideboard: 'What your sideboarding changes in games 2 and 3.',
+}
 
 const TABS = [
   { id: 'overview', label: 'Overview' }, { id: 'matchups', label: 'Matchups' }, { id: 'hands', label: 'Mana & hands' },
@@ -27,6 +37,8 @@ export function AnalysisPage() {
   const matches = useMatches()
   const [filter, setFilter] = useFilter()
   const games = applyFilter(matches, filter, all)
+  const pro = usePro()
+  const locked = (id: string) => !pro && !FREE.analysisTabs.includes(id)
 
   return (
     <section className="container analysis">
@@ -38,12 +50,12 @@ export function AnalysisPage() {
       <div className="a-tabs" role="tablist" aria-label="Analysis">
         {TABS.map((t) => (
           <Link key={t.id} role="tab" aria-selected={t.id === tab} className={`a-tab ${t.id === tab ? 'is-on' : ''}`} to={`/app/analysis/${t.id}${search}`} replace>
-            {t.label}
+            {t.label}{locked(t.id) && <ProTag />}
           </Link>
         ))}
       </div>
       <div className="analysis__body" role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label}>
-        {games.length === 0 ? <Empty /> : (
+        {locked(tab) ? <ProLock title={`${TABS.find((t) => t.id === tab)!.label} is part of Pro`}>{PRO_WHY[tab]}</ProLock> : games.length === 0 ? <Empty /> : (
           tab === 'overview' ? <Overview games={games} decks={all} />
             : tab === 'matchups' ? <Matchups games={games} />
               : tab === 'hands' ? <Hands games={games} />

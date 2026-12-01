@@ -7,12 +7,14 @@ export interface CoachAllowance {
   label: string
 }
 
-export function coachAllowance(b: { has(e: 'coach'): boolean; trialActive(): boolean; state(): { products: string[] }; offersPurchases(): boolean }): CoachAllowance {
+export function coachAllowance(b: { has(e: 'coach' | 'pro'): boolean; trialActive(): boolean; state(): { products: string[] }; offersPurchases(): boolean }): CoachAllowance {
   // Signed out counts as free: the first question signs the visitor in as a guest.
   if (!b.offersPurchases()) return { limit: COACH_WEEKLY.free, period: 'week', label: `Free: ${COACH_WEEKLY.free} questions a week` }
-  if (b.state().products.includes('mtgac_all_yearly')) return { limit: COACH_WEEKLY.all, period: 'week', label: `All access: ${COACH_WEEKLY.all} questions a week` }
+  const p = b.state().products
+  if (p.some((id) => id === 'mtgac_all_yearly' || id.startsWith('mtgac_procoach_'))) return { limit: COACH_WEEKLY.proCoach, period: 'week', label: `Pro + Coach: ${COACH_WEEKLY.proCoach} questions a week` }
   if (b.has('coach')) return { limit: COACH_WEEKLY.coach, period: 'week', label: `AI Coach: ${COACH_WEEKLY.coach} questions a week` }
   if (b.trialActive()) return { limit: TRIAL.coachQuestionsPerDay, period: 'day', label: `Free trial: ${TRIAL.coachQuestionsPerDay} questions a day` }
+  if (b.has('pro')) return { limit: COACH_WEEKLY.pro, period: 'week', label: `Pro: ${COACH_WEEKLY.pro} questions a week` }
   return { limit: COACH_WEEKLY.free, period: 'week', label: `Free: ${COACH_WEEKLY.free} questions a week` }
 }
 

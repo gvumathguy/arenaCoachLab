@@ -45,3 +45,6 @@ shots/
 
 # Synthetic test logs (from the live app's test fixtures), not anyone's real log.
 !src/core/log/fixtures/*.log
+
+# Firebase deploy cache
+.firebase/
