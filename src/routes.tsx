@@ -2,7 +2,7 @@ import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
-import { useMatches, useServices } from './core/services/appServices'
+import { useDecks, useServices } from './core/services/appServices'
 import { visibleDecks } from './core/stats'
 import { NoDecks } from './features/decks/NoDecks'
 import { CoachPage } from './features/coach/CoachPage'
@@ -54,13 +54,13 @@ const page = (el: ReactNode) => <PageTransition>{el}</PageTransition>
 function DeckRoute() {
   const { deckId = '' } = useParams()
   const { decks } = useServices()
-  useMatches()
+  useDecks()
   return decks.getDeck(deckId) ? <DeckPage deckId={deckId} /> : <Navigate to="/app/decks" replace />
 }
 /** /app/decks: the first deck, or a way to get some. */
 function DecksIndex() {
   const { decks } = useServices()
-  useMatches()
+  useDecks()
   const first = visibleDecks(decks.listDecks()).find((d) => d.format !== 'Brawl')
   return first ? <Navigate to={`/app/decks/${first.id}`} replace /> : <NoDecks />
 }

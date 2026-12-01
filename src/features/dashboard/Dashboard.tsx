@@ -2,7 +2,7 @@ import { Bars } from '../../components/charts/Bars'
 import { Lines } from '../../components/charts/Lines'
 import { nextSteps } from '../../core/analysis/advice'
 import { monthly, rolling } from '../../core/analysis/trends'
-import { useMatches, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
 import { DeckGrid } from './DeckGrid'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
@@ -22,6 +22,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 export function Dashboard() {
   const { decks } = useServices()
   const matches = useMatches()
+  useDecks()
   const all = visibleDecks(decks.listDecks())
   const months = monthly(matches)
   const roll = rolling(matches, 20)

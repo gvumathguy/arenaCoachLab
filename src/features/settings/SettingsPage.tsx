@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ConnectLog } from '../sync/ConnectLog'
+import { HiddenDecks } from '../decks/DeckSheets'
+import { useDecks } from '../../core/services/appServices'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
 import '../../components/chip.css'
@@ -14,6 +16,7 @@ export function SettingsPage() {
   const settings = useSettings()
   const svc = useServices()
   const source = useDataSource()
+  useDecks() // re-render when decks change (hidden list)
   const [outward, setOutward] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [done, setDone] = useState(false)
@@ -59,6 +62,11 @@ export function SettingsPage() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Hidden decks</h2>
+        <HiddenDecks />
       </div>
 
       <div className="panel-card">

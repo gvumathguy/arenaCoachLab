@@ -80,6 +80,12 @@ export function useMatches() {
   return useSyncExternalStore(decks.subscribe, decks.allMatches)
 }
 
+/** Re-renders when any deck changes (saved, hidden, removed, synced); returns the deck list. */
+export function useDecks() {
+  const { decks } = useServices()
+  return useSyncExternalStore(decks.subscribe, decks.listDecks)
+}
+
 /** Re-renders on every sync phase change. */
 export function useSyncPhase() {
   const { sync } = useServices()
