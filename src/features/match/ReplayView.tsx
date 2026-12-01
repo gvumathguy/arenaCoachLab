@@ -6,6 +6,7 @@ import type { GameReplay, ReplayEvent, ReplayTurn } from '../../core/log/gameLog
 import { useCards } from '../../core/services/appServices'
 import { pairedTurn } from '../../core/models'
 import { ProLock } from '../account/ProLock'
+import type { DeckRole } from '../../core/analysis/deckRole'
 
 type Names = { name: (id: number) => string; isLand: (id: number) => boolean; isInstant: (id: number) => boolean }
 
@@ -15,7 +16,7 @@ type Names = { name: (id: number) => string; isLand: (id: number) => boolean; is
  * keeps are highlighted on the turn they happened; a hand only appears when it
  * explains one (the land you didn't play). Nothing hidden is shown.
  */
-export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameReplay; flagLimit?: number }) {
+export function ReplayView({ replay, flagLimit = Infinity, role, limited }: { replay: GameReplay; flagLimit?: number; role?: DeckRole; limited?: boolean }) {
   const cards = useCards()
   const names: Names = useMemo(
     () => ({
@@ -28,7 +29,7 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
     }),
     [cards],
   )
-  const allFlags = useMemo(() => playFlags(replay, names), [replay, names])
+  const allFlags = useMemo(() => playFlags(replay, names, { role, limited }), [replay, names, role, limited])
   // Free: the count and the first flag(s) written out; Pro: all of them.
   const shown = allFlags.slice(0, flagLimit)
   const hidden = allFlags.length - shown.length

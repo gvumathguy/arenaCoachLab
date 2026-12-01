@@ -33,10 +33,21 @@ describe('play flags', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR, STARS] }, hand: [BEAR, STARS] }), turn(2, false, { events: [{ who: 'me', kind: 'cast', grpId: STARS }] }), turn(3, true)]), cards)
     expect(f).toEqual([])
   })
-  it('holding an instant you could afford, and they gave you no use for, is a softer note', () => {
-    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [STARS] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
+  it('holding up an affordable instant is the plan for control and midrange; for aggro it is a softer note', () => {
+    const r = replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [STARS] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)])
+    expect(playFlags(r, cards, { role: 'control' })).toEqual([])
+    expect(playFlags(r, cards, { role: 'midrange' })).toEqual([])
+    const f = playFlags(r, cards, { role: 'aggro' })
     expect(f).toMatchObject([{ kind: 'held-up-mana', tone: 'note' }])
     expect(f[0].text).toContain('held up mana with Consult the Star Charts in hand instead of casting Bear')
+  })
+  it('the deck’s role shapes the wording: aggro’s early mana, control’s land drops, Limited keeps', () => {
+    const aggro = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR] } }), turn(2, false)]), cards, { role: 'aggro' })
+    expect(aggro[0].text).toContain('Aggro decks want every early point of mana spent')
+    const control = playFlags(replay([turn(1, true, { offered: { land: true, castable: [] } }), turn(2, false)]), cards, { role: 'control' })
+    expect(control[0].text).toContain('Control decks need every land drop')
+    const keep = playFlags(replay([turn(1, true)], { openingLands: 1 }), cards, { limited: true })
+    expect(keep[0].text).toContain('In Limited a one-land keep is almost never right')
   })
   it('an instant you could not afford is not "holding up mana": the spell left castable is flagged', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)

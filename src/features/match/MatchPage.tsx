@@ -6,6 +6,7 @@ import { useDataSource, usePro, useReplay, useServices } from '../../core/servic
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
 import { ReplayView } from './ReplayView'
+import { deckRole } from '../../core/analysis/deckRole'
 import { PageHeader } from '../../components/PageHeader'
 import { ManaPips } from '../../components/ManaPips'
 import './match.css'
@@ -66,7 +67,7 @@ export function MatchPage() {
 
       {replay && !replayOpen ? (
         <div className="panel-card"><h2 className="panel-card__h">Replay</h2><ProLock title="Replays of older games are part of Pro">Your newest {FREE.recentReplays} games always have their replay on the free plan. This game’s summary and charts stay below.</ProLock></div>
-      ) : replay ? <ReplayView key={g.id} replay={replay} flagLimit={pro ? Infinity : FREE.flagsShown} /> : own && !loading && (
+      ) : replay ? <ReplayView key={g.id} replay={replay} flagLimit={pro ? Infinity : FREE.flagsShown} role={deckRole(deck)} limited={deck.format === 'Limited'} /> : own && !loading && (
         <div className="panel-card" data-testid="no-replay">
           <h2 className="panel-card__h">Replay</h2>
           <p className="muted">{tl

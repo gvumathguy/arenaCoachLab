@@ -1,4 +1,5 @@
 import type { GameReplay, ReplayTurn } from '../log/gameLog'
+import type { DeckRole } from './deckRole'
 
 export type FlagKind = 'missed-land' | 'castable-left' | 'held-up-mana' | 'risky-keep' | 'stuck-on-lands' | 'flooded'
 
@@ -34,11 +35,18 @@ const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${
  *   gave you no reason to use, it's a softer note.
  * - Keeping seven with 0–1 or 6–7 lands.
  * - Stuck on lands, or flooded (context for the result, not a misplay).
+ * The deck's role shapes the wording and what counts (docs/PLAY_RULES.md):
+ * control holding up answers is its plan; aggro leaving early mana unspent
+ * is a real cost; control needs every land drop.
  */
-export function playFlags(r: GameReplay, cards: FlagCards): PlayFlag[] {
+export function playFlags(r: GameReplay, cards: FlagCards, ctx: { role?: DeckRole; limited?: boolean } = {}): PlayFlag[] {
   const out: PlayFlag[] = []
+  const role = ctx.role ?? 'midrange'
   if (r.mulligans === 0 && r.openingHand.length === 7 && (r.openingLands <= 1 || r.openingLands >= 6)) {
-    out.push({ kind: 'risky-keep', turn: r.turns[0]?.turn ?? 1, tone: 'check', text: `Kept seven with ${r.openingLands} ${r.openingLands === 1 ? 'land' : 'lands'}. Hands like that lose more often than a mulligan to six.` })
+    const why = r.openingLands <= 1
+      ? ctx.limited ? 'In Limited a one-land keep is almost never right.' : 'Hands like that lose more often than a mulligan to six.'
+      : 'Too few spells to do anything with the mana; a mulligan to six usually plays better.'
+    out.push({ kind: 'risky-keep', turn: r.turns[0]?.turn ?? 1, tone: 'check', text: `Kept seven with ${r.openingLands} ${r.openingLands === 1 ? 'land' : 'lands'}. ${why}` })
   }
   const mine = r.turns.filter((t) => t.mine)
   mine.forEach((t, i) => {
@@ -47,7 +55,8 @@ export function playFlags(r: GameReplay, cards: FlagCards): PlayFlag[] {
     // A concession or a lethal hit on this turn: what was left undone doesn't matter.
     const last = t === r.turns[r.turns.length - 1]
     if (!playedLand && !last && (t.offered ? t.offered.land : landInHand)) {
-      out.push({ kind: 'missed-land', turn: t.turn, tone: 'check', text: t.offered ? 'Arena offered a land to play and none was played this turn.' : 'A land stayed in your hand and none was played this turn.' })
+      const why = role === 'control' ? ' Control decks need every land drop: their best cards cost the most.' : ' A missed land drop costs mana every turn after.'
+      out.push({ kind: 'missed-land', turn: t.turn, tone: 'check', text: (t.offered ? 'Arena offered a land to play and none was played this turn.' : 'A land stayed in your hand and none was played this turn.') + why })
     }
     const castable = [...new Set(t.offered?.castable ?? [])].filter((id) => !cards.isLand(id) && !cards.isInstant?.(id))
     if (castable.length && !last) {
@@ -60,10 +69,13 @@ export function playFlags(r: GameReplay, cards: FlagCards): PlayFlag[] {
       const names = list(castable.map((id) => cards.name(id)))
       if (usedOnTheirs.length) {
         // Held on purpose and used: not worth a flag.
+      } else if (heldInstants.length && role !== 'aggro') {
+        // Holding up an answer is a control or midrange deck's plan, used or not.
       } else if (heldInstants.length) {
-        out.push({ kind: 'held-up-mana', turn: t.turn, tone: 'note', cards: [...castable, ...heldInstants], text: `You held up mana with ${list(heldInstants.map((id) => cards.name(id)))} in hand instead of casting ${names}, and didn't need it on their turn. Fine if they could punish you; otherwise that was tempo left on the table.` })
+        out.push({ kind: 'held-up-mana', turn: t.turn, tone: 'note', cards: [...castable, ...heldInstants], text: `You held up mana with ${list(heldInstants.map((id) => cards.name(id)))} in hand instead of casting ${names}, and didn't need it on their turn. An aggressive deck usually wants the threat on the board.` })
       } else {
-        out.push({ kind: 'castable-left', turn: t.turn, tone: 'check', cards: castable, text: `Ended the turn with ${names} castable and didn't use the mana on their turn either.` })
+        const early = role === 'aggro' && i < 3 ? ' Aggro decks want every early point of mana spent on threats.' : ''
+        out.push({ kind: 'castable-left', turn: t.turn, tone: 'check', cards: castable, text: `Ended the turn with ${names} castable and didn't use the mana on their turn either.${early}` })
       }
     }
     const lands = landsOf(t)
