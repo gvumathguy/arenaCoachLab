@@ -26,5 +26,8 @@ release-prep
 remove-animations
 review-animations
 sss-lessons
+sss-team
+test-gate
+ux-research
 write-swift
 write-tests

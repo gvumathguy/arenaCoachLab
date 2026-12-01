@@ -12,7 +12,7 @@ intent; see the `web-*` lessons. A project's own CLAUDE.md overrides this.
 - Match existing patterns. Make the smallest change that solves the problem.
 - Call out new dependencies, public API changes, and file deletions.
 - Finish with: what changed, how it was verified (or that it wasn't), and risks.
-- Commits and pushes happen only when the user asks.
+- Commit and push when the user asks for a change; when it's done, open a pull request and merge it yourself once its checks pass (see Git).
 
 ## Growing the team brain
 The brain lives in every project: `.sss-brain/` (standards, lessons, templates) and the skills listed in `.sss-brain/manifest.txt`. GitHub Actions is off, so brain edits don't spread on their own: right after any push that changes brain files, offer to run the brain-sync skill without being asked.
@@ -70,12 +70,14 @@ The brain lives in every project: `.sss-brain/` (standards, lessons, templates) 
 - New and changed logic gets tests: models, parsers, services, rules, quotas, entitlement and ad gating, game rules. Every bug fix gets a test that fails without it.
 - Tests use the fakes from the services container, real-data fixtures, and no network. They pass in any time zone.
 - UI that must work on phones and desktops is tested at several widths. Long audits and perf tests run separately from the main suite.
+- Run the tester agent's quick pass (`test-gate` skill) after each build step, and its release pass before any deploy, publish or merge that deploys. When work spans agents (UX, builder, tester), follow the `sss-team` skill.
 - FlutterFlow-generated pages don't need tests; custom code does. Report tests as passing only after running them.
 
 ## Git and docs
 - `main` stays releasable; work on `feature/…`, `fix/…`, or `chore/…` branches.
 - One logical change per commit. Message: the area, then what changed in user-visible terms, e.g. "Ladders: both players confirm a manual result before it counts". No vague or repeated messages ("fixing CI/CD").
 - Pull requests say what changed, why, and how it was tested on each platform. Run the code-review skill first.
+- Claude merges its own pull requests, brain sync included, without waiting for the user, but only after tests, the build and any CI on the pull request pass (and the tester's release pass where a merge deploys). A failing check leaves it open, with the reason in the summary.
 - Keep README (folders, quick start), docs/ARCHITECTURE.md (data model), and the deployment checklist current with the change.
 
 ## sss-brain skills
