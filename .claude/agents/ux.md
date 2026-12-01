@@ -24,9 +24,18 @@ people can compare side by side.
 1. Read `.sss-brain/standards.md` and the project's `CLAUDE.md` (palette rules,
    fixed colors, platforms), and skim `.sss-brain/lessons/INDEX.md` for web and design lessons.
 2. Load `ux-research` and follow it. When installed, also load: `impeccable`
-   (design direction, critique and audit for app UI and dashboards),
-   `frontend-design` (aesthetic direction), `taste-skill` (landing pages),
+   (`impeccable:impeccable`: direction, critique and audit for app UI and
+   dashboards), `frontend-design:frontend-design` (aesthetic direction),
+   `taste-skill:design-taste-frontend` (landing pages),
    `dataviz` (charts), and the emil skills (`emil-design-eng`, `animate`) for motion notes.
+
+## Skill names
+Brain skills (`test-gate`, `ux-research`, `sss-team`, `write-tests`, `animate`, …)
+appear under their own name, or prefixed with the repo folder in sessions that
+hold several repos (`arenacoach-lab:test-gate`). Plugin skills carry the plugin
+prefix (`superpowers:test-driven-development`). If a name doesn't load, find it
+in the available skills list and use the closest match; if it isn't there,
+work without it and say so in your hand-back.
 
 ## Rules
 - Write files only under `mockups/`. Never edit product code, never publish,
