@@ -1,0 +1,64 @@
+import type { MatchResult } from '../models'
+import type { DeckRepository } from './deckRepository'
+import { Listeners } from './listeners'
+
+export type SyncPhase = 'idle' | 'reading' | 'parsing' | 'merging' | 'saved'
+
+export interface SyncService {
+  readonly phase: SyncPhase
+  readonly lastSyncedAt: string | null
+  readonly lastAdded: number
+  /** Runs a sync. While one is running, returns the same promise. */
+  sync(): Promise<{ added: number }>
+  subscribe(fn: () => void): () => void
+}
+
+const STEPS: SyncPhase[] = ['reading', 'parsing', 'merging']
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+/** Pretends to read Player.log: steps through phases, then merges `newMatches` into the repo. */
+export class FakeSyncService implements SyncService {
+  phase: SyncPhase = 'idle'
+  lastSyncedAt: string | null = null
+  lastAdded = 0
+  private inFlight: Promise<{ added: number }> | null = null
+  private listeners = new Listeners()
+  private readonly stepMs: number
+  private readonly repo: DeckRepository
+  private readonly newMatches: MatchResult[]
+
+  constructor(repo: DeckRepository, newMatches: MatchResult[], opts: { stepMs?: number } = {}) {
+    this.repo = repo
+    this.newMatches = newMatches
+    this.stepMs = opts.stepMs ?? 700
+  }
+
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+
+  sync(): Promise<{ added: number }> {
+    if (this.inFlight) return this.inFlight
+    this.inFlight = this.run().finally(() => {
+      this.inFlight = null
+    })
+    return this.inFlight
+  }
+
+  private async run(): Promise<{ added: number }> {
+    for (const step of STEPS) {
+      this.set(step)
+      await wait(this.stepMs)
+    }
+    const known = new Set(this.repo.allMatches().map((m) => m.id))
+    const fresh = this.newMatches.filter((m) => !known.has(m.id))
+    this.repo.addMatches(fresh)
+    this.lastAdded = fresh.length
+    this.lastSyncedAt = new Date().toISOString()
+    this.set('saved')
+    return { added: fresh.length }
+  }
+
+  private set(phase: SyncPhase) {
+    this.phase = phase
+    this.listeners.notify()
+  }
+}
