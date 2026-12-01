@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { isDoubleFaced, scryfallCardUrl, scryfallImageUrl } from '../core/cards/cardInfo'
+import { isDoubleFaced, scryfallArenaImageUrl, scryfallCardUrl, scryfallImageUrl } from '../core/cards/cardInfo'
 import { useCards } from '../core/services/appServices'
 import './cardName.css'
 
@@ -38,18 +38,20 @@ export function placePreview(name: Box, panel: Box, vw: number, vh: number, size
  * "Open on Scryfall" link. Names the card list doesn't know (the demo data's
  * made-up cards) stay plain text. Port of the live app's CardNameLink.
  */
-export function CardName({ name, className }: { name: string; className?: string }) {
+export function CardName({ name, grpId, className }: { name: string; grpId?: number; className?: string }) {
   const cards = useCards()
-  const info = cards.byName(name)
+  const info = (grpId != null ? cards.byId(grpId) : undefined) ?? cards.byName(name)
   if (!info) return <span className={className}>{name}</span>
-  return <KnownCard name={info.name} label={name} className={className} />
+  return <KnownCard name={info.name} label={name} grpId={grpId} className={className} />
 }
 
-function KnownCard({ name, label, className }: { name: string; label: string; className?: string }) {
+function KnownCard({ name, label, grpId, className }: { name: string; label: string; grpId?: number; className?: string }) {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const [back, setBack] = useState(false)
   const [failed, setFailed] = useState(false)
+  // By Arena id first; if Scryfall lacks that id, by name; then "Image unavailable".
+  const [byName, setByName] = useState(grpId == null)
   const [pos, setPos] = useState<CSSProperties>({})
   const anchor = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -143,12 +145,12 @@ function KnownCard({ name, label, className }: { name: string; label: string; cl
               ) : (
                 <img
                   key={back ? 'b' : 'f'}
-                  src={scryfallImageUrl(name, back)}
+                  src={!byName && grpId != null ? scryfallArenaImageUrl(grpId, back) : scryfallImageUrl(name, back)}
                   alt={back ? `${name} (back face)` : name}
                   width={PREVIEW.w}
                   height={PREVIEW.h}
                   loading="lazy"
-                  onError={() => setFailed(true)}
+                  onError={() => (byName ? setFailed(true) : setByName(true))}
                 />
               )}
               <div className="card-pop__row">

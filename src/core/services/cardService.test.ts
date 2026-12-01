@@ -48,3 +48,18 @@ it('builds Scryfall image urls', () => {
   expect(scryfallImageUrl('Fable // Kiki', true)).toContain('face=back')
   expect(new InMemoryCardService([{ grpId: 1, name: 'X', colors: [] }]).byName('x')?.grpId).toBe(1)
 })
+
+it('fills in the cost of a known card the bundled list lacks (Alchemy A- cards) from Scryfall, once', async () => {
+  const fetch = vi.fn(async (u: string) => {
+    if (u.endsWith('cards.json')) return res(200, { '99': ['A-Goldspan Dragon', 'Creature — Dragon', 5, 'R'], '5': ['Mountain', 'Basic Land — Mountain', 0, ''] })
+    if (u.endsWith('mana_costs.json')) return res(200, {})
+    if (u.endsWith('/arena/99')) return res(200, { name: 'A-Goldspan Dragon', type_line: 'Creature — Dragon', cmc: 4, mana_cost: '{2}{R}{R}', colors: ['R'] })
+    return res(404, {})
+  })
+  const s = new BundledCardService({ fetch, minGapMs: 0 })
+  const got = await s.resolve([99, 5])
+  expect(got.get(99)).toMatchObject({ name: 'A-Goldspan Dragon', manaCost: '{2}{R}{R}', manaValue: 4 })
+  expect(s.byName('A-Goldspan Dragon')?.manaCost).toBe('{2}{R}{R}')
+  await s.resolve([99, 5])
+  expect(fetch.mock.calls.filter(([u]) => u.includes('/arena/')).map(([u]) => u)).toEqual(['https://api.scryfall.com/cards/arena/99'])
+})

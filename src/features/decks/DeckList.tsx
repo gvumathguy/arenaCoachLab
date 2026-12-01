@@ -53,7 +53,8 @@ export function ManaCost({ cost }: { cost?: string }) {
 }
 
 /** A card's cost: saved with the card, or from the card list (decks saved before costs were kept). */
-const costOf = (c: CardEntry, cards: CardService) => (c.type === 'land' ? undefined : c.manaCost ?? cards.byName(c.name)?.manaCost)
+const costOf = (c: CardEntry, cards: CardService) =>
+  c.type === 'land' ? undefined : c.manaCost ?? (c.grpId != null ? cards.byId(c.grpId)?.manaCost : undefined) ?? cards.byName(c.name)?.manaCost
 
 type Group = 'creature' | SpellKind | 'other' | 'land'
 
@@ -95,7 +96,7 @@ export function DeckList({ deck }: { deck: Deck }) {
             <h3 className="decklist__h">{LABEL[g]} <span className="num">{count}</span></h3>
             <ul>
               {inGroup.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
+                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} grpId={c.grpId} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
               ))}
             </ul>
           </div>
@@ -106,7 +107,7 @@ export function DeckList({ deck }: { deck: Deck }) {
           <h3 className="decklist__h">Sideboard <span className="num">{deck.sideboard.reduce((n, c) => n + c.count, 0)}</span></h3>
           <ul>
             {deck.sideboard.map((c) => (
-              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} grpId={c.grpId} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
             ))}
           </ul>
         </div>
