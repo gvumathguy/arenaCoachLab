@@ -3,6 +3,7 @@ import { useLogSource, useServices, useSyncState } from '../../core/services/app
 import { LOG_LOCATIONS } from '../../core/services/logSource'
 import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
 import { DetailedLogsStatus } from './DetailedLogs'
+import { FolderGuide } from './FolderGuide'
 import '../../components/chip.css'
 import './sync.css'
 
@@ -14,16 +15,8 @@ export function ConnectLog({ compact = false }: { compact?: boolean }) {
   const { logs, sync } = useServices()
   const kind = useLogSource()
   const input = useRef<HTMLInputElement>(null)
-  const [msg, setMsg] = useState('')
-
-  async function pick() {
-    const r = await logs.pickFolder()
-    if (r === 'ok') {
-      setMsg('')
-      void sync.sync()
-    } else if (r === 'no-log') setMsg('That folder has no Player.log. Pick the MTGA folder below, with Detailed Logs on.')
-    else if (r === 'unsupported') setMsg('This browser can’t remember a folder. Upload Player.log instead.')
-  }
+  // The folder picker can't open at a path: the guide gives the path to paste first.
+  const [guide, setGuide] = useState(false)
 
   return (
     <div className={`connect ${compact ? 'connect--compact' : ''}`}>
@@ -36,7 +29,7 @@ export function ConnectLog({ compact = false }: { compact?: boolean }) {
       )}
       <div className="connect__actions">
         {logs.canPickFolder() && (
-          <button type="button" className="chip chip--sm connect__primary" onClick={() => void pick()}>
+          <button type="button" className="chip chip--sm connect__primary" aria-expanded={guide} onClick={() => setGuide((g) => !g)}>
             {kind === 'folder' ? 'Choose another folder' : 'Connect the MTGA folder'}
           </button>
         )}
@@ -55,8 +48,8 @@ export function ConnectLog({ compact = false }: { compact?: boolean }) {
           }}
         />
       </div>
+      {guide && <FolderGuide onDone={() => setGuide(false)} onCancel={() => setGuide(false)} onUpload={() => input.current?.click()} />}
       <p className="muted connect__hint">Or drop Player.log anywhere on this page. It’s read in your browser and never uploaded.</p>
-      {msg && <p className="connect__msg" role="status">{msg}</p>}
       {!compact && (
         <details className="connect__where">
           <summary>Where is Player.log?</summary>

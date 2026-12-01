@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS } from '../../core/fixtures'
@@ -116,6 +116,8 @@ describe('reconnect banner', () => {
     const region = await screen.findByRole('region', { name: 'Reconnect your log folder' })
     expect(region).toHaveTextContent(RECONNECT_TEXT.connect)
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    // Connect shows where the folder is first; the picker opens from the guide.
+    await userEvent.click(within(screen.getByRole('region', { name: 'Find the MTGA folder' })).getByRole('button', { name: 'Open the folder picker' }))
     expect(logs.picked).toBe(1)
     expect(services.settings.get().autoSync).toBe(true)
     expect(syncSpy).toHaveBeenCalled()

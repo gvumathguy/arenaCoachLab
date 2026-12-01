@@ -55,3 +55,14 @@
 .detailed--off .detailed__dot { background: var(--loss); }
 .detailed--unknown .detailed__dot { background: var(--brass); }
 .detailed--on { color: var(--ink-muted); }
+
+/* Folder guide: the path to paste before the picker opens. */
+.fguide { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-m); border: 1px solid var(--line-strong); background: var(--surface-2); font-size: 14px; }
+.fguide p { margin: 0; }
+.fguide ol { margin: 0; padding-left: 20px; display: grid; gap: var(--space-3); }
+.fguide__path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.fguide__path code { font-family: var(--font-mono, 'DM Mono', monospace); font-size: 13px; padding: 4px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); word-break: break-all; }
+.fguide kbd { font-family: inherit; font-size: 12px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--bg); }
+.fguide__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.fguide__note { font-size: 13px; }
+.reconnect__guide { flex-basis: 100%; }

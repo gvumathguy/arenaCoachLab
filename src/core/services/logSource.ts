@@ -28,8 +28,11 @@ export interface LogSource {
   label(): string
   /** The browser can remember a folder (Chrome, Edge, Opera). */
   canPickFolder(): boolean
-  /** Asks the player for the folder that holds Player.log. Must run from a click. */
-  pickFolder(): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'>
+  /**
+   * Asks the player for the folder that holds Player.log. Must run from a click.
+   * `startIn`: one of the browser's well-known folders (it can't open a path).
+   */
+  pickFolder(opts?: { startIn?: 'documents' | 'desktop' | 'downloads' }): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'>
   /** Uses picked or dropped files (only .log files are kept). */
   useFiles(files: File[] | LogText[]): void
   /**
@@ -91,8 +94,42 @@ interface FsHandle {
 }
 interface DirHandle extends FsHandle {
   getFileHandle(name: string): Promise<FsHandle & { getFile(): Promise<File> }>
+  getDirectoryHandle?(name: string): Promise<DirHandle>
 }
-type PickerWindow = Window & { showDirectoryPicker?: (o?: { id?: string; mode?: 'read' }) => Promise<DirHandle> }
+type PickerWindow = Window & { showDirectoryPicker?: (o?: { id?: string; mode?: 'read'; startIn?: string }) => Promise<DirHandle> }
+
+/** The folders under a near-miss pick that may hold Player.log (Windows: LocalLow › Wizards Of The Coast › MTGA). */
+const DOWN = [[], ['MTGA'], ['Wizards Of The Coast', 'MTGA'], ['LocalLow', 'Wizards Of The Coast', 'MTGA'], ['AppData', 'LocalLow', 'Wizards Of The Coast', 'MTGA'], ['MTGA Logs']]
+
+/**
+ * The folder that holds Player.log: the one picked, or the MTGA folder inside
+ * it when the player stopped a level or two short (LocalLow, Wizards Of The Coast).
+ */
+export async function findLogFolder<D extends { getFileHandle(n: string): Promise<unknown>; getDirectoryHandle?(n: string): Promise<D> }>(picked: D): Promise<D | null> {
+  for (const path of DOWN) {
+    try {
+      let d = picked
+      for (const name of path) {
+        if (!d.getDirectoryHandle) throw new Error('no subfolders')
+        d = await d.getDirectoryHandle(name)
+      }
+      await d.getFileHandle('Player.log')
+      return d
+    } catch {
+      /* not here */
+    }
+  }
+  return null
+}
+
+export type LogOs = 'windows' | 'mac' | 'other'
+/** The computer's OS, for the folder guide. */
+export function detectOs(nav: { platform?: string; userAgent?: string; userAgentData?: { platform?: string } } | undefined = typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { platform?: string } }) : undefined): LogOs {
+  const p = `${nav?.userAgentData?.platform ?? ''} ${nav?.platform ?? ''} ${nav?.userAgent ?? ''}`
+  if (/win/i.test(p)) return 'windows'
+  if (/mac/i.test(p)) return 'mac'
+  return 'other'
+}
 
 const DB = 'acl-log-folder'
 function idb<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionMode): Promise<T | undefined> {
@@ -138,20 +175,18 @@ export class BrowserLogSource implements LogSource {
   label = () => (this.folder ? `${this.folder.name} folder` : this.files.map((f) => f.name).join(', '))
   canPickFolder = () => typeof window !== 'undefined' && typeof (window as PickerWindow).showDirectoryPicker === 'function'
 
-  async pickFolder(): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'> {
+  async pickFolder(opts: { startIn?: 'documents' | 'desktop' | 'downloads' } = {}): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'> {
     const w = window as PickerWindow
     if (!w.showDirectoryPicker) return 'unsupported'
-    let h: DirHandle
+    let picked: DirHandle
     try {
-      h = await w.showDirectoryPicker({ id: 'mtga-logs', mode: 'read' })
+      // The id makes the picker reopen where the player last picked.
+      picked = await w.showDirectoryPicker({ id: 'mtga-logs', mode: 'read', ...(opts.startIn ? { startIn: opts.startIn } : {}) })
     } catch {
       return 'cancelled'
     }
-    try {
-      await h.getFileHandle('Player.log')
-    } catch {
-      return 'no-log'
-    }
+    const h = await findLogFolder(picked)
+    if (!h) return 'no-log'
     this.folder = h
     this.files = []
     this.seen.clear()
@@ -218,7 +253,15 @@ export class BrowserLogSource implements LogSource {
 }
 
 /** Where Arena writes Player.log, per OS (Detailed Logs must be on). */
+export const LOG_PATHS = {
+  windows: '%USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA',
+  mac: '~/Library/Logs/Wizards Of The Coast/MTGA',
+  /** Mac: Chrome blocks ~/Library, so auto-sync needs Arena to write its log here (launch option below). */
+  macConnect: '~/Documents/MTGA Logs',
+  macLogFileOption: '-logFile "/Users/YOUR-NAME/Documents/MTGA Logs/Player.log"',
+} as const
+
 export const LOG_LOCATIONS = [
-  { os: 'Windows', path: '%USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA', hint: 'AppData is hidden: paste the path into the folder picker’s address bar.' },
-  { os: 'macOS', path: '~/Library/Logs/Wizards Of The Coast/MTGA', hint: 'In the picker press ⌘⇧G and paste the path.' },
+  { os: 'Windows', path: LOG_PATHS.windows, hint: 'AppData is hidden: paste the path into the folder picker’s address bar.' },
+  { os: 'macOS', path: LOG_PATHS.mac, hint: 'Chrome can’t open folders in Library: upload the file (⌘⇧G in the upload window, paste the path), or move the log with Arena’s -logFile launch option.' },
 ] as const
