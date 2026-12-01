@@ -77,8 +77,10 @@ export interface Deck {
   source?: 'arena'
   /** ISO 8601: when Arena last changed it. */
   updatedAt?: string
-  /** Kept out of Decks: a deck Arena handed out (precon, starter, Color Challenge). */
+  /** Kept out of Decks: a deck Arena handed out (precon, starter, Color Challenge), or one deleted in Arena. */
   hidden?: boolean
+  /** The player deleted it in Arena (seen on a Sync). Its games still count. */
+  deletedInArena?: boolean
   /** Earlier versions of the list, newest first (from Syncs that saw it change). */
   history?: { at: string; added: { name: string; count: number }[]; removed: { name: string; count: number }[] }[]
 }

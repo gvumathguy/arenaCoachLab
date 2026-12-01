@@ -67,4 +67,12 @@ export interface ParsedLog {
   /** False when Detailed Logs (Plugin Support) looks off: no JSON API traffic at all. */
   detailedLogsEnabled: boolean
   rank?: PlayerRank
+  /**
+   * Every deck the account has, when the log shows it: the deck list Arena sends
+   * at login (StartHook), plus decks created or changed after it. Undefined when
+   * the log has no login list (then nothing can be called deleted by absence).
+   */
+  allDeckIds?: string[]
+  /** Decks the player deleted in Arena during this log (Deck_DeleteDeck). */
+  deletedDeckIds: string[]
 }

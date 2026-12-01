@@ -5,8 +5,8 @@
 .panel-card::after, .deck-stat::after, .fcard::after, .kpi::after, .tile::after, .deck-card::after {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   opacity: 0; transition: opacity 240ms var(--ease-out, ease);
-  background: radial-gradient(110px circle at var(--gx, 50%) var(--gy, 50%),
-    color-mix(in srgb, var(--deck, var(--section, var(--accent))) var(--glow-strength, 14%), transparent), transparent 70%);
+  background: radial-gradient(64px circle at var(--gx, 50%) var(--gy, 50%),
+    color-mix(in srgb, var(--deck, var(--section, var(--accent))) var(--glow-strength, 10%), transparent), transparent 70%);
 }
-[data-theme='light'] { --glow-strength: 9%; }
+[data-theme='light'] { --glow-strength: 7%; }
 .has-glow:hover::after { opacity: 1; }

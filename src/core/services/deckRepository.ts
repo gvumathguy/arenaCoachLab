@@ -23,15 +23,33 @@ export interface DeckRepository {
   source?(): DataSource
   setSource?(src: DataSource): void
   /** Merges an import (a Sync or a restored backup) into the player's data. Returns games added. */
-  importData?(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number
+  importData?(data: ImportData): number
   /** Live data: called after any change. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void
+}
+
+/** What a Sync (or a restored backup) brings in. */
+export interface ImportData {
+  decks: Deck[]
+  matches: MatchResult[]
+  ranks?: RankInfo[]
+  /** Every deck the account has now (Arena's login list and since); Arena decks not in it were deleted. */
+  allDeckIds?: string[]
+  /** Decks deleted in Arena during the log. */
+  deletedDeckIds?: string[]
+}
+
+/** Arena decks the import shows are gone: deleted in the log, or missing from a full deck list. */
+export function goneFromArena(deck: Deck, data: ImportData): boolean {
+  if (deck.source !== 'arena') return false
+  if (data.deletedDeckIds?.includes(deck.id)) return true
+  return !!data.allDeckIds && !data.allDeckIds.includes(deck.id)
 }
 
 /** A repository a Sync can write a whole import into. */
 export interface ImportTarget {
   /** Merges decks (by id) and games (by id; existing games kept) and replaces ranks when given. Returns games added. */
-  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number
+  importData(data: ImportData): number
 }
 
 type Extras = { runs: LimitedRun[]; commanders: Commander[]; ranks: RankInfo[] }
@@ -78,7 +96,7 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
     this.changed()
   }
 
-  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
+  importData(data: ImportData): number {
     const byId = new Map(this.decks.map((d) => [d.id, d]))
     for (const d of data.decks) {
       const old = byId.get(d.id)
@@ -90,6 +108,12 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
       const history = change.added.length || change.removed.length ? [{ at: d.updatedAt ?? new Date().toISOString(), ...change }, ...(old.history ?? [])].slice(0, 20) : old.history
       // Arena is the source of truth: name, format and list come from the log every Sync.
       byId.set(d.id, { ...d, history })
+    }
+    // A deck deleted in Arena leaves Decks; its games stay in the record.
+    for (const [id, d] of byId) {
+      if (goneFromArena(d, data)) byId.set(id, { ...d, hidden: true, deletedInArena: true })
+      // Back only when Arena's list shows it again (a log without a login list proves nothing).
+      else if (d.deletedInArena && data.allDeckIds?.includes(id)) byId.set(id, { ...d, hidden: undefined, deletedInArena: undefined })
     }
     const known = new Set(this.matches.map((m) => m.id))
     const fresh = data.matches.filter((m) => !known.has(m.id))
@@ -191,7 +215,7 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
   ranks = () => this.active.ranks()
   reset = () => this.active.reset()
   /** Imports always go to the player's data, and show it. */
-  importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
+  importData(data: ImportData): number {
     const n = this.player.importData(data)
     this.setSource('player')
     return n

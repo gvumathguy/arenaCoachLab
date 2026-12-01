@@ -47,7 +47,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 | Decklist grouped by type with real mana costs | **Real** | Costs from the bundled card list (`mana_costs.json`) |
 | Export in Arena import format (copy, .txt) | **Real** | |
 | Sideboard | **Real** | Shown in the list; exported |
-| A deck deleted in Arena disappears | Not yet | A log only lists the decks of that session, so a missing deck can't yet be told from a deleted one |
+| A deck deleted in Arena disappears | **Real** | On Sync: Arena logged the deletion, or the login deck list (StartHook) no longer has it. Its games stay in the record; a log with no login list removes nothing |
 
 ## Analysis and formats
 
