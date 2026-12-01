@@ -48,10 +48,11 @@ export interface ReplayTurn {
   events: ReplayEvent[]
   /**
    * Your turns, when the log shows Arena's offers: whether Arena offered a land
-   * to play this turn, and the sorcery-speed spells it marked castable the last
-   * time you had priority in a main phase (instants left out: holding them is a plan).
+   * to play this turn, and what it marked castable the last time you had
+   * priority in a main phase: `castable` the sorcery-speed spells, `instants`
+   * the instants you could afford then (holding those is a plan, not a miss).
    */
-  offered?: { land: boolean; castable: number[] }
+  offered?: { land: boolean; castable: number[]; instants?: number[] }
 }
 
 export interface GameReplay {
@@ -140,6 +141,7 @@ class GameBuilder {
   // This turn's offers (your turns only).
   offerLand = false
   offerCastable: number[] = []
+  offerInstants: number[] = []
   readonly matchId: string
   readonly gameNumber: number
   constructor(matchId: string, gameNumber: number) {
@@ -216,13 +218,15 @@ export class GameLogReader {
     if (actions.some((a) => a.actionType === 'ActionType_Play')) g.offerLand = true
     if (g.phase === 'Phase_Main1' || g.phase === 'Phase_Main2') {
       const castable = new Set<number>()
+      const instants = new Set<number>()
       for (const a of actions) {
         if (a.actionType !== 'ActionType_Cast' || !isNum(a.grpId)) continue
         const o = isNum(a.instanceId) ? g.objects.get(a.instanceId) : undefined
-        if (o?.types.includes('CardType_Instant')) continue
-        castable.add(a.grpId)
+        if (o?.types.includes('CardType_Instant')) instants.add(a.grpId)
+        else castable.add(a.grpId)
       }
       g.offerCastable = [...castable]
+      g.offerInstants = [...instants]
     }
   }
 
@@ -411,10 +415,11 @@ export class GameLogReader {
   private closeTurn(g: GameBuilder) {
     if (g.turn > 0 && g.offersSeen && g.turnOwner.get(g.turn) === this.me()) {
       const t = this.current(g)
-      t.offered = { land: g.offerLand, castable: g.offerCastable }
+      t.offered = { land: g.offerLand, castable: g.offerCastable, instants: g.offerInstants }
     }
     g.offerLand = false
     g.offerCastable = []
+    g.offerInstants = []
   }
 
   private build(g: GameBuilder): ArenaGame {

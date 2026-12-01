@@ -33,10 +33,14 @@ describe('play flags', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR, STARS] }, hand: [BEAR, STARS] }), turn(2, false, { events: [{ who: 'me', kind: 'cast', grpId: STARS }] }), turn(3, true)]), cards)
     expect(f).toEqual([])
   })
-  it('holding an instant they gave you no use for is a softer note, not a misplay', () => {
-    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
+  it('holding an instant you could afford, and they gave you no use for, is a softer note', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [STARS] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
     expect(f).toMatchObject([{ kind: 'held-up-mana', tone: 'note' }])
     expect(f[0].text).toContain('held up mana with Consult the Star Charts in hand instead of casting Bear')
+  })
+  it('an instant you could not afford is not "holding up mana": the spell left castable is flagged', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
+    expect(f.map((x) => x.kind)).toEqual(['castable-left'])
   })
   it('an instant is never "castable but not cast", even if Arena offered it', () => {
     expect(playFlags(replay([turn(1, true, { offered: { land: false, castable: [STARS] } }), turn(2, false)]), cards)).toEqual([])
