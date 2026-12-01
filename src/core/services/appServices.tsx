@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { setRealClock } from '../clock'
@@ -8,6 +8,7 @@ import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository,
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { DraftWatch } from './draftWatch'
+import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
@@ -31,6 +32,7 @@ export interface AppServices {
   ready: ReadyService
   share: ShareService
   admin: AdminService
+  ratings: RatingsService
   /** Notices a draft starting (the app only; tests pass one when they need it). */
   draftWatch?: DraftWatch
 }
@@ -80,6 +82,7 @@ export function createAppServices(): AppServices {
     support: new FakeSupportService(),
     ...social(decks),
     draftWatch: new DraftWatch(logs),
+    ratings: new BundledRatingsService(),
   }
 }
 
@@ -97,6 +100,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
     logs: new InMemoryLogSource(),
     ...accounts(),
     ...social(decks),
+    ratings: new InMemoryRatingsService(),
   }
 }
 
@@ -193,6 +197,16 @@ export function useAdmin() {
   const { admin } = useServices()
   useSyncExternalStore(admin.subscribe, () => `${admin.accounts().filter((a) => a.blocked).length}|${admin.tickets().map((t) => t.status).join()}|${admin.broadcast()?.until ?? ''}`)
   return admin
+}
+
+/** A set's card ratings (loads them once); re-renders when they arrive. */
+export function useRatings(set?: string) {
+  const { ratings } = useServices()
+  useSyncExternalStore(ratings.subscribe, ratings.version)
+  useEffect(() => {
+    if (set) void ratings.load(set)
+  }, [ratings, set])
+  return set ? ratings.get(set) : undefined
 }
 
 export function useLadders() {

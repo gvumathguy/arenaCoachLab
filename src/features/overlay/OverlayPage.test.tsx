@@ -46,3 +46,31 @@ it('the land count starts at 17, changes the build, and is remembered', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Back to 17' }))
   expect(out).toHaveTextContent('17 lands · 23 spells')
 })
+
+it('ranks the pack by 17Lands win rate when drawn and credits 17Lands at the top', async () => {
+  const { InMemoryLogSource } = await import('../../core/services/logSource')
+  const { InMemoryCardService } = await import('../../core/services/cardService')
+  const { InMemoryRatingsService } = await import('../../core/services/ratingsService')
+  const { createFakeServices } = await import('../../core/services/appServices')
+  const line = (o: unknown) => `[UnityCrossThreadLogger]==> Event ${JSON.stringify(o)}`
+  const services = {
+    ...createFakeServices(),
+    logs: new InMemoryLogSource([{ name: 'Player.log', text: line({ EventName: 'PremierDraft_FRA_20260901', DraftPack: [1, 2], PackNumber: 0, PickNumber: 0 }) + '\n' }]),
+    cards: new InMemoryCardService([
+      { grpId: 1, name: 'Filler Bear', colors: ['G'], typeLine: 'Creature — Bear', manaValue: 3, manaCost: '{2}{G}' },
+      { grpId: 2, name: 'Ajani Unrelenting', colors: ['W'], typeLine: 'Legendary Planeswalker — Ajani', manaValue: 5, manaCost: '{3}{W}{W}' },
+    ]),
+    ratings: new InMemoryRatingsService([{ set: 'FRA', event: 'PremierDraft', source: '17Lands', sourceUrl: 'https://www.17lands.com/public_datasets', license: 'CC BY 4.0', datasetUpdated: '2026-10-17', builtAt: '2026-12-01', games: 431627, baseline: 0.551, cards: { 'Ajani Unrelenting': { gih: 0.734, gihGames: 5000 }, 'Filler Bear': { gih: 0.52, gihGames: 9000 } } }]),
+  }
+  renderApp('/app/overlay', services)
+  await act(async () => {
+    services.auth.continueAsGuest()
+    await services.billing.purchase('mtgac_limited_overlay_monthly')
+  })
+  const list = await screen.findByRole('list', { name: 'Pack, best first' })
+  const rows = list.querySelectorAll('li')
+  expect(rows[0]).toHaveTextContent('Ajani Unrelenting')
+  expect(rows[0]).toHaveTextContent('73.4% when drawn')
+  expect(screen.getByRole('link', { name: '17Lands' })).toHaveAttribute('href', 'https://www.17lands.com/public_datasets')
+  expect(screen.getByText(/431,627 games/)).toBeInTheDocument()
+})

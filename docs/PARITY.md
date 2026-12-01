@@ -22,7 +22,7 @@ Updated 2026-12-01 (hosting checklist added).
 | Live draft from the log (Quick, Premier, Sealed) | **Real** | `draftLog.ts` ported from `draft_log.dart`; overlay polls every second |
 | Land count and suggested build in the overlay | **Lab only** | 17 lands to start (12–20); the pack ranking's curve, the spell slots (40 − lands), the suggested build and the basic split follow it; Copy for Arena (`core/draft/landPlan.ts`) |
 | "Use the overlay" when a draft starts | **Lab only** | While the app is open: banner on any page (subscribers: Open overlay; others: what it does + See the plan), tab-title marker and optional desktop notification in a background tab; once per event; Settings toggle. Needs a log that grows (connected folder) to catch a draft live |
-| Draft pick ratings from 17lands | Partial | Ranked by your colors and curve instead (no 17lands feed); live uses `ensureDraftRatings` |
+| Draft pick ratings from 17lands | Done | Bundled from 17Lands public datasets (`npm run ratings`, the three newest Premier Draft sets): win rate when drawn, else average pick; credited in the overlay. Later: a scheduled server job, blended with pooled player results |
 | Deck tracker during games | Not yet | |
 
 ## Card data
@@ -109,7 +109,7 @@ Every fake is one class behind an interface in `src/core/services/`, built in
 3. `SubscriptionService` → RevenueCat Web Billing (same products), entitlements from the webhook.
 4. `CoachService`, `SupportService` → the existing `askCoach` / `supportChat` functions.
 5. `ShareService`, `ReadyService`, `AdminService`, ladders → the existing functions and collections.
-6. Port `match_log.dart` for per-game detail and `ensureDraftRatings` for real pick ratings.
+6. Port `match_log.dart` for per-game detail and move the ratings build to a scheduled job (blending in pooled player results).
 7. Remove the Lab tester switch (Settings › Plan, `labAllAccess`, on by default for testing): real entitlements must come only from RevenueCat.
 
 Then: hosting, store/legal pages, and a data check against the live app before archiving it.

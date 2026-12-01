@@ -62,7 +62,7 @@ export function mainColors(pool: PoolCard[]): ManaColor[] {
 
 const typeBonus = (type: string) => (type === 'creature' ? 2 : type === 'spell' ? 1 : 0)
 /** A card's worth for this build: on the curve for the land count, creatures first. */
-export const buildScore = (c: PoolCard, lands: number) => curveFit(c.manaValue, lands) + typeBonus(c.type)
+export const buildScore = (c: PoolCard, lands: number, quality: (c: PoolCard) => number = () => 0) => curveFit(c.manaValue, lands) + typeBonus(c.type) + quality(c) * 1.2
 
 /** Splits basics by the colored symbols of the chosen spells (largest remainder; every color used gets at least one). */
 export function splitBasics(spells: PoolCard[], colors: ManaColor[], lands: number): Partial<Record<ManaColor, number>> {
@@ -108,12 +108,12 @@ export interface Build {
 }
 
 /** The best 40-card build of a pool for a land count: two colors, the top spells, basics split by symbols. */
-export function suggestBuild(pool: PoolCard[], lands: number): Build {
+export function suggestBuild(pool: PoolCard[], lands: number, quality?: (c: PoolCard) => number): Build {
   const n = clampLands(lands)
   const needed = spellSlots(n)
   const colors = mainColors(pool)
   const playable = pool.filter((c) => c.type !== 'land' && c.colors.every((x) => colors.includes(x)))
-  const spells = [...playable].sort((a, b) => buildScore(b, n) - buildScore(a, n) || (a.manaValue ?? 0) - (b.manaValue ?? 0)).slice(0, needed)
+  const spells = [...playable].sort((a, b) => buildScore(b, n, quality) - buildScore(a, n, quality) || (a.manaValue ?? 0) - (b.manaValue ?? 0)).slice(0, needed)
   spells.sort((a, b) => (a.manaValue ?? 0) - (b.manaValue ?? 0) || a.name.localeCompare(b.name))
   return { colors, lands: n, needed, playables: playable.length, spells, basics: splitBasics(spells, colors, n), short: Math.max(0, needed - spells.length) }
 }
