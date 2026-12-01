@@ -26,6 +26,7 @@ can replace the live app (which will be archived). Parity checklist:
 - Test: `npm test`
 - Build: `npm run build`
 - Screenshots: `npm run shots` (only when asked)
+- Deploy the test site: `npm run deploy:lab` (tests, build, then Firebase Hosting site `arenacoach-lab` only)
 
 ## Project structure
 - `src/core/`: models, fixtures, pure logic (no React imports), `log/` (Player.log
@@ -46,7 +47,7 @@ take precedence where they differ.
 
 Project-specific rules:
 - Components never read fixtures directly; they go through `useServices()`.
-- Never write to mtgArenaCoach or any SSS Firebase project.
+- Never write to mtgArenaCoach or any SSS Firebase project. One exception (user's permission, 2026-12-01): deploying the Lab to the Hosting site `arenacoach-lab` (lab.arenacoach.io) in `mtg-arena-coach`. Never touch that project's other sites, Firestore, functions or rules.
 - WUBRG colors are standard, recognizable shades; the rest of the palette is
   muted blues, blacks and grays, with petrol (teal) and brass (gold) accents.
 - No Wizards card art or official mana symbol files in the repo. Card images

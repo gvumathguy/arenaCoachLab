@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "mtg-arena-coach"
+  },
+  "targets": {
+    "mtg-arena-coach": {
+      "hosting": {
+        "lab": ["arenacoach-lab"]
+      }
+    }
+  }
+}
