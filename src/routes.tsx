@@ -7,6 +7,7 @@ import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
 import * as Stub from './features/placeholders'
+import { AnalysisPage } from './features/analysis/AnalysisPage'
 import { BrainPage } from './features/brain/BrainPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
@@ -76,7 +77,7 @@ export function AppRoutes() {
           <Route path="/app" element={page(<Dashboard />)} />
           <Route path="/app/decks/:deckId/:tab?" element={page(<DeckRoute />)} />
           <Route path="/app/matches/:matchId" element={page(<MatchRoute />)} />
-          <Route path="/app/analysis/:tab?" element={page(<Stub.AnalysisStub />)} />
+          <Route path="/app/analysis/:tab?" element={page(<AnalysisPage />)} />
           <Route path="/app/coach" element={page(<CoachPage />)} />
           <Route path="/app/constructed/:format?" element={page(<Stub.ConstructedStub />)} />
           <Route path="/app/limited" element={page(<Stub.LimitedStub />)} />

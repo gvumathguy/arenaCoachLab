@@ -31,7 +31,7 @@ describe('navigation', () => {
   })
 
   it.each([
-    ['/app/analysis/matchups', /analysis/i],
+    ['/app/analysis/matchups', /\d+ games/i],
     ['/app/constructed', /constructed/i],
     ['/app/limited', /limited/i],
     ['/app/brawl', /brawl/i],
@@ -47,7 +47,7 @@ describe('navigation', () => {
   })
 
   it.each([
-    ['/app/matches/nope', /analysis/i],
+    ['/app/matches/nope', /\d+ games/i],
     ['/app/limited/nope', /limited/i],
     ['/app/brawl/nope', /brawl/i],
     ['/app/ladders/nope', /ladders/i],

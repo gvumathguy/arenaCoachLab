@@ -36,9 +36,13 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
   const won = m.won
 
   // Mulligans: most hands are kept at 7.
+  // Losses come more often from mulligans and from hands with too few or too many lands.
   const r = rand()
-  const keptCards: 7 | 6 | 5 = r < 0.82 ? 7 : r < 0.97 ? 6 : 5
-  const landsInOpener = Math.max(0, Math.min(keptCards, Math.round(2.8 + (rand() - 0.5) * 2.4 - (7 - keptCards) * 0.4)))
+  const keptCards: 7 | 6 | 5 = won ? (r < 0.88 ? 7 : r < 0.98 ? 6 : 5) : (r < 0.76 ? 7 : r < 0.95 ? 6 : 5)
+  let landsInOpener = Math.max(0, Math.min(keptCards, Math.round(2.8 + (rand() - 0.5) * 2.4 - (7 - keptCards) * 0.4)))
+  const skew = rand()
+  if (!won && skew < 0.3) landsInOpener = skew < 0.2 ? 1 : 5
+  if (won && (landsInOpener <= 1 || landsInOpener >= 5) && skew < 0.6) landsInOpener = 3
 
   // Land drops: losers miss a few more.
   const landsByTurn: number[] = []
