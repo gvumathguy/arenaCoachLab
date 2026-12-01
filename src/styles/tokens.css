@@ -53,8 +53,8 @@
   --mana-g: #3fa862;
   --mana-c: #b9b4aa;
 
-  --font-display: 'Urbanist Variable', system-ui, sans-serif;
-  --font-text: 'Urbanist Variable', system-ui, sans-serif;
+  --font-display: 'Urbanist', system-ui, sans-serif;
+  --font-text: 'Urbanist', system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --radius-s: 8px;

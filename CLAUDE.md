@@ -8,6 +8,7 @@ Design: `docs/superpowers/specs/2026-12-01-arenacoach-lab-design.md`.
 
 ## Stack
 - Vite + React 19 + TypeScript, `motion` for animation, `react-router` for routes
+- Fonts: Urbanist + DM Mono from Google Fonts (the artifact host allows it; no font files shipped)
 - Vitest + Testing Library (jsdom); Playwright (preinstalled Chromium) for screenshots
 - No backend: no Firebase, purchases, ads, or network calls. Fake data only.
 
