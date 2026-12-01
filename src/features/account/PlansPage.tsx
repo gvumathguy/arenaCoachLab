@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ENTITLEMENT_LABEL, PRODUCTS, TRIAL, periodLabel } from '../../core/billing/products'
-import { usePlan, useUser } from '../../core/services/appServices'
+import { usePlan, useSettings, useUser } from '../../core/services/appServices'
 import '../../components/chip.css'
 import '../formats.css'
 import '../settings/settings.css'
@@ -13,6 +13,7 @@ export function PlansPage() {
   const billing = usePlan()
   const owned = new Set(billing.state().products)
   const [msg, setMsg] = useState('')
+  const tester = useSettings().labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
   return (
     <section className="container fmt plans">
       <header className="fmt__head">
@@ -20,7 +21,8 @@ export function PlansPage() {
         <h1>Plans</h1>
         <p className="fmt__lede">Your plan: <strong>{billing.planLabel()}</strong>{billing.trialActive() && billing.state().trial ? ` · trial ends ${new Date(billing.state().trial!.endsAt).toLocaleDateString()}` : ''}</p>
       </header>
-      {!user ? (
+      {tester && <p className="not-in-lab">Lab tester mode is on: every plan is included without signing in or buying. Turn it off in Settings › Plan to test the paywalls.</p>}
+      {!user && !tester ? (
         <div className="panel-card"><p>Sign in to see plans and start a free trial.</p><Link className="chip chip--sm connect__primary" to="/app/account">Sign in</Link></div>
       ) : (
         <>

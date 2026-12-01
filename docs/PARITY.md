@@ -108,6 +108,7 @@ Every fake is one class behind an interface in `src/core/services/`, built in
 4. `CoachService`, `SupportService` → the existing `askCoach` / `supportChat` functions.
 5. `ShareService`, `ReadyService`, `AdminService`, ladders → the existing functions and collections.
 6. Port `match_log.dart` for per-game detail and `ensureDraftRatings` for real pick ratings.
+7. Remove the Lab tester switch (Settings › Plan, `labAllAccess`, on by default for testing): real entitlements must come only from RevenueCat.
 
 Then: hosting, store/legal pages, and a data check against the live app before archiving it.
 

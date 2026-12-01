@@ -80,6 +80,10 @@ export function SettingsPage() {
       <div className="panel-card">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
+        <label className="settings__check">
+          <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
+          <span>Lab tester: everything included <span className="muted">(every paid feature unlocked for testing; turn off to see the free experience)</span></span>
+        </label>
         <div className="settings__row">
           <Link className="chip chip--sm" to="/app/plans">See plans</Link>
           <Link className="chip chip--sm" to="/app/account">Account</Link>
