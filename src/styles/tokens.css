@@ -19,6 +19,7 @@
   --petrol: #4f8f9a;
   --petrol-text: #6fb0bb;  /* petrol lifted for text on dark surfaces */
   --brass: #d4b06a;
+  --on-brass: #1b1408;     /* text on a brass fill */
   --win: #8fc0a0;
   --loss: #d98c82;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
@@ -50,7 +51,8 @@
   --petrol: #2f6b75;
   --petrol-text: #2f6b75;
   --brass: #7d5f22;
-  --win: #3f7a52;
+  --on-brass: #fcfcfb;
+  --win: #356b47;
   --loss: #a5463c;
   --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
   --series-1: #3a74b0;

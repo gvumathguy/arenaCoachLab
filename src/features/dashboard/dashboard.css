@@ -34,17 +34,17 @@
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
 /* Theme A "Petrol Ledger" (mockups/2026-12-02-dashboard-themes/a.html): mono numbers,
    colored record, petrol meter with a 50% notch, deck cards with a mana bar on top. */
-.tile { padding: var(--space-5); position: relative; overflow: hidden; display: grid; gap: var(--space-1); }
-.tile dt { color: var(--ink-muted); font-size: 14px; font-weight: 500; }
-.tile dd { margin: 0; }
-.tile__num { margin-top: var(--space-1); font: 500 clamp(32px, 3.6vw, 42px) / 1.1 var(--font-mono); letter-spacing: -0.02em; }
-.tile__num .is-win { color: var(--win); }
-.tile__num .is-loss { color: var(--loss); }
-.tile__sep { color: var(--ink-faint); padding: 0 2px; }
-.tile__note { font-size: 13px; color: var(--ink-faint); }
-.tile__meter { position: relative; display: block; height: 6px; margin-top: var(--space-3); border-radius: 3px; background: var(--surface-2); overflow: hidden; }
-.tile__meter i { display: block; height: 100%; border-radius: 3px; background: var(--petrol); transform-origin: left; transition: transform 600ms var(--ease-out); }
-.tile__meter::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--bg); }
+.tiles .tile { padding: var(--space-5); position: relative; overflow: hidden; display: grid; gap: var(--space-1); }
+.tiles .tile dt { color: var(--ink-muted); font-size: 14px; font-weight: 500; }
+.tiles .tile dd { margin: 0; }
+.tiles .tile__num { margin-top: var(--space-1); font: 500 clamp(32px, 3.6vw, 42px) / 1.1 var(--font-mono); letter-spacing: -0.02em; }
+.tiles .tile__num .is-win { color: var(--win); }
+.tiles .tile__num .is-loss { color: var(--loss); }
+.tiles .tile__sep { color: var(--ink-faint); padding: 0 2px; }
+.tiles .tile__note { font-size: 13px; color: var(--ink-muted); }
+.tiles .tile__meter { position: relative; display: block; height: 6px; margin-top: var(--space-3); border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.tiles .tile__meter i { display: block; height: 100%; border-radius: 3px; background: var(--petrol); transform-origin: left; transition: transform 600ms var(--ease-out); }
+.tiles .tile__meter::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--bg); }
 
 /* Deck grid */
 .deck-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-4); }
@@ -74,7 +74,7 @@
 /* Key numbers */
 .kpis { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
 .kpi { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); min-width: 0; }
-.kpi__lbl { font-size: 12px; color: var(--ink-faint); }
+.kpi__lbl { font-size: 12px; color: var(--ink-muted); }
 .kpi__val { font: 500 22px/1.15 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .kpi__sub { font-size: 12px; color: var(--ink-muted); }
 .kpi__dots { display: flex; gap: 3px; margin-top: 2px; }
@@ -86,7 +86,7 @@
 /* Next steps: numbered, with brass badges */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); }
-.step__n { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 500 14px var(--font-mono); color: #1b1408; background: var(--brass); }
+.step__n { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 500 14px var(--font-mono); color: var(--on-brass); background: var(--brass); }
 .step__tone { font: 600 11px/1 var(--font-text); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
 .step--fix .step__tone { color: var(--loss); }
 .step--watch .step__tone { color: var(--brass); }
@@ -109,7 +109,7 @@
 /* Your games */
 .yg { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
 .yg__tile { display: grid; gap: var(--space-1); height: 100%; padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); text-decoration: none; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease; }
-.yg__lbl { font-size: 12px; color: var(--ink-faint); }
+.yg__lbl { font-size: 12px; color: var(--ink-muted); }
 .yg__val { font: 500 20px/1.2 var(--font-display); letter-spacing: -0.01em; }
 .yg__sub { font-size: 12px; color: var(--ink-muted); }
 
