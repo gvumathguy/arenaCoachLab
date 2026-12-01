@@ -62,3 +62,4 @@
 [data-theme='light'] .art-ribbons { opacity: 0.26; }
 .art-plot { filter: drop-shadow(0 6px 16px color-mix(in srgb, currentColor 30%, transparent)); }
 @media (max-width: 860px) { .art-field, .art-ribbons { opacity: 0.35; } }
+@media (max-width: 640px) { .art-field, .art-ribbons { opacity: 0.18; } }

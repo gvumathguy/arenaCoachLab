@@ -133,3 +133,15 @@ describe('new version check', async () => {
     expect(isStale('a', { nope: 1 })).toBe(false)
   })
 })
+
+describe('mobile detection', async () => {
+  const { isMobileDevice } = await import('../../hooks/useIsMobile')
+  it('knows phones and tablets, including an iPad that says Macintosh', () => {
+    expect(isMobileDevice({ userAgentData: { mobile: true } })).toBe(true)
+    expect(isMobileDevice({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' })).toBe(true)
+    expect(isMobileDevice({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9)' })).toBe(true)
+    expect(isMobileDevice({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 5 })).toBe(true)
+    expect(isMobileDevice({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', maxTouchPoints: 0 })).toBe(false)
+    expect(isMobileDevice({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })).toBe(false)
+  })
+})
