@@ -104,3 +104,15 @@
 
 /* A newer build is live: offer a reload. */
 .new-version { display: flex; align-items: center; justify-content: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-4); font-size: 14px; background: color-mix(in srgb, var(--petrol) 18%, var(--surface)); border-bottom: 1px solid var(--line); }
+
+/* On a phone or tablet: the Mobile mark beside the logo, and what it means. */
+.mobile-tag { position: relative; display: inline-flex; }
+.brand__tag--mobile { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; background: transparent; color: var(--petrol-text); border-color: color-mix(in srgb, var(--petrol) 55%, transparent); }
+.brand__tag--mobile:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+.mobile-tag__pop {
+  position: fixed; top: 64px; left: 16px; right: 16px; z-index: 60; max-width: 360px;
+  padding: var(--space-3); border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.55); font-size: 13px; line-height: 1.45; color: var(--ink-muted); white-space: normal;
+}
+.mobile-tag__pop strong { color: var(--ink); }
+.topbar__left { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

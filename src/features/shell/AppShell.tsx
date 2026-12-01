@@ -14,6 +14,8 @@ import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
 import { NewVersion } from './NewVersion'
+import { MobileTag } from './MobileTag'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
 import { useUser } from '../../core/services/appServices'
@@ -25,17 +27,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   const phone = useMediaQuery(PHONE_QUERY)
   const group = groupOf(sectionOf(useLocation().pathname))
   usePointerGlow()
+  const mobile = useIsMobile()
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">
       <div className={`shell ${phone ? 'shell--phone' : ''}`}>
         <header className="topbar">
+          <div className="topbar__left">
           {/* The landing is a separate static page (index.html), so this is a plain link. */}
           <a href="./" className="brand" aria-label="Arena Coach home">
             <Logo size={26} />
             <span>Arena Coach</span>
-            <span className="brand__tag">Lab</span>
+            {/* On a phone the Mobile mark takes this place (the real app drops "Lab"). */}
+            {!mobile && <span className="brand__tag">Lab</span>}
           </a>
+          <MobileTag />
+          </div>
           <div className="topbar__right">
             <AccountChip />
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
