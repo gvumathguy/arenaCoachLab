@@ -1,7 +1,7 @@
 # Arena Coach Lab: full build + brain stats — design
 
 Date: 2026-12-01
-Status: draft, awaiting approval
+Status: approved 2026-12-01
 Builds on: `2026-12-01-arenacoach-lab-design.md` (palette, type, motion rules, no backend, Fan Content notice all still apply)
 
 ## Intent
