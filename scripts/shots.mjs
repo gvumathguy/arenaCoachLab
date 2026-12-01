@@ -17,7 +17,8 @@ const PAGES = [
 ]
 
 mkdirSync(OUT, { recursive: true })
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+// Run Vite's own binary (not npx) so killing the server really stops it.
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 1500))
 
 const browser = await chromium.launch()
