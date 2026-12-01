@@ -7,7 +7,6 @@ import { AppShell } from './features/shell/AppShell'
 import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
-import { Landing } from './features/landing/Landing'
 
 /** Where each route sits in the flow; drives transition direction. */
 function depthOf(pathname: string): number {
@@ -39,11 +38,11 @@ export function AppRoutes() {
     <AppShell>
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <Routes location={location} key={pageKey(location.pathname)}>
-          <Route path="/" element={<PageTransition><Landing /></PageTransition>} />
+          <Route path="/" element={<Navigate to="/app" replace />} />
           <Route path="/app" element={<PageTransition><Dashboard /></PageTransition>} />
           <Route path="/app/decks/:deckId" element={<PageTransition><DeckRoute /></PageTransition>} />
           <Route path="/app/coach" element={<PageTransition><CoachPage /></PageTransition>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </AnimatePresence>
     </AppShell>

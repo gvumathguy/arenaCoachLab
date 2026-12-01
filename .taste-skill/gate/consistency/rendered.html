@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion="" class="mo-js m-enter m-enter-done mo-safe" data-tone="dark" data-moments-ready="1" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena Coach: deck tracker and coach for MTG Arena players</title>
+<meta name="description" content="Arena Coach reads the log Arena already writes, gives every deck its own tab with its record, and answers questions about the deck you play.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arena Coach: deck tracker and coach for MTG Arena players">
+<meta property="og:description" content="One tab per deck, one Sync button, and a coach that knows your list.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0d0f12">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="stylesheet" href="./kit/fonts/fonts.css">
+<link rel="stylesheet" href="./kit/system.css">
+<link rel="stylesheet" href="./kit/ui/cards.css">
+<link rel="stylesheet" href="./kit/motion/motion.css">
+<link rel="stylesheet" href="./kit/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="./kit/layout/layout.css">
+<link rel="stylesheet" href="./kit/icons/icon.css">
+<style>:root{--p-bg:#0d0f12;--p-surface:#171b21;--p-ink:#ebe7e1;--p-muted:#9aa1aa;--p-accent:#7b98b6;--p-accent-ink:#0d0f12;--p-action:#7b98b6;--p-action-ink:#0d0f12;--p-inv-bg:#ebe7e1;--p-inv-surface:#d9d6d0;--p-inv-ink:#0d0f12;--p-inv-muted:#575758;--p-inv-accent:#0d0f12;--p-inv-accent-ink:#ebe7e1;--p-inv-action:#0d0f12;--p-inv-action-ink:#ebe7e1;--font-display:"Urbanist", system-ui, sans-serif;--font-text:"Urbanist", system-ui, sans-serif;--font-mono:"DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;--display-weight:500;--display-tracking:-.03em;--display-tracking-xl:-.04em}</style>
+<link rel="stylesheet" href="./kit/layout/demo.css">
+<link rel="stylesheet" href="./kit/ui/base.css">
+<link rel="stylesheet" href="./kit/ui/window/fragment.css">
+<link rel="stylesheet" href="./kit/ui/checklist/fragment.css">
+<link rel="stylesheet" href="./kit/ui/notify/fragment.css">
+<link rel="stylesheet" href="./kit/ui/stat/fragment.css">
+<link rel="stylesheet" href="./kit/ui/chat/fragment.css">
+<link rel="stylesheet" href="./kit/moments/marquee-row/moment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+  <script type="module" crossorigin="" src="./assets/modulepreload-polyfill-P2Xu9kJm.js"></script>
+  <link rel="stylesheet" crossorigin="" href="./assets/index-CBI2zUYe.css">
+</head>
+<body>
+<!-- Deal: hero collage · palette client's own (muted blues, near-black, grays, espresso) via start.mjs brand · type urbanist ·
+     moment marquee-row · nav-centre (nav-cards re-dealt: no photographs) · footer-statement · close-type · rhythm dark-band ·
+     buttons tonal · mark stack · ground sky · no effect. Plan: docs/design/landing-plan.md -->
+<header class="nav nav--centre" data-m-nav="1">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Arena Coach</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#decks">Deck tabs</a></div>
+      <div class="nav__item"><a class="nav__link" href="#sync">Sync</a></div>
+      <div class="nav__item"><a class="nav__link" href="#coach">Coach</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="app.html#/app">Open the app</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage is-still is-entered" data-enter="" aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Deck tracker and coach for MTG Arena players</h1>
+        <p class="hero__lead">Arena Coach reads the log Arena already writes, gives each deck its own tab with its record, and answers questions about the deck you play.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="app.html#/app">Open the app</a><a class="btn btn--secondary" href="#decks">See the deck tabs</a></div>
+        <p class="hero__proof">Runs on the web, Windows and macOS.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Arena Coach's deck list with five decks and their records, and a Sync that found six new games" data-ui-pause-room="" style="padding-bottom: calc(44px);">
+        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
+          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Arena Coach · Decks</span></div>
+          <div class="d-win__body">
+            <div class="d-side">
+              <span><i></i>Dashboard</span><span class="is-on"><i></i>Decks</span><span><i></i>Coach</span>
+              <span class="d-side__label">Formats</span><span><i></i>Standard</span><span><i></i>Explorer</span><span><i></i>Historic</span><span><i></i>Limited</span>
+            </div>
+            <div class="d-main">
+              <div class="d-main__head"><h4>Decks</h4><span class="d-btn">Sync</span></div>
+              <div class="d-tabs"><span class="is-on">All 5</span><span>Constructed 4</span><span>Limited 1</span></div>
+              <div class="d-rows">
+                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #B3261E, #B3261E)"></span><div><b>Ember Rush</b><small>Standard · mono-red</small></div><span class="num">10–6</span><span class="d-chip">63%</span></div>
+                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #F4ECD0, #4B9FE0)"></span><div><b>Tidal Ward Control</b><small>Explorer · white-blue</small></div><span class="num">6–8</span><span class="d-chip d-chip--low">43%</span></div>
+                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #8A7B8E, #3FA862)"></span><div><b>Rootrot Midrange</b><small>Standard · black-green</small></div><span class="num">6–6</span><span class="d-chip">50%</span></div>
+                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #F4ECD0, #4B9FE0, #B3261E, #3FA862)"></span><div><b>Prism Court</b><small>Historic · four-color</small></div><span class="num">2–8</span><span class="d-chip d-chip--out">20%</span></div>
+                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #B9B4AA, #B9B4AA)"></span><div><b>Clockwork Draft</b><small>Limited · colorless</small></div><span class="num">6–2</span><span class="d-chip">75%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
+          <div class="d-card__row"><h5>Sync</h5><span class="d-chip" data-step="" data-step-at="4">Saved</span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span>Read <b>Player.log</b></span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span><b>6 new games</b> since yesterday</span></div>
+          <div class="d-note__line" data-step=""><i>✓</i><span>Ember Rush now <b>12–6</b></span></div>
+        </div>
+      <button type="button" class="ui-pause loop-pause ui-pause--below" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"></rect><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"></rect></svg></button></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="decks" aria-labelledby="decks-h" style="--h: 1">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="decks-h" class="span-5">Deck tabs in each deck's colors</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Pick a deck from the list and its tab opens in that deck's colors, with its record, win rate, recent games and full list.</p>
+          <a class="link" href="app.html#/app/decks/ember-rush">Open Ember Rush in the app</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The deck list beside the open Ember Rush tab: 10 wins, 6 losses, its last games and its list" data-ui-pause-host="">
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Playing" data-work="Syncing" data-done="Saved" data-ui-still="">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Decks <i>/</i> <b>All</b></span>
+              <span class="ui-spacer"></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on">All<em>5</em></span>
+                <span class="ui-win__nav">Standard<em>2</em></span>
+                <span class="ui-win__nav">Explorer<em>1</em></span>
+                <span class="ui-win__nav">Historic<em>1</em></span>
+                <span class="ui-win__nav">Limited<em>1</em></span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Deck</span><span>Format</span><span>Win rate</span><span>Last</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Standard · 10–6</span><span class="ui-win__st is-you" data-st="">63%</span><span class="ui-win__age">3d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#4B9FE0">WU</span><span class="ui-win__who">Tidal Ward Control</span><span class="ui-win__sub">Explorer · 6–8</span><span class="ui-win__st" data-st="">43%</span><span class="ui-win__age">6d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#3FA862">BG</span><span class="ui-win__who">Rootrot Midrange</span><span class="ui-win__sub">Standard · 6–6</span><span class="ui-win__st" data-st="">50%</span><span class="ui-win__age">7d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#D9B46A">M</span><span class="ui-win__who">Prism Court</span><span class="ui-win__sub">Historic · 2–8</span><span class="ui-win__st" data-st="">20%</span><span class="ui-win__age">2d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#B9B4AA">C</span><span class="ui-win__who">Clockwork Draft</span><span class="ui-win__sub">Limited · 6–2</span><span class="ui-win__st is-done" data-st="">75%</span><span class="ui-win__age">2d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Game · win vs UR, turn 11</span><span class="ui-win__st is-done" data-st="">Win</span><span class="ui-win__age">3d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Game · loss vs UR, turn 12</span><span class="ui-win__st" data-st="">Loss</span><span class="ui-win__age">3d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#D9B46A">M</span><span class="ui-win__who">Prism Court</span><span class="ui-win__sub">Game · loss vs WB, turn 9</span><span class="ui-win__st" data-st="">Loss</span><span class="ui-win__age">2d</span></li>
+                  <li class="ui-win__row" data-row=""><span class="ui-avatar lp-av" style="--sw:#B9B4AA">C</span><span class="ui-win__who">Clockwork Draft</span><span class="ui-win__sub">Game · win vs G, turn 8</span><span class="ui-win__st is-done" data-st="">Win</span><span class="ui-win__age">2d</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel lp-tab">
+            <div class="lp-tab__head">
+              <span class="lp-tab__edge" aria-hidden="true"></span>
+              <div>
+                <p class="lp-tab__name">Ember Rush</p>
+                <p class="lp-tab__meta">Standard · mono-red · 60 cards</p>
+              </div>
+              <span class="ui-spacer"></span>
+              <span class="lp-pip" aria-hidden="true">R</span>
+            </div>
+            <div class="lp-tab__stats">
+              <div><span class="lp-tab__big num">10–6</span><span class="lp-tab__lbl">Record</span></div>
+              <div><span class="lp-tab__big num">63%</span><span class="lp-tab__lbl">Win rate</span></div>
+              <div><span class="lp-tab__big num">8.4</span><span class="lp-tab__lbl">Avg. turns</span></div>
+            </div>
+            <div class="lp-tab__cols">
+              <div>
+                <p class="lp-tab__h">Recent games</p>
+                <ul class="lp-games">
+                  <li><b class="w">W</b>vs UR · on the draw · turn 11</li>
+                  <li><b class="w">W</b>vs UR · on the draw · turn 8</li>
+                  <li><b class="l">L</b>vs UR · on the draw · turn 12</li>
+                  <li><b class="l">L</b>vs R · on the play · turn 7</li>
+                  <li><b class="w">W</b>vs UR · on the draw · turn 12</li>
+                  <li><b class="l">L</b>vs UR · on the draw · turn 10</li>
+                  <li><b class="w">W</b>vs WB · on the play · turn 6</li>
+                  <li><b class="w">W</b>vs G · on the play · turn 9</li>
+                </ul>
+              </div>
+              <div>
+                <p class="lp-tab__h">Creatures · 15</p>
+                <ul class="lp-list"><li><span>4</span>Cinder Whelp</li><li><span>4</span>Kiln Runner</li><li><span>4</span>Ashfoot Raider</li><li><span>3</span>Furnace Captain</li></ul>
+                <p class="lp-tab__h">Spells · 13</p>
+                <ul class="lp-list"><li><span>4</span>Spark Volley</li><li><span>4</span>Quick Ignition</li><li><span>3</span>Blaze the Trail</li><li><span>2</span>Molten Verdict</li></ul>
+                <p class="lp-tab__h">Lands · 20</p>
+                <ul class="lp-list"><li><span>20</span>Mountain</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sync" aria-labelledby="sync-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="sync-h">One button syncs your games. <span class="muted">Three things happen when you press it.</span></h2>
+      </div>
+      <div class="grid lp-cards">
+        <article class="card card--row">
+          <h3>Reads the Arena log</h3>
+          <p>Arena writes every game to Player.log. Sync reads only the lines added since the last time.</p>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="Sync's steps: find Player.log, read new lines, match games to decks, save">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px" data-ui-loop="">
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head"><div class="ui-title">Sync</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count="">3 of 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar="" style="--k:0.75"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Find Player.log</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Read 2,318 new lines</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Match 6 games to decks</span></li>
+                  <li class="ui-check"><span class="ui-check__box"></span><span class="ui-check__label">Save to your history</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row">
+          <h3>Adds new games to each deck</h3>
+          <p>Each game lands on the deck you played, with the opponent's colors and the turn it ended.</p>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="Notes for new games: two for Ember Rush, two for Tidal Ward Control">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
+              <div class="ui ui-notify is-ui-held" data-ui="notify" data-ui-still="">
+                <ul class="ui-notify__list" data-notify-list="">
+                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#B3261E">R</span><span class="ui-note__text"><span class="ui-note__title">Ember Rush, 2 games<time>now</time></span><span class="ui-note__body">Two wins against blue-red</span></span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#4B9FE0">WU</span><span class="ui-note__text"><span class="ui-note__title">Tidal Ward, 2 games<time>now</time></span><span class="ui-note__body">One win, one loss on the play</span></span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#3FA862">BG</span><span class="ui-note__text"><span class="ui-note__title">Rootrot, 1 game<time>now</time></span><span class="ui-note__body">A win in nine turns</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row">
+          <h3>Updates every record</h3>
+          <p>Win rates move as soon as the games are saved, so each tab shows today's numbers.</p>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="Ember Rush's win rate rising from 63 to 67 percent after Sync">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
+              <div class="ui ui-panel ui-stat" data-ui="stat" data-from="63" data-to="67" data-suffix="%" data-ui-still="">
+                <div class="ui-stat__head">
+                  <div class="ui-stat__top"><span class="ui-stat__label">Ember Rush win rate</span><span class="ui-stat__range">18 games</span></div>
+                  <div class="ui-stat__line"><span class="ui-stat__num" data-stat-num="">67%</span><span class="ui-chip ui-chip--plain ui-stat__delta">4 pts</span><span class="ui-stat__sub">after Sync</span></div>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="coach" aria-labelledby="coach-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="coach-h">Answers questions about your deck</h2>
+          <p class="lp-lede">Open the coach from a deck tab and it already has the list and the record. Ask about the hand you kept or the matchup you keep losing.</p>
+          <ul class="lp-facts">
+            <li>Mulligans and opening hands</li>
+            <li>Sideboard swaps for a matchup</li>
+            <li>Land counts and the mana base</li>
+          </ul>
+          <a class="link" href="app.html#/app/coach?deck=ember-rush">Ask about Ember Rush in the app</a>
+        </div>
+        <div class="frame frame--split span-6 start-7 lp-lit" role="img" aria-label="A chat where the coach answers when to mulligan with Ember Rush">
+          <div class="stage stage--fade-br"><div class="at-rise to-edge" style="--w:420px;--ax:max(24px, 50% - 210px);--ay:56px" data-ui-loop="">
+            <div class="ui ui-panel ui-chat" data-ui="chat">
+              <div class="ui-head">
+                <span class="ui-agent" aria-hidden="true"></span>
+                <div class="ui-title">Coach · Ember Rush</div>
+                <span class="ui-spacer"></span>
+              </div>
+              <div class="ui-chat__body">
+                <div class="ui-msg ui-msg--me" data-chat-q=""><span class="ui-msg__text">When should I mulligan with this deck?</span></div>
+                <div class="ui-msg ui-msg--bot" data-chat-a="">
+                  <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                  <span class="ui-msg__col"><span class="ui-chat__answer"><span class="ui-chat__w">Send</span> <span class="ui-chat__w">back</span> <span class="ui-chat__w">any</span> <span class="ui-chat__w">seven</span> <span class="ui-chat__w">with</span> <span class="ui-chat__w">fewer</span> <span class="ui-chat__w">than</span> <span class="ui-chat__w">two</span> <span class="ui-chat__w">lands</span> <span class="ui-chat__w">or</span> <span class="ui-chat__w">more</span> <span class="ui-chat__w">than</span> <span class="ui-chat__w">five.</span> <span class="ui-chat__w">On</span> <span class="ui-chat__w">the</span> <span class="ui-chat__w">draw,</span> <span class="ui-chat__w">keep</span> <span class="ui-chat__w">a</span> <span class="ui-chat__w">two-lander</span> <span class="ui-chat__w">with</span> <span class="ui-chat__w">cheap</span> <span class="ui-chat__w">plays.</span></span></span>
+                </div>
+                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">And against blue-red?</span></div>
+              </div>
+              <div class="ui-chat__input"><span class="ui-chat__ph">Ask about Ember Rush</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p class="muted">About the app, your data and what it costs.</p>
+          <a class="link" href="#contact">Open the app from the footer</a>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Is Arena Coach made by Wizards of the Coast?</h3><p>No. It is unofficial Fan Content permitted under the Fan Content Policy, and not approved or endorsed by Wizards.</p></div>
+          <div class="faq__item"><h3>Does it change my Arena client?</h3><p>No. It only reads Player.log, the file Arena writes on Windows and macOS. Turn on Detailed Logs in Arena's settings first.</p></div>
+          <div class="faq__item"><h3>What do the Arena Coach plans cost?</h3><p>The deck tabs and Sync are free. The AI coach is $19.99 a month, and every plan together is $149 a year.</p></div>
+          <div class="faq__item"><h3>Is this the live app?</h3><p>No. This is the Lab build: the decks and games are made up and stay in your browser.</p></div>
+        </div>
+      </div>
+      <div class="lp-formats">
+        <p class="t-label">Tracks games in every Arena format</p>
+        <div data-moment="marquee-row" data-moment-opts="{&quot;speed&quot;: 32}" class="mo-mq is-live" data-moment-mounted="1" style="--mo-gap: 64px; --mo-w: 1527px; --mo-dur: 47.72s;">
+          <div class="mo-mq__rail"><ul class="mo-mq__track"><li>Standard</li><li>Alchemy</li><li>Historic</li><li>Explorer</li><li>Timeless</li><li>Brawl</li><li>Standard Brawl</li><li>Pauper</li><li>Premier Draft</li><li>Quick Draft</li><li>Sealed</li></ul><ul class="mo-mq__track mo-mq__clone" aria-hidden="true"><li>Standard</li><li>Alchemy</li><li>Historic</li><li>Explorer</li><li>Timeless</li><li>Brawl</li><li>Standard Brawl</li><li>Pauper</li><li>Premier Draft</li><li>Quick Draft</li><li>Sealed</li></ul></div>
+        <button type="button" class="loop-pause mo-mq__pause" aria-label="Pause"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z"></path></svg></button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Your decks, one tab each</h2>
+        <p>Free to open. The Lab build needs no sign-in.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="app.html#/app">Open the app<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Arena Coach</a>
+          <p class="footer__lede">Deck tracker and coach for MTG Arena players.</p>
+        </div>
+        <div class="span-3 start-7 footer__col"><h3>App</h3><ul><li><a href="#decks">Deck tabs</a></li><li><a href="#sync">Sync</a></li><li><a href="#coach">Coach</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Help</h3><ul><li><a href="#questions">Questions</a></li><li><a href="#top">Back to top</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 Arena Coach</span>
+        <span class="lp-fan">Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="./kit/system.js"></script>
+<script type="module" src="./kit/motion/motion.js"></script>
+<script type="module" src="./kit/layout/layout.js"></script>
+
+
+</body></html>

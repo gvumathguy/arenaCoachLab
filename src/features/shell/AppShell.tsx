@@ -12,11 +12,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     <MotionConfig reducedMotion="user">
       <div className="shell">
         <header className="topbar">
-          <Link to="/" className="brand" aria-label="Arena Coach home">
+          {/* The landing is a separate static page (index.html), so this is a plain link. */}
+          <a href="./" className="brand" aria-label="Arena Coach home">
             <span className="brand__mark" aria-hidden="true" />
             <span>Arena Coach</span>
             <span className="brand__tag">Lab</span>
-          </Link>
+          </a>
           <div className="topbar__right">
             {inApp && <Link to="/app" className="topbar__link">Dashboard</Link>}
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>

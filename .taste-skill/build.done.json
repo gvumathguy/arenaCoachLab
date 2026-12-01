@@ -1,0 +1,11 @@
+{
+ "page": "dist/index.html",
+ "url": null,
+ "root": "dist",
+ "kind": "software",
+ "category": "MTG Arena companion app",
+ "primary": "Open the app",
+ "rounds": 3,
+ "start": "2026-12-01T00:48:37.477Z",
+ "by": "gate.mjs --start"
+}

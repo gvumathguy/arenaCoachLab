@@ -37,3 +37,8 @@ dist-ssr
 *.sln
 *.sw?
 .superpowers/
+
+# taste-skill scratch
+shots/
+.taste-skill/chrome-*
+.taste-skill/*.log

@@ -1,0 +1,88 @@
+/* Page CSS for the landing (taste-skill allows page CSS only inside visuals). */
+
+/* Hero art: the page's sky ground with one soft light, as the collage recipe. */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 70%, #2a3a4c), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 70%, #3a2a22), transparent 70%),
+    var(--ground-bg); }
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.hero__proof { font-size: var(--t-small); color: var(--muted); }
+.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.d-note__line:first-of-type { border-top: 0; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #e4ecf4; color: #2f5172; font-style: normal; font-size: 13px; font-weight: 700; }
+.d-note__line b { font-weight: 600; color: #16181a; }
+.ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 56px 72px; }
+.ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
+@media (max-width: 639px) { .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 72px; } }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+
+/* Mana swatches: standard WUBRG shades, our own shapes (no official symbols). */
+.lp-swatch { background: var(--sw) !important; }
+.lp-av { background: var(--sw) !important; color: #101114 !important; font-weight: 700; }
+
+/* app-frame recipe (sections-library.md), verbatim. */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+}
+
+/* The open deck tab (our own UI, drawn with the kit's --u-* tokens). */
+.lp-tab { padding: 20px 24px 40px; font: 400 14px/1.45 var(--font-text); color: var(--u-ink); }
+.lp-tab__head { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--u-line); }
+.lp-tab__edge { width: 6px; align-self: stretch; border-radius: 3px; background: #B3261E; }
+.lp-tab__name { font: 600 20px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.lp-tab__meta { color: var(--u-muted); font-size: 13px; }
+.lp-pip { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #B3261E; color: #fff4f2; font: 700 13px/1 var(--font-text); }
+.lp-tab__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--u-line); }
+.lp-tab__big { display: block; font: 500 28px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.lp-tab__lbl { color: var(--u-muted); font-size: 12px; }
+.lp-tab__cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; padding-top: 16px; }
+.lp-tab__h { font-weight: 600; font-size: 12px; color: var(--u-muted); margin: 0 0 8px; }
+.lp-tab__h:not(:first-child) { margin-top: 14px; }
+.lp-games, .lp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lp-games li { display: flex; align-items: center; gap: 10px; }
+.lp-games b { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; }
+.lp-games b.w { background: color-mix(in oklab, #3FA862 22%, transparent); color: #3FA862; }
+.lp-games b.l { background: color-mix(in oklab, #B3261E 22%, transparent); color: #d0574f; }
+.lp-list li { display: flex; gap: 10px; }
+.lp-list span { width: 22px; color: var(--u-muted); font-family: var(--font-mono); font-size: 12px; text-align: right; }
+@media (max-width: 639px) { .lp-tab__cols { grid-template-columns: minmax(0, 1fr); } .lp-tab__cols > div + div { display: none; } }
+
+/* Sync cards: three across from 1024, a lit panel each. */
+.lp-cards > .card { grid-column: 1 / -1; }
+@media (min-width: 1024px) { .lp-cards > .card { grid-column: auto / span 4; } }
+.lp-cards .panel { --p-h: 300px; }
+.lp-lit { background:
+    radial-gradient(80% 70% at 20% 0%, color-mix(in oklab, var(--ground-surface) 70%, #2a3a4c), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, color-mix(in oklab, var(--ground-bg) 80%, #3a2a22), transparent 70%),
+    var(--ground-bg); }
+@media (max-width: 639px) { .lp-cards .panel { --p-h: 220px; } }
+
+/* Coach split on the inverse (cream) band. */
+.lp-lede { font-size: 20px; line-height: 1.5; }
+.lp-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lp-facts li { padding-top: 8px; border-top: 1px solid color-mix(in oklab, currentColor 14%, transparent); }
+.lp-formats { margin-top: var(--s-6); }
+/* On a phone the three stacked Sync cards take two full screens. */
+@media (max-width: 639px) { #sync { --h: 2; } }
+.lp-formats .t-label { color: var(--muted); margin-bottom: var(--s-4); }
+
+.lp-fan { flex-basis: 100%; font-size: 12px; color: var(--ink); }
+
+/* One look for the main action everywhere (gate: same-action). */
+.footer--statement .btn--primary { background: var(--p-action); color: var(--p-action-ink); }
