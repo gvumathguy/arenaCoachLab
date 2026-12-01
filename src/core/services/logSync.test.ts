@@ -141,12 +141,14 @@ it('auto-sync reports where the wait is, pauses while the tab is hidden, and fla
   await vi.advanceTimersByTimeAsync(5000)
   expect(sync.syncQuietly).not.toHaveBeenCalled()
   vis.mockReturnValue('visible')
-  document.dispatchEvent(new Event('visibilitychange'))
-  expect(auto.paused).toBeNull()
   sync.problem = 'needs-permission'
-  await vi.advanceTimersByTimeAsync(1000)
+  document.dispatchEvent(new Event('visibilitychange'))
+  // Coming back (from Arena) syncs at once, without waiting out the interval.
+  await vi.advanceTimersByTimeAsync(0)
   expect(sync.syncQuietly).toHaveBeenCalledTimes(1)
   expect(auto.paused).toBe('permission')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(sync.syncQuietly).toHaveBeenCalledTimes(2)
   auto.stop()
   expect(auto.running).toBe(false)
   vis.mockRestore()

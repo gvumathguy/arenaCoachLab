@@ -124,8 +124,9 @@ Then: hosting, store/legal pages, and a data check against the live app before a
 ### Hosting checklist
 
 - [x] **Test site:** Firebase Hosting site `arenacoach-lab` in `mtg-arena-coach` serves the Lab at
-  https://arenacoach-lab.web.app (`npm run deploy:lab`). `lab.arenacoach.io` is attached to it and
-  waits on DNS at Squarespace: CNAME `lab` → `arenacoach-lab.web.app`, TXT `_acme-challenge.lab` for the certificate.
+  https://arenacoach-lab.web.app (`npm run deploy:lab`). No custom domain (a `lab.` subdomain was tried and
+  removed: arenacoach.io's DNS is at Squarespace, which has no API). When the real backend is wired, add
+  arenacoach-lab.web.app to Firebase Auth's authorized domains and RevenueCat's allowed origins to test them there.
   Every response carries `X-Robots-Tag: noindex, nofollow`; the launch target must not.
 - [ ] **The swap:** point the `arenacoach.io` domain (or the live site's deploy) at the Lab build without the noindex header,
   flip `CONFIG.siteMoved`, and keep the old Flutter build one deploy away for a rollback.
