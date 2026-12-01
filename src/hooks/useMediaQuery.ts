@@ -1,0 +1,15 @@
+import { useSyncExternalStore } from 'react'
+
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      const mq = window.matchMedia(query)
+      mq.addEventListener?.('change', fn)
+      return () => mq.removeEventListener?.('change', fn)
+    },
+    () => window.matchMedia(query).matches,
+  )
+}
+
+/** Phone and small tablet: the sidebar becomes a bottom bar. */
+export const PHONE_QUERY = '(max-width: 899px)'

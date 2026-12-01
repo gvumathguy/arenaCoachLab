@@ -1,0 +1,17 @@
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: 0 var(--space-5);
+  border-radius: var(--radius-pill); border: 1px solid transparent;
+  font-weight: 550; font-size: 15px; letter-spacing: -0.005em;
+  cursor: pointer; user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { cursor: default; opacity: 0.55; }
+.btn--primary { background: var(--ink); color: var(--bg); }
+.btn--ghost { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+@media (hover: hover) {
+  .btn--primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--accent-ink); }
+  .btn--ghost:hover:not(:disabled) { border-color: var(--ink-muted); }
+}

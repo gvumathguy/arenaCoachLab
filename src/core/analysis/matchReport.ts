@@ -1,0 +1,42 @@
+import type { MatchResult } from '../models'
+
+export interface Moment { turn: number; text: string; tone: 'good' | 'bad' }
+
+/** Turning points of one game from its timeline: first damage, board lead changes, big swings. */
+export function moments(g: MatchResult): Moment[] {
+  const tl = g.timeline
+  if (!tl) return []
+  const out: Moment[] = []
+  const firstThem = tl.life.findIndex(([, t]) => t < 20)
+  const firstYou = tl.life.findIndex(([y]) => y < 20)
+  if (firstThem >= 0 && (firstYou < 0 || firstThem <= firstYou)) out.push({ turn: firstThem + 1, text: 'First blood: you hit first', tone: 'good' })
+  else if (firstYou >= 0) out.push({ turn: firstYou + 1, text: 'First blood: they hit first', tone: 'bad' })
+  let lead = 0
+  tl.board.forEach(([y, t], i) => {
+    const now = Math.sign(y - t)
+    if (now !== 0 && now !== lead) { out.push({ turn: i + 1, text: now > 0 ? 'You took the board' : 'You fell behind on board', tone: now > 0 ? 'good' : 'bad' }); lead = now }
+  })
+  for (let i = 1; i < tl.life.length; i++) {
+    const dy = tl.life[i - 1][0] - tl.life[i][0], dt = tl.life[i - 1][1] - tl.life[i][1]
+    if (dt >= 6) out.push({ turn: i + 1, text: `You dealt ${dt}`, tone: 'good' })
+    if (dy >= 6) out.push({ turn: i + 1, text: `You took ${dy}`, tone: 'bad' })
+  }
+  out.push({ turn: g.turns, text: g.won ? 'You won the game' : 'They won the game', tone: g.won ? 'good' : 'bad' })
+  return out.sort((a, b) => a.turn - b.turn)
+}
+
+/** One plain line per game for the summary. */
+export function gameLine(g: MatchResult): string {
+  const lands = g.landsByTurn ? g.landsByTurn[Math.min(3, g.turns - 1)] : null
+  const mana = g.mana === 'screw' ? 'mana screw' : g.mana === 'flood' ? 'mana flood' : 'smooth mana'
+  return `${g.won ? 'Won' : 'Lost'} on the ${g.onPlay ? 'play' : 'draw'} in ${g.turns} turns${g.keptCards && g.keptCards < 7 ? `, after a mulligan to ${g.keptCards}` : ''}. ${mana[0].toUpperCase() + mana.slice(1)}${lands != null ? `: ${lands} of your first 4 land drops` : ''}.`
+}
+
+export function couldDoBetter(games: MatchResult[]): string[] {
+  const out: string[] = []
+  if (games.some((g) => !g.won && g.mana === 'screw')) out.push('A loss came with mana screw: keep fewer one- and two-land hands on the play.')
+  if (games.some((g) => !g.won && (g.keptCards ?? 7) < 7)) out.push('A loss followed a mulligan: check the opening-hand advice for this deck.')
+  if (games.some((g) => !g.won && g.timeline && g.timeline.board.slice(0, 5).every(([y, t]) => y < t))) out.push('You were behind on board for the first five turns: lead with cheaper threats or blockers.')
+  if (!out.length) out.push(games.every((g) => g.won) ? 'Clean match. Nothing obvious to change.' : 'No single cause stands out: these were close games.')
+  return out
+}

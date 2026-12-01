@@ -1,0 +1,58 @@
+import { Listeners } from './listeners'
+
+export interface Settings {
+  theme: 'dark' | 'light'
+  syncFolder: string
+  showTutorial: boolean
+}
+
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true }
+
+export interface SettingsStore {
+  get(): Settings
+  set(patch: Partial<Settings>): void
+  reset(): void
+  subscribe(fn: () => void): () => void
+}
+
+const KEY = 'acl-settings'
+
+/** Settings in memory, mirrored to localStorage when the browser allows it (it may throw in sandboxed frames). */
+export class LocalSettingsStore implements SettingsStore {
+  private value: Settings
+  private listeners = new Listeners()
+
+  constructor() {
+    this.value = { ...DEFAULT_SETTINGS, ...this.read() }
+  }
+
+  private read(): Partial<Settings> {
+    try {
+      const raw = localStorage.getItem(KEY)
+      return raw ? (JSON.parse(raw) as Partial<Settings>) : {}
+    } catch {
+      return {}
+    }
+  }
+
+  private write() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.value))
+    } catch {
+      /* not remembered; fine */
+    }
+  }
+
+  get = () => this.value
+  set(patch: Partial<Settings>) {
+    this.value = { ...this.value, ...patch }
+    this.write()
+    this.listeners.notify()
+  }
+  reset() {
+    this.value = { ...DEFAULT_SETTINGS }
+    this.write()
+    this.listeners.notify()
+  }
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+}

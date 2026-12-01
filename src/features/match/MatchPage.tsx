@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { Lines } from '../../components/charts/Lines'
+import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
+import { useServices } from '../../core/services/appServices'
+import './match.css'
+
+const DAY = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+
+export function MatchPage() {
+  const { matchId = '' } = useParams()
+  const { decks } = useServices()
+  const games = decks.getMatch(matchId)
+  const [sel, setSel] = useState(0)
+  const g = games[Math.min(sel, games.length - 1)]
+  const deck = decks.getDeck(games[0].deckId)!
+  const wins = games.filter((x) => x.won).length
+  const won = wins > games.length - wins
+  const tl = g.timeline!
+  const swings = moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number])
+
+  return (
+    <section className="container matchp">
+      <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
+      <header className="matchp__head">
+        <h1>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype}</h1>
+        <div className="matchp__chips">
+          <span className="pill">{games[0].bo ?? 'Bo1'}</span>
+          <span className="pill">{DAY.format(new Date(games[0].playedAt))}</span>
+          <span className="pill">{deck.name}</span>
+        </div>
+      </header>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Match summary</h2>
+        <ul className="matchp__lines">{games.map((x) => <li key={x.id}><strong>Game {x.gameNo ?? 1}:</strong> {gameLine(x)}</li>)}</ul>
+        <h3 className="matchp__h3">What you could do better</h3>
+        <ul className="matchp__better">{couldDoBetter(games).map((t) => <li key={t}>{t}</li>)}</ul>
+        {games.some((x) => x.sideboard) && (
+          <p className="matchp__sb">Sideboarding: {games.filter((x) => x.sideboard).map((x) => `game ${x.gameNo}: +${x.sideboard!.in.join(', +')} / −${x.sideboard!.out.join(', −')}`).join('; ')}</p>
+        )}
+      </div>
+
+      <div className="matchp__games" role="tablist" aria-label="Games">
+        {games.map((x, i) => (
+          <button key={x.id} type="button" role="tab" aria-selected={i === sel} className={`mgame ${i === sel ? 'is-on' : ''} ${x.won ? 'is-w' : 'is-l'}`} onClick={() => setSel(i)}>
+            <span>Game {x.gameNo ?? 1}</span><strong>{x.won ? 'Won' : 'Lost'}</strong><small>{x.turns} turns</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="matchp__charts" role="tabpanel">
+        <div className="panel-card"><h2 className="panel-card__h">Life</h2><Lines label="Life by turn" series={[{ name: 'You', values: tl.life.map(([y]) => y) }, { name: 'Them', values: tl.life.map(([, t]) => t) }]} bands={swings} height={200} /></div>
+        <div className="panel-card"><h2 className="panel-card__h">Board</h2><Lines label="Board power by turn" series={[{ name: 'You', values: tl.board.map(([y]) => y) }, { name: 'Them', values: tl.board.map(([, t]) => t) }]} height={180} /></div>
+        <div className="panel-card"><h2 className="panel-card__h">Hand and library</h2><Lines label="Hand size by turn" series={[{ name: 'Your hand', values: tl.hand.map(([y]) => y) }, { name: 'Their hand', values: tl.hand.map(([, t]) => t) }]} height={180} /></div>
+      </div>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Key moments</h2>
+        <ul className="moments">{moments(g).map((m, i) => <li key={i} className={`moment moment--${m.tone}`}>T{m.turn} {m.text}</li>)}</ul>
+      </div>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Turn by turn</h2>
+        <ol className="turns" aria-label="Turn by turn">
+          {tl.life.map(([y, t], i) => (
+            <li key={i} className="turn">
+              <span className="turn__n num">T{i + 1}</span>
+              <span>{(g.landsByTurn?.[i] ?? 0) > (g.landsByTurn?.[i - 1] ?? 0) || i === 0 ? 'Land drop' : 'No land'} · board {tl.board[i][0]} vs {tl.board[i][1]} · hand {tl.hand[i][0]} vs {tl.hand[i][1]}</span>
+              <span className="turn__life num">Life {y} – {t}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}

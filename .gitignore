@@ -1,0 +1,44 @@
+# Signing and secrets: never commit
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+**/android/key.properties
+**/android/local.properties
+.env
+.env.*
+!.env.example
+*service-account*.json
+**/ios/Runner/config.env
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.superpowers/
+
+# taste-skill scratch
+shots/
+.taste-skill/chrome-*
+.taste-skill/*.log

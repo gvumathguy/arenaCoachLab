@@ -1,0 +1,39 @@
+/* Cards and section headers, after untapped.gg: each card clearly edged and raised
+   from the page, headers that read as headers, and the section's own accent
+   (--section, set on <main> from its sidebar group). */
+.panel-card,
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+.panel-card { padding: var(--space-5); min-width: 0; }
+
+.panel-card__h {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: 0 0 var(--space-4); font-size: 16px; font-weight: 600; letter-spacing: -0.005em;
+}
+.panel-card__h::before {
+  content: ''; flex: none; width: 3px; height: 14px; border-radius: 2px; background: var(--section, var(--accent));
+}
+.panel-card__h::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* Cards that open another page: a corner arrow on every device, plus a lift and an
+   edge in the section's color on hover. Info cards have none of this. */
+.card-link {
+  position: relative; cursor: pointer; text-decoration: none; color: inherit;
+  transition: translate 160ms var(--ease-out, ease-out), scale 120ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.card-link__arrow {
+  position: absolute; top: var(--space-3); right: var(--space-3); color: var(--ink-faint);
+  transition: color 160ms ease-out, translate 160ms var(--ease-out, ease-out);
+}
+@media (hover: hover) {
+  .card-link:hover { translate: 0 -2px; border-color: color-mix(in srgb, var(--section, var(--accent)) 55%, var(--card-edge)); box-shadow: var(--shadow); }
+  .card-link:hover .card-link__arrow { color: var(--section, var(--accent)); translate: 1px -1px; }
+}
+.card-link:active { scale: 0.985; }
+.card-link:focus-visible { outline: 2px solid var(--section, var(--accent)); outline-offset: 2px; }
+/* Keep the arrow clear of what sits in a card's top-right corner (mana pips, badges). */
+.card-link .fcard__top, .card-link .deck-card__top { padding-right: var(--space-5); }
