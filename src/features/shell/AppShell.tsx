@@ -8,6 +8,9 @@ import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import { groupOf, sectionOf } from './nav'
 import { LogDropZone } from '../sync/LogDropZone'
+import { Link } from 'react-router'
+import { useUser } from '../../core/services/appServices'
+import '../account/account.css'
 import './shell.css'
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -26,6 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="brand__tag">Lab</span>
           </a>
           <div className="topbar__right">
+            <AccountChip />
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
               {/* Moon in dark, sun in light: a short crossfade with a small turn (reduced motion keeps only the fade). */}
               <AnimatePresence initial={false} mode="popLayout">
@@ -71,5 +75,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <LogDropZone />
       </div>
     </MotionConfig>
+  )
+}
+
+function AccountChip() {
+  const user = useUser()
+  return (
+    <Link to="/app/account" className="account-chip">{user ? (user.anonymous ? 'Guest' : user.displayName ?? user.email) : 'Sign in'}</Link>
   )
 }

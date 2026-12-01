@@ -7,6 +7,7 @@ import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
+import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
 import { FakeSyncService, type SyncService } from './syncService'
@@ -20,6 +21,8 @@ export interface AppServices {
   brain: { entries(): BrainEntry[] }
   cards: CardService
   logs: LogSource
+  auth: AuthService
+  billing: SubscriptionService
 }
 
 const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
@@ -35,15 +38,20 @@ export function createAppServices(): AppServices {
   decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const cards = new BundledCardService()
   const logs = new BrowserLogSource()
+  const sync = new LogSyncService(logs, cards, decks)
+  // Deleting the account deletes the player's synced data too (live: deleteAccount function).
+  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset() } })
   return {
     decks,
-    sync: new LogSyncService(logs, cards, decks),
+    sync,
     coach: new FakeCoachService(decks),
     ladders: new InMemoryLadderService(FIXTURE_LADDERS),
     settings: new LocalSettingsStore(),
     brain: { entries: () => BRAIN_ENTRIES },
     cards,
     logs,
+    auth,
+    billing: new LocalSubscriptionService(auth),
   }
 }
 
@@ -59,7 +67,13 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
     brain: { entries: () => BRAIN_ENTRIES },
     cards: new InMemoryCardService(),
     logs: new InMemoryLogSource(),
+    ...accounts(),
   }
+}
+
+function accounts() {
+  const auth = new LocalAuthService()
+  return { auth, billing: new LocalSubscriptionService(auth) }
 }
 
 const ServicesContext = createContext<AppServices | null>(null)
@@ -120,6 +134,19 @@ export function useCards() {
   const { cards } = useServices()
   useSyncExternalStore(cards.subscribe, cards.version)
   return cards
+}
+
+/** The signed-in user (null when signed out); re-renders on sign-in and sign-out. */
+export function useUser() {
+  const { auth } = useServices()
+  return useSyncExternalStore(auth.subscribe, auth.user)
+}
+
+/** The account's plan; re-renders on purchases, trials and sign-in. */
+export function usePlan() {
+  const { billing } = useServices()
+  useSyncExternalStore(billing.subscribe, billing.state)
+  return billing
 }
 
 export function useLadders() {

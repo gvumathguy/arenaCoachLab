@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ConnectLog } from '../sync/ConnectLog'
 import { HiddenDecks } from '../decks/DeckSheets'
+import { InviteSection } from '../account/InviteSection'
+import { Link } from 'react-router'
+import { usePlan } from '../../core/services/appServices'
 import { useDecks } from '../../core/services/appServices'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
@@ -9,13 +12,13 @@ import '../../components/chip.css'
 import '../formats.css'
 import './settings.css'
 
-const PLANS = [['Ad-free', '$1.99 / month'], ['AI Coach', '$19.99 / month'], ['All access', '$149 / year'], ['Data export', '$1.99 once']]
 
 export function SettingsPage() {
   const { theme, set } = useTheme()
   const settings = useSettings()
   const svc = useServices()
   const source = useDataSource()
+  const billing = usePlan()
   useDecks() // re-render when decks change (hidden list)
   const [outward, setOutward] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -71,9 +74,16 @@ export function SettingsPage() {
 
       <div className="panel-card">
         <h2 className="panel-card__h">Plan</h2>
-        <ul className="plans-list">{PLANS.map(([n, p]) => <li key={n}><span>{n}</span><span className="num muted">{p}</span></li>)}</ul>
-        <button type="button" className="chip chip--sm" onClick={() => setOutward('open RevenueCat checkout to manage your plan')}>Manage plan</button>
-        {outward?.startsWith('open RevenueCat') && <NotInLab action={outward} />}
+        <p style={{ margin: 0 }}>{billing.planLabel()}</p>
+        <div className="settings__row">
+          <Link className="chip chip--sm" to="/app/plans">See plans</Link>
+          <Link className="chip chip--sm" to="/app/account">Account</Link>
+        </div>
+      </div>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Invite friends</h2>
+        <InviteSection />
       </div>
 
       <div className="panel-card">
@@ -81,9 +91,8 @@ export function SettingsPage() {
         <div className="settings__row">
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open your email app to write to support')}>Email support</button>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open the Arena Coach Discord')}>Join the Discord</button>
-          <button type="button" className="chip chip--sm" onClick={() => setOutward('copy your invite link')}>Invite a friend</button>
         </div>
-        {outward && !outward.startsWith('open RevenueCat') && <NotInLab action={outward} />}
+        {outward && <NotInLab action={outward} />}
       </div>
 
       <div className="panel-card settings__danger">

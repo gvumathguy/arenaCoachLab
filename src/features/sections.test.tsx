@@ -67,7 +67,7 @@ describe('Settings', () => {
   })
   it('outward actions say they are not in the Lab', async () => {
     renderApp('/app/settings')
-    await userEvent.click(await screen.findByRole('button', { name: /manage plan/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /join the discord/i }))
     expect(screen.getByText(/not in the lab/i)).toBeInTheDocument()
   })
 })

@@ -11,6 +11,7 @@ import { StatTiles } from './StatTiles'
 import { SyncButton } from './SyncButton'
 import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
+import { AdSlot } from '../account/AdSlot'
 import { SyncProblemNote } from '../sync/ConnectLog'
 import { monthSpan, visibleDecks } from '../../core/stats'
 import '../../components/chip.css'
@@ -38,6 +39,7 @@ export function Dashboard() {
       </header>
       <SyncProblemNote />
       <StatTiles matches={matches} />
+      <AdSlot place="dashboard" />
       <KpiGrid games={matches} decks={all} />
       <div className="dash__two">
         <NextSteps steps={nextSteps(matches, all)} />
