@@ -8,8 +8,8 @@ building the Lab. Verdicts: **helped**, **conflicted**, **missing**, **n/a**.
 **Time figures are estimates, not measurements.** Nothing timed the work; each
 figure is a judgment, explained in its Basis column.
 
-Estimated: **325–790 min saved**, **85–190 min lost**, net **135–705 min** across 30 entries
-(19 helped, 3 conflicted, 8 missing).
+Estimated: **385–940 min saved**, **95–210 min lost**, net **175–845 min** across 33 entries
+(21 helped, 3 conflicted, 9 missing).
 
 | # | When | Brain part | What happened | Verdict | Proposed change | Estimate | Basis |
 |---|---|---|---|---|---|---|---|
@@ -43,5 +43,8 @@ Estimated: **325–790 min saved**, **85–190 min lost**, net **135–705 min**
 | 28 | Agent team: web check | `standards.md` "Every bug fix gets a test that fails without it" | Writing the web check’s self-test first caught two bugs before it shipped: a malformed URL crashed its server, and a route was read as a routes file when a file of that name sat in the current folder. | helped | — | 20–40 min saved | A release check that hangs or reports nonsense in some projects, debugged from a teammate’s report. |
 | 29 | Agent team: first runs | `sss-team` skill | A session only sees agents that existed when it started, so the freshly synced tester and UX agents couldn’t be called by name. Ran them as general-purpose with their agent files. | missing | Done: sss-team now says how to run an agent synced mid-session. | 5–10 min lost | One failed call and working out the stand-in. |
 | 30 | Agent team: first UX run | `ux` agent + `ux-research` skill | Turned a five-line brief into two dashboard themes in about five minutes, from untapped, curious and linear, with contrast checked and a reasoned pick. It also flagged that petrol sits between the blue and green mana colors. | helped | — | 45–90 min saved | Finding and vetting references, pulling out their systems and building two comparable mockups by hand. |
+| 31 | Theme A: tester pass | `tester` agent + `test-gate` skill | Failed the Theme A release pass on four things the main session missed: light-theme badge text at 3.1:1, a green label at 4.2:1 on the inner card surface, faint-ink notes at 3.6:1, and a `.tile` restyle leaking onto the Brain page. All fixed and pinned by tests before publishing. | helped | Done: lesson `web-contrast-both-themes-both-surfaces.md` and a test-gate row. | 30–60 min saved | A shared page with unreadable light-theme text and a drifting Brain page, found by a teammate and fixed after the fact. |
+| 32 | Theme A: fixes | Vitest config (`css: false`) | Writing the contrast tests showed the palette check had never read a stylesheet: with `css: false`, `?raw` CSS imports are empty, so "no espresso left" passed while checking nothing. Now reads CSS from disk with a guard. | missing | Done: lesson `testing-vitest-css-raw-empty.md`. | 10–20 min lost | Tracing why a CSS regex saw no tokens at all, then re-proving the old check really passes. |
+| 33 | Flutter without the SDK | `test-gate` scripts + `flutter-ci.yml` template | Flutter checks moved to CI on pull requests (five apps gained a workflow) and an on-demand install (about 45 s, only when a session needs it), so no session start pays for Flutter. | helped | — | 30–90 min saved | A setup script installing about 1 GB of Flutter at every session start for everyone, or Flutter changes merged with no checks at all. |
 
-Entries 26–30 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).
+Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).

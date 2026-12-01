@@ -234,6 +234,27 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 45, high: 90 },
     basis: 'Finding and vetting references, pulling out their systems and building two comparable mockups by hand.',
   },
+  {
+    n: 31, when: 'Theme A: tester pass', part: '`tester` agent + `test-gate` skill', kind: 'skill', verdict: 'helped',
+    what: 'Failed the Theme A release pass on four things the main session missed: light-theme badge text at 3.1:1, a green label at 4.2:1 on the inner card surface, faint-ink notes at 3.6:1, and a `.tile` restyle leaking onto the Brain page. All fixed and pinned by tests before publishing.',
+    change: 'Done: lesson `web-contrast-both-themes-both-surfaces.md` and a test-gate row.',
+    minutes: { low: 30, high: 60 },
+    basis: 'A shared page with unreadable light-theme text and a drifting Brain page, found by a teammate and fixed after the fact.',
+  },
+  {
+    n: 32, when: 'Theme A: fixes', part: 'Vitest config (`css: false`)', kind: 'lesson', verdict: 'missing',
+    what: 'Writing the contrast tests showed the palette check had never read a stylesheet: with `css: false`, `?raw` CSS imports are empty, so "no espresso left" passed while checking nothing. Now reads CSS from disk with a guard.',
+    change: 'Done: lesson `testing-vitest-css-raw-empty.md`.',
+    minutes: { low: 10, high: 20 },
+    basis: 'Tracing why a CSS regex saw no tokens at all, then re-proving the old check really passes.',
+  },
+  {
+    n: 33, when: 'Flutter without the SDK', part: '`test-gate` scripts + `flutter-ci.yml` template', kind: 'skill', verdict: 'helped',
+    what: 'Flutter checks moved to CI on pull requests (five apps gained a workflow) and an on-demand install (about 45 s, only when a session needs it), so no session start pays for Flutter.',
+    change: '—',
+    minutes: { low: 30, high: 90 },
+    basis: 'A setup script installing about 1 GB of Flutter at every session start for everyone, or Flutter changes merged with no checks at all.',
+  },
 ]
 
-export const BRAIN_FOOTER = 'Entries 26–30 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
+export const BRAIN_FOOTER = 'Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
