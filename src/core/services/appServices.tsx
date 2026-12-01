@@ -1,22 +1,31 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
-import { FIXTURE_DECKS, FIXTURE_MATCHES, SYNC_NEW_MATCHES } from '../fixtures'
+import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
+import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, type DeckRepository } from './deckRepository'
+import { InMemoryLadderService, type LadderService } from './ladderService'
+import { LocalSettingsStore, type SettingsStore } from './settingsStore'
 import { FakeSyncService, type SyncService } from './syncService'
 
 export interface AppServices {
   decks: DeckRepository
   sync: SyncService
   coach: CoachService
+  ladders: LadderService
+  settings: SettingsStore
+  brain: { entries(): BrainEntry[] }
 }
 
 /** The only place services are built. The Lab has no real backend, so these are all fakes. */
 export function createFakeServices(opts: { stepMs?: number; delayMs?: number } = {}): AppServices {
-  const decks = new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES)
+  const decks = new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
   return {
     decks,
     sync: new FakeSyncService(decks, SYNC_NEW_MATCHES, { stepMs: opts.stepMs }),
     coach: new FakeCoachService(decks, { delayMs: opts.delayMs }),
+    ladders: new InMemoryLadderService(FIXTURE_LADDERS),
+    settings: new LocalSettingsStore(),
+    brain: { entries: () => BRAIN_ENTRIES },
   }
 }
 
@@ -42,4 +51,14 @@ export function useMatches() {
 export function useSyncPhase() {
   const { sync } = useServices()
   return useSyncExternalStore(sync.subscribe, () => sync.phase)
+}
+
+export function useSettings() {
+  const { settings } = useServices()
+  return useSyncExternalStore(settings.subscribe, settings.get)
+}
+
+export function useLadders() {
+  const { ladders } = useServices()
+  return useSyncExternalStore(ladders.subscribe, ladders.list)
 }

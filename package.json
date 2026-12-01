@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "shots": "npm run build && node scripts/shots.mjs"
+    "shots": "npm run build && node scripts/shots.mjs",
+    "brain-log": "node scripts/brain-log.mts"
   },
   "dependencies": {
     "motion": "^14.14.0",
