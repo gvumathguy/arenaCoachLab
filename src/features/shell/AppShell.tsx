@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery'
 import { useTheme } from '../../hooks/useTheme'
+import { Logo } from '../../components/Logo'
 import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import './shell.css'
@@ -16,7 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="topbar">
           {/* The landing is a separate static page (index.html), so this is a plain link. */}
           <a href="./" className="brand" aria-label="Arena Coach home">
-            <span className="brand__mark" aria-hidden="true" />
+            <Logo size={26} />
             <span>Arena Coach</span>
             <span className="brand__tag">Lab</span>
           </a>

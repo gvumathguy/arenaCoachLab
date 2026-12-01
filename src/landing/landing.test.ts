@@ -36,4 +36,9 @@ describe('landing page', () => {
   it('keeps the Fan Content notice', () => {
     expect(doc.body.textContent).toContain('unofficial Fan Content permitted under the Fan Content Policy')
   })
+
+  it('uses the Arena Coach mark, not the kit placeholder', () => {
+    expect(doc.querySelectorAll('svg.logo')).toHaveLength(2)
+    expect(doc.querySelector('[data-mark="stack"]')).toBeNull()
+  })
 })

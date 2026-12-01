@@ -11,6 +11,14 @@ function phone() {
 }
 afterEach(() => { window.matchMedia = realMatchMedia })
 
+describe('brand', () => {
+  it('shows the Arena Coach mark in the top bar', async () => {
+    renderApp('/app')
+    const home = await screen.findByRole('link', { name: /arena coach home/i })
+    expect(within(home).getByTestId('logo').tagName.toLowerCase()).toBe('svg')
+  })
+})
+
 describe('navigation', () => {
   it('lists all 13 sections and marks the current one', async () => {
     renderApp('/app/analysis')
