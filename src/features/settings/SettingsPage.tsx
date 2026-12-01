@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
+import { ImportOldApp } from '../sync/ImportOldApp'
 import { ConnectLog } from '../sync/ConnectLog'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
@@ -58,6 +59,7 @@ export function SettingsPage() {
       <div className="panel-card" id="arena-log">
         <h2 className="panel-card__h">Arena log</h2>
         <ConnectLog />
+        <ImportOldApp />
         <label className="settings__check">
           <input type="checkbox" checked={settings.autoSync} onChange={(e) => svc.settings.set({ autoSync: e.target.checked })} />
           <span>Sync automatically every 30 seconds while this page is open <span className="muted">(only reads when the log changed)</span></span>
