@@ -55,7 +55,20 @@
 .side-link > :not(.side-link__bg) { position: relative; }
 .side-link__bg { position: absolute; inset: 0; border-radius: inherit; background: var(--surface-2); box-shadow: inset 2px 0 0 var(--grp, var(--accent)); }
 .side-link.is-on { color: var(--ink); }
-@media (hover: hover) { .side-link:hover { color: var(--ink); } }
+/* Hover: a faint wash in the group's color fades in and the icon nudges right. The current page keeps its own highlight. */
+.side-link::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--grp, var(--accent)) 16%, transparent), color-mix(in srgb, var(--grp, var(--accent)) 4%, transparent));
+  transition: opacity 160ms var(--ease-out, ease);
+}
+.side-link svg { transition: transform 160ms var(--ease-out, ease); }
+@media (hover: hover) {
+  .side-link:hover { color: var(--ink); }
+  .side-link:not(.is-on):hover::before { opacity: 1; }
+  .side-link:hover svg { transform: translateX(2px); }
+}
+.side-link:focus-visible::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .side-link svg { transition: none; } .side-link:hover svg { transform: none; } }
 .side-link:active { transform: scale(0.98); }
 
 /* ---------------------------------------------------------------- phone bar + sheet */

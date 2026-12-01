@@ -24,10 +24,12 @@ Don't edit by hand. Open a lesson file for the details.
 
 ## testing
 - [Fix test dates in UTC so tests pass in any time zone and across daylight-saving changes.](testing-dates-in-utc.md) (mtgArenaCoach)
+- [In jsdom tests, Motion's exit animations may never finish; assert the closed state, not that the element is gone.](testing-motion-exit-jsdom.md) (arenaCoachLab)
 - [Don't name a plain Node script `*.test.*` in a project that runs Vitest or Jest; the runner picks it up and fails the suite.](testing-selftests-outside-runner-globs.md) (arenaCoachLab)
 - [With `css: false` in Vitest, importing a stylesheet (even with `?raw`) gives an empty string; read CSS from disk in tests.](testing-vitest-css-raw-empty.md) (arenaCoachLab)
 
 ## tooling
+- [When Claude merges its own pull request through the API, pin the head commit (`sha`) so commits pushed late aren't left out.](tooling-merge-pr-with-head-sha.md) (arenaCoachLab)
 - [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
 
 ## web

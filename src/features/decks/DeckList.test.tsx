@@ -76,3 +76,17 @@ it('puts the mana cost after the card name, at the right of the row', () => {
   const order = [...row.children].map((el) => el.className.split(' ')[0])
   expect(order).toEqual(['decklist__n', 'decklist__name', 'mana-cost'])
 })
+
+it('draws generic, X and hybrid pips: centered text, two halves for hybrid, gray and white kept apart', async () => {
+  const { PIP_GENERIC, PIP_WHITE } = await import('./DeckList')
+  renderList({ id: 'd', name: 'D', format: 'Standard', colors: [], cards: [{ name: 'Mix', count: 1, colors: ['G', 'W'], type: 'spell', kind: 'sorcery', manaCost: '{X}{G/W}{W}' }] })
+  const syms = [...document.querySelectorAll('svg.mana-sym')]
+  expect(syms).toHaveLength(3)
+  const x = syms[0].querySelector('text')!
+  expect(x.textContent).toBe('X')
+  expect(x.getAttribute('text-anchor')).toBe('middle')
+  expect(x.getAttribute('dominant-baseline')).toBe('central')
+  expect(syms[1].querySelectorAll('path')).toHaveLength(2)
+  expect(syms[2].getAttribute('data-fill')).toBe(PIP_WHITE)
+  expect(PIP_GENERIC).not.toBe(PIP_WHITE)
+})
