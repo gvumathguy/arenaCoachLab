@@ -12,5 +12,11 @@ describe('fixtures', () => {
     for (const d of FIXTURE_DECKS) expect(FIXTURE_MATCHES.some((x) => x.deckId === d.id)).toBe(true)
   })
   it('match ids are unique', () => expect(new Set(all.map((x) => x.id)).size).toBe(all.length))
+  it('constructed decks have 60 cards and Limited decks 40', () => {
+    for (const d of FIXTURE_DECKS) {
+      const n = d.cards.reduce((sum, c) => sum + c.count, 0)
+      expect(n, d.name).toBe(d.format === 'Limited' ? 40 : 60)
+    }
+  })
   it('sync adds 6 matches', () => expect(SYNC_NEW_MATCHES).toHaveLength(6))
 })
