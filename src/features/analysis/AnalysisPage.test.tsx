@@ -32,7 +32,7 @@ describe('AnalysisPage', () => {
     renderApp('/app/analysis')
     await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
     expect(await screen.findByRole('heading', { level: 1, name: `${count({ ...DEFAULT_FILTER, bo: 'Bo3' })} games` })).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText(/format/i), 'Historic')
+    await userEvent.selectOptions(within(screen.getByRole('main')).getByLabelText(/format/i), 'Historic')
     expect(await screen.findByRole('heading', { level: 1, name: `${count({ ...DEFAULT_FILTER, bo: 'Bo3', format: 'Historic' })} games` })).toBeInTheDocument()
   })
 

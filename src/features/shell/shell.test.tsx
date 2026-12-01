@@ -25,7 +25,29 @@ describe('navigation', () => {
     const nav = await screen.findByRole('navigation', { name: /sections/i })
     expect(within(nav).getAllByRole('link')).toHaveLength(13)
     expect(within(nav).getByRole('link', { name: /analysis/i })).toHaveAttribute('aria-current', 'page')
-    expect(NAV.map((n) => n.label)).toEqual(['Dashboard', 'Decks', 'Analysis', 'Coach', 'Constructed', 'Limited', 'Brawl', 'Ladders', 'Export', 'Overlay', 'Settings', 'Tutorial', 'Brain'])
+    expect(NAV.map((n) => n.label)).toEqual(['Dashboard', 'Decks', 'Ladders', 'Analysis', 'Constructed', 'Brawl', 'Limited', 'Coach', 'Overlay', 'Export', 'Settings', 'Tutorial', 'Brain'])
+  })
+
+  const GROUPS = ['Your games', 'Formats', 'AI tools', 'Account', 'Lab']
+
+  it('groups the sidebar like the real app', async () => {
+    renderApp('/app')
+    const nav = await screen.findByRole('navigation', { name: /sections/i })
+    expect(within(nav).getAllByRole('heading').map((h) => h.textContent)).toEqual(GROUPS)
+    const games = within(nav).getByRole('list', { name: 'Your games' })
+    expect(within(games).getAllByRole('link').map((a) => a.textContent)).toEqual(['Dashboard', 'Decks', 'Ladders', 'Analysis'])
+    expect(within(nav).getAllByRole('link')).toHaveLength(13)
+  })
+
+  it('groups the More sheet the same way', async () => {
+    phone()
+    renderApp('/app')
+    const bar = await screen.findByRole('navigation', { name: /sections/i })
+    await userEvent.click(within(bar).getByRole('button', { name: /more/i }))
+    const sheet = await screen.findByRole('dialog', { name: /more sections/i })
+    expect(within(sheet).getAllByRole('heading').map((h) => h.textContent)).toEqual(GROUPS)
+    expect(within(sheet).getAllByRole('link')).toHaveLength(9)
+    expect(within(within(sheet).getByRole('list', { name: 'Your games' })).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ladders'])
   })
 
   it('on a phone shows four sections and More', async () => {

@@ -22,6 +22,11 @@
   --loss: #c47a72;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
   /* chart series (dataviz validator: all checks pass on --surface) */
+  --grp-games: #a3bdd6;
+  --grp-formats: #c9a47c;
+  --grp-ai: #ebe7e1;
+  --grp-account: #9aa1aa;
+  --grp-lab: #b08a72;
   --series-1: #4f97de;
   --series-2: #c9843f;
 }
@@ -48,6 +53,11 @@
   --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
   --series-1: #3a74b0;
   --series-2: #b06b2b;
+  --grp-games: #46698c;
+  --grp-formats: #8a6440;
+  --grp-ai: #3d4652;
+  --grp-account: #5d6670;
+  --grp-lab: #6e4e3d;
 }
 
 :root {

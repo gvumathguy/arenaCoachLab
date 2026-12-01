@@ -22,7 +22,7 @@ describe('Dashboard (full)', () => {
   })
   it('links each game tile to its Analysis tab', async () => {
     renderApp('/app')
-    const tiles = await screen.findByRole('list', { name: /your games/i })
+    const tiles = within(await screen.findByRole('main')).getByRole('list', { name: /your games/i })
     const hrefs = within(tiles).getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(hrefs).toEqual(['/app/analysis/matchups', '/app/analysis/hands', '/app/analysis/cards', '/app/analysis/games', '/app/analysis/sideboard'])
   })
