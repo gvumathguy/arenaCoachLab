@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NOW } from '../clock'
 import { FIXTURE_DECKS, FIXTURE_MATCHES, SYNC_NEW_MATCHES } from '../fixtures'
 import { createFakeServices } from './appServices'
 import { FakeCoachService } from './coachService'
@@ -31,7 +32,7 @@ describe('FakeSyncService', () => {
     s.subscribe(() => seen.push(s.phase))
     await s.sync()
     expect(seen).toEqual(['reading', 'parsing', 'merging', 'saved'])
-    expect(s.lastSyncedAt).not.toBeNull()
+    expect(s.lastSyncedAt).toBe(NOW) // the Lab's fixed clock, never the machine's
   })
   it('adds the 6 new matches once, even when pressed twice at once', async () => {
     const r = repo()

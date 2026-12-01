@@ -1,3 +1,4 @@
+import { NOW } from '../clock'
 import type { MatchResult } from '../models'
 import type { DeckRepository } from './deckRepository'
 import { Listeners } from './listeners'
@@ -60,7 +61,7 @@ export class FakeSyncService implements SyncService {
     const fresh = this.newMatches.filter((m) => !known.has(m.id))
     this.repo.addMatches(fresh)
     this.lastAdded = fresh.length
-    this.lastSyncedAt = new Date().toISOString()
+    this.lastSyncedAt = NOW
     this.set('saved')
     return { added: fresh.length }
   }

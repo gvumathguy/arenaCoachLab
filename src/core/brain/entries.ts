@@ -129,6 +129,34 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 15, high: 45 },
     basis: 'Date-filter tests that pass today and fail next week or in another time zone, and the debugging that follows.',
   },
+  {
+    n: 16, when: 'Full build: services', part: '`app-architecture` "a fake for every service"', kind: 'skill', verdict: 'helped',
+    what: 'Every new data source (ladders, settings, runs, commanders) went in as an interface with an in-memory fake, so Settings → Reset became four `reset()` calls and every screen test runs on fakes with no setup.',
+    change: '—',
+    minutes: { low: 20, high: 45 },
+    basis: 'Building per-screen mocks for 13 sections, and a reset that touches every store, without one shared pattern.',
+  },
+  {
+    n: 17, when: 'Full build: review', part: '`standards.md` "Every bug fix gets a test that fails without it"', kind: 'standards', verdict: 'helped',
+    what: 'Pushed regression tests for the bugs this build found: the hidden chart table that stretched the dashboard to 12,000px, and Sync stamping the real clock. Each test was run against the old code first and failed.',
+    change: '—',
+    minutes: { low: 20, high: 60 },
+    basis: 'A 12,000px page or a clock-dependent value coming back unnoticed after the next chart or service change.',
+  },
+  {
+    n: 18, when: 'Full build: review', part: '`code-review` skill (project copy)', kind: 'skill', verdict: 'missing',
+    what: "The Lab's copy of the brain predates sssBrain#3, so its review checklist still has no React items; the render-purity, effect-cleanup and storage checks had to be run from memory again.",
+    change: 'Merge sssBrain#3 and run brain-sync so projects get the Web/React checks.',
+    minutes: { low: 5, high: 10 },
+    basis: 'Re-deriving and running the five React checks by hand across the new screens.',
+  },
+  {
+    n: 19, when: 'Full build: screens', part: '`standards.md` "Dates … UTC on the server; shown to a user in their local time"', kind: 'standards', verdict: 'helped',
+    what: 'Filters and month buckets stay in UTC against the fixed clock; each game’s date (recent games, match header, games list, runs, ladder log) shows in the player’s own locale and time zone. Review caught the games list still printing UTC and fixed it.',
+    change: '—',
+    minutes: { low: 5, high: 15 },
+    basis: 'Month buckets or "last 7 days" shifting by a day for players far from UTC, found only by someone in another time zone.',
+  },
 ]
 
 export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (not merged, not synced).'

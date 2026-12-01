@@ -8,8 +8,8 @@ building the Lab. Verdicts: **helped**, **conflicted**, **missing**, **n/a**.
 **Time figures are estimates, not measurements.** Nothing timed the work; each
 figure is a judgment, explained in its Basis column.
 
-Estimated: **155–365 min saved**, **40–100 min lost**, net **55–325 min** across 15 entries
-(9 helped, 3 conflicted, 3 missing).
+Estimated: **200–485 min saved**, **45–110 min lost**, net **90–440 min** across 19 entries
+(12 helped, 3 conflicted, 4 missing).
 
 | # | When | Brain part | What happened | Verdict | Proposed change | Estimate | Basis |
 |---|---|---|---|---|---|---|---|
@@ -28,5 +28,9 @@ Estimated: **155–365 min saved**, **40–100 min lost**, net **55–325 min** 
 | 13 | Review | `standards.md` "Every bug fix gets a test that fails without it" | Followed for the direction bug (StrictMode `renderHook` test RED first) and the 48/45-card fixture bug (deck-size test RED first). | helped | — | 30–90 min saved | Two regressions that would otherwise come back silently when fixtures or routing change again. |
 | 14 | PR | `brain-update` skill | Says brain changes push straight to `main` with "no review step". The user wanted brain changes reviewed first, so they went to a branch and a pull request. | conflicted | Raised as a question in the PR: offer a PR path for larger brain changes. | 5–15 min lost | Weighing the skill against the user’s ask and explaining the choice in the PR. |
 | 15 | Full build: data | `standards.md` "Tests … pass in any time zone" | Led to a fixed `NOW` for every date filter and fixture, so period filters (7/30/90 days) give the same games on any machine and on any day. | helped | — | 15–45 min saved | Date-filter tests that pass today and fail next week or in another time zone, and the debugging that follows. |
+| 16 | Full build: services | `app-architecture` "a fake for every service" | Every new data source (ladders, settings, runs, commanders) went in as an interface with an in-memory fake, so Settings → Reset became four `reset()` calls and every screen test runs on fakes with no setup. | helped | — | 20–45 min saved | Building per-screen mocks for 13 sections, and a reset that touches every store, without one shared pattern. |
+| 17 | Full build: review | `standards.md` "Every bug fix gets a test that fails without it" | Pushed regression tests for the bugs this build found: the hidden chart table that stretched the dashboard to 12,000px, and Sync stamping the real clock. Each test was run against the old code first and failed. | helped | — | 20–60 min saved | A 12,000px page or a clock-dependent value coming back unnoticed after the next chart or service change. |
+| 18 | Full build: review | `code-review` skill (project copy) | The Lab's copy of the brain predates sssBrain#3, so its review checklist still has no React items; the render-purity, effect-cleanup and storage checks had to be run from memory again. | missing | Merge sssBrain#3 and run brain-sync so projects get the Web/React checks. | 5–10 min lost | Re-deriving and running the five React checks by hand across the new screens. |
+| 19 | Full build: screens | `standards.md` "Dates … UTC on the server; shown to a user in their local time" | Filters and month buckets stay in UTC against the fixed clock; each game’s date (recent games, match header, games list, runs, ladder log) shows in the player’s own locale and time zone. Review caught the games list still printing UTC and fixed it. | helped | — | 5–15 min saved | Month buckets or "last 7 days" shifting by a day for players far from UTC, found only by someone in another time zone. |
 
 **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (not merged, not synced).

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { Deck, MatchResult } from '../../../core/models'
 import { Section, Table } from '../parts'
 
-const DAY = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
 export function Games({ games, decks }: { games: MatchResult[]; decks: Deck[] }) {
   const [all, setAll] = useState(false)

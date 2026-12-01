@@ -20,6 +20,12 @@ describe('charts', () => {
     expect(within(legend).getByText('Them')).toBeInTheDocument()
     expect(screen.getByRole('table', { hidden: true })).toBeInTheDocument()
   })
+  it('keeps its screen-reader table inside a hidden wrapper (a bare table ignores the 1px box and stretched the page)', () => {
+    const { container } = render(<Lines label="Rolling" series={[{ name: 'Win rate', values: Array.from({ length: 300 }, () => 0.5) }]} />)
+    const table = container.querySelector('table')!
+    expect(table.classList.contains('visually-hidden')).toBe(false)
+    expect(table.parentElement!.classList.contains('visually-hidden')).toBe(true)
+  })
   it('Bars shows a tooltip on hover and handles empty data', async () => {
     const { container } = render(<Bars label="Monthly win rate" data={[]} format={(v) => `${v}`} />)
     noBad(container)
