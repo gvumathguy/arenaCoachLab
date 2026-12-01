@@ -6,11 +6,11 @@ export function FormatChips({ counts, value, onChange }: { counts: { format: For
   const total = counts.reduce((n, c) => n + c.count, 0)
   const chips: { f: FormatFilter; n: number }[] = [{ f: 'All', n: total }, ...counts.map((c) => ({ f: c.format, n: c.count }))]
   return (
-    <div className="fmt-chips" role="group" aria-label="Formats">
+    <div className="deck-fmts" role="group" aria-label="Formats">
       {chips.map(({ f, n }) => (
-        <button key={f} type="button" className="fmt-chip" aria-pressed={f === value} onClick={() => onChange(f)}>
+        <button key={f} type="button" className="deck-fmt" aria-pressed={f === value} onClick={() => onChange(f)}>
           {f}
-          <span className="fmt-chip__n num">{n}</span>
+          <span className="deck-fmt__n num">{n}</span>
         </button>
       ))}
     </div>

@@ -9,19 +9,19 @@
 /* Tabs */
 .deck-picker { display: grid; gap: var(--space-3); min-width: 0; }
 
-/* Format chips: one row that scrolls on narrow screens. */
-.fmt-chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
-.fmt-chips::-webkit-scrollbar { display: none; }
-.fmt-chip {
+/* Format chips: one row on desktop; on phones they wrap so no format hides off-screen. */
+.deck-fmts { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: 2px; }
+.deck-fmts::-webkit-scrollbar { display: none; }
+.deck-fmt {
   flex: none; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3);
   border-radius: var(--radius-pill); border: 1px solid var(--card-edge); background: var(--surface); color: var(--ink-muted);
   font: 550 14px/1 var(--font-text); cursor: pointer; transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
-.fmt-chip__n { font-size: 12px; color: var(--ink-faint); }
-.fmt-chip[aria-pressed='true'] { color: var(--ink); background: var(--surface-2); border-color: var(--grp-formats); }
-.fmt-chip[aria-pressed='true'] .fmt-chip__n { color: var(--grp-formats); }
-@media (hover: hover) { .fmt-chip:hover { color: var(--ink); } }
-.fmt-chip:active { transform: scale(0.97); }
+.deck-fmt__n { font-size: 12px; color: var(--ink-faint); }
+.deck-fmt[aria-pressed='true'] { color: var(--ink); background: var(--surface-2); border-color: var(--grp-formats); }
+.deck-fmt[aria-pressed='true'] .deck-fmt__n { color: var(--grp-formats); }
+@media (hover: hover) { .deck-fmt:hover { color: var(--ink); } }
+.deck-fmt:active { transform: scale(0.97); }
 
 /* Deck strip: scrolls when the decks don't fit; arrows and a fade mark hidden decks. */
 .deck-strip { position: relative; min-width: 0; --fade-l: 0px; --fade-r: 0px; }
@@ -112,3 +112,55 @@
 .plan-row__opp { font-weight: 600; }
 .plan-row__res { color: var(--ink-muted); }
 @media (max-width: 720px) { .plan-row { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Picker row: chips take the room, the All decks button sits at the end. */
+.deck-picker__row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.deck-picker__row .deck-fmts { flex: 1; min-width: 0; }
+.all-decks-btn {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3);
+  border-radius: var(--radius-pill); border: 1px solid var(--card-edge); background: none; color: var(--ink);
+  font: 550 14px/1 var(--font-text); cursor: pointer;
+}
+@media (hover: hover) { .all-decks-btn:hover { background: var(--surface-2); } }
+.all-decks-btn:active { transform: scale(0.97); }
+
+/* Phone: one button for the open deck. */
+.deck-switcher {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'dot name chev' 'dot meta chev';
+  align-items: center; column-gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-m); border: 1px solid var(--card-edge); background: var(--surface); color: var(--ink);
+  text-align: left; cursor: pointer; box-shadow: var(--shadow);
+}
+.deck-switcher .deck-tab__dot { grid-area: dot; }
+.deck-switcher__name { grid-area: name; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-switcher__meta { grid-area: meta; color: var(--ink-muted); font-size: 13px; }
+.deck-switcher__chev { grid-area: chev; color: var(--ink-muted); }
+.deck-switcher:active { transform: scale(0.99); }
+
+/* All decks dialog (portal on <body>). */
+.all-decks { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: 10dvh var(--space-4) var(--space-4); }
+.all-decks__scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
+.all-decks__panel {
+  position: relative; width: min(100%, 460px); max-height: 76dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-l); border: 1px solid var(--card-edge);
+  background: var(--surface); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6); transform-origin: top center;
+}
+.all-decks__head { display: flex; align-items: center; justify-content: space-between; }
+.all-decks__title { margin: 0; font-size: 18px; font-weight: 600; }
+.all-decks__close { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+@media (hover: hover) { .all-decks__close:hover { background: var(--surface-2); color: var(--ink); } }
+.all-decks__search {
+  min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--card-edge);
+  background: var(--bg); color: var(--ink); font: 16px var(--font-text);
+}
+.all-decks__search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.all-decks__list { overflow-y: auto; display: grid; gap: var(--space-4); align-content: start; overscroll-behavior: contain; }
+.all-decks__fmt { margin: 0 0 var(--space-2); font: 600 11px/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--grp-formats); }
+.all-decks__group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.all-decks__deck {
+  width: 100%; display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); font: 550 15px/1.2 var(--font-text); text-align: left; cursor: pointer;
+}
+@media (hover: hover) { .all-decks__deck:hover { background: var(--surface-2); } }
+.all-decks__deck[aria-current='true'] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--grp-formats); }
+.all-decks__empty { margin: 0; color: var(--ink-muted); }

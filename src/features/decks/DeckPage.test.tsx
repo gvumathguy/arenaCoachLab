@@ -1,11 +1,17 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { FIXTURE_DECKS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
 import { formatCounts } from './deckPicker'
 
 const PICKABLE = FIXTURE_DECKS.filter((d) => d.format !== 'Brawl')
+
+const realMatchMedia = window.matchMedia
+function phone() {
+  window.matchMedia = (q: string) => ({ matches: q.includes('max-width'), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList
+}
+afterEach(() => { window.matchMedia = realMatchMedia })
 
 describe('DeckPage', () => {
   it('shows a tab per deck with the current one selected', async () => {
@@ -80,5 +86,44 @@ describe('DeckPage', () => {
     renderApp('/app/decks/ember-rush')
     await screen.findByRole('tablist')
     expect(screen.queryByRole('button', { name: /scroll decks/i })).toBeNull()
+  })
+
+  it('All decks finds a deck by name', async () => {
+    renderApp('/app/decks/ember-rush')
+    await userEvent.click(await screen.findByRole('button', { name: 'All decks' }))
+    const dialog = await screen.findByRole('dialog', { name: 'All decks' })
+    await userEvent.type(within(dialog).getByRole('searchbox', { name: 'Search decks' }), 'tidal')
+    const hits = within(dialog).getAllByRole('button', { name: /tidal/i })
+    expect(hits).toHaveLength(1)
+    await userEvent.click(hits[0])
+    expect(await screen.findByRole('tab', { name: /tidal ward/i })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('group', { name: 'Formats' })).getByRole('button', { name: /^Explorer/ })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'All decks' })).toBeNull())
+  })
+
+  it('All decks says when nothing matches', async () => {
+    renderApp('/app/decks/ember-rush')
+    await userEvent.click(await screen.findByRole('button', { name: 'All decks' }))
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Search decks' }), 'zzz')
+    expect(screen.getByText('No decks match “zzz”')).toBeInTheDocument()
+  })
+
+  it('Escape closes All decks and returns focus', async () => {
+    renderApp('/app/decks/ember-rush')
+    const trigger = await screen.findByRole('button', { name: 'All decks' })
+    await userEvent.click(trigger)
+    expect(await screen.findByRole('searchbox', { name: 'Search decks' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'All decks' })).toBeNull())
+    expect(trigger).toHaveFocus()
+  })
+
+  it('phones get a deck switcher instead of tabs', async () => {
+    phone()
+    renderApp('/app/decks/ember-rush')
+    const switcher = await screen.findByRole('button', { name: /ember rush/i })
+    expect(screen.queryByRole('tablist')).toBeNull()
+    await userEvent.click(switcher)
+    expect(await screen.findByRole('dialog', { name: 'All decks' })).toBeInTheDocument()
   })
 })

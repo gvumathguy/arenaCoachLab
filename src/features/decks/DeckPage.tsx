@@ -7,6 +7,8 @@ import { deckSummary, formatPercent, recent } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
 import { FormatChips } from './FormatChips'
+import { AllDecks } from './AllDecks'
+import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
 import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './deckPicker'
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
@@ -33,6 +35,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
   const pickable = decks.listDecks().filter((d) => d.format !== 'Brawl')
   const [params] = useSearchParams()
+  const phone = useMediaQuery(PHONE_QUERY)
   const fmt = effectiveFormat(params.get('fmt'), deck)
   const query = (f: FormatFilter) => (f === 'All' ? '' : `?fmt=${f}`)
   const openDeck = (id: string, f: FormatFilter = fmt) => navigate(`/app/decks/${id}${suffix}${query(f)}`, { replace: true })
@@ -47,8 +50,15 @@ export function DeckPage({ deckId }: { deckId: string }) {
       <div className="deck-page__wash" aria-hidden="true" />
       <div className="container deck-page__inner">
         <div className="deck-picker">
-          <FormatChips counts={formatCounts(pickable)} value={fmt} onChange={chooseFormat} />
-          <DeckTabs decks={inFormat(pickable, fmt)} selectedId={deckId} onSelect={(id) => openDeck(id)} />
+          <div className="deck-picker__row">
+            <FormatChips counts={formatCounts(pickable)} value={fmt} onChange={chooseFormat} />
+            {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
+          </div>
+          {phone ? (
+            <AllDecks decks={pickable} currentId={deckId} trigger="switcher" record={`${s.record.wins}–${s.record.losses}`} onPick={(d) => openDeck(d.id, d.format)} />
+          ) : (
+            <DeckTabs decks={inFormat(pickable, fmt)} selectedId={deckId} onSelect={(id) => openDeck(id)} />
+          )}
         </div>
 
         {/* Tab content: a quick crossfade only. Tabs switch often, so no stagger (choreograph rule 2). */}
