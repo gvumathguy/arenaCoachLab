@@ -117,7 +117,9 @@ Every fake is one class behind an interface in `src/core/services/`, built in
 5. `ShareService`, `ReadyService`, `AdminService`, ladders → the existing functions and collections.
 6. Move the ratings build to a scheduled job (blending in pooled player results). Decide whether replays stay local-only (default) or sync compressed (~1 KB a game) with a retention limit.
 7. Remove the Lab tester switch (Settings › Plan, `labAllAccess`, on by default for testing): real entitlements must come only from RevenueCat.
-8. At launch on arenacoach.io: set `CONFIG.siteMoved = true` so the reconnect banner explains the move (the browser keeps folder access per app, so every player connects the folder once more), and feed it the account's sync profile.
+8. Remove the Lab's "Bring your history from the old app" importer (Settings › Arena log, `core/import/`): after the swap, history comes from the account in Firestore.
+9. Decide on the old native apps (Windows, macOS, iOS, Android): they share the database, so they keep working; keep, update to point at the web app, or retire the store listings.
+10. At launch on arenacoach.io: set `CONFIG.siteMoved = true` so the reconnect banner explains the move (the browser keeps folder access per app, so every player connects the folder once more), and feed it the account's sync profile.
 
 Then: hosting, store/legal pages, and a data check against the live app before archiving it.
 
