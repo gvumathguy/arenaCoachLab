@@ -32,8 +32,12 @@ export interface LogSource {
   pickFolder(): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'>
   /** Uses picked or dropped files (only .log files are kept). */
   useFiles(files: File[] | LogText[]): void
-  /** Reads the logs. `quiet`: never ask for permission and skip when nothing changed (auto-sync). */
-  read(opts?: { quiet?: boolean }): Promise<ReadResult>
+  /**
+   * Reads the logs. `quiet`: never ask for permission and skip when nothing
+   * changed since this `reader` last looked (auto-sync and the overlay each
+   * keep their own mark).
+   */
+  read(opts?: { quiet?: boolean; reader?: string }): Promise<ReadResult>
   /** Forgets the source. */
   disconnect(): void
   subscribe(fn: () => void): () => void
@@ -46,7 +50,7 @@ const order = (a: { name: string }, b: { name: string }) => Number(/prev/i.test(
 export class InMemoryLogSource implements LogSource {
   private files: (LogText | File)[] = []
   private readCount = 0
-  private lastRead = -1
+  private lastRead = new Map<string, number>()
   private listeners = new Listeners()
   constructor(files: LogText[] = []) {
     this.files = files
@@ -60,10 +64,11 @@ export class InMemoryLogSource implements LogSource {
     this.readCount++
     this.listeners.notify()
   }
-  async read(opts: { quiet?: boolean } = {}): Promise<ReadResult> {
+  async read(opts: { quiet?: boolean; reader?: string } = {}): Promise<ReadResult> {
     if (!this.files.length) return { kind: 'no-source' }
-    if (opts.quiet && this.lastRead === this.readCount) return { kind: 'unchanged' }
-    this.lastRead = this.readCount
+    const who = opts.reader ?? 'sync'
+    if (opts.quiet && this.lastRead.get(who) === this.readCount) return { kind: 'unchanged' }
+    this.lastRead.set(who, this.readCount)
     const files = await Promise.all(this.files.map(async (f) => ({ name: f.name, text: typeof f.text === 'function' ? await f.text() : f.text })))
     return { kind: 'ok', files }
   }
@@ -113,7 +118,7 @@ function idb<T>(fn: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTransacti
 export class BrowserLogSource implements LogSource {
   private folder: DirHandle | null = null
   private files: File[] = []
-  private seen = ''
+  private seen = new Map<string, string>()
   private listeners = new Listeners()
 
   constructor() {
@@ -145,7 +150,7 @@ export class BrowserLogSource implements LogSource {
     }
     this.folder = h
     this.files = []
-    this.seen = ''
+    this.seen.clear()
     await idb((s) => s.put(h, 'folder'), 'readwrite')
     this.listeners.notify()
     return 'ok'
@@ -156,12 +161,13 @@ export class BrowserLogSource implements LogSource {
     if (!fs.length) return
     this.files = fs.sort(order)
     this.folder = null
-    this.seen = ''
+    this.seen.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }
 
-  async read(opts: { quiet?: boolean } = {}): Promise<ReadResult> {
+  async read(opts: { quiet?: boolean; reader?: string } = {}): Promise<ReadResult> {
+    const who = opts.reader ?? 'sync'
     try {
       let files: File[]
       if (this.folder) {
@@ -187,9 +193,9 @@ export class BrowserLogSource implements LogSource {
         return { kind: 'no-source' }
       }
       const stamp = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|')
-      if (opts.quiet && stamp === this.seen) return { kind: 'unchanged' }
+      if (opts.quiet && stamp === this.seen.get(who)) return { kind: 'unchanged' }
       const texts = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
-      this.seen = stamp
+      this.seen.set(who, stamp)
       return { kind: 'ok', files: texts }
     } catch (e) {
       return { kind: 'failed', message: e instanceof Error ? e.message : 'The log could not be read.' }
@@ -199,7 +205,7 @@ export class BrowserLogSource implements LogSource {
   disconnect() {
     this.folder = null
     this.files = []
-    this.seen = ''
+    this.seen.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }
