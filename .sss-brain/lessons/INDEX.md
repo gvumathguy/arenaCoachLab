@@ -25,11 +25,13 @@ Don't edit by hand. Open a lesson file for the details.
 ## testing
 - [Fix test dates in UTC so tests pass in any time zone and across daylight-saving changes.](testing-dates-in-utc.md) (mtgArenaCoach)
 - [Don't name a plain Node script `*.test.*` in a project that runs Vitest or Jest; the runner picks it up and fails the suite.](testing-selftests-outside-runner-globs.md) (arenaCoachLab)
+- [With `css: false` in Vitest, importing a stylesheet (even with `?raw`) gives an empty string; read CSS from disk in tests.](testing-vitest-css-raw-empty.md) (arenaCoachLab)
 
 ## tooling
 - [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
 
 ## web
+- [Measure every new text color in both themes, on each surface it actually sits on; a dark-only eyeball check misses failures.](web-contrast-both-themes-both-surfaces.md) (arenaCoachLab)
 - [In a Vite/React app every component's CSS is global; prefix class names with the feature so two components can't share one.](web-css-class-names-collide.md) (arenaCoachLab)
 - [Wrap a screen-reader-only table in a hidden div; the visually-hidden class alone doesn't shrink a table.](web-hidden-table-stretches-page.md) (arenaCoachLab)
 - [Set hosting cache headers so web users get new builds.](web-hosting-cache-headers.md) (mtgArenaCoach)
