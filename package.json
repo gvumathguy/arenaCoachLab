@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "shots": "npm run build && node scripts/shots.mjs",
-    "brain-log": "node scripts/brain-log.mts"
+    "brain-log": "node scripts/brain-log.mts",
+    "ratings": "NODE_USE_ENV_PROXY=1 node scripts/build-ratings.mts"
   },
   "dependencies": {
     "motion": "^14.14.0",

@@ -204,7 +204,7 @@ export class DraftLogReader {
  * cards in the colors you've picked most rank higher, then cards on the curve
  * for your land count (see landPlan.curveFit), creatures before other spells. Says so in the UI.
  */
-export function rankPack<T extends { grpId: number; colors: string[]; manaValue?: number; type: string }>(pack: T[], picked: { colors: string[] }[], opts: { lands?: number } = {}): (T & { score: number; fits: boolean })[] {
+export function rankPack<T extends { grpId: number; colors: string[]; manaValue?: number; type: string }>(pack: T[], picked: { colors: string[] }[], opts: { lands?: number; quality?: (c: T) => number } = {}): (T & { score: number; fits: boolean })[] {
   const lands = opts.lands ?? DEFAULT_LANDS
   const counts = new Map<string, number>()
   for (const p of picked) for (const c of p.colors) counts.set(c, (counts.get(c) ?? 0) + 1)
@@ -214,7 +214,9 @@ export function rankPack<T extends { grpId: number; colors: string[]; manaValue?
       const fits = picked.length < 4 || c.colors.length === 0 || c.colors.every((x) => top.includes(x))
       // The curve follows the land count: cheaper with fewer lands, room for top end with more.
       const curve = curveFit(c.manaValue, lands)
-      const score = (fits ? 10 : 0) + curve + (c.type === 'creature' ? 2 : c.type === 'spell' ? 1 : 0) - (c.type === 'land' ? 4 : 0)
+      // Card quality (17Lands win rates when the set has them) counts most once colors are set.
+      const quality = opts.quality?.(c) ?? 0
+      const score = (fits ? 10 : 0) + curve + (c.type === 'creature' ? 2 : c.type === 'spell' ? 1 : 0) - (c.type === 'land' ? 4 : 0) + quality * 1.2
       return { ...c, score, fits }
     })
     .sort((a, b) => b.score - a.score)

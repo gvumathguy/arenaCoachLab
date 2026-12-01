@@ -1,0 +1,31 @@
+{
+ "source": "17Lands",
+ "sourceUrl": "https://www.17lands.com/public_datasets",
+ "license": "CC BY 4.0",
+ "sets": [
+  {
+   "set": "TRK",
+   "event": "PremierDraft",
+   "datasetUpdated": "2026-11-26",
+   "games": 0,
+   "cards": 315,
+   "hasWinRates": false
+  },
+  {
+   "set": "FRA",
+   "event": "PremierDraft",
+   "datasetUpdated": "2026-10-17",
+   "games": 431627,
+   "cards": 295,
+   "hasWinRates": true
+  },
+  {
+   "set": "HOB",
+   "event": "PremierDraft",
+   "datasetUpdated": "2026-08-30",
+   "games": 323114,
+   "cards": 193,
+   "hasWinRates": true
+  }
+ ]
+}

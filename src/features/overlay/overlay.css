@@ -13,3 +13,4 @@
 .overlay-build__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; max-height: 360px; overflow: auto; }
 .overlay-build__list li { display: flex; align-items: center; gap: var(--space-2); }
 .overlay-build__lands { margin: 0; font-weight: 600; }
+.ratings-credit { margin: var(--space-1) 0 var(--space-3); font-size: 13px; } .ratings-credit a { color: var(--petrol-text); }
