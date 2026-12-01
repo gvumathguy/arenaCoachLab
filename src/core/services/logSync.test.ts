@@ -234,7 +234,7 @@ describe('a game ended by concession', () => {
     expect(g.turns).toBeGreaterThan(0)
     expect((await replays.get(bo3))?.result).toEqual({ won: true, reason: 'Concede' })
     const { gameLine } = await import('../analysis/matchReport')
-    expect(gameLine(g)).toMatch(/^Won on the play on turn 12 \(they conceded\)/)
+    expect(gameLine(g)).toMatch(/^Won on the play on turn 6 \(they conceded\)/) // Arena's turn 12, counted in pairs
   })
   it('a game without detail never says "0 turns"', async () => {
     const { gameLine } = await import('../analysis/matchReport')

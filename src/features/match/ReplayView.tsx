@@ -4,9 +4,10 @@ import { playFlags, type PlayFlag } from '../../core/analysis/playFlags'
 import { cardType } from '../../core/cards/cardInfo'
 import type { GameReplay, ReplayEvent, ReplayTurn } from '../../core/log/gameLog'
 import { useCards } from '../../core/services/appServices'
+import { pairedTurn } from '../../core/models'
 import { ProLock } from '../account/ProLock'
 
-type Names = { name: (id: number) => string; isLand: (id: number) => boolean }
+type Names = { name: (id: number) => string; isLand: (id: number) => boolean; isInstant: (id: number) => boolean }
 
 /**
  * The game as a short story, one line per turn: what each side played and
@@ -23,6 +24,7 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
         const c = cards.byId(id)
         return c ? cardType(c.typeLine) === 'land' : false
       },
+      isInstant: (id: number) => /\bInstant\b/.test(cards.byId(id)?.typeLine ?? ''),
     }),
     [cards],
   )
@@ -61,7 +63,7 @@ export function ReplayView({ replay, flagLimit = Infinity }: { replay: GameRepla
           const story = summary(t, names)
           return (
             <li key={t.turn} className={`pbp__turn ${t.mine ? 'is-mine' : 'is-theirs'} ${flags.length ? 'is-flagged' : ''}`}>
-              <span className="pbp__t"><span className="num">T{t.turn}</span> {t.mine ? 'You' : 'Them'}</span>
+              <span className="pbp__t">Turn <span className="num">{pairedTurn(t.turn)}</span> · {t.mine ? 'You' : 'Them'}</span>
               <div className="pbp__body">
                 <p className="pbp__what">{story.length ? story.map((s, k) => <span key={k}>{k ? ' · ' : ''}{s}</span>) : <span className="muted">No plays</span>}</p>
                 {ending && <p className={`pbp__end ${r?.won ? 'is-w' : 'is-l'}`}>{ending}</p>}

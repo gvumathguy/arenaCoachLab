@@ -1,4 +1,4 @@
-import type { MatchResult } from '../models'
+import { gameLength, type MatchResult } from '../models'
 
 export interface Moment { turn: number; text: string; tone: 'good' | 'bad' }
 
@@ -31,8 +31,8 @@ export function moments(g: MatchResult): Moment[] {
 export function gameLine(g: MatchResult): string {
   const lands = g.landsByTurn ? g.landsByTurn[Math.min(3, g.turns - 1)] : null
   const mana = g.mana === 'screw' ? 'mana screw' : g.mana === 'flood' ? 'mana flood' : 'smooth mana'
-  // Arena's own turn count when the log gave it (turn 2 is the opponent's first turn on the play).
-  const t = g.gameTurns ?? g.turns
+  // In pairs, as players count (Arena's log counts each player's turn: its 19 is turn 10).
+  const t = gameLength(g)
   const when = t > 0 ? ` on turn ${t}` : ''
   const how = g.endReason === 'Concede' ? (g.won ? ' (they conceded)' : ' (you conceded)') : g.endReason === 'Timeout' ? ' (on time)' : ''
   const detail = g.landsByTurn ? ` ${mana[0].toUpperCase() + mana.slice(1)}${lands != null ? `: ${lands} of your first ${Math.min(4, g.landsByTurn.length)} land drops` : ''}.` : g.turns ? '' : ' No turn-by-turn detail for this game.'

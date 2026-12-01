@@ -1,5 +1,5 @@
 import { colorLabel, sortColors } from '../mana'
-import { MANA_ORDER, type Deck, type ManaColor, type MatchResult } from '../models'
+import { MANA_ORDER, gameLength, type Deck, type ManaColor, type MatchResult } from '../models'
 import { avg, byDate, groupMatches, matchWon, rate, won } from './util'
 
 export interface Split {
@@ -91,7 +91,7 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
         })
       : null,
     opponents,
-    avgTurns: avg(games.map((g) => g.gameTurns ?? g.turns).filter((t) => t > 0)),
+    avgTurns: avg(games.map(gameLength).filter((t) => t > 0)),
     avgMinutes: avg(games.map((g) => g.minutes).filter((m): m is number => m != null)),
     last10: [...sorted].reverse().slice(0, 10).map((g) => g.won),
   }
