@@ -1,7 +1,7 @@
 import type { GameReplay, ReplayTurn } from '../log/gameLog'
 import type { DeckRole } from './deckRole'
 
-export type FlagKind = 'missed-land' | 'castable-left' | 'held-up-mana' | 'risky-keep' | 'stuck-on-lands' | 'flooded'
+export type FlagKind = 'missed-land' | 'castable-left' | 'held-up-mana' | 'flash-held' | 'risky-keep' | 'stuck-on-lands' | 'flooded'
 
 export interface PlayFlag {
   kind: FlagKind
@@ -20,6 +20,8 @@ export interface FlagCards {
   name(grpId: number): string
   /** Instant timing (an instant, or a card with flash): holding it is a plan, never "castable but not cast". */
   isInstant?(grpId: number): boolean
+  /** A card with flash (not an instant): a permanent you can bring in on their turn. */
+  hasFlash?(grpId: number): boolean
 }
 
 const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
@@ -58,25 +60,9 @@ export function playFlags(r: GameReplay, cards: FlagCards, ctx: { role?: DeckRol
       const why = role === 'control' ? ' Control decks need every land drop: their best cards cost the most.' : ' A missed land drop costs mana every turn after.'
       out.push({ kind: 'missed-land', turn: t.turn, tone: 'check', text: (t.offered ? 'Arena offered a land to play and none was played this turn.' : 'A land stayed in your hand and none was played this turn.') + why })
     }
-    const castable = [...new Set(t.offered?.castable ?? [])].filter((id) => !cards.isLand(id) && !cards.isInstant?.(id))
-    if (castable.length && !last) {
-      // Their next turn: did you spend the mana you held (an instant, a flash card)?
-      const next = r.turns[r.turns.indexOf(t) + 1]
-      const usedOnTheirs = next && !next.mine ? next.events.filter((e) => e.who === 'me' && e.kind === 'cast').map((e) => (e as { grpId?: number }).grpId) : []
-      // Only instants you could afford when you passed (Arena offered them): holding one you couldn't cast isn't a plan.
-      const affordable = new Set([...(t.offered?.instants ?? []), ...(t.offered?.castable ?? []).filter((id) => cards.isInstant?.(id))])
-      const heldInstants = [...new Set(t.hand.filter((id) => affordable.has(id)))]
-      const names = list(castable.map((id) => cards.name(id)))
-      if (usedOnTheirs.length) {
-        // Held on purpose and used: not worth a flag.
-      } else if (heldInstants.length && role !== 'aggro') {
-        // Holding up an answer is a control or midrange deck's plan, used or not.
-      } else if (heldInstants.length) {
-        out.push({ kind: 'held-up-mana', turn: t.turn, tone: 'note', cards: [...castable, ...heldInstants], text: `You held up mana with ${list(heldInstants.map((id) => cards.name(id)))} in hand instead of casting ${names}, and didn't need it on their turn. An aggressive deck usually wants the threat on the board.` })
-      } else {
-        const early = role === 'aggro' && i < 3 ? ' Aggro decks want every early point of mana spent on threats.' : ''
-        out.push({ kind: 'castable-left', turn: t.turn, tone: 'check', cards: castable, text: `Ended the turn with ${names} castable and didn't use the mana on their turn either.${early}` })
-      }
+    if (!last) {
+      const h = heldPlay(r, t, cards, role, i)
+      if (h) out.push(h)
     }
     const lands = landsOf(t)
     if (i === 3 && lands < 3 && !landInHand) out.push({ kind: 'stuck-on-lands', turn: t.turn, tone: 'note', text: `Stuck on ${lands} ${lands === 1 ? 'land' : 'lands'} on your fourth turn with none in hand.` })
@@ -97,4 +83,48 @@ export function flagSummary(flags: PlayFlag[]): string | null {
   if (n('castable-left')) parts.push(`${n('castable-left')} ${n('castable-left') === 1 ? 'turn' : 'turns'} ended with spells castable`)
   if (n('risky-keep')) parts.push('a risky keep')
   return parts.length ? `Worth a look: ${list(parts)}.` : null
+}
+
+/**
+ * A play you could have made and didn't, judged by asking why you might have
+ * held it rather than by a rule per card (docs/PLAY_RULES.md, "Why you held it"):
+ * - Did you use the mana on their turn? Then the hold was the plan: nothing.
+ * - A flash card held through their attack: flash is at its best then (a
+ *   surprise blocker, The Wandering Emperor exiling an attacker), so that's
+ *   worth a look.
+ * - Otherwise, the reasons that fit what you saw: an answer you could afford
+ *   held up, being well ahead on board (holding back plays around a sweeper).
+ *   With a reason, a softer note that names it (none for control holding up
+ *   answers, its plan); with none, a check.
+ */
+function heldPlay(r: GameReplay, t: ReplayTurn, cards: FlagCards, role: DeckRole, i: number): PlayFlag | null {
+  const offered = [...new Set([...(t.offered?.castable ?? []), ...(t.offered?.instants ?? [])])].filter((id) => !cards.isLand(id))
+  if (!offered.length) return null
+  const next = r.turns[r.turns.indexOf(t) + 1]
+  const theirs = next && !next.mine ? next : undefined
+  const usedOnTheirs = theirs?.events.some((e) => e.who === 'me' && e.kind === 'cast')
+  if (usedOnTheirs) return null
+  const attackedYou = !!theirs?.events.some((e) => e.who === 'me' && e.kind === 'damage')
+  const instantTiming = (id: number) => !!cards.isInstant?.(id) || (t.offered?.instants ?? []).includes(id)
+  const flashHeld = offered.filter((id) => cards.hasFlash?.(id) && t.hand.includes(id))
+  if (flashHeld.length && attackedYou) {
+    return { kind: 'flash-held', turn: t.turn, tone: 'check', cards: flashHeld, text: `They attacked you and ${list(flashHeld.map((id) => cards.name(id)))} stayed in hand. Flash is at its best during their combat: a surprise blocker, or an answer to an attacker.` }
+  }
+  const sorcerySpeed = offered.filter((id) => !instantTiming(id))
+  if (!sorcerySpeed.length) return null
+  const names = list(sorcerySpeed.map((id) => cards.name(id)))
+  // Why might you have held it? Only reasons the turn shows.
+  const answers = [...new Set(t.hand.filter((id) => instantTiming(id) && offered.includes(id)))]
+  const nonland = (side: 0 | 1) => t.battlefield[side].filter((c) => !c.land).length
+  const ahead = nonland(0) >= nonland(1) + 2
+  const reasons: string[] = []
+  if (answers.length) reasons.push(`you held up ${list(answers.map((id) => cards.name(id)))}`)
+  if (ahead) reasons.push('you were well ahead on board, and holding back plays around a sweeper')
+  if (answers.length && role !== 'aggro') return null // holding up answers is control's and midrange's plan
+  if (reasons.length) {
+    const kind: FlagKind = answers.length ? 'held-up-mana' : 'castable-left'
+    return { kind, turn: t.turn, tone: 'note', cards: [...sorcerySpeed, ...answers], text: `You didn't cast ${names}. Why you might have held it: ${reasons.join('; ')}. The mana went unused on their turn${role === 'aggro' ? ', and an aggressive deck usually wants the threat on the board' : ''}.` }
+  }
+  const early = role === 'aggro' && i < 3 ? ' Aggro decks want every early point of mana spent on threats.' : ''
+  return { kind: 'castable-left', turn: t.turn, tone: 'check', cards: sorcerySpeed, text: `Ended the turn with ${names} castable and didn't use the mana on their turn either.${early}` }
 }
