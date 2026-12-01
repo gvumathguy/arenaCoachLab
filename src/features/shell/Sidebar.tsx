@@ -2,10 +2,12 @@ import { motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Icon } from './Icon'
-import { NAV, NAV_GROUPS, sectionOf } from './nav'
+import { NAV_GROUPS, navFor, sectionOf } from './nav'
+import { useUser } from '../../core/services/appServices'
 
 /** Desktop navigation in the real app's groups. The current-section highlight slides between items (shared layout). */
 export function Sidebar() {
+  const NAV = navFor(!!useUser()?.admin)
   const current = sectionOf(useLocation().pathname)
   return (
     <nav className="sidebar" aria-label="Sections">

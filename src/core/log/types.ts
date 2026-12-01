@@ -1,0 +1,70 @@
+/** A card line as Arena logs it: grpId (Scryfall `arena_id`) and count. */
+export interface ArenaCard {
+  grpId: number
+  count: number
+}
+
+/** A deck as seen in Player.log. */
+export interface ArenaDeck {
+  /** Arena's deck id (GUID). */
+  id: string
+  name: string
+  /** Arena's deck Format attribute (`Standard`, `Explorer`, `HistoricBrawl`, ...). */
+  format?: string
+  mainboard: ArenaCard[]
+  sideboard: ArenaCard[]
+  /** ISO 8601 */
+  lastUpdated?: string
+  /** A deck Arena handed out (precon, starter, Color Challenge) rather than one the player built. */
+  arenaProvided: boolean
+  /** The Draft/Sealed/Cube event this deck was built for. */
+  limitedEvent?: string
+}
+
+export type MatchOutcome = 'win' | 'loss' | 'draw'
+
+/** One completed match parsed from the log. */
+export interface ArenaMatch {
+  matchId: string
+  outcome: MatchOutcome
+  deckId?: string
+  deckName?: string
+  opponentName?: string
+  eventId?: string
+  onPlay?: boolean
+  gameWins: number
+  gameLosses: number
+  /** ISO 8601 */
+  startedAt?: string
+  endedAt?: string
+}
+
+export interface LadderRank {
+  tier: string
+  level?: number
+  step?: number
+  percentile?: number
+  place?: number
+  won: number
+  lost: number
+}
+
+export interface PlayerRank {
+  constructed?: LadderRank
+  limited?: LadderRank
+  seasonOrdinal?: number
+  at?: string
+}
+
+/** Everything extracted from one or more Player.log files. */
+export interface ParsedLog {
+  playerName?: string
+  playerId?: string
+  /** Keyed by Arena deck id. */
+  decks: Record<string, ArenaDeck>
+  matches: ArenaMatch[]
+  linesRead: number
+  /** False when Detailed Logs (Plugin Support) looks off: no JSON API traffic at all. */
+  detailedLogsEnabled: boolean
+  rank?: PlayerRank
+}

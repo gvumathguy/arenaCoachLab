@@ -67,7 +67,7 @@ describe('Settings', () => {
   })
   it('outward actions say they are not in the Lab', async () => {
     renderApp('/app/settings')
-    await userEvent.click(await screen.findByRole('button', { name: /manage plan/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /join the discord/i }))
     expect(screen.getByText(/not in the lab/i)).toBeInTheDocument()
   })
 })
@@ -85,6 +85,6 @@ describe('Tutorial, Overlay, Coach', () => {
   })
   it('coach shows the Lab plan line', async () => {
     renderApp('/app/coach?deck=ember-rush')
-    expect(await screen.findByText(/lab build: unlimited questions/i)).toBeInTheDocument()
+    expect(await screen.findByText(/questions a week/i)).toBeInTheDocument()
   })
 })

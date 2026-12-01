@@ -7,3 +7,6 @@
 .lmatch__saved { font-size: 14px; }
 .a-table tr.is-you td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .a-table a { color: var(--ink); }
+.ladder-admin { display: grid; gap: var(--space-3); }
+.ladder-admin .settings__row { align-items: end; }
+.ladder-admin__grow { flex: 1; min-width: 200px; }

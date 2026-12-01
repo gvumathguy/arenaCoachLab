@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Icon } from './Icon'
 import type { CSSProperties } from 'react'
-import { NAV, NAV_GROUPS, sectionOf } from './nav'
+import { NAV_GROUPS, navFor, sectionOf } from './nav'
+import { useUser } from '../../core/services/appServices'
 
 /** Phone navigation: four sections in a bar, the rest in a sheet behind More. */
 export function BottomBar() {
+  const NAV = navFor(!!useUser()?.admin)
   const { pathname } = useLocation()
   const current = sectionOf(pathname)
   const [open, setOpen] = useState(false)

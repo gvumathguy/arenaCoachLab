@@ -1,6 +1,6 @@
 .settings .panel-card { display: grid; gap: var(--space-3); justify-items: start; }
 .settings .panel-card__h { margin-bottom: 0; }
-.settings__input { width: 100%; min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; }
+.settings__input { width: 100%; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 16px; }
 .settings__hint { font-size: 13px; }
 .settings__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .plans-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: min(100%, 420px); font-size: 14px; }
@@ -8,12 +8,17 @@
 .settings__danger { border-color: color-mix(in srgb, var(--loss) 35%, var(--line)); }
 .settings__yes { border-color: var(--loss); color: var(--loss); }
 .export-pre { margin: 0; overflow-x: auto; font: 12px/1.6 var(--font-mono); color: var(--ink-muted); white-space: pre; }
-.overlay-mock { display: grid; gap: var(--space-3); justify-items: start; max-width: 420px; }
-.overlay-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); width: 100%; }
-.overlay-picks li { display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); }
 .tut { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); counter-reset: step; }
 .tut li { display: grid; grid-template-columns: 40px 1fr; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); }
 .tut li::before { counter-increment: step; content: counter(step); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .tut h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
 .tut code { font-family: var(--font-mono); font-size: 13px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
 .settings .sel { width: min(100%, 560px); }
+.settings__check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding-top: var(--space-2); cursor: pointer; }
+.settings__check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--petrol); flex: none; }
+.support { display: grid; gap: var(--space-3); }
+.support__log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 320px; overflow: auto; }
+.support__msg { padding: var(--space-2) var(--space-3); border-radius: 12px; max-width: 85%; }
+.support__msg--me { justify-self: end; background: var(--surface-2); }
+.support__msg--support { background: var(--bg-raise); border: 1px solid var(--line); }
+.support__input { flex: 1; min-width: 200px; }

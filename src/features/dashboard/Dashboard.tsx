@@ -2,7 +2,7 @@ import { Bars } from '../../components/charts/Bars'
 import { Lines } from '../../components/charts/Lines'
 import { nextSteps } from '../../core/analysis/advice'
 import { monthly, rolling } from '../../core/analysis/trends'
-import { useMatches, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
 import { DeckGrid } from './DeckGrid'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
@@ -10,6 +10,12 @@ import { NextSteps } from './NextSteps'
 import { StatTiles } from './StatTiles'
 import { SyncButton } from './SyncButton'
 import { YourGames } from './YourGames'
+import { DataBanner } from '../sync/DataBanner'
+import { AdSlot } from '../account/AdSlot'
+import { ReadyToPlay } from '../social/ReadyToPlay'
+import '../../components/sheet.css'
+import { SyncProblemNote } from '../sync/ConnectLog'
+import { monthSpan, visibleDecks } from '../../core/stats'
 import '../../components/chip.css'
 import './dashboard.css'
 
@@ -19,19 +25,26 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 export function Dashboard() {
   const { decks } = useServices()
   const matches = useMatches()
-  const all = decks.listDecks()
+  useDecks()
+  const all = visibleDecks(decks.listDecks())
   const months = monthly(matches)
   const roll = rolling(matches, 20)
   return (
     <section className="container dash">
+      <DataBanner />
       <header className="dash__head">
         <div>
-          <p className="eyebrow">All formats · September to November</p>
+          <p className="eyebrow">All formats{monthSpan(matches) ? ` · ${monthSpan(matches)}` : ''}</p>
           <h1>Dashboard</h1>
         </div>
-        <SyncButton />
+        <div className="dash__actions">
+          <ReadyToPlay />
+          <SyncButton />
+        </div>
       </header>
+      <SyncProblemNote />
       <StatTiles matches={matches} />
+      <AdSlot place="dashboard" />
       <KpiGrid games={matches} decks={all} />
       <div className="dash__two">
         <NextSteps steps={nextSteps(matches, all)} />

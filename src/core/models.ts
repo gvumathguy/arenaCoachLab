@@ -7,6 +7,10 @@ export interface CardEntry {
   count: number
   colors: ManaColor[]
   type: 'creature' | 'spell' | 'land' | 'other'
+  /** Arena card id, when the card came from a real log. */
+  grpId?: number
+  manaValue?: number
+  manaCost?: string
 }
 
 export interface MatchResult {
@@ -39,6 +43,17 @@ export interface MatchResult {
   mana?: 'normal' | 'screw' | 'flood' | 'both'
   /** The Limited run this game belongs to. */
   runId?: string
+  // From a real Player.log (the log gives a match, not each game's detail)
+  /** A drawn match: neither won nor lost. */
+  draw?: boolean
+  opponentName?: string
+  /** Arena's event id, e.g. `Traditional_Ladder`. */
+  eventId?: string
+  /** Readable event name, e.g. `Ranked Standard · Bo3`. */
+  eventName?: string
+  /** Games won and lost in the match (Bo3: 2-1 and so on). */
+  gameWins?: number
+  gameLosses?: number
 }
 
 export type Bo = 'Bo1' | 'Bo3'
@@ -51,6 +66,19 @@ export interface Deck {
   format: Format
   colors: ManaColor[]
   cards: CardEntry[]
+  sideboard?: CardEntry[]
+  /** Where the deck came from: Arena's log, made in the app, or demo data (unset). */
+  source?: 'arena' | 'manual'
+  /** ISO 8601: when Arena last changed it. */
+  updatedAt?: string
+  /** The player renamed it in the app; a Sync keeps their name. */
+  renamed?: boolean
+  /** The player set the format in the app; a Sync keeps it. */
+  formatSet?: boolean
+  /** Kept out of Decks (the player hid it, or Arena handed it out). */
+  hidden?: boolean
+  /** Earlier versions of the list, newest first (from Syncs that saw it change). */
+  history?: { at: string; added: { name: string; count: number }[]; removed: { name: string; count: number }[] }[]
 }
 
 export interface LimitedRun {
@@ -98,6 +126,8 @@ export interface Ladder {
   id: string
   name: string
   season: string
+  /** Ended ladders keep their standings and take no more results. */
+  ended?: boolean
   players: LadderPlayer[]
   matches: LadderMatch[]
 }

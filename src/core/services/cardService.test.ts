@@ -1,0 +1,50 @@
+import { describe, expect, it, vi } from 'vitest'
+import { BundledCardService, InMemoryCardService } from './cardService'
+import { cardType, scryfallImageUrl } from '../cards/cardInfo'
+
+const res = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
+
+describe('BundledCardService', () => {
+  it('loads the bundled list and looks cards up by id and name', async () => {
+    const fetch = vi.fn(async (u: string) =>
+      u.endsWith('cards.json') ? res(200, { '1': ['Lightning Strike', 'Instant', 2, 'R'], '2': ['Fable of the Mirror-Breaker // Reflection of Kiki-Jiki', 'Enchantment — Saga // Enchantment Creature — Goblin Shaman', 3, 'R'] }) : res(200, { 'Lightning Strike': '{1}{R}' }),
+    )
+    const s = new BundledCardService({ fetch, minGapMs: 0 })
+    await s.ready()
+    expect(s.byId(1)).toMatchObject({ name: 'Lightning Strike', colors: ['R'], manaCost: '{1}{R}', manaValue: 2 })
+    expect(s.byName('lightning strike')?.grpId).toBe(1)
+    expect(s.byName('Fable of the Mirror-Breaker')?.grpId).toBe(2)
+  })
+
+  it('asks Scryfall for ids the list lacks, once per missing id', async () => {
+    const fetch = vi.fn(async (u: string) => {
+      if (u.endsWith('.json')) return res(200, {})
+      if (u.endsWith('/7')) return res(200, { name: 'New Card', type_line: 'Creature — Elf', cmc: 1, mana_cost: '{G}', colors: ['G'] })
+      return res(404, {})
+    })
+    const s = new BundledCardService({ fetch, minGapMs: 0 })
+    const got = await s.resolve([7, 8, 8])
+    expect(got.get(7)).toMatchObject({ name: 'New Card', colors: ['G'] })
+    expect(got.has(8)).toBe(false)
+    await s.resolve([8])
+    expect(fetch.mock.calls.filter(([u]) => u.endsWith('/8'))).toHaveLength(1)
+  })
+
+  it('survives a failed list load', async () => {
+    const s = new BundledCardService({ fetch: async () => { throw new Error('offline') }, minGapMs: 0 })
+    await expect(s.ready()).resolves.toBeUndefined()
+    expect(s.byId(1)).toBeUndefined()
+  })
+})
+
+it('buckets type lines', () => {
+  expect(cardType('Basic Land — Mountain')).toBe('land')
+  expect(cardType('Legendary Creature — Human')).toBe('creature')
+  expect(cardType('Instant')).toBe('spell')
+  expect(cardType(undefined)).toBe('other')
+})
+
+it('builds Scryfall image urls', () => {
+  expect(scryfallImageUrl('Fable // Kiki', true)).toContain('face=back')
+  expect(new InMemoryCardService([{ grpId: 1, name: 'X', colors: [] }]).byName('x')?.grpId).toBe(1)
+})

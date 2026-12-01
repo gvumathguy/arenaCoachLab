@@ -6,6 +6,8 @@ import '../../components/chip.css'
 import '../analysis/analysis.css'
 import '../formats.css'
 import './ladders.css'
+import '../../components/sheet.css'
+import { LadderAdmin } from './LadderSheets'
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
@@ -20,7 +22,7 @@ export function LadderPage() {
     <section className="container fmt">
       <Link className="matchp__back" to="/app/ladders"><span aria-hidden="true">←</span> Ladders</Link>
       <header className="fmt__head">
-        <p className="eyebrow">{ladder.season}</p>
+        <p className="eyebrow">{ladder.season}{ladder.ended ? ' · ended' : ''}</p>
         <h1>{ladder.name}</h1>
       </header>
       <div className="panel-card">
@@ -41,6 +43,10 @@ export function LadderPage() {
             </tbody>
           </table>
         </div>
+      </div>
+      <div className="panel-card">
+        <h2 className="panel-card__h">Manage</h2>
+        <LadderAdmin key={`${ladder.id}-${ladder.players.length}`} ladder={ladder} />
       </div>
       <div className="panel-card">
         <h2 className="panel-card__h">Your matches</h2>

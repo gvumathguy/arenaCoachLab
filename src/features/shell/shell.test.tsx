@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIXTURE_LADDERS } from '../../core/fixtures'
@@ -53,7 +53,15 @@ describe('navigation', () => {
     const nav = await screen.findByRole('navigation', { name: /sections/i })
     expect(within(nav).getAllByRole('link')).toHaveLength(13)
     expect(within(nav).getByRole('link', { name: /analysis/i })).toHaveAttribute('aria-current', 'page')
-    expect(NAV.map((n) => n.label)).toEqual(['Dashboard', 'Decks', 'Ladders', 'Analysis', 'Constructed', 'Brawl', 'Limited', 'Coach', 'Overlay', 'Export', 'Settings', 'Tutorial', 'Brain'])
+    expect(NAV.filter((n) => !n.adminOnly).map((n) => n.label)).toEqual(['Dashboard', 'Decks', 'Ladders', 'Analysis', 'Constructed', 'Brawl', 'Limited', 'Coach', 'Overlay', 'Export', 'Settings', 'Tutorial', 'Brain'])
+  })
+
+  it('shows Admin only to admins', async () => {
+    const { services } = renderApp('/app')
+    const nav = await screen.findByRole('navigation', { name: /sections/i })
+    expect(within(nav).queryByRole('link', { name: /admin/i })).toBeNull()
+    await act(async () => { await services.auth.createAccount('admin@arenacoach.lab', 'longpassword') })
+    expect(within(nav).getByRole('link', { name: /admin/i })).toBeInTheDocument()
   })
 
   const GROUPS = ['Your games', 'Formats', 'AI tools', 'Account', 'Lab']

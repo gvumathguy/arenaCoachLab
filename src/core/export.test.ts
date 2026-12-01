@@ -9,12 +9,26 @@ describe('export', () => {
   it('writes a CSV header and one row per game, quoting commas and quotes', () => {
     const csv = toCsv([g], FIXTURE_DECKS)
     const [head, row] = csv.trim().split('\n')
-    expect(head).toBe('date,deck,format,bo,game,result,opponent,turns,minutes')
-    expect(row).toBe('2026-11-20,Ember Rush,Standard,Bo3,2,win,"Red, ""fast"" decks",8,11.5')
+    expect(head).toBe('date,deck,format,event,bo,game,result,score,play,opponent,turns,minutes')
+    expect(row).toBe('2026-11-20,Ember Rush,Standard,,Bo3,2,win,,play,"Red, ""fast"" decks",8,11.5')
   })
   it('writes JSON that parses back', () => {
     const parsed = JSON.parse(toJson([g], FIXTURE_DECKS))
     expect(parsed).toHaveLength(1)
     expect(parsed[0]).toMatchObject({ deck: 'Ember Rush', result: 'win', turns: 8 })
+  })
+})
+
+describe('backup', () => {
+  it('round-trips decks and games and rejects other files', async () => {
+    const { toBackup, fromBackup } = await import('./export')
+    const { FIXTURE_DECKS, FIXTURE_MATCHES } = await import('./fixtures')
+    const back = fromBackup(toBackup(FIXTURE_DECKS, FIXTURE_MATCHES))
+    expect(back.decks).toHaveLength(FIXTURE_DECKS.length)
+    expect(back.matches).toHaveLength(FIXTURE_MATCHES.length)
+    expect(() => fromBackup('nope')).toThrow(/not JSON/)
+    expect(() => fromBackup('{"app":"other"}')).toThrow(/isn’t an Arena Coach backup/)
+    const orphan = JSON.parse(toBackup([], FIXTURE_MATCHES.slice(0, 2)))
+    expect(fromBackup(JSON.stringify(orphan)).matches).toEqual([])
   })
 })

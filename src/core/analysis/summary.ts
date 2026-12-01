@@ -40,7 +40,7 @@ export function summary(games: readonly MatchResult[]): Summary {
     game1: rate(games.filter((g) => g.bo === 'Bo3' && g.gameNo === 1), won),
     postBoard: rate(games.filter((g) => g.postBoard), won),
     mulliganRate: rate(games, (g) => (g.keptCards ?? 7) < 7),
-    avgTurns: avg(games.map((g) => g.turns)),
+    avgTurns: avg(games.filter((g) => g.turns > 0).map((g) => g.turns)),
     avgMinutes: avg(games.flatMap((g) => (g.minutes == null ? [] : [g.minutes]))),
     streak,
     last10: newest.slice(0, 10).map(won),

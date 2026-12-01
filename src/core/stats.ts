@@ -26,3 +26,19 @@ export function deckSummary(_deck: Deck, matches: readonly MatchResult[]) {
 export function formatPercent(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
 }
+
+/** Decks shown in pickers and grids: not hidden by the player (or handed out by Arena). */
+export function visibleDecks<T extends { hidden?: boolean }>(decks: readonly T[]): T[] {
+  return decks.filter((d) => !d.hidden)
+}
+
+/** "September to November" (UTC months) for a set of games; "" when none. */
+export function monthSpan(matches: readonly { playedAt: string }[]): string {
+  if (!matches.length) return ''
+  const fmt = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' })
+  const ts = matches.map((m) => Date.parse(m.playedAt)).filter(Number.isFinite)
+  if (!ts.length) return ''
+  const a = fmt.format(new Date(Math.min(...ts)))
+  const b = fmt.format(new Date(Math.max(...ts)))
+  return a === b ? a : `${a} to ${b}`
+}

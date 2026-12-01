@@ -1,3 +1,4 @@
+import { CardName } from '../../../components/CardName'
 import { bestCard, cardStats, MIN_DRAWS, troubleCard } from '../../../core/analysis/cards'
 import type { MatchResult } from '../../../core/models'
 import { Kpis, pct, Rate, Section, Table } from '../parts'
@@ -15,7 +16,7 @@ export function Cards({ games }: { games: MatchResult[] }) {
       ]} />
       <Section title="Cards you draw" sub={`Win rate in games where you drew the card. Small samples (under ${MIN_DRAWS} draws) read loosely.`}>
         <Table label="Cards you draw" head={['Card', 'Games drawn', 'Win % when drawn']}
-          rows={stats.slice(0, 40).map((c) => [c.card, <span className="num">{c.drawn}</span>, <Rate r={c.winRateWhenDrawn} />])} />
+          rows={stats.slice(0, 40).map((c) => [<CardName name={c.card} />, <span className="num">{c.drawn}</span>, <Rate r={c.winRateWhenDrawn} />])} />
       </Section>
     </>
   )

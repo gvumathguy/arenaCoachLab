@@ -11,8 +11,8 @@ export function RecentMatches({ matches, label = 'Recent games' }: { matches: Ma
         <li key={m.id}>
           <Link to={`/app/matches/${m.matchId ?? m.id}`} className="games__row">
             <span className={`games__res ${m.won ? 'is-win' : 'is-loss'}`}>{m.won ? 'W' : 'L'}</span>
-            <span className="games__vs">vs <ManaPips colors={m.opponentColors} size={16} /></span>
-            <span className="games__meta">{m.opponentArchetype ?? (m.onPlay ? 'On the play' : 'On the draw')} · turn {m.turns}</span>
+            <span className="games__vs">vs {m.opponentColors.length ? <ManaPips colors={m.opponentColors} size={16} /> : m.opponentName ?? 'opponent'}</span>
+            <span className="games__meta">{m.opponentArchetype ?? m.eventName ?? (m.onPlay ? 'On the play' : 'On the draw')}{m.turns ? ` · turn ${m.turns}` : m.gameWins != null && m.bo === 'Bo3' ? ` · ${m.gameWins}–${m.gameLosses}` : ''}</span>
             <time className="games__date" dateTime={m.playedAt}>{day.format(new Date(m.playedAt))}</time>
           </Link>
         </li>

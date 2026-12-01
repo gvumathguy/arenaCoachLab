@@ -1,0 +1,105 @@
+# Live app vs Lab: parity checklist
+
+What the live Arena Coach (`schroederssoftwaresolutionsllc/mtgArenaCoach`, Flutter + Firebase)
+does, and where the Lab stands. **Real** = works for real in the browser with no backend.
+**Fake** = the screens and rules are there, behind a service interface with a fake
+(kept in this browser); making it real means writing the real implementation of that
+interface (see "Making the Lab real" below).
+
+Updated 2026-12-01.
+
+## Arena game data
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Player.log parser (decks, matches, rank, precons, Limited/Brawl events) | **Real** | `src/core/log/` ported from `mtga_log_parser.dart`; the live app's own test logs pass |
+| Player-prev.log merged with Player.log | **Real** | |
+| Read the log: remembered MTGA folder (Chromium), file upload, drop anywhere | **Real** | `BrowserLogSource`; folder handle kept in IndexedDB |
+| Desktop app reads the log straight from disk (Windows/macOS) | Not in Lab | The Lab is web only; the website path (folder/upload/drop) covers it |
+| Auto-sync every 30 s, only when the log changed | **Real** | Settings toggle; pauses while the tab is hidden |
+| Detailed Logs off / no log / empty log explained | **Real** | |
+| Per-game detail (turns, mulligans, life, cards drawn) | Partial | Demo data has it; the real parser gives one record per match (score, play/draw, opponent, event). Port `match_log.dart` next |
+| Live draft from the log (Quick, Premier, Sealed) | **Real** | `draftLog.ts` ported from `draft_log.dart`; overlay polls every second |
+| Draft pick ratings from 17lands | Partial | Ranked by your colors and curve instead (no 17lands feed); live uses `ensureDraftRatings` |
+| Deck tracker during games | Not yet | |
+
+## Card data
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Bundled card list (name, type, cost, colors by Arena id) | **Real** | `public/data/cards.json`, `mana_costs.json` copied from the live app |
+| Scryfall fallback for new cards, rate limited and cached | **Real** | `BundledCardService` |
+| Card hover / tap preview with image, flip, Open on Scryfall | **Real** | `CardName`; images load from Scryfall at runtime (nothing shipped) |
+| Card rules text in Coach answers | Partial | Coach finds named cards and reads type/cost; live reads full rules text from Scryfall server-side |
+| Card ideas (swap suggestions from the legal pool) | Not yet | |
+
+## Decks
+
+| Live app | Lab | Notes |
+|---|---|---|
+| A tab per deck, colored by its mana | **Real** | Decks from your log appear after Sync |
+| Add a deck, configure (name, format, colors), delete | **Real** | Plus paste a list in Arena format |
+| Untracked/hidden decks, Track again | **Real** | Settings → Hidden decks |
+| Deck change history between Syncs | **Real** | Recorded on Sync when a list changes |
+| Export in Arena import format (copy, .txt) | **Real** | |
+| Sideboard | **Real** | Shown in the list; exported |
+
+## Analysis and formats
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Dashboard, analysis tabs, Constructed, Limited, Brawl pages | **Real** on your data, demo data otherwise | Some panels need per-game detail (see above) |
+| Rank from the log | **Real** | |
+
+## Coach and help
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Ask the Coach (Claude via `askCoach`) | Fake | Canned, deck- and card-aware answers |
+| Quota by plan (free 5/wk, Coach 20/wk, All access 50/wk, trial 20/day), UTC reset, refund on failure | **Real rules**, local counts | Live counts on the server |
+| Abuse safety check and lockout | Partial | Word list refuses; no lockout |
+| Saved conversations | **Real** (this browser) | |
+| Support chat (10 a day, not stored) | Fake | Canned answers |
+
+## Accounts, plans, money
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Sign in: guest, email, Google, Apple; password reset | Fake | `LocalAuthService` in this browser; Apple not shown |
+| Delete account and data | **Real** for local data | |
+| RevenueCat catalogue: Ad-free, AI Coach, All access yearly, Data export, Limited Overlay | Fake checkout | Same ids, prices, entitlements; checks fail closed |
+| 3-day trial, restore purchases, cancel | Fake | |
+| Paid exports (credits) | Fake credits, **real** files | Demo data exports free |
+| Ads (AdMob/AdSense), hidden for Ad-free | Fake | House ad placeholder |
+| Invite friends (week of Ad-free per friend) | Fake | Link and counts; nobody can actually join |
+
+## Social
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Ladders: standings, notes | **Real** (in memory) | |
+| Create a ladder, add players, record results (Elo), end | **Real** (in memory) | Live: invite links, Discord results posting |
+| Ready to play | Fake | Friends ready are made up |
+| Share my profile (public page, views, new link) | **Real** (this browser) | Live: `publicProfiles` in Firestore + link previews (`shareMeta`) |
+
+## Admin and operations
+
+| Live app | Lab | Notes |
+|---|---|---|
+| Admin page (users, online now, block, trouble makers, crashes, tickets, traffic, broadcast) | Fake data | Allowlisted admins only (`admin@arenacoach.lab` in the Lab) |
+| Error monitoring with email alerts, health log, adminRollup | Not in Lab | Server-side |
+| Store listings, privacy policy, terms, CI deploys | Not in Lab | Stay with the live app until the switch |
+
+## Making the Lab real (next phase)
+
+Every fake is one class behind an interface in `src/core/services/`, built in
+`createAppServices()` (`appServices.tsx`). Swap each for a real one:
+
+1. `AuthService` → Firebase Auth (anonymous first, link email/Google/Apple), same project as the live app.
+2. `PlayerDeckRepository` → Firestore `users/{uid}/…` (the live data model in mtgArenaCoach `docs/ARCHITECTURE.md`), so existing players keep their games.
+3. `SubscriptionService` → RevenueCat Web Billing (same products), entitlements from the webhook.
+4. `CoachService`, `SupportService` → the existing `askCoach` / `supportChat` functions.
+5. `ShareService`, `ReadyService`, `AdminService`, ladders → the existing functions and collections.
+6. Port `match_log.dart` for per-game detail and `ensureDraftRatings` for real pick ratings.
+
+Then: hosting, store/legal pages, and a data check against the live app before archiving it.

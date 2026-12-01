@@ -2,7 +2,9 @@ import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
-import { useServices } from './core/services/appServices'
+import { useDecks, useServices } from './core/services/appServices'
+import { visibleDecks } from './core/stats'
+import { NoDecks } from './features/decks/NoDecks'
 import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
@@ -21,6 +23,10 @@ import { PlayerPage } from './features/ladders/PlayerPage'
 import { OverlayPage } from './features/overlay/OverlayPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { TutorialPage } from './features/tutorial/TutorialPage'
+import { AccountPage } from './features/account/AccountPage'
+import { PlansPage } from './features/account/PlansPage'
+import { PublicProfilePage } from './features/social/PublicProfilePage'
+import { AdminPage } from './features/admin/AdminPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -52,7 +58,15 @@ const page = (el: ReactNode) => <PageTransition>{el}</PageTransition>
 function DeckRoute() {
   const { deckId = '' } = useParams()
   const { decks } = useServices()
-  return decks.getDeck(deckId) ? <DeckPage deckId={deckId} /> : <Navigate to="/app" replace />
+  useDecks()
+  return decks.getDeck(deckId) ? <DeckPage deckId={deckId} /> : <Navigate to="/app/decks" replace />
+}
+/** /app/decks: the first deck, or a way to get some. */
+function DecksIndex() {
+  const { decks } = useServices()
+  useDecks()
+  const first = visibleDecks(decks.listDecks()).find((d) => d.format !== 'Brawl')
+  return first ? <Navigate to={`/app/decks/${first.id}`} replace /> : <NoDecks />
 }
 function MatchRoute() {
   const { matchId = '' } = useParams()
@@ -87,6 +101,7 @@ export function AppRoutes() {
         <Routes location={location} key={pageKey(location.pathname)}>
           <Route path="/" element={<Navigate to="/app" replace />} />
           <Route path="/app" element={page(<Dashboard />)} />
+          <Route path="/app/decks" element={page(<DecksIndex />)} />
           <Route path="/app/decks/:deckId/:tab?" element={page(<DeckRoute />)} />
           <Route path="/app/matches/:matchId" element={page(<MatchRoute />)} />
           <Route path="/app/analysis/:tab?" element={page(<AnalysisPage />)} />
@@ -104,6 +119,10 @@ export function AppRoutes() {
           <Route path="/app/settings" element={page(<SettingsPage />)} />
           <Route path="/app/tutorial" element={page(<TutorialPage />)} />
           <Route path="/app/brain" element={page(<BrainPage />)} />
+          <Route path="/app/account" element={page(<AccountPage />)} />
+          <Route path="/app/plans" element={page(<PlansPage />)} />
+          <Route path="/app/u/:shareId" element={page(<PublicProfilePage />)} />
+          <Route path="/app/admin" element={page(<AdminPage />)} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </AnimatePresence>

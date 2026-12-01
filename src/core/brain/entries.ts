@@ -255,6 +255,27 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 30, high: 90 },
     basis: 'A setup script installing about 1 GB of Flutter at every session start for everyone, or Flutter changes merged with no checks at all.',
   },
+  {
+    n: 34, when: 'Parity build: real Sync', part: 'lesson `web-react-service-container.md` + standards (services with fakes)', kind: 'lesson', verdict: 'helped',
+    what: 'Every screen read data through `useServices()`, so the real Player.log Sync, card data and a switchable demo/player repository went in behind the existing interfaces with almost no screen changes; the fakes stayed for tests.',
+    change: '—',
+    minutes: { low: 60, high: 180 },
+    basis: 'Threading real data through screens that read fixtures directly, and rewriting their tests.',
+  },
+  {
+    n: 35, when: 'Parity build: overlay', part: 'lesson `web-css-class-names-collide.md`', kind: 'lesson', verdict: 'helped',
+    what: 'Grepping before reusing `.overlay-picks` found an old rule in settings.css that would have restyled the new live overlay; removed before it shipped. Third sighting, added to the lesson.',
+    change: 'Done: lesson updated.',
+    minutes: { low: 10, high: 20 },
+    basis: 'A broken overlay layout found in screenshots, then traced to another feature’s stylesheet.',
+  },
+  {
+    n: 36, when: 'Parity build: card hover', part: 'whole brain (web testing)', kind: 'lesson', verdict: 'missing',
+    what: 'Nothing warned that Motion exit animations may never finish in jsdom: an Escape test waited for the popover to leave the DOM and timed out, though it closed in the browser.',
+    change: 'Done: new lesson `testing-motion-exit-jsdom.md` (assert the closed state; check removal in Playwright).',
+    minutes: { low: 10, high: 20 },
+    basis: 'Debugging a passing-in-browser, failing-in-test close, and finding why other dialogs passed.',
+  },
 ]
 
-export const BRAIN_FOOTER = 'Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
+export const BRAIN_FOOTER = 'Entries 34–36 come from the live-app parity build. Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'

@@ -1,0 +1,169 @@
+import { fromRow, toColors, type CardInfo, type CardRow } from '../cards/cardInfo'
+import { Listeners } from './listeners'
+
+/**
+ * Card facts for Arena card ids and names. The live app's card list ships
+ * with the Lab (public/data/cards.json, from 17lands), so a sync needs one
+ * file load; ids the list doesn't know yet (new sets) go to Scryfall.
+ */
+export interface CardService {
+  /** Loaded list: resolves once (never rejects). */
+  ready(): Promise<void>
+  byId(grpId: number): CardInfo | undefined
+  /** Case-insensitive exact name (front face of a double-faced card works too). */
+  byName(name: string): CardInfo | undefined
+  /** Facts for every id, looking up unknown ones (missing ids are left out). */
+  resolve(ids: number[]): Promise<Map<number, CardInfo>>
+  /** Changes when the list loads. */
+  version(): number
+  subscribe(fn: () => void): () => void
+}
+
+/** A card list held in memory: the base for both the bundled service and test fakes. */
+export class InMemoryCardService implements CardService {
+  protected ids = new Map<number, CardInfo>()
+  protected names = new Map<string, CardInfo>()
+  protected listeners = new Listeners()
+  protected v = 0
+
+  constructor(cards: CardInfo[] = []) {
+    this.add(cards)
+  }
+
+  protected add(cards: Iterable<CardInfo>) {
+    for (const c of cards) {
+      this.ids.set(c.grpId, c)
+      const key = c.name.toLowerCase()
+      // Prefer the first printing seen; also index the front face of "A // B".
+      if (!this.names.has(key)) this.names.set(key, c)
+      const front = key.split(' // ')[0]
+      if (!this.names.has(front)) this.names.set(front, c)
+    }
+    this.v++
+    this.listeners.notify()
+  }
+
+  ready = () => Promise.resolve()
+  byId = (grpId: number) => this.ids.get(grpId)
+  byName = (name: string) => this.names.get(name.trim().toLowerCase())
+  version = () => this.v
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+
+  async resolve(ids: number[]): Promise<Map<number, CardInfo>> {
+    await this.ready()
+    const out = new Map<number, CardInfo>()
+    for (const id of ids) {
+      const c = this.ids.get(id)
+      if (c) out.set(id, c)
+    }
+    return out
+  }
+}
+
+type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+
+/** The bundled list, loaded on first use, plus Scryfall for ids it doesn't know (rate limited, cached). */
+export class BundledCardService extends InMemoryCardService {
+  private loading: Promise<void> | null = null
+  private missing = new Set<number>()
+  private lastRequest = 0
+  private readonly base: string
+  private readonly fetchFn: Fetch
+  private readonly minGapMs: number
+
+  constructor(opts: { base?: string; fetch?: Fetch; minGapMs?: number } = {}) {
+    super()
+    this.base = opts.base ?? './data/'
+    this.fetchFn = opts.fetch ?? ((u) => fetch(u))
+    // Scryfall asks for at most 10 requests a second; stay under it.
+    this.minGapMs = opts.minGapMs ?? 125
+  }
+
+  ready = (): Promise<void> => {
+    this.loading ??= this.load()
+    return this.loading
+  }
+
+  private async load() {
+    try {
+      const [cardsRes, costsRes] = await Promise.all([this.fetchFn(`${this.base}cards.json`), this.fetchFn(`${this.base}mana_costs.json`)])
+      const rows = cardsRes.ok ? ((await cardsRes.json()) as Record<string, CardRow>) : {}
+      const costs = costsRes.ok ? ((await costsRes.json()) as Record<string, string>) : {}
+      this.add(Object.entries(rows).map(([id, r]) => fromRow(Number(id), r, costs[r[0]])))
+      this.cacheRead()
+    } catch {
+      /* no list: names stay unknown until Scryfall answers */
+    }
+  }
+
+  async resolve(ids: number[]): Promise<Map<number, CardInfo>> {
+    await this.ready()
+    const out = new Map<number, CardInfo>()
+    const unknown: number[] = []
+    for (const id of new Set(ids)) {
+      const c = this.ids.get(id)
+      if (c) out.set(id, c)
+      else if (!this.missing.has(id)) unknown.push(id)
+    }
+    const found: CardInfo[] = []
+    for (const id of unknown) {
+      const c = await this.scryfall(id)
+      if (c) {
+        found.push(c)
+        out.set(id, c)
+      }
+    }
+    if (found.length) {
+      this.add(found)
+      this.cacheWrite(found)
+    }
+    return out
+  }
+
+  private async scryfall(id: number): Promise<CardInfo | undefined> {
+    const wait = this.lastRequest + this.minGapMs - Date.now()
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    this.lastRequest = Date.now()
+    try {
+      const res = await this.fetchFn(`https://api.scryfall.com/cards/arena/${id}`)
+      if (res.status === 404) {
+        this.missing.add(id)
+        return undefined
+      }
+      if (!res.ok) return undefined
+      const j = (await res.json()) as Record<string, unknown>
+      const faces = Array.isArray(j.card_faces) ? (j.card_faces as Record<string, unknown>[]) : []
+      const front = faces[0] ?? {}
+      const colors = (Array.isArray(j.colors) ? j.colors : Array.isArray(front.colors) ? front.colors : []) as string[]
+      return {
+        grpId: id,
+        name: String(j.name ?? ''),
+        typeLine: typeof j.type_line === 'string' ? j.type_line : undefined,
+        manaValue: typeof j.cmc === 'number' ? Math.round(j.cmc) : undefined,
+        manaCost: typeof j.mana_cost === 'string' ? j.mana_cost : typeof front.mana_cost === 'string' ? (front.mana_cost as string) : undefined,
+        colors: toColors(colors.join('')),
+      }
+    } catch {
+      return undefined // network error: try again on a later sync
+    }
+  }
+
+  private static KEY = 'acl-card-cache'
+  private cacheRead() {
+    try {
+      const raw = localStorage.getItem(BundledCardService.KEY)
+      if (raw) this.add(JSON.parse(raw) as CardInfo[])
+    } catch {
+      /* no cache */
+    }
+  }
+  private cacheWrite(found: CardInfo[]) {
+    try {
+      const raw = localStorage.getItem(BundledCardService.KEY)
+      const all = [...(raw ? (JSON.parse(raw) as CardInfo[]) : []), ...found].slice(-2000)
+      localStorage.setItem(BundledCardService.KEY, JSON.stringify(all))
+    } catch {
+      /* not remembered */
+    }
+  }
+}

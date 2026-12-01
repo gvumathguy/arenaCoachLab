@@ -4,9 +4,11 @@ export interface Settings {
   theme: 'dark' | 'light'
   syncFolder: string
   showTutorial: boolean
+  /** Sync every 30 seconds while the page is open (live app default: on). */
+  autoSync: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true }
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true }
 
 export interface SettingsStore {
   get(): Settings

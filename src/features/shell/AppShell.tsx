@@ -7,6 +7,12 @@ import { Logo } from '../../components/Logo'
 import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import { groupOf, sectionOf } from './nav'
+import { LogDropZone } from '../sync/LogDropZone'
+import { BroadcastBanner } from '../admin/BroadcastBanner'
+import '../../components/sheet.css'
+import { Link } from 'react-router'
+import { useUser } from '../../core/services/appServices'
+import '../account/account.css'
 import './shell.css'
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -25,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="brand__tag">Lab</span>
           </a>
           <div className="topbar__right">
+            <AccountChip />
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
               {/* Moon in dark, sun in light: a short crossfade with a small turn (reduced motion keeps only the fade). */}
               <AnimatePresence initial={false} mode="popLayout">
@@ -53,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        <BroadcastBanner />
         <div className="shell__body">
           {!phone && <Sidebar />}
           <div className="shell__content">
@@ -62,12 +70,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.
             Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
           </p>
-          <p className="footer__lab">Lab build: all data is made up and stays in your browser.</p>
+          <p className="footer__lab">Lab build: demo data is made up; your own Arena log is read and kept only in this browser.</p>
         </footer>
           </div>
         </div>
         {phone && <BottomBar />}
+        <LogDropZone />
       </div>
     </MotionConfig>
+  )
+}
+
+function AccountChip() {
+  const user = useUser()
+  return (
+    <Link to="/app/account" className="account-chip">{user ? (user.anonymous ? 'Guest' : user.displayName ?? user.email) : 'Sign in'}</Link>
   )
 }

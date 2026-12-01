@@ -1,16 +1,21 @@
 # Arena Coach Lab
 
 ## What this is
-A small, fake version of Arena Coach (the live Flutter app in
-`schroederssoftwaresolutionsllc/mtgArenaCoach`) built as a web app to compare
-design and motion against the real app, and to exercise and improve sssBrain.
-Design: `docs/superpowers/specs/2026-12-01-arenacoach-lab-design.md`.
+A web version of Arena Coach (the live Flutter app in
+`schroederssoftwaresolutionsllc/mtgArenaCoach`), started to compare design and
+motion and to exercise sssBrain, and now being brought to feature parity so it
+can replace the live app (which will be archived). Parity checklist:
+`docs/PARITY.md`. Original design: `docs/superpowers/specs/2026-12-01-arenacoach-lab-design.md`.
 
 ## Stack
 - Vite + React 19 + TypeScript, `motion` for animation, `react-router` for routes
 - Fonts: Urbanist + DM Mono from Google Fonts (the artifact host allows it; no font files shipped)
 - Vitest + Testing Library (jsdom); Playwright (preinstalled Chromium) for screenshots
-- No backend: no Firebase, purchases, ads, or network calls. Fake data only.
+- No backend yet: no Firebase, real purchases or ads. The player's Arena log is
+  read and kept in the browser (localStorage/IndexedDB); accounts, plans, Coach,
+  social and admin are fakes behind service interfaces (see `docs/PARITY.md`).
+- Network: only Scryfall (card lookups for ids the bundled list lacks, and card
+  images in hover previews). Nothing about the player is ever sent.
 
 ## Commands
 - Run: `npm run dev`
@@ -19,8 +24,11 @@ Design: `docs/superpowers/specs/2026-12-01-arenacoach-lab-design.md`.
 - Screenshots: `npm run shots` (only when asked)
 
 ## Project structure
-- `src/core/`: models, fixtures, pure logic (no React imports), and
-  `services/` (interfaces + fakes, wired in `appServices.tsx`)
+- `src/core/`: models, fixtures, pure logic (no React imports), `log/` (Player.log
+  and draft parsers ported from the live app), `cards/`, and `services/`
+  (interfaces + real/fake implementations, wired in `appServices.tsx`:
+  `createAppServices` for the app, `createFakeServices` for tests)
+- `public/data/`: the live app's bundled card list (`cards.json`, `mana_costs.json`)
 - `src/features/<feature>/`: screens (landing, dashboard, decks, coach, shell)
 - `src/components/`, `src/styles/`: shared UI and design tokens
 - `docs/BRAIN_LOG.md`: where sssBrain applied, helped, conflicted, or was missing
@@ -37,7 +45,11 @@ Project-specific rules:
 - Never write to mtgArenaCoach or any SSS Firebase project.
 - WUBRG colors are standard, recognizable shades; the rest of the palette is
   muted blues, blacks and grays, with petrol (teal) and brass (gold) accents.
-- No Wizards card art or official mana symbol files. Keep the Fan Content notice.
+- No Wizards card art or official mana symbol files in the repo. Card images
+  appear only in hover previews, loaded from Scryfall at runtime as the live app
+  does. Keep the Fan Content notice.
+- Demo data stays available (a switch on the dashboard and in Settings) and is
+  what tests run on; the player's own data never mixes with it.
 
 ## Notes for Claude
 - Don't regenerate the `docs/compare/` screenshots as part of a change; the

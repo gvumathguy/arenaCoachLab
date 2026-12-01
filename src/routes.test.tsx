@@ -4,9 +4,17 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from './test/renderApp'
 
 describe('routes', () => {
-  it('unknown deck id falls back to the dashboard', async () => {
+  it('unknown deck id falls back to the first deck', async () => {
     renderApp('/app/decks/nope')
-    expect(await screen.findByRole('heading', { level: 1, name: /dashboard/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Ember Rush/ })).toBeInTheDocument()
+  })
+  it('Decks with no decks offers to connect the Arena log', async () => {
+    const { createFakeServices } = await import('./core/services/appServices')
+    const svc = createFakeServices()
+    for (const d of [...svc.decks.listDecks()]) svc.decks.removeDeck(d.id)
+    renderApp('/app/decks', svc)
+    expect(await screen.findByRole('heading', { level: 1, name: /No decks yet/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Upload Player.log/ })).toBeInTheDocument()
   })
   it('coach route shows the selected deck', async () => {
     renderApp('/app/coach?deck=ember-rush')

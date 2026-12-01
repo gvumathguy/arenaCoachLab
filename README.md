@@ -1,14 +1,17 @@
 # Arena Coach Lab
 
-A small, fake version of Arena Coach for comparing design and motion with the
-live app. Landing page → dashboard with Sync → color-themed deck tabs → Ask the
-Coach. All data is made up and stays in the browser.
+Arena Coach as a web app, being brought to parity with the live Flutter app
+(`docs/PARITY.md`). Sync reads your real Arena `Player.log` in the browser
+(connect the MTGA folder, upload it, or drop it on the page); demo data is there
+until you do. Accounts, plans, Coach, social and admin are still fakes behind
+service interfaces. Nothing about you leaves the browser.
 
 | Folder | What's in it |
 |---|---|
-| `src/core/` | Models, fixtures, stats, fake services |
-| `src/features/` | Landing, dashboard, decks, coach, app shell |
-| `docs/` | Design, plan, brain log, comparison screenshots |
+| `src/core/` | Models, log parsers, card data, stats, services (real and fake) |
+| `src/features/` | Dashboard, decks, analysis, formats, coach, overlay, account, plans, social, admin, settings |
+| `public/data/` | Bundled card list (from the live app) |
+| `docs/` | Parity checklist, design, brain log, comparison screenshots |
 | `.sss-brain/`, `.claude/skills/` | SSS team brain (copied from sssBrain) |
 
 ## Quick start

@@ -1,4 +1,4 @@
-import { DAY_MS, NOW_MS } from '../clock'
+import { DAY_MS, nowMs } from '../clock'
 import type { Bo, Deck, Format, MatchResult } from '../models'
 
 export interface GameFilter {
@@ -13,7 +13,7 @@ export const DEFAULT_FILTER: GameFilter = { bo: 'all', period: 'all', deckId: 'a
 const DAYS: Record<GameFilter['period'], number> = { all: Infinity, '90d': 90, '30d': 30, '7d': 7 }
 
 export function applyFilter(games: readonly MatchResult[], f: GameFilter, decks: readonly Deck[]): MatchResult[] {
-  const cutoff = NOW_MS - DAYS[f.period] * DAY_MS
+  const cutoff = nowMs() - DAYS[f.period] * DAY_MS
   const formatOf = new Map(decks.map((d) => [d.id, d.format]))
   return games.filter((m) =>
     (f.bo === 'all' || (m.bo ?? 'Bo1') === f.bo) &&

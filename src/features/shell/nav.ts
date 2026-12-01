@@ -1,5 +1,5 @@
 export type NavGroupId = 'games' | 'formats' | 'ai' | 'account' | 'lab'
-export interface NavItem { id: string; label: string; path: string; icon: IconName; phone: 'bar' | 'more'; group: NavGroupId }
+export interface NavItem { id: string; label: string; path: string; icon: IconName; phone: 'bar' | 'more'; group: NavGroupId; adminOnly?: boolean }
 export type IconName = 'more' | 'dash' | 'decks' | 'analysis' | 'coach' | 'constructed' | 'limited' | 'brawl' | 'ladders' | 'export' | 'overlay' | 'settings' | 'tutorial' | 'brain'
 
 /** The real app's nav groups (app/lib/features/home/nav_groups.dart), plus the Lab's own. */
@@ -14,7 +14,7 @@ export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
 /** The real app's sections in its nav order, minus Admin, plus Analysis, Tutorial and the Lab's Brain page. */
 export const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', path: '/app', icon: 'dash', phone: 'bar', group: 'games' },
-  { id: 'decks', label: 'Decks', path: '/app/decks/ember-rush', icon: 'decks', phone: 'bar', group: 'games' },
+  { id: 'decks', label: 'Decks', path: '/app/decks', icon: 'decks', phone: 'bar', group: 'games' },
   { id: 'ladders', label: 'Ladders', path: '/app/ladders', icon: 'ladders', phone: 'more', group: 'games' },
   { id: 'analysis', label: 'Analysis', path: '/app/analysis', icon: 'analysis', phone: 'bar', group: 'games' },
   { id: 'constructed', label: 'Constructed', path: '/app/constructed', icon: 'constructed', phone: 'more', group: 'formats' },
@@ -25,6 +25,7 @@ export const NAV: NavItem[] = [
   { id: 'export', label: 'Export', path: '/app/export', icon: 'export', phone: 'more', group: 'ai' },
   { id: 'settings', label: 'Settings', path: '/app/settings', icon: 'settings', phone: 'more', group: 'account' },
   { id: 'tutorial', label: 'Tutorial', path: '/app/tutorial', icon: 'tutorial', phone: 'more', group: 'account' },
+  { id: 'admin', label: 'Admin', path: '/app/admin', icon: 'settings', phone: 'more', group: 'account', adminOnly: true },
   { id: 'brain', label: 'Brain', path: '/app/brain', icon: 'brain', phone: 'more', group: 'lab' },
 ]
 
@@ -39,4 +40,9 @@ export function sectionOf(pathname: string): string {
   if (seg === '') return 'dashboard'
   if (seg === 'matches') return 'analysis'
   return seg
+}
+
+/** The sections a user sees: Admin only for admins. */
+export function navFor(admin: boolean): NavItem[] {
+  return NAV.filter((n) => !n.adminOnly || admin)
 }

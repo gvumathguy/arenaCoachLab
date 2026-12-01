@@ -1,0 +1,110 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { renderApp } from '../../test/renderApp'
+import { LocalAuthService, LocalSubscriptionService } from '../../core/services/accountService'
+
+afterEach(() => localStorage.clear())
+
+describe('accounts', () => {
+  it('validates, creates an account, signs out and back in', async () => {
+    const auth = new LocalAuthService()
+    await expect(auth.createAccount('bad', 'longpassword')).rejects.toThrow(/valid email/)
+    await expect(auth.createAccount('a@b.co', 'short')).rejects.toThrow(/8 characters/)
+    const u = await auth.createAccount('a@b.co', 'longpassword')
+    expect(u).toMatchObject({ email: 'a@b.co', anonymous: false, admin: false })
+    await expect(auth.createAccount('a@b.co', 'longpassword')).rejects.toThrow(/already/)
+    auth.signOut()
+    await expect(auth.signIn('a@b.co', 'wrongpassword')).rejects.toThrow(/Wrong/)
+    expect((await auth.signIn('A@B.co', 'longpassword')).uid).toBe(u.uid)
+  })
+
+  it('a guest who creates an account keeps their uid', async () => {
+    const auth = new LocalAuthService()
+    const g = auth.continueAsGuest()
+    expect((await auth.createAccount('g@b.co', 'longpassword')).uid).toBe(g.uid)
+  })
+
+  it('admins come from the allowlist', async () => {
+    const auth = new LocalAuthService()
+    expect((await auth.createAccount('admin@arenacoach.lab', 'longpassword')).admin).toBe(true)
+  })
+
+  it('deleting an account forgets it and calls onDelete', async () => {
+    const deleted: string[] = []
+    const auth = new LocalAuthService({ onDelete: (uid) => deleted.push(uid) })
+    const u = await auth.createAccount('d@b.co', 'longpassword')
+    await auth.deleteAccount()
+    expect(deleted).toEqual([u.uid])
+    expect(auth.user()).toBeNull()
+    await expect(auth.signIn('d@b.co', 'longpassword')).rejects.toThrow()
+  })
+})
+
+describe('billing', () => {
+  it('fails closed when signed out and grants entitlements on purchase', async () => {
+    const auth = new LocalAuthService()
+    const b = new LocalSubscriptionService(auth)
+    expect(b.has('coach')).toBe(false)
+    expect(await b.purchase('mtgac_coach_monthly')).toBe('signed-out')
+    auth.continueAsGuest()
+    expect(await b.purchase('mtgac_all_yearly')).toBe('ok')
+    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack'])
+    expect(b.state().exportCredits).toBe(50)
+    b.cancel('mtgac_all_yearly')
+    expect(b.has('coach')).toBe(false)
+  })
+
+  it('the trial runs once, for three days, with one export', () => {
+    let now = Date.parse('2026-12-01T00:00:00Z')
+    const auth = new LocalAuthService()
+    auth.continueAsGuest()
+    const b = new LocalSubscriptionService(auth, { clock: () => now })
+    expect(b.canStartTrial()).toBe(true)
+    b.startTrial()
+    expect(b.trialActive()).toBe(true)
+    expect(b.state().exportCredits).toBe(1)
+    expect(b.canStartTrial()).toBe(false)
+    now += 3 * 86_400_000 + 1
+    expect(b.trialActive()).toBe(false)
+    expect(b.useExportCredit()).toBe(true)
+    expect(b.useExportCredit()).toBe(false)
+  })
+
+  it('plans are kept per account', async () => {
+    const auth = new LocalAuthService()
+    const b = new LocalSubscriptionService(auth)
+    await auth.createAccount('p@b.co', 'longpassword')
+    await b.purchase('mtgac_adfree_monthly')
+    auth.signOut()
+    expect(b.has('ad_free')).toBe(false)
+    await auth.signIn('p@b.co', 'longpassword')
+    expect(b.has('ad_free')).toBe(true)
+  })
+})
+
+describe('account screens', () => {
+  it('signs up from the Account page and the top bar shows the email', async () => {
+    renderApp('/app/account')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Create account' }))
+    await userEvent.type(screen.getByLabelText('Email'), 'new@player.co')
+    await userEvent.type(screen.getByLabelText('Password'), 'longpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByRole('link', { name: 'new@player.co' })).toBeInTheDocument()
+  })
+
+  it('a test purchase on Plans hides the ad on the dashboard', async () => {
+    const { services } = renderApp('/app/plans')
+    services.auth.continueAsGuest()
+    const card = (await screen.findByRole('heading', { name: 'Ad-free' })).closest('li')!
+    await userEvent.click(within(card as HTMLElement).getByRole('button', { name: /Subscribe/ }))
+    expect(within(card as HTMLElement).getByText('Active')).toBeInTheDocument()
+    expect(services.billing.has('ad_free')).toBe(true)
+  })
+
+  it('shows an ad on the dashboard for free users', async () => {
+    renderApp('/app')
+    expect(await screen.findByRole('complementary', { name: 'Advertisement' })).toBeInTheDocument()
+  })
+})

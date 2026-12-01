@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
-import { useMatches, useServices } from '../../core/services/appServices'
-import { deckSummary, formatPercent, recent } from '../../core/stats'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { deckSummary, formatPercent, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
 import { FormatChips } from './FormatChips'
@@ -13,6 +13,8 @@ import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './de
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
+import { DeckChanges, DeckSettingsSheet, ExportDeckSheet, NewDeckSheet } from './DeckSheets'
+import { useState } from 'react'
 import '../../components/button.css'
 import './decks.css'
 
@@ -28,12 +30,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const tab = VIEWS.find((v) => v.id === rawTab)?.id ?? 'overview'
   const suffix = tab === 'overview' ? '' : `/${tab}`
   useMatches() // re-render after a Sync
+  useDecks() // and after a deck is edited
   const deck = decks.getDeck(deckId)!
   const matches = decks.matchesFor(deckId)
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
-  const pickable = decks.listDecks().filter((d) => d.format !== 'Brawl')
+  const pickable = visibleDecks(decks.listDecks()).filter((d) => d.format !== 'Brawl' || d.id === deckId)
   const [params] = useSearchParams()
   const phone = useMediaQuery(PHONE_QUERY)
   const fmt = effectiveFormat(params.get('fmt'), deck)
@@ -43,7 +46,9 @@ export function DeckPage({ deckId }: { deckId: string }) {
     const shown = inFormat(pickable, f)
     openDeck(shown.some((d) => d.id === deckId) ? deckId : shown[0].id, f)
   }
-  const avgTurns = matches.length ? matches.reduce((n, m) => n + m.turns, 0) / matches.length : 0
+  const timed = matches.filter((m) => m.turns > 0)
+  const [sheet, setSheet] = useState<'settings' | 'export' | 'new' | null>(null)
+  const avgTurns = timed.length ? timed.reduce((n, m) => n + m.turns, 0) / timed.length : 0
 
   return (
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient, ['--deck-wash' as string]: deckWash(deck.colors) }}>
@@ -52,7 +57,10 @@ export function DeckPage({ deckId }: { deckId: string }) {
         <div className="deck-picker">
           <div className="deck-picker__row">
             <FormatChips counts={formatCounts(pickable)} value={fmt} onChange={chooseFormat} />
-            {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
+            <span className="deck-picker__end">
+              <button type="button" className="chip chip--sm" onClick={() => setSheet('new')} aria-label="New deck">+ New deck</button>
+              {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
+            </span>
           </div>
           {phone ? (
             <AllDecks decks={pickable} currentId={deckId} trigger="switcher" record={`${s.record.wins}–${s.record.losses}`} onPick={(d) => openDeck(d.id, d.format)} />
@@ -82,9 +90,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 </div>
                 <h1>{deck.name}</h1>
               </div>
-              <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}`}>
-                Ask the coach about this deck
-              </Link>
+              <div className="deck-head__actions">
+                <button type="button" className="chip chip--sm" onClick={() => setSheet('settings')}>Deck settings</button>
+                <button type="button" className="chip chip--sm" onClick={() => setSheet('export')}>Export</button>
+                <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}`}>
+                  Ask the coach about this deck
+                </Link>
+              </div>
             </header>
 
             <nav className="deck-views" aria-label="Deck views">
@@ -108,7 +120,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 </div>
                 <div className="deck-stat">
                   <p className="deck-stat__lbl">Average game</p>
-                  <p className="deck-stat__num num">{avgTurns.toFixed(1)} <small>turns</small></p>
+                  <p className="deck-stat__num num">{avgTurns ? <>{avgTurns.toFixed(1)} <small>turns</small></> : '—'}</p>
                 </div>
               </div>
   
@@ -122,6 +134,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                   <DeckList deck={deck} />
                 </div>
               </div>
+              <DeckChanges deck={deck} />
             </>)}
             {tab === 'suggestions' && <Suggestions deck={deck} games={matches} />}
             {tab === 'sideboard' && <SideboardPlans games={matches} />}
@@ -129,6 +142,9 @@ export function DeckPage({ deckId }: { deckId: string }) {
           </motion.div>
         </AnimatePresence>
       </div>
+      <DeckSettingsSheet key={`s-${deck.id}-${sheet}`} deck={deck} open={sheet === 'settings'} onClose={() => setSheet(null)} />
+      <ExportDeckSheet deck={deck} open={sheet === 'export'} onClose={() => setSheet(null)} />
+      <NewDeckSheet open={sheet === 'new'} onClose={() => setSheet(null)} />
     </section>
   )
 }

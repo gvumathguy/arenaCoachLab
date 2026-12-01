@@ -1,0 +1,204 @@
+import { setRealClock } from '../clock'
+import { MtgaLogState, mergeLogs } from '../log/mtgaLogParser'
+import { cardIds, importParsed } from '../log/toLab'
+import type { ParsedLog } from '../log/types'
+import type { CardService } from './cardService'
+import type { ImportTarget } from './deckRepository'
+import { Listeners } from './listeners'
+import type { LogSource, LogText } from './logSource'
+import type { SyncPhase, SyncService } from './syncService'
+
+/** Why the last Sync didn't save anything. */
+export type SyncProblem = 'no-source' | 'needs-permission' | 'no-detailed-logs' | 'empty' | 'failed'
+
+export interface SyncReport {
+  decks: number
+  games: number
+  playerName?: string
+  unassigned: number
+  linesRead: number
+}
+
+/** Lets the page paint while a big log is parsed. */
+const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0))
+
+/** Parses log text a chunk of lines at a time, yielding between chunks. */
+export async function parseLogAsync(text: string, chunkLines = 20_000): Promise<ParsedLog> {
+  const s = new MtgaLogState()
+  let start = 0
+  let n = 0
+  while (start <= text.length) {
+    let end = text.indexOf('\n', start)
+    if (end < 0) end = text.length
+    s.line(text.substring(start, end))
+    start = end + 1
+    if (++n % chunkLines === 0) await yieldToPage()
+  }
+  return s.result()
+}
+
+/**
+ * The real Sync: read Player.log (and Player-prev.log) → parse → resolve card
+ * names → merge into the player's saved decks and games. Same phases as the
+ * live app's sync_service.dart; nothing leaves the browser.
+ */
+export class LogSyncService implements SyncService {
+  phase: SyncPhase = 'idle'
+  lastSyncedAt: string | null = null
+  lastAdded = 0
+  problem: SyncProblem | null = null
+  problemDetail = ''
+  report: SyncReport | null = null
+  private inFlight: Promise<{ added: number }> | null = null
+  private listeners = new Listeners()
+  private readonly source: LogSource
+  private readonly cards: CardService
+  private readonly target: ImportTarget
+  private readonly minStepMs: number
+
+  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number } = {}) {
+    this.source = source
+    this.cards = cards
+    this.target = target
+    // Each phase shows at least this long, so a fast Sync still reads as steps.
+    this.minStepMs = opts.minStepMs ?? 350
+    try {
+      this.lastSyncedAt = localStorage.getItem('acl-last-sync')
+    } catch {
+      /* none */
+    }
+  }
+
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+
+  /** Sync from a click: may ask the browser for permission to read the folder. */
+  sync(): Promise<{ added: number }> {
+    return this.start(false)
+  }
+
+  /** Auto-sync tick: never asks for anything, skips when the log hasn't changed, shows no phases. */
+  syncQuietly(): Promise<{ added: number }> {
+    return this.start(true)
+  }
+
+  /** Sync these files (dropped or uploaded): they become the source. */
+  syncFiles(files: File[] | LogText[]): Promise<{ added: number }> {
+    this.source.useFiles(files)
+    return this.start(false)
+  }
+
+  private start(quiet: boolean) {
+    if (this.inFlight) return this.inFlight
+    this.inFlight = this.run(quiet).finally(() => {
+      this.inFlight = null
+    })
+    return this.inFlight
+  }
+
+  reset() {
+    this.lastSyncedAt = null
+    this.lastAdded = 0
+    this.problem = null
+    this.report = null
+    try {
+      localStorage.removeItem('acl-last-sync')
+    } catch {
+      /* fine */
+    }
+    this.set('idle')
+  }
+
+  private async step<T>(phase: SyncPhase, quiet: boolean, work: () => Promise<T>): Promise<T> {
+    if (quiet) return work()
+    this.set(phase)
+    const [r] = await Promise.all([work(), new Promise((res) => setTimeout(res, this.minStepMs))])
+    return r
+  }
+
+  private fail(problem: SyncProblem, detail = '', quiet = false) {
+    if (quiet && (problem === 'needs-permission' || problem === 'no-source')) {
+      // Auto-sync stays out of the way; the button explains on the next press.
+      this.problem = problem
+      this.listeners.notify()
+      return { added: 0 }
+    }
+    this.problem = problem
+    this.problemDetail = detail
+    this.set('idle')
+    return { added: 0 }
+  }
+
+  private async run(quiet: boolean): Promise<{ added: number }> {
+    const read = await this.step('reading', quiet, () => this.source.read({ quiet }))
+    if (read.kind === 'unchanged') return { added: 0 }
+    if (read.kind === 'no-source') return this.fail('no-source', '', quiet)
+    if (read.kind === 'needs-permission') return this.fail('needs-permission', '', quiet)
+    if (read.kind === 'failed') return this.fail('failed', read.message, quiet)
+
+    const parsed = await this.step('parsing', quiet, async () => {
+      const logs: ParsedLog[] = []
+      for (const f of read.files) logs.push(await parseLogAsync(f.text))
+      return mergeLogs(logs)
+    })
+    if (!parsed.detailedLogsEnabled) return this.fail('no-detailed-logs', '', quiet)
+
+    const result = await this.step('merging', quiet, async () => {
+      await this.cards.resolve(cardIds(parsed))
+      const data = importParsed(parsed, this.cards)
+      const added = this.target.importData(data)
+      return { data, added }
+    })
+    if (!result.data.decks.length && !result.data.matches.length) return this.fail('empty', '', quiet)
+
+    setRealClock(true)
+    this.problem = null
+    this.lastAdded = result.added
+    this.lastSyncedAt = new Date().toISOString()
+    this.report = { decks: result.data.decks.length, games: result.data.matches.length, playerName: result.data.playerName, unassigned: result.data.unassigned, linesRead: parsed.linesRead }
+    try {
+      localStorage.setItem('acl-last-sync', this.lastSyncedAt)
+    } catch {
+      /* fine */
+    }
+    if (quiet && result.added === 0) {
+      this.listeners.notify()
+      return { added: 0 }
+    }
+    this.set('saved')
+    return { added: result.added }
+  }
+
+  private set(phase: SyncPhase) {
+    this.phase = phase
+    this.listeners.notify()
+  }
+}
+
+/**
+ * Auto-sync, as in the live app: while the page is open and visible, every
+ * `intervalMs` (30 s) a quiet Sync that reads nothing when the log hasn't
+ * changed and never asks for permission.
+ */
+export class AutoSync {
+  private timer: ReturnType<typeof setInterval> | null = null
+  private readonly sync: LogSyncService
+  private readonly intervalMs: number
+  constructor(sync: LogSyncService, intervalMs = 30_000) {
+    this.sync = sync
+    this.intervalMs = intervalMs
+  }
+  get running() {
+    return this.timer != null
+  }
+  start() {
+    if (this.timer) return
+    this.timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void this.sync.syncQuietly()
+    }, this.intervalMs)
+  }
+  stop() {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = null
+  }
+}
