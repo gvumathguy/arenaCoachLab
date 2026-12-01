@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import type { GameReplay, ReplayTurn } from '../log/gameLog'
+import { flagSummary, playFlags } from './playFlags'
+
+const LAND = 1
+const BEAR = 2
+const BOLT = 3
+const cards = { isLand: (id: number) => id === LAND, name: (id: number) => ({ 1: 'Forest', 2: 'Bear', 3: 'Ogre' })[id] ?? `#${id}` }
+const turn = (n: number, mine: boolean, o: Partial<ReplayTurn> = {}): ReplayTurn => ({
+  turn: n, mine, life: [20, 20], hand: [], oppHand: 5, library: [40, 40], battlefield: [[], []], graveyard: [[], []], exile: [[], []], events: [], ...o,
+})
+const replay = (turns: ReplayTurn[], o: Partial<GameReplay> = {}): GameReplay => ({ matchId: 'm', gameNumber: 1, mulligans: 0, oppMulligans: 0, openingHand: [LAND, LAND, LAND, BEAR, BEAR, BOLT, BOLT], openingLands: 3, turns, ...o })
+
+describe('play flags', () => {
+  it('flags a land Arena offered that wasn’t played, but not on the last turn', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: true, castable: [] } }), turn(2, false), turn(3, true, { offered: { land: true, castable: [] } })]), cards)
+    expect(f.map((x) => [x.kind, x.turn])).toEqual([['missed-land', 1]])
+  })
+  it('a land played that turn is fine', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: true, castable: [] }, events: [{ who: 'me', kind: 'land', grpId: LAND }] }), turn(2, false)]), cards)
+    expect(f).toEqual([])
+  })
+  it('without Arena’s offers, a land left in hand counts', () => {
+    expect(playFlags(replay([turn(1, true, { hand: [LAND, BEAR] }), turn(2, false)]), cards).map((x) => x.kind)).toEqual(['missed-land'])
+  })
+  it('names spells left castable at the end of a turn', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR, BOLT, BEAR] } }), turn(2, false)]), cards)
+    expect(f[0]).toMatchObject({ kind: 'castable-left', cards: [BEAR, BOLT] })
+    expect(f[0].text).toContain('Bear and Ogre castable')
+  })
+  it('flags a seven-card keep with one land, not a mulligan', () => {
+    expect(playFlags(replay([turn(1, true)], { openingLands: 1 }), cards)[0].kind).toBe('risky-keep')
+    expect(playFlags(replay([turn(1, true)], { openingLands: 1, mulligans: 1, openingHand: [1, 2, 2, 2, 2, 2] }), cards)).toEqual([])
+  })
+  it('notes being stuck on lands and flooding as context', () => {
+    const bf = (n: number) => [Array.from({ length: n }, () => ({ grpId: LAND, land: true })), []] as ReplayTurn['battlefield']
+    const t = [1, 3, 5, 7, 9, 11].map((n, i) => turn(n, true, { battlefield: bf(i === 3 ? 2 : 7), hand: i === 5 ? [LAND, LAND] : [BEAR], events: [{ who: 'me', kind: 'land', grpId: LAND }] }))
+    const f = playFlags(replay([...t, turn(12, false)]), cards)
+    expect(f.filter((x) => x.tone === 'note').map((x) => x.kind)).toEqual(['stuck-on-lands', 'flooded'])
+    expect(flagSummary(f)).toBeNull()
+  })
+  it('sums up the ones worth a look', () => {
+    const f = playFlags(replay([turn(1, true, { offered: { land: true, castable: [BEAR] } }), turn(2, false)]), cards)
+    expect(flagSummary(f)).toBe('Worth a look: 1 missed land drop and 1 turn ended with spells castable.')
+  })
+})

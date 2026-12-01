@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useLogSource, useServices, useSyncState } from '../../core/services/appServices'
 import { LOG_LOCATIONS } from '../../core/services/logSource'
-import { FIRST_GAMES } from '../../core/firstGames'
+import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
+import { DetailedLogsStatus } from './DetailedLogs'
 import '../../components/chip.css'
 import './sync.css'
 
@@ -26,6 +27,7 @@ export function ConnectLog({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`connect ${compact ? 'connect--compact' : ''}`}>
+      <DetailedLogsStatus />
       {kind !== 'none' && (
         <p className="connect__now">
           Reading <strong>{logs.label()}</strong>
@@ -76,7 +78,7 @@ export function ConnectLog({ compact = false }: { compact?: boolean }) {
 const PROBLEM_TEXT: Record<string, string> = {
   'no-source': 'Connect your Arena log first.',
   'needs-permission': 'Your browser needs one click to read the MTGA folder again. Press Sync.',
-  'no-detailed-logs': 'That log has no game data. Turn on Detailed Logs (Plugin Support) in Arena’s Options → Account, restart Arena, play a game, then Sync.',
+  'no-detailed-logs': `That log has no game data: Detailed Logs is off. ${DETAILED_LOGS.how} Play a game, then Sync.`,
   empty: FIRST_GAMES.noMatches,
   failed: 'The log couldn’t be read.',
 }

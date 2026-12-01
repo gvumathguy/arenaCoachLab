@@ -7,9 +7,13 @@ import type { ImportTarget } from './deckRepository'
 import { Listeners } from './listeners'
 import type { LogSource, LogText } from './logSource'
 import type { SyncPhase, SyncService } from './syncService'
+import type { ReplayStore } from './replayStore'
 
 /** Why the last Sync didn't save anything. */
 export type SyncProblem = 'no-source' | 'needs-permission' | 'no-detailed-logs' | 'empty' | 'failed'
+
+/** Arena's Detailed Logs setting as the newest log shows it. */
+export type DetailedLogs = 'on' | 'off' | null
 
 export interface SyncReport {
   decks: number
@@ -49,14 +53,18 @@ export class LogSyncService implements SyncService {
   problem: SyncProblem | null = null
   problemDetail = ''
   report: SyncReport | null = null
+  /** Whether Arena's Detailed Logs is on, from the newest log read (null: not read yet). */
+  detailedLogs: DetailedLogs = null
   private inFlight: Promise<{ added: number }> | null = null
   private listeners = new Listeners()
   private readonly source: LogSource
   private readonly cards: CardService
   private readonly target: ImportTarget
   private readonly minStepMs: number
+  private readonly replays?: ReplayStore
 
-  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number } = {}) {
+  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore } = {}) {
+    this.replays = opts.replays
     this.source = source
     this.cards = cards
     this.target = target
@@ -64,6 +72,8 @@ export class LogSyncService implements SyncService {
     this.minStepMs = opts.minStepMs ?? 350
     try {
       this.lastSyncedAt = localStorage.getItem('acl-last-sync')
+      const d = localStorage.getItem('acl-detailed-logs')
+      this.detailedLogs = d === 'on' || d === 'off' ? d : null
     } catch {
       /* none */
     }
@@ -95,7 +105,20 @@ export class LogSyncService implements SyncService {
     return this.inFlight
   }
 
+  private setDetailed(d: DetailedLogs) {
+    if (d === this.detailedLogs) return
+    this.detailedLogs = d
+    try {
+      if (d) localStorage.setItem('acl-detailed-logs', d)
+      else localStorage.removeItem('acl-detailed-logs')
+    } catch {
+      /* fine */
+    }
+    // No notify here: the Sync's next step (or reset's) tells listeners.
+  }
+
   reset() {
+    this.setDetailed(null)
     this.lastSyncedAt = null
     this.lastAdded = 0
     this.problem = null
@@ -140,12 +163,16 @@ export class LogSyncService implements SyncService {
       for (const f of read.files) logs.push(await parseLogAsync(f.text))
       return mergeLogs(logs)
     })
+    // Arena's own line at the top of the newest log is the answer; without it, JSON traffic means on.
+    this.setDetailed(parsed.detailedLogs ?? (parsed.detailedLogsEnabled ? 'on' : 'off'))
     if (!parsed.detailedLogsEnabled) return this.fail('no-detailed-logs', '', quiet)
 
     const result = await this.step('merging', quiet, async () => {
       await this.cards.resolve(cardIds(parsed))
       const data = importParsed(parsed, this.cards)
       const added = this.target.importData(data)
+      // Replays go to their own store (this browser), not into the saved games.
+      if (this.replays && Object.keys(data.replays).length) await this.replays.putMany(data.replays)
       return { data, added }
     })
     if (!result.data.decks.length && !result.data.matches.length) return this.fail('empty', '', quiet)

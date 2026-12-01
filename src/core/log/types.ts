@@ -77,4 +77,8 @@ export interface ParsedLog {
   allDeckIds?: string[]
   /** Decks the player deleted in Arena during this log (Deck_DeleteDeck). */
   deletedDeckIds: string[]
+  /** Every game played turn by turn (GRE messages), with its replay. */
+  games?: import('./gameLog').ArenaGame[]
+  /** Arena's own line at the top of the log; undefined when the log doesn't have it (a cut log). */
+  detailedLogs?: 'on' | 'off'
 }

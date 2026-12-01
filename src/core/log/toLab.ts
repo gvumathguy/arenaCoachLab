@@ -4,7 +4,8 @@ import { TIERS } from '../ranks'
 import type { CardService } from '../services/cardService'
 import { classifyEvent, formatFromDeckFormat } from './eventFormat'
 import { isPlayerCreated } from './mtgaLogParser'
-import type { ArenaCard, ArenaDeck, ParsedLog, PlayerRank } from './types'
+import type { ArenaCard, ArenaDeck, ArenaMatch, ParsedLog, PlayerRank } from './types'
+import type { ArenaGame, GameReplay } from './gameLog'
 
 export interface Imported {
   decks: Deck[]
@@ -17,6 +18,8 @@ export interface Imported {
   allDeckIds?: string[]
   /** Decks deleted in Arena during the log. */
   deletedDeckIds: string[]
+  /** Turn-by-turn replays, by game id (the MatchResult's id). */
+  replays: Record<string, GameReplay>
 }
 
 function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
@@ -92,6 +95,9 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
   const known = new Set(decks.map((d) => d.id))
   let unassigned = 0
   const matches: MatchResult[] = []
+  const replays: Record<string, GameReplay> = {}
+  const gamesByMatch = new Map<string, ArenaGame[]>()
+  for (const g of log.games ?? []) if (g.complete) gamesByMatch.set(g.matchId, [...(gamesByMatch.get(g.matchId) ?? []), g])
   for (const m of log.matches) {
     if (!m.deckId || !known.has(m.deckId)) {
       unassigned++
@@ -101,6 +107,17 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     const deck = decks.find((d) => d.id === m.deckId)!
     const started = m.startedAt ? Date.parse(m.startedAt) : NaN
     const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
+    // Turn by turn when the log has the games: one record per game, each with its replay.
+    const games = (gamesByMatch.get(m.matchId) ?? []).sort((a, b) => a.gameNumber - b.gameNumber)
+    if (games.length) {
+      for (const g of games) {
+        const r = gameResult(g, m, games[0], cards)
+        matches.push({ ...r, deckId: m.deckId, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses })
+        replays[r.id] = g.replay
+      }
+      if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
+      continue
+    }
     matches.push({
       id: m.matchId,
       matchId: m.matchId,
@@ -122,13 +139,79 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     // A Limited event's deck takes its event's format.
     if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
   }
-  return { decks, matches, ranks: ranksFrom(log.rank), playerName: log.playerName, unassigned, allDeckIds: log.allDeckIds, deletedDeckIds: log.deletedDeckIds ?? [] }
+  return { decks, matches, ranks: ranksFrom(log.rank), playerName: log.playerName, unassigned, allDeckIds: log.allDeckIds, deletedDeckIds: log.deletedDeckIds ?? [], replays }
+}
+
+/** A game's id: game 1 keeps the match id (so a Bo1 game, and older saved matches, keep theirs). */
+export const gameId = (matchId: string, gameNumber: number) => (gameNumber <= 1 ? matchId : `${matchId}-g${gameNumber}`)
+
+/** One game from the log as the Lab's game record (the fields the demo data has). */
+function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardService): Omit<MatchResult, 'deckId'> & { id: string } {
+  const isLandId = (id: number) => {
+    const c = cards.byId(id)
+    return c ? cardType(c.typeLine) === 'land' : false
+  }
+  const name = (id: number) => cards.byId(id)?.name ?? `Card #${id}`
+  const mine = g.replay.turns.filter((t) => t.mine)
+  const landsByTurn = mine.map((t) => t.battlefield[0].filter((c) => c.land).length)
+  const n = landsByTurn.length
+  const screw = n > 0 && Math.min(4, n) - landsByTurn[Math.min(3, n - 1)] >= 2
+  const flood = n >= 6 && landsByTurn[n - 1] >= Math.ceil(n * 0.85)
+  const opp = new Set<ManaColor>()
+  for (const id of g.oppCards) {
+    const c = cards.byId(id)
+    if (c && cardType(c.typeLine) !== 'land') for (const col of c.colors) opp.add(col)
+  }
+  const drawn = [...new Set([...g.openingHand, ...g.drawn.map(([, c]) => c)].filter((id) => !isLandId(id)).map(name))]
+  const start = g.startedAt ? Date.parse(g.startedAt) : NaN
+  const end = g.endedAt ? Date.parse(g.endedAt) : NaN
+  // After game 1 of a Bo3: what changed between the 60s Arena connected with.
+  let sideboard: MatchResult['sideboard']
+  if (g.gameNumber > 1 && first.deckCards.length && g.deckCards.length) {
+    const count = (l: number[]) => l.reduce((acc, id) => acc.set(id, (acc.get(id) ?? 0) + 1), new Map<number, number>())
+    const a = count(first.deckCards)
+    const b = count(g.deckCards)
+    const inn: string[] = []
+    const out: string[] = []
+    for (const [id, k] of b) for (let i = a.get(id) ?? 0; i < k; i++) inn.push(name(id))
+    for (const [id, k] of a) for (let i = b.get(id) ?? 0; i < k; i++) out.push(name(id))
+    if (inn.length || out.length) sideboard = { in: inn, out }
+  }
+  return {
+    id: gameId(m.matchId, g.gameNumber),
+    matchId: m.matchId,
+    gameNo: Math.min(3, Math.max(1, g.gameNumber)) as 1 | 2 | 3,
+    postBoard: g.gameNumber > 1 || undefined,
+    playedAt: g.endedAt ?? m.endedAt ?? m.startedAt ?? new Date(0).toISOString(),
+    won: g.won === true,
+    draw: g.won === null || undefined,
+    opponentColors: MANA_ORDER.filter((c) => opp.has(c)),
+    onPlay: g.onPlay ?? m.onPlay ?? false,
+    turns: n,
+    minutes: Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.max(1, Math.round((end - start) / 60000)) : undefined,
+    keptCards: Math.max(5, 7 - g.mulligans) as 7 | 6 | 5,
+    landsInOpener: g.openingLands,
+    landsByTurn,
+    drawn,
+    timeline: {
+      life: mine.map((t) => t.life),
+      board: mine.map((t) => [t.battlefield[0].filter((c) => !c.land).length, t.battlefield[1].filter((c) => !c.land).length] as [number, number]),
+      hand: mine.map((t) => [t.hand.length, t.oppHand] as [number, number]),
+    },
+    mana: screw && flood ? 'both' : screw ? 'screw' : flood ? 'flood' : 'normal',
+    ...(sideboard ? { sideboard } : {}),
+  }
 }
 
 /** Every card id a parsed log mentions (to resolve before importing). */
 export function cardIds(log: ParsedLog): number[] {
   const ids = new Set<number>()
   for (const d of Object.values(log.decks)) for (const c of [...d.mainboard, ...d.sideboard]) ids.add(c.grpId)
+  // Games: what was drawn, cast and seen, so names, lands and colors are known.
+  for (const g of log.games ?? []) {
+    for (const id of [...g.openingHand, ...g.oppCards, ...g.deckCards]) ids.add(id)
+    for (const [, id] of [...g.drawn, ...g.cast, ...g.oppCast]) ids.add(id)
+  }
   return [...ids]
 }
 

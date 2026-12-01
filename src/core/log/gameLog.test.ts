@@ -1,0 +1,42 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { parseLog } from './mtgaLogParser'
+
+const fixture = (n: string) => readFileSync(join(__dirname, 'fixtures', n), 'utf8')
+
+/** The live app's expected games for player_gre.log (from the original Python tracker). */
+type PyGame = Record<string, unknown> & { match_id: string; game_number: number }
+const expected = JSON.parse(fixture('py_games.json')) as PyGame[]
+
+describe('game reader (parity with the live app on player_gre.log)', () => {
+  const games = parseLog(fixture('player_gre.log')).games ?? []
+  it('finds every game', () => {
+    expect(games.map((g) => `${g.matchId}#${g.gameNumber}`).sort()).toEqual(expected.map((g) => `${g.match_id}#${g.game_number}`).sort())
+  })
+  for (const py of expected) {
+    it(`matches ${py.match_id.slice(-3)} game ${py.game_number}`, () => {
+      const g = games.find((x) => x.matchId === py.match_id && x.gameNumber === py.game_number)!
+      expect({
+        won: g.won, onPlay: g.onPlay, turns: g.turns, myTurns: g.myTurns, mulligans: g.mulligans, openingHand: [...g.openingHand].sort(),
+        openingLands: g.openingLands, lands: g.landDrops.length, cast: g.cast, oppCast: g.oppCast, drawn: g.drawn.map(([, c]) => c), life: g.life, endReason: g.endReason,
+      }).toEqual({
+        won: py.won, onPlay: py.on_play, turns: py.turns, myTurns: py.my_turns, mulligans: py.mulligans, openingHand: [...(py.opening_hand as number[])].sort(),
+        openingLands: py.opening_lands, lands: py.lands_played, cast: py.cast, oppCast: py.opp_cast, drawn: py.drawn, life: [py.my_life, py.opp_life], endReason: py.end_reason,
+      })
+    })
+  }
+  it('replays each turn with only what the player could see', () => {
+    const g = games[0]
+    const t = g.replay.turns
+    expect(t.length).toBe(g.turns)
+    expect(t[0].mine).toBe(g.onPlay)
+    // Your hand is known card by card; theirs is a count.
+    expect(t.every((x) => Array.isArray(x.hand) && typeof x.oppHand === 'number')).toBe(true)
+    // Every land you played is on your battlefield by the end of that turn.
+    for (const [turn, grp] of g.landDrops) expect(t.find((x) => x.turn === turn)!.battlefield[0].some((c) => c.grpId === grp && c.land)).toBe(true)
+    // Events: casts in the replay match the summary.
+    const casts = t.flatMap((x) => x.events.flatMap((e) => (e.kind === "cast" && e.who === "me" ? [[x.turn, e.grpId]] : [])))
+    expect(casts).toEqual(g.cast)
+  })
+})

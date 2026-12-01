@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { setRealClock } from '../clock'
@@ -8,6 +8,7 @@ import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository,
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
+import { IdbReplayStore, MemoryReplayStore, type ReplayStore } from './replayStore'
 import { DraftWatch } from './draftWatch'
 import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
 import { FakeSupportService, type SupportService } from './supportService'
@@ -34,6 +35,8 @@ export interface AppServices {
   share: ShareService
   admin: AdminService
   ratings: RatingsService
+  /** Turn-by-turn replays of the player's games (this browser). */
+  replays: ReplayStore
   /** The auto-sync timer, for the countdown (the app only; tests pass one when they need it). */
   autoSync?: AutoSyncState & { start(): void; stop(): void }
   /** Notices a draft starting (the app only; tests pass one when they need it). */
@@ -67,10 +70,11 @@ export function createAppServices(): AppServices {
   decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const cards = new BundledCardService()
   const logs = new BrowserLogSource()
-  const sync = new LogSyncService(logs, cards, decks)
+  const replays = new IdbReplayStore()
+  const sync = new LogSyncService(logs, cards, decks, { replays })
   const settings = new LocalSettingsStore()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
-  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset() } })
+  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear() } })
   return {
     decks,
     sync,
@@ -85,6 +89,7 @@ export function createAppServices(): AppServices {
     support: new FakeSupportService(),
     ...social(decks),
     autoSync: new AutoSync(sync),
+    replays,
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
   }
@@ -105,6 +110,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
     ...accounts(),
     ...social(decks),
     ratings: new InMemoryRatingsService(),
+    replays: new MemoryReplayStore(),
   }
 }
 
@@ -146,7 +152,7 @@ export function useSyncPhase() {
 /** Re-renders on any Sync change: phase, problem, last synced time. */
 export function useSyncState() {
   const { sync } = useServices()
-  useSyncExternalStore(sync.subscribe, () => `${sync.phase}|${sync.problem ?? ''}|${sync.lastSyncedAt ?? ''}|${sync.lastAdded}`)
+  useSyncExternalStore(sync.subscribe, () => `${sync.phase}|${sync.problem ?? ''}|${sync.lastSyncedAt ?? ''}|${sync.lastAdded}|${sync.detailedLogs ?? ''}`)
   return sync
 }
 
@@ -224,4 +230,21 @@ export function useAutoSync(): AutoSyncState | undefined {
   const noop = (fn: () => void) => { void fn; return () => {} }
   useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}` : ''))
   return autoSync
+}
+
+/** A game's replay (loads once per game id); undefined while loading or when there's none. */
+export function useReplay(gameId: string | undefined) {
+  const { replays } = useServices()
+  const [state, setState] = useState<{ id?: string; replay?: import('../log/gameLog').GameReplay }>({})
+  useEffect(() => {
+    let live = true
+    if (!gameId) return
+    void replays.get(gameId).then((r) => {
+      if (live) setState({ id: gameId, replay: r })
+    })
+    return () => {
+      live = false
+    }
+  }, [gameId, replays])
+  return state.id === gameId ? { loading: false, replay: state.replay } : { loading: !!gameId, replay: undefined }
 }

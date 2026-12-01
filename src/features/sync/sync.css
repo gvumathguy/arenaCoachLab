@@ -47,3 +47,11 @@
 .reconnect__actions { display: flex; align-items: center; gap: var(--space-3); }
 .reconnect__btn { color: var(--brass); border-color: color-mix(in srgb, var(--brass) 80%, transparent); }
 .reconnect__msg { color: var(--loss); }
+
+/* Detailed Logs status */
+.detailed { display: flex; gap: var(--space-2); align-items: baseline; margin: 0; font-size: 14px; }
+.detailed__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); transform: translateY(-1px); }
+.detailed--on .detailed__dot { background: var(--win); }
+.detailed--off .detailed__dot { background: var(--loss); }
+.detailed--unknown .detailed__dot { background: var(--brass); }
+.detailed--on { color: var(--ink-muted); }

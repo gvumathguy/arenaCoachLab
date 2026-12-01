@@ -1,0 +1,9 @@
+Initialize engine version: 2022.3.42f1 (b3ef8a7c0c23)
+GfxDevice: creating device client; threaded=1; jobified=0
+[UnityCrossThreadLogger]Client.TcpConnection.ProcessFrame: closing connection
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+[UnityCrossThreadLogger]STATE CHANGED {"old":"None","new":"ConnectedToMatchDoor"}
+[Accounts - Login] Logged in successfully. Display Name: TestPlayer#12345
+[UnityCrossThreadLogger]Connecting to matchId 1234
+Memory Statistics:
+[ALLOC_DEFAULT] Peak usage frame count: [16.0 MB-32.0 MB]: 1 frames

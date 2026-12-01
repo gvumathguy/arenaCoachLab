@@ -152,3 +152,60 @@ it('auto-sync reports where the wait is, pauses while the tab is hidden, and fla
   vis.mockRestore()
   vi.useRealTimers()
 })
+
+describe('turn-by-turn games', () => {
+  const greCards = new InMemoryCardService([
+    { grpId: 66515, name: 'Forest', colors: [], typeLine: 'Basic Land — Forest' },
+    { grpId: 66531, name: 'Swamp', colors: [], typeLine: 'Basic Land — Swamp' },
+    { grpId: 67440, name: 'Test Bear', colors: ['G'], typeLine: 'Creature — Bear', manaValue: 2 },
+    { grpId: 58173, name: 'Rival Knight', colors: ['W'], typeLine: 'Creature — Knight', manaValue: 2 },
+  ])
+  it('saves one game record per game, each with its replay, and upgrades a match saved without detail', async () => {
+    const { MemoryReplayStore } = await import('./replayStore')
+    const replays = new MemoryReplayStore()
+    const repo = new InMemoryDeckRepository([], [])
+    // A match saved by an older build: one record, no detail, id = match id.
+    const bo3 = '11111111-aaaa-bbbb-cccc-000000000001'
+    // The synthetic log has the games but not the room's "match completed" event real logs end a match with.
+    const done = JSON.stringify({ matchGameRoomStateChangedEvent: { gameRoomInfo: {
+      gameRoomConfig: { matchId: bo3, reservedPlayers: [{ systemSeatId: 1, teamId: 1, playerName: 'Tester#12345', eventId: 'Traditional_Ladder' }, { systemSeatId: 2, teamId: 2, playerName: 'Rival#999', eventId: 'Traditional_Ladder' }] },
+      stateType: 'MatchGameRoomStateType_MatchCompleted',
+      finalMatchResult: { matchId: bo3, resultList: [{ scope: 'MatchScope_Game', winningTeamId: 2 }, { scope: 'MatchScope_Game', winningTeamId: 2 }, { scope: 'MatchScope_Match', winningTeamId: 2 }] },
+    } } })
+    const text = `[UnityCrossThreadLogger]1/1/2026 12:59:00 PM\n${JSON.stringify({ authenticateResponse: { clientId: 'tester', screenName: 'Tester#12345' } })}\n` + log('player_gre.log') + `\n[UnityCrossThreadLogger]1/1/2026 2:00:00 PM\n${done}\n`
+    const sync = new LogSyncService(new InMemoryLogSource([{ name: 'Player.log', text }]), greCards, repo, { minStepMs: 0, replays })
+    repo.addMatches([{ id: bo3, matchId: bo3, deckId: 'deck-Golgari Test', playedAt: '2026-01-01T13:00:00Z', won: false, opponentColors: [], onPlay: true, turns: 0 }])
+    await sync.sync()
+    const games = repo.getMatch(bo3)
+    expect(games.map((g) => g.id)).toEqual([bo3, `${bo3}-g2`])
+    expect(games[0]).toMatchObject({ gameNo: 1, turns: 6, keptCards: 7, landsInOpener: 4, onPlay: true, won: false })
+    expect(games[0].timeline!.life).toHaveLength(6)
+    expect(games[0].landsByTurn).toHaveLength(6)
+    expect(games[0].opponentColors).toContain('W')
+    expect(games[1]).toMatchObject({ gameNo: 2, postBoard: true, keptCards: 6, onPlay: false })
+    expect(repo.allMatches().filter((m) => m.matchId === bo3)).toHaveLength(2)
+    const r = await replays.get(`${bo3}-g2`)
+    expect(r?.gameNumber).toBe(2)
+    expect(r?.turns.length).toBe(13)
+  })
+})
+
+describe('Detailed Logs check', () => {
+  it('reads Arena’s own line at the top of the log and remembers it', async () => {
+    const off = setup([{ name: 'Player-prev.log', text: log('player_full.log') }, { name: 'Player.log', text: 'DETAILED LOGS: DISABLED\n[UnityCrossThreadLogger]nothing else\n' }])
+    await off.sync.sync()
+    // Last session's games still import; the newest log says it's off now.
+    expect(off.repo.allMatches().length).toBeGreaterThan(0)
+    expect(off.sync.detailedLogs).toBe('off')
+    expect(localStorage.getItem('acl-detailed-logs')).toBe('off')
+    const on = setup([{ name: 'Player.log', text: `DETAILED LOGS: ENABLED\n${log('player_full.log')}` }])
+    await on.sync.sync()
+    expect(on.sync.detailedLogs).toBe('on')
+  })
+  it('a log with no game data at all counts as off', async () => {
+    const s = setup([{ name: 'Player.log', text: log('player_no_detailed.log') }])
+    await s.sync.sync()
+    expect(s.sync.problem).toBe('no-detailed-logs')
+    expect(s.sync.detailedLogs).toBe('off')
+  })
+})
