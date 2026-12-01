@@ -72,6 +72,33 @@ describe('play flags', () => {
     expect(f).toMatchObject([{ kind: 'castable-left', tone: 'note' }])
     expect(f[0].text).toContain('plays around a sweeper')
   })
+  it('creatures that could attack into an empty board and stayed home are flagged; an attack is fine', () => {
+    const mineBf: ReplayTurn['battlefield'] = [[{ grpId: BEAR, creature: true }], []]
+    const stayed = playFlags(replay([turn(1, true, { battlefield: mineBf, combat: { attackers: [], blocks: [], couldAttack: [BEAR] } }), turn(2, false)]), cards)
+    expect(stayed).toMatchObject([{ kind: 'no-attack', tone: 'check' }])
+    expect(stayed[0].text).toContain('Bear could have attacked, and they had no creatures to block')
+    const went = playFlags(replay([turn(1, true, { battlefield: mineBf, combat: { attackers: [{ grpId: BEAR, side: 'me' }], blocks: [], couldAttack: [BEAR] } }), turn(2, false)]), cards)
+    expect(went).toEqual([])
+  })
+  it('holding back two turns running while well ahead on board is a note', () => {
+    const bf: ReplayTurn['battlefield'] = [[{ grpId: BEAR, creature: true }, { grpId: BEAR, creature: true }, { grpId: BEAR, creature: true }], [{ grpId: BOLT, creature: true }]]
+    const held = { battlefield: bf, combat: { attackers: [], blocks: [], couldAttack: [BEAR] } }
+    const f = playFlags(replay([turn(1, true, held), turn(2, false), turn(3, true, held), turn(4, false), turn(5, true)]), cards)
+    expect(f).toMatchObject([{ kind: 'no-attack', tone: 'note', turn: 3 }])
+  })
+  it('a chump block at a healthy life total is a note; a trade is not', () => {
+    const chump = { life: [16, 20] as [number, number], combat: { attackers: [{ grpId: BOLT, side: 'opp' as const }], blocks: [{ grpId: BEAR, side: 'me' as const, blocking: [BOLT] }] }, events: [{ who: 'me' as const, kind: 'removed' as const, grpId: BEAR, how: 'SBA_Damage' }] }
+    expect(playFlags(replay([turn(1, true), turn(2, false, chump), turn(3, true)]), cards)).toMatchObject([{ kind: 'chump-block', tone: 'note' }])
+    const trade = { ...chump, events: [...chump.events, { who: 'opp' as const, kind: 'removed' as const, grpId: BOLT, how: 'SBA_Damage' }] }
+    expect(playFlags(replay([turn(1, true), turn(2, false, trade), turn(3, true)]), cards)).toEqual([])
+    expect(playFlags(replay([turn(1, true), turn(2, false, { ...chump, life: [5, 20] }), turn(3, true)]), cards)).toEqual([])
+  })
+  it('a flash card held through a real attack (from combat) is flagged', () => {
+    const EMPEROR = 5
+    const flashy = { ...cards, isInstant: (id: number) => id === EMPEROR, hasFlash: (id: number) => id === EMPEROR, name: (id: number) => (id === EMPEROR ? 'The Wandering Emperor' : cards.name(id)) }
+    const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [EMPEROR] }, hand: [EMPEROR] }), turn(2, false, { combat: { attackers: [{ grpId: BOLT, side: 'opp' }], blocks: [] } }), turn(3, true)]), flashy)
+    expect(f).toMatchObject([{ kind: 'flash-held' }])
+  })
   it('an instant you could not afford is not "holding up mana": the spell left castable is flagged', () => {
     const f = playFlags(replay([turn(1, true, { offered: { land: false, castable: [BEAR], instants: [] }, hand: [BEAR, STARS] }), turn(2, false), turn(3, true)]), cards)
     expect(f.map((x) => x.kind)).toEqual(['castable-left'])

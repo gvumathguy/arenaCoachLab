@@ -53,6 +53,16 @@ export interface ReplayTurn {
    * the instants you could afford then (holding those is a plan, not a miss).
    */
   offered?: { land: boolean; castable: number[]; instants?: number[] }
+  /** Combat this turn: who attacked, who blocked what, and on your turns which creatures Arena said could attack. */
+  combat?: Combat
+}
+
+export interface Combat {
+  attackers: { grpId: number; side: 'me' | 'opp' }[]
+  /** Each blocker and the attackers (grpIds) it blocked. */
+  blocks: { grpId: number; side: 'me' | 'opp'; blocking: number[] }[]
+  /** Your turns: the creatures Arena offered as attackers (DeclareAttackersReq). */
+  couldAttack?: number[]
 }
 
 export interface GameReplay {
@@ -142,6 +152,10 @@ class GameBuilder {
   offerLand = false
   offerCastable: number[] = []
   offerInstants: number[] = []
+  // This turn's combat, by instance id.
+  attackers = new Map<number, { grpId: number; side: 'me' | 'opp' }>()
+  blockers = new Map<number, { grpId: number; side: 'me' | 'opp'; attackerIds: number[] }>()
+  couldAttack: number[] | null = null
   readonly matchId: string
   readonly gameNumber: number
   constructor(matchId: string, gameNumber: number) {
@@ -187,6 +201,16 @@ export class GameLogReader {
     }
     if (type === 'GREMessageType_ActionsAvailableReq') {
       this.offers(map(msg.actionsAvailableReq))
+      return
+    }
+    if (type === 'GREMessageType_DeclareAttackersReq') {
+      // Arena asks you to attack and lists the creatures that can.
+      const g = this.game
+      const req = map(msg.declareAttackersReq)
+      if (g && !g.result && g.turnOwner.get(g.turn) === this.me()) {
+        const ids = [...arr(req.qualifiedAttackers), ...arr(req.attackers)].map((a) => map(a).attackerInstanceId).filter(isNum)
+        g.couldAttack = [...new Set(ids.map((id) => g.objects.get(id)?.grp).filter(isNum))]
+      }
       return
     }
     if (type !== 'GREMessageType_GameStateMessage' && type !== 'GREMessageType_QueuedGameStateMessage') return
@@ -271,6 +295,13 @@ export class GameLogReader {
         visible,
       })
       if (owner && owner !== me && o.visibility === 'Visibility_Public' && t !== 'GameObjectType_Token') g.revealed.add(grp)
+      // Combat: an attacking creature carries an attack state; a blocker a block state and the attackers it blocks.
+      const side = (isNum(o.controllerSeatId) ? o.controllerSeatId : owner) === me ? 'me' : 'opp'
+      if (isStr(o.attackState) && /Attacking|Declared/.test(o.attackState)) g.attackers.set(o.instanceId, { grpId: grp, side })
+      const blocking = arr(map(o.blockInfo).attackerIds).filter(isNum)
+      if (isStr(o.blockState) && /Blocking|Declared/.test(o.blockState) && !/Blocked/.test(o.blockState) && blocking.length) {
+        g.blockers.set(o.instanceId, { grpId: grp, side, attackerIds: blocking })
+      }
     }
 
     for (const raw of arr(gsm.players)) {
@@ -408,18 +439,36 @@ export class GameLogReader {
       exile: [pile('ZoneType_Exile', me), pile('ZoneType_Exile', opp)],
       events: prev?.events ?? [],
       ...(prev?.offered ? { offered: prev.offered } : {}),
+      ...(this.combatOf(g) ? { combat: this.combatOf(g) } : {}),
     }
   }
 
-  /** Files this turn's offers on its replay entry, then clears them for the next turn. */
+  /** This turn's combat so far, or undefined when nothing happened and no attack was offered. */
+  private combatOf(g: GameBuilder): Combat | undefined {
+    if (!g.attackers.size && !g.blockers.size && !g.couldAttack) return undefined
+    return {
+      attackers: [...g.attackers.values()],
+      blocks: [...g.blockers.values()].map((b) => ({ grpId: b.grpId, side: b.side, blocking: b.attackerIds.map((id) => g.attackers.get(id)?.grpId ?? g.objects.get(id)?.grp).filter(isNum) })),
+      ...(g.couldAttack ? { couldAttack: g.couldAttack } : {}),
+    }
+  }
+
+  /** Files this turn's offers and combat on its replay entry, then clears them for the next turn. */
   private closeTurn(g: GameBuilder) {
     if (g.turn > 0 && g.offersSeen && g.turnOwner.get(g.turn) === this.me()) {
       const t = this.current(g)
       t.offered = { land: g.offerLand, castable: g.offerCastable, instants: g.offerInstants }
     }
+    if (g.turn > 0) {
+      const c = this.combatOf(g)
+      if (c) this.current(g).combat = c
+    }
     g.offerLand = false
     g.offerCastable = []
     g.offerInstants = []
+    g.attackers.clear()
+    g.blockers.clear()
+    g.couldAttack = null
   }
 
   private build(g: GameBuilder): ArenaGame {

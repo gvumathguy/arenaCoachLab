@@ -53,3 +53,22 @@ it('Arena repeating the game-over state (game complete, then match complete) doe
   expect(games[0].turns).toBe(12)
   expect(games[0].replay.turns.length).toBe(12)
 })
+
+describe('combat', () => {
+  // Hand-built GRE messages in Arena's shape: attack and block states on game objects, and the attack prompt.
+  const gsm = (o: object) => `[UnityCrossThreadLogger]1/1/2026 1:00:00 PM\n${JSON.stringify({ greToClientEvent: { greToClientMessages: [{ type: 'GREMessageType_GameStateMessage', systemSeatIds: [1], gameStateMessage: { gameInfo: { matchID: 'm-combat', gameNumber: 1 }, ...o } }] } })}`
+  const msg = (m: object) => `[UnityCrossThreadLogger]1/1/2026 1:00:00 PM\n${JSON.stringify({ greToClientEvent: { greToClientMessages: [{ systemSeatIds: [1], ...m }] } })}`
+  const card = (instanceId: number, grpId: number, seat: number, extra: object = {}) => ({ type: 'GameObjectType_Card', instanceId, grpId, ownerSeatId: seat, controllerSeatId: seat, cardTypes: ['CardType_Creature'], visibility: 'Visibility_Public', ...extra })
+  const log = [
+    gsm({ turnInfo: { turnNumber: 1, activePlayer: 1, phase: 'Phase_Main1' }, gameObjects: [card(10, 500, 1), card(20, 600, 2)], zones: [{ zoneId: 1, type: 'ZoneType_Battlefield', objectInstanceIds: [10, 20] }] }),
+    msg({ type: 'GREMessageType_DeclareAttackersReq', declareAttackersReq: { qualifiedAttackers: [{ attackerInstanceId: 10 }] } }),
+    gsm({ turnInfo: { turnNumber: 1, activePlayer: 1, phase: 'Phase_Combat', step: 'Step_DeclareAttack' }, gameObjects: [card(10, 500, 1, { attackState: 'AttackState_Attacking', attackInfo: { targetId: 2 } })] }),
+    gsm({ turnInfo: { turnNumber: 1, activePlayer: 1, phase: 'Phase_Combat', step: 'Step_DeclareBlock' }, gameObjects: [card(20, 600, 2, { blockState: 'BlockState_Blocking', blockInfo: { attackerIds: [10] } }), card(10, 500, 1, { attackState: 'AttackState_Attacking', blockState: 'BlockState_Blocked' })] }),
+    gsm({ turnInfo: { turnNumber: 2, activePlayer: 2, phase: 'Phase_Main1' } }),
+  ].join('\n')
+  it('records attackers, blockers and the creatures Arena offered as attackers', () => {
+    const g = (parseLog(log).games ?? []).find((x) => x.matchId === 'm-combat')!
+    expect(g.replay.turns[0].combat).toEqual({ attackers: [{ grpId: 500, side: 'me' }], blocks: [{ grpId: 600, side: 'opp', blocking: [500] }], couldAttack: [500] })
+    expect(g.replay.turns[1].combat).toBeUndefined()
+  })
+})

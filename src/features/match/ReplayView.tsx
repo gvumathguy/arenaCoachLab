@@ -115,6 +115,15 @@ function summary(t: ReplayTurn, names: Names): ReactNode[] {
     }
     if (discards.length) out.push(<>{subject} discarded {list(discards)}</>)
   }
+  // Combat: who attacked, and who blocked whom.
+  if (t.combat) {
+    for (const who of ['me', 'opp'] as const) {
+      const att = t.combat.attackers.filter((a) => a.side === who).map((a) => a.grpId)
+      if (!att.length) continue
+      const blocks = t.combat.blocks.filter((b) => b.side !== who)
+      out.push(<>{who === 'me' ? 'You' : 'They'} attacked with {list(att)}{blocks.length ? <>; {who === 'me' ? 'they' : 'you'} blocked with {list(blocks.map((b) => b.grpId))}</> : null}</>)
+    }
+  }
   for (const e of t.events) {
     if (e.kind !== 'removed') continue
     const how = ({ Destroy: 'was destroyed', Exile: 'was exiled', Sacrifice: 'was sacrificed', Countered: 'was countered', SBA_Damage: 'died', SBA_ZeroToughness: 'died', SBA_Deathtouch: 'died' } as Record<string, string>)[e.how] ?? 'was removed'
