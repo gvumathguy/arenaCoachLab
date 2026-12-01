@@ -32,9 +32,9 @@ describe('navigation', () => {
 
   it.each([
     ['/app/analysis/matchups', /\d+ games/i],
-    ['/app/constructed', /constructed/i],
-    ['/app/limited', /limited/i],
-    ['/app/brawl', /brawl/i],
+    ['/app/constructed', /standard/i],
+    ['/app/limited', /\d+ runs/i],
+    ['/app/brawl', /commanders/i],
     ['/app/ladders', /ladders/i],
     ['/app/export', /export/i],
     ['/app/overlay', /overlay/i],
@@ -48,8 +48,8 @@ describe('navigation', () => {
 
   it.each([
     ['/app/matches/nope', /\d+ games/i],
-    ['/app/limited/nope', /limited/i],
-    ['/app/brawl/nope', /brawl/i],
+    ['/app/limited/nope', /\d+ runs/i],
+    ['/app/brawl/nope', /commanders/i],
     ['/app/ladders/nope', /ladders/i],
     [`/app/ladders/${FIXTURE_LADDERS[0].id}/players/nope`, new RegExp(FIXTURE_LADDERS[0].name, 'i')],
   ])('unknown %s goes back to its list', async (path, name) => {

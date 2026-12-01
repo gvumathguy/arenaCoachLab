@@ -4,9 +4,9 @@ import type { MatchResult } from '../../core/models'
 
 const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
-export function RecentMatches({ matches }: { matches: MatchResult[] }) {
+export function RecentMatches({ matches, label = 'Recent games' }: { matches: MatchResult[]; label?: string }) {
   return (
-    <ol className="games" aria-label="Recent games">
+    <ol className="games" aria-label={label}>
       {matches.map((m) => (
         <li key={m.id}>
           <Link to={`/app/matches/${m.matchId ?? m.id}`} className="games__row">

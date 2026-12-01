@@ -4,11 +4,6 @@ import { useServices } from '../core/services/appServices'
 
 const Page = ({ title }: { title: string }) => <section className="container"><h1>{title}</h1></section>
 
-export const ConstructedStub = () => <Page title="Constructed" />
-export const LimitedStub = () => <Page title="Limited" />
-export const RunStub = () => <Page title="Limited run" />
-export const BrawlStub = () => <Page title="Brawl" />
-export const CommanderStub = () => <Page title="Commander" />
 export const LaddersStub = () => <Page title="Ladders" />
 export function LadderStub() {
   const { ladderId = '' } = useParams()

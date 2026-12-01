@@ -10,6 +10,11 @@ import * as Stub from './features/placeholders'
 import { AnalysisPage } from './features/analysis/AnalysisPage'
 import { BrainPage } from './features/brain/BrainPage'
 import { MatchPage } from './features/match/MatchPage'
+import { BrawlPage } from './features/brawl/BrawlPage'
+import { CommanderPage } from './features/brawl/CommanderPage'
+import { ConstructedPage } from './features/constructed/ConstructedPage'
+import { LimitedPage } from './features/limited/LimitedPage'
+import { RunPage } from './features/limited/RunPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -49,11 +54,11 @@ function MatchRoute() {
 }
 function RunRoute() {
   const { runId = '' } = useParams()
-  return useServices().decks.getRun(runId) ? <Stub.RunStub /> : <Navigate to="/app/limited" replace />
+  return useServices().decks.getRun(runId) ? <RunPage /> : <Navigate to="/app/limited" replace />
 }
 function CommanderRoute() {
   const { commanderId = '' } = useParams()
-  return useServices().decks.getCommander(commanderId) ? <Stub.CommanderStub /> : <Navigate to="/app/brawl" replace />
+  return useServices().decks.getCommander(commanderId) ? <CommanderPage /> : <Navigate to="/app/brawl" replace />
 }
 function LadderRoute() {
   const { ladderId = '' } = useParams()
@@ -80,10 +85,10 @@ export function AppRoutes() {
           <Route path="/app/matches/:matchId" element={page(<MatchRoute />)} />
           <Route path="/app/analysis/:tab?" element={page(<AnalysisPage />)} />
           <Route path="/app/coach" element={page(<CoachPage />)} />
-          <Route path="/app/constructed/:format?" element={page(<Stub.ConstructedStub />)} />
-          <Route path="/app/limited" element={page(<Stub.LimitedStub />)} />
+          <Route path="/app/constructed/:format?" element={page(<ConstructedPage />)} />
+          <Route path="/app/limited" element={page(<LimitedPage />)} />
           <Route path="/app/limited/:runId" element={page(<RunRoute />)} />
-          <Route path="/app/brawl" element={page(<Stub.BrawlStub />)} />
+          <Route path="/app/brawl" element={page(<BrawlPage />)} />
           <Route path="/app/brawl/:commanderId" element={page(<CommanderRoute />)} />
           <Route path="/app/ladders" element={page(<Stub.LaddersStub />)} />
           <Route path="/app/ladders/:ladderId" element={page(<LadderRoute />)} />
