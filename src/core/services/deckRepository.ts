@@ -26,6 +26,8 @@ export interface DeckRepository {
   /** Which data is showing (only a repository that holds both). */
   source?(): DataSource
   setSource?(src: DataSource): void
+  /** Merges an import (a Sync or a restored backup) into the player's data. Returns games added. */
+  importData?(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number
   /** Live data: called after any change. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void
 }

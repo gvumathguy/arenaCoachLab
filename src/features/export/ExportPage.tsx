@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { toCsv, toJson } from '../../core/export'
+import { fromBackup, toBackup, toCsv, toJson } from '../../core/export'
+import { downloadText } from '../../core/download'
+import { useRef } from 'react'
 import { useMatches, useServices } from '../../core/services/appServices'
 import '../../components/chip.css'
 import '../analysis/analysis.css'
@@ -28,13 +30,23 @@ export function ExportPage() {
     }
   }
   function download() {
-    const url = URL.createObjectURL(new Blob([text], { type: kind === 'CSV' ? 'text/csv' : 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `arena-coach-lab.${kind.toLowerCase()}`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(`arena-coach-games.${kind.toLowerCase()}`, text, kind === 'CSV' ? 'text/csv' : 'application/json')
     setStatus('Download started. (Shared Lab links block downloads; use Copy there.)')
+  }
+  const restoreInput = useRef<HTMLInputElement>(null)
+  const [backupStatus, setBackupStatus] = useState('')
+  function backup() {
+    downloadText(`arena-coach-backup-${new Date().toISOString().slice(0, 10)}.json`, toBackup(all, matches), 'application/json')
+    setBackupStatus(`Backup of ${all.length} decks and ${matches.length} games started downloading.`)
+  }
+  async function restore(file: File) {
+    try {
+      const data = fromBackup(await file.text())
+      const added = decks.importData?.(data) ?? 0
+      setBackupStatus(`Restored ${data.decks.length} decks and ${added} new games into your games.`)
+    } catch (e) {
+      setBackupStatus(e instanceof Error ? e.message : 'That backup couldn’t be read.')
+    }
   }
 
   return (
@@ -61,6 +73,17 @@ export function ExportPage() {
       <div className="panel-card">
         <h2 className="panel-card__h">Preview <span className="muted" style={{ fontWeight: 400 }}>· {games.length} games</span></h2>
         <pre className="export-pre" aria-label="Preview">{preview}</pre>
+      </div>
+      <div className="panel-card">
+        <h2 className="panel-card__h">Backup and restore</h2>
+        <p className="muted">Everything (decks with their lists, and every game) in one file, to keep or move to another browser. Restoring adds to your games; nothing is replaced.</p>
+        <div className="settings__row">
+          <button type="button" className="chip chip--sm" onClick={backup}>Download backup</button>
+          <button type="button" className="chip chip--sm" onClick={() => restoreInput.current?.click()}>Restore a backup</button>
+          <input ref={restoreInput} type="file" accept="application/json,.json" hidden data-testid="restore-input"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }} />
+        </div>
+        <p role="status" className="muted">{backupStatus}</p>
       </div>
     </section>
   )
