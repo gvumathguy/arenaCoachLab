@@ -30,11 +30,15 @@ output is mockups people can open side by side, plus a recommendation.
 5. **Mock up 2-3 themes** as static pages in `mockups/<yyyy-mm-dd>-<topic>/`,
    one HTML file per theme, all with the **same real content** so only the
    look differs:
-   - Build on the taste-skill kit when it's available (its gate for landing
-     pages); otherwise plain HTML and CSS with tokens at the top.
+   - Landing and marketing pages: build on the taste-skill kit and run its gate.
+     App screens (dashboards, lists, settings): plain HTML and CSS with tokens
+     at the top and the project's own fonts; the taste-skill gate is built for
+     landing pages, not app screens.
    - Use the project's real screens as content (a dashboard, a list, a detail).
-   - Color: muted base plus one or two accents; check text contrast (4.5:1)
-     and chart colors with the dataviz skill when charts appear.
+   - Color: muted base plus one or two accents; check text contrast (4.5:1).
+     Run the dataviz validator on any color pair that carries data (win and
+     loss, chart series), and check accents against fixed colors like the
+     mana shades so an accent never reads as data.
    - Motion notes, not motion code: what moves, how long (emil skills).
 6. **Screenshot** each mockup at 1440 and 390 wide (Playwright is preinstalled
    in SSS cloud sessions).
