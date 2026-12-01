@@ -19,6 +19,12 @@ to the user. What any agent learns becomes a lesson every agent reads next time.
 | `tester` | Quick pass after each step, release pass before deploys | `test-gate` | Nothing (report only) |
 | `marketing` | Planned: launch copy, social, store listings (see `knowledge/agents.md` in sssBrain) | – | – |
 
+Plugin agents the conductor can add to the flow when installed:
+`impeccable:impeccable-finish-reviewer` (a finished UI against its comp),
+`impeccable:impeccable-motion-reviewer` (timing and reduced motion),
+`impeccable:impeccable-asset-producer` (raster assets from approved mocks),
+`nimble:nimble-researcher` and `nimble:nimble-analyst` (fast web research and synthesis).
+
 ## The flow
 1. **Is the look open?** (new product, redesign, new theme) → `ux`. Show the
    user the mockups and get a pick before building screens.
