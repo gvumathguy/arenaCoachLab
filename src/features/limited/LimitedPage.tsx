@@ -1,3 +1,4 @@
+import { CardArrow } from '../../components/CardArrow'
 import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
@@ -31,7 +32,7 @@ export function LimitedPage() {
           const deck = decks.getDeck(r.deckId)!
           return (
             <li key={r.id}>
-              <Link to={`/app/limited/${r.id}`} className="fcard" style={{ ['--deck-g' as string]: deckAccent(deck.colors).gradient }}>
+              <Link to={`/app/limited/${r.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(deck.colors).gradient }}><CardArrow />
                 <span className="fcard__top">
                   <span className="fcard__name">{r.setName}</span>
                   {r.active ? <span className="badge badge--live">In progress</span> : r.wins === 7 ? <span className="badge badge--trophy">7 wins</span> : null}

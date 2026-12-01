@@ -59,9 +59,7 @@
 .deck-card__meta { font-size: 14px; color: var(--ink-muted); }
 .deck-card__stats { display: flex; justify-content: space-between; align-items: baseline; margin-top: auto; padding-top: var(--space-4); font-size: 15px; color: var(--ink-muted); }
 .deck-card__rate { font: 500 24px/1 var(--font-display); color: var(--ink); }
-.deck-card:active { transform: scale(0.98); }
 @media (hover: hover) {
-  .deck-card:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow); }
   .deck-card:hover::before { opacity: 0.24; }
 }
 
@@ -112,8 +110,6 @@
 .yg__lbl { font-size: 12px; color: var(--ink-faint); }
 .yg__val { font: 500 20px/1.2 var(--font-display); letter-spacing: -0.01em; }
 .yg__sub { font-size: 12px; color: var(--ink-muted); }
-.yg__tile:active { transform: scale(0.98); }
-@media (hover: hover) { .yg__tile:hover { transform: translateY(-2px); border-color: var(--line-strong); } }
 
 @media (max-width: 1180px) { .kpis, .yg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .dash__two { grid-template-columns: 1fr; } }

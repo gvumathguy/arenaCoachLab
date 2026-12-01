@@ -11,8 +11,6 @@
 .cards3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
 .fcard { position: relative; display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 6px); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; overflow: hidden; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease; }
 .fcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--deck-g, var(--accent)); }
-.fcard:active { transform: scale(0.98); }
-@media (hover: hover) { .fcard:hover { transform: translateY(-2px); border-color: var(--line-strong); } }
 .fcard__top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .fcard__name { font: 600 18px/1.25 var(--font-display); }
 .fcard__meta { font-size: 13px; color: var(--ink-muted); }

@@ -1,3 +1,4 @@
+import { CardArrow } from '../../components/CardArrow'
 import { Link, Navigate, useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { summary } from '../../core/analysis/summary'
@@ -61,7 +62,7 @@ export function ConstructedPage() {
             const a = deckAccent(d.colors)
             return (
               <li key={d.id}>
-                <Link to={`/app/decks/${d.id}`} className="fcard" style={{ ['--deck-g' as string]: a.gradient }}>
+                <Link to={`/app/decks/${d.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: a.gradient }}><CardArrow />
                   <span className="fcard__top"><span className="fcard__name">{d.name}</span><ManaPips colors={d.colors} size={16} /></span>
                   <span className="fcard__meta">{colorLabel(d.colors)}</span>
                   <span className="fcard__stats"><span className="num">{r.wins}–{r.losses}</span><span className="fcard__big num">{formatPercent(r.wins + r.losses ? r.wins / (r.wins + r.losses) : null)}</span></span>

@@ -1,3 +1,4 @@
+import { CardArrow } from '../../components/CardArrow'
 import { Link } from 'react-router'
 import { bestCard } from '../../core/analysis/cards'
 import { hands } from '../../core/analysis/hands'
@@ -24,8 +25,8 @@ export function YourGames({ games }: { games: MatchResult[] }) {
     <ul className="yg" aria-label="Your games">
       {tiles.map((t) => (
         <li key={t.tab}>
-          <Link to={`/app/analysis/${t.tab}`} className="yg__tile">
-            <span className="yg__lbl">{t.lbl} <span aria-hidden="true">→</span></span>
+          <Link to={`/app/analysis/${t.tab}`} className="yg__tile card-link"><CardArrow />
+            <span className="yg__lbl">{t.lbl}</span>
             <span className="yg__val">{t.val}</span>
             <span className="yg__sub">{t.sub}</span>
           </Link>

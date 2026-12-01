@@ -1,3 +1,4 @@
+import { CardArrow } from '../../components/CardArrow'
 import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
@@ -21,7 +22,7 @@ export function BrawlPage() {
           const r = record(gs)
           return (
             <li key={c.id}>
-              <Link to={`/app/brawl/${c.id}`} className="fcard" style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}>
+              <Link to={`/app/brawl/${c.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}><CardArrow />
                 <span className="fcard__top"><span className="fcard__name">{c.name}</span><ManaPips colors={c.colors} size={16} /></span>
                 <span className="fcard__meta">{gs.length} games</span>
                 <span className="fcard__stats"><span className="num">{r.wins}–{r.losses}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
