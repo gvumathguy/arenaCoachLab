@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { PageHeader } from '../../components/PageHeader'
+import { Ribbons } from '../../components/HeaderArt'
 import { ManaPips } from '../../components/ManaPips'
 import type { FormatProfile } from '../../core/analysis/formatProfile'
-import { COLORLESS, MANA, deckWash } from '../../core/mana'
+import { COLORLESS, MANA } from '../../core/mana'
 import type { ManaColor } from '../../core/models'
 import { formatPercent } from '../../core/stats'
 import './formatProfile.css'
@@ -17,16 +18,10 @@ const colorName = (c: ManaColor | 'C') => (c === 'C' ? 'Colorless' : MANA[c].nam
  */
 export function FormatHeader({ title, sub, profile, nav }: { title: string; sub?: ReactNode; profile: FormatProfile; nav?: ReactNode }) {
   return (
-    <PageHeader title={title} sub={sub} nav={nav} wash={colorWash(profile)}>
+    <PageHeader title={title} sub={sub} nav={nav} backdrop={profile.games ? <Ribbons colors={profile.colors.map((c) => ({ fill: fill(c.color), share: c.share }))} /> : undefined}>
       {profile.games > 0 && <ColorBand colors={profile.colors} />}
     </PageHeader>
   )
-}
-
-/** A wash from the main colors of a set of games (none when there are no games). */
-export function colorWash(profile: FormatProfile): string | undefined {
-  const main = profile.colors.filter((c) => c.share >= 0.12 && c.color !== 'C').sort((a, b) => b.share - a.share).map((c) => c.color as ManaColor)
-  return main.length ? deckWash(main) : undefined
 }
 
 /** Your games split by deck color, as one band with a legend. */

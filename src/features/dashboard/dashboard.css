@@ -137,3 +137,12 @@
 .fstrip__rate { font: 500 26px/1 var(--font-display); letter-spacing: -0.02em; }
 .fstrip__band { display: flex; gap: 2px; height: 5px; margin-top: var(--space-1); }
 .fstrip__band i { display: block; min-width: 4px; border-radius: 3px; }
+
+/* A quieter Sync: smaller button, the countdown tucked right under it. */
+.sync { gap: 6px; min-width: 200px; }
+.sync__btn { height: 44px; min-width: 200px; padding: 0 var(--space-5) 0 var(--space-4); font-size: 15px; gap: var(--space-2); }
+.sync__icon { width: 16px; height: 16px; }
+.sync__bar, .sync__countdown { max-width: 200px; }
+.sync__status { min-height: 0; font-size: 13px; }
+.sync__status:empty { display: none; }
+.sync__next { margin-top: -2px; font-size: 12px; line-height: 1.2; }

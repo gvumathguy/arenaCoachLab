@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { DeckArtCredit, DeckMosaic } from './DeckMosaic'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
@@ -53,6 +54,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   return (
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient, ['--deck-wash' as string]: deckWash(deck.colors) }}>
       <div className="deck-page__wash" aria-hidden="true" />
+      <DeckMosaic key={deck.id} deck={deck} />
       <div className="container deck-page__inner">
         <div className="deck-picker">
           <div className="deck-picker__row">
@@ -84,6 +86,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 <div className="deck-head__meta">
                   <ManaPips colors={deck.colors} size={22} />
                   <span>{deck.format} · {colorLabel(deck.colors)} · {cards} cards</span>
+                  <DeckArtCredit deck={deck} />
                 </div>
                 <h1>{deck.name}</h1>
               </div>

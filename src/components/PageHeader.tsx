@@ -14,7 +14,7 @@ const TINT = {
  * above it), and room for one accent drawn from the page's own information: a
  * wash in its colors or mood, a piece of art on the right, and a row below.
  */
-export function PageHeader({ title, sub, lede, nav, wash, tint, art, actions, children, className }: {
+export function PageHeader({ title, sub, lede, nav, wash, tint, art, backdrop, actions, children, className }: {
   title: ReactNode
   sub?: ReactNode
   lede?: ReactNode
@@ -24,6 +24,8 @@ export function PageHeader({ title, sub, lede, nav, wash, tint, art, actions, ch
   tint?: keyof typeof TINT
   /** Decoration at the right, behind the actions. */
   art?: ReactNode
+  /** A full-width piece behind the whole header (the dashboard's field of games, a format's ribbons). */
+  backdrop?: ReactNode
   actions?: ReactNode
   children?: ReactNode
   className?: string
@@ -32,6 +34,7 @@ export function PageHeader({ title, sub, lede, nav, wash, tint, art, actions, ch
   return (
     <header className={`phead ${bg ? 'has-wash' : ''} ${className ?? ''}`} style={bg ? ({ ['--phead-wash' as string]: bg } as CSSProperties) : undefined}>
       <span className="phead__wash" aria-hidden="true" />
+      {backdrop && <span className="phead__backdrop" aria-hidden="true">{backdrop}</span>}
       {art && <span className="phead__art" aria-hidden="true">{art}</span>}
       <div className="phead__main">
         {nav}
