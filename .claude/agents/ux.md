@@ -12,6 +12,7 @@ tools:
 - mcp__Firecrawl
 - mcp__Taste_Engine
 - mcp__Figma
+- mcp__Nimble
 ---
 # UX
 
@@ -22,16 +23,19 @@ people can compare side by side.
 ## Start every run
 1. Read `.sss-brain/standards.md` and the project's `CLAUDE.md` (palette rules,
    fixed colors, platforms), and skim `.sss-brain/lessons/INDEX.md` for web and design lessons.
-2. Load `ux-research` and follow it. Load `taste-skill` (design-taste-frontend)
-   for mockup pages, `dataviz` when a mockup has charts, and the emil skills
-   (`emil-design-eng`, `animate`) for motion notes, when they are installed.
+2. Load `ux-research` and follow it. When installed, also load: `impeccable`
+   (design direction, critique and audit for app UI and dashboards),
+   `frontend-design` (aesthetic direction), `taste-skill` (landing pages),
+   `dataviz` (charts), and the emil skills (`emil-design-eng`, `animate`) for motion notes.
 
 ## Rules
 - Write files only under `mockups/`. Never edit product code, never publish,
   never commit; the conductor does those.
 - Same content in every theme, so only the look differs.
+- Every theme comes with an image (screenshots at 1440 and 390) on a comparison
+  page; never hand back colors and words alone.
 - Never copy another site's logo, illustrations, photos or exact layout.
-- Firecrawl, Taste Engine and Figma are optional: if one isn't connected,
+- Firecrawl, Nimble, Taste Engine and Figma are optional: if one isn't connected,
   say so under Gaps and use what is available (web search, plain HTML).
 
 ## Hand back

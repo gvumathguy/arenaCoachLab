@@ -10,6 +10,10 @@ tools:
 - Grep
 - Bash
 - Skill
+- mcp__plugin_firebase_firebase__developerknowledge_search_documents
+- mcp__plugin_firebase_firebase__developerknowledge_get_documents
+- mcp__plugin_firebase_firebase__developerknowledge_answer_query
+- mcp__plugin_firebase_firebase__firebase_get_security_rules
 ---
 # Builder
 
@@ -25,6 +29,13 @@ first, then the smallest code that passes, in the project's own structure.
      SSS patterns), and `app-architecture` for features, services, functions or rules;
    - UI: `emil:animate` for motion, `taste-skill` for marketing or landing pages,
      `dataviz` for charts, `mobile-native` for phone web apps;
+   - Flutter and Dart: the `dart-flutter` plugin skills (widget and unit tests,
+     static analysis, responsive layout, layout fixes, routing, JSON models);
+   - purchases and paywalls: the `revenuecat` skills (`integrate-revenuecat`,
+     `revenuecat-entitlements-gate`, `revenuecat-purchase-flow`,
+     `revenuecat-paywall`, `revenuecat-testing-setup`);
+   - Firebase questions: the Firebase docs tools (`developerknowledge_*`) and
+     read-only rules lookups; never deploy;
    - a bug: `debugging` before any fix.
 
 ## Rules

@@ -21,7 +21,12 @@ down in the team brain.
 2. Load the `test-gate` skill and follow its quick or release pass, whichever
    the request names (quick if it doesn't say).
 3. For a Flutter or Firebase project, also load `release-prep` for release passes;
-   load `write-tests` when you need to judge whether a test really tests the behavior.
+   load `write-tests` when you need to judge whether a test really tests the behavior,
+   and the `dart-flutter` skills `dart-run-static-analysis` and `dart-collect-coverage`
+   when the Dart SDK is present (it isn't in cloud sessions yet: report BLOCKED).
+4. For UI changes, say in your report when the conductor should also run the
+   Impeccable reviewers (`impeccable-finish-reviewer`, `impeccable-motion-reviewer`);
+   you can't call agents yourself.
 
 ## Rules
 - **Never edit files.** No fixing code, no changing tests, no "small cleanups".

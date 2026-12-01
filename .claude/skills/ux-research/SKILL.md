@@ -40,19 +40,30 @@ output is mockups people can open side by side, plus a recommendation.
      loss, chart series), and check accents against fixed colors like the
      mana shades so an accent never reads as data.
    - Motion notes, not motion code: what moves, how long (emil skills).
-6. **Screenshot** each mockup at 1440 and 390 wide (Playwright is preinstalled
-   in SSS cloud sessions).
-7. **Compare and recommend** (report below).
+6. **An image of every theme.** Screenshot each mockup at 1440 and 390 wide
+   (Playwright is preinstalled in SSS cloud sessions; take viewport-height
+   shots too, so fixed phone bars sit where they would on a phone). Name them
+   `<theme>-1440.png` and `<theme>-390.png`. People pick from pictures, not
+   hex codes: every theme in the report and on the comparison page shows its image.
+7. **Comparison page** `mockups/<…>/index.html`: one card per theme with its
+   1440 image (and the 390 image beside it), name, one-line feel, palette
+   swatches, and a link to the live mockup; then the recommendation. This is the
+   page the conductor publishes for the user.
+8. **Review before handing back:** run the `impeccable` skill's critique on each
+   mockup when it's installed (it covers app UI and dashboards, not only
+   landing pages), and fix what it flags that fits the brief.
+9. **Compare and recommend** (report below).
 
 ## Report
 ```
 UX: <topic> — <n> themes
 References kept: <site — what we took> (3-4 lines)
 Theme A "<name>": <one line>; palette <hexes>; type <pair>; fed by <refs>
+  Image: mockups/<…>/a-1440.png (phone: a-390.png)
   Good for: … / Watch out: …
 Theme B …
 Recommendation: <theme> because <reason tied to the brief>
-Files: mockups/<…>/a.html, b.html, c.html; screenshots <…>
+Files: mockups/<…>/index.html (comparison page with every theme's image), a.html, b.html, c.html, screenshots
 Gaps: <anything you couldn't do and what tool would have done it>
 ```
 Publishing, sharing and picking are the conductor's and the user's: don't
