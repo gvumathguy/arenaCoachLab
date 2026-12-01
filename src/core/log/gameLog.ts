@@ -393,9 +393,11 @@ export class GameLogReader {
       } else if (cat === 'PlayLand') {
         if (w === 'me') g.landDrops.push([g.turn, o.grp])
         turn.events.push({ who: w, kind: 'land', grpId: o.grp })
+        if (w === 'me') this.staleOffers(g)
       } else if (cat === 'CastSpell') {
         ;(w === 'me' ? g.cast : g.oppCast).push([g.turn, o.grp])
         turn.events.push({ who: w, kind: 'cast', grpId: o.grp })
+        if (w === 'me') this.staleOffers(g)
       } else if (cat === 'Discard') {
         turn.events.push({ who: w, kind: 'discard', grpId: grp })
       } else if (isStr(cat) && ['Destroy', 'Exile', 'Sacrifice', 'Countered', 'SBA_Damage', 'SBA_ZeroToughness', 'SBA_Deathtouch'].includes(cat)) {
@@ -406,8 +408,21 @@ export class GameLogReader {
     }
   }
 
+  /**
+   * You acted after Arena's last offer (cast a spell, played a land): that offer
+   * no longer says what you could do when you passed (the card is gone, the mana
+   * spent). Only a later offer counts; Arena sends none when nothing is left.
+   */
+  private staleOffers(g: GameBuilder) {
+    if (g.turnOwner.get(g.turn) !== this.me()) return
+    g.offerCastable = []
+    g.offerInstants = []
+  }
+
   /** The replay entry for the turn in progress (created on first use). */
   private current(g: GameBuilder): ReplayTurn {
+    // Before turn 1 (opening hand, mulligans): no replay row; the events go nowhere.
+    if (g.turn <= 0) return this.snapshot(g)
     let t = g.turnsOut.get(g.turn)
     if (!t) {
       t = this.snapshot(g)

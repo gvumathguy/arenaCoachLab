@@ -72,3 +72,25 @@ describe('combat', () => {
     expect(g.replay.turns[1].combat).toBeUndefined()
   })
 })
+
+describe('offers and the pre-game', () => {
+  const gsm = (o: object) => `[UnityCrossThreadLogger]1/1/2026 1:00:00 PM\n${JSON.stringify({ greToClientEvent: { greToClientMessages: [{ type: 'GREMessageType_GameStateMessage', systemSeatIds: [1], gameStateMessage: { gameInfo: { matchID: 'm-offer', gameNumber: 1 }, ...o } }] } })}`
+  const offer = (ids: number[]) => `[UnityCrossThreadLogger]1/1/2026 1:00:00 PM\n${JSON.stringify({ greToClientEvent: { greToClientMessages: [{ type: 'GREMessageType_ActionsAvailableReq', systemSeatIds: [1], actionsAvailableReq: { actions: ids.map((id, i) => ({ actionType: 'ActionType_Cast', grpId: id, instanceId: 100 + i })) } }] } })}`
+  const card = (instanceId: number, grpId: number, extra: object = {}) => ({ type: 'GameObjectType_Card', instanceId, grpId, ownerSeatId: 1, controllerSeatId: 1, cardTypes: ['CardType_Enchantment'], visibility: 'Visibility_Public', ...extra })
+  const zt = (id: number, affected: number, category: string) => ({ id, type: ['AnnotationType_ZoneTransfer'], affectedIds: [affected], details: [{ key: 'category', valueString: [category] }] })
+  it('a spell cast after Arena’s last offer is not "left castable", and nothing before turn 1 makes a row', () => {
+    const log = [
+      // Opening hand drawn before turn 1.
+      gsm({ turnInfo: { activePlayer: 1 }, gameObjects: [card(100, 900), card(101, 901)], annotations: [zt(1, 100, 'Draw')] }),
+      gsm({ turnInfo: { turnNumber: 1, activePlayer: 1, phase: 'Phase_Main1' } }),
+      offer([900, 901]),
+      // Cast 900 (Sheltered by Ghosts, say); Arena sends no new offer afterwards.
+      gsm({ turnInfo: { turnNumber: 1, activePlayer: 1, phase: 'Phase_Main1' }, annotations: [zt(2, 100, 'CastSpell')] }),
+      gsm({ turnInfo: { turnNumber: 2, activePlayer: 2, phase: 'Phase_Main1' } }),
+    ].join('\n')
+    const g = (parseLog(log).games ?? []).find((x) => x.matchId === 'm-offer')!
+    expect(g.replay.turns.map((t) => t.turn)).toEqual([1, 2])
+    expect(g.replay.turns[0].offered?.castable).toEqual([])
+    expect(g.replay.turns[0].events).toEqual([{ who: 'me', kind: 'cast', grpId: 900 }])
+  })
+})

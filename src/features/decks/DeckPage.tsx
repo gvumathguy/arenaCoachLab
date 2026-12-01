@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { DeckLinesCredit, DeckSilhouettes } from './DeckLines'
+import { DeckSilhouettes } from './DeckLines'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
@@ -86,7 +86,6 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 <div className="deck-head__meta">
                   <ManaPips colors={deck.colors} size={22} />
                   <span>{deck.format} · {colorLabel(deck.colors)} · {cards} cards</span>
-                  <DeckLinesCredit deck={deck} games={matches} />
                 </div>
                 <h1>{deck.name}</h1>
               </div>

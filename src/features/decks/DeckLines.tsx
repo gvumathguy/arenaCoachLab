@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { CardName } from '../../components/CardName'
 import { standoutCards, type Standout } from '../../core/analysis/standouts'
 import { GRID_H, GRID_W, artContours } from '../../core/cards/artContours'
 import { COLORLESS, GOLD, MANA } from '../../core/mana'
@@ -42,18 +41,5 @@ export function DeckSilhouettes({ deck, games }: { deck: Deck; games: readonly M
         </svg>
       ))}
     </div>
-  )
-}
-
-/** Which cards the outlines are, and why (hover a name for the card itself). */
-export function DeckLinesCredit({ deck, games }: { deck: Deck; games: readonly MatchResult[] }) {
-  const ready = useStandoutLines(deck, games)
-  if (!ready.length) return null
-  return (
-    <span className="deck-lines__credit">
-      Outlines: {ready.map(({ s }, i) => (
-        <span key={s.card.grpId}>{i ? ', ' : ''}<CardName name={s.card.name} grpId={s.card.grpId} /> <span className="deck-lines__why">({s.why})</span></span>
-      ))}
-    </span>
   )
 }
