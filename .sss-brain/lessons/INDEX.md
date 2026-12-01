@@ -24,6 +24,7 @@ Don't edit by hand. Open a lesson file for the details.
 
 ## testing
 - [Fix test dates in UTC so tests pass in any time zone and across daylight-saving changes.](testing-dates-in-utc.md) (mtgArenaCoach)
+- [Don't name a plain Node script `*.test.*` in a project that runs Vitest or Jest; the runner picks it up and fails the suite.](testing-selftests-outside-runner-globs.md) (arenaCoachLab)
 
 ## tooling
 - [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
