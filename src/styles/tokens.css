@@ -1,0 +1,84 @@
+/* Arena Coach Lab design tokens.
+   Base: muted blues, blacks, grays, espresso. WUBRG: standard shades (src/core/mana.ts). */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0f12;
+  --bg-raise: #12151a;
+  --surface: #171b21;
+  --surface-2: #1f252d;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --ink: #ebe7e1;
+  --ink-muted: #9aa1aa;
+  --ink-faint: #6b727c;
+  --accent: #7b98b6;        /* muted steel blue */
+  --accent-strong: #a3bdd6;
+  --accent-ink: #0d1520;
+  --espresso: #3a2a22;
+  --espresso-2: #5b4135;
+  --crema: #c9a47c;
+  --win: #7fb38f;
+  --loss: #c47a72;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f1eee9;
+  --bg-raise: #ebe7e1;
+  --surface: #fbfaf8;
+  --surface-2: #e6e1da;
+  --line: rgb(26 23 20 / 0.09);
+  --line-strong: rgb(26 23 20 / 0.18);
+  --ink: #1b1815;
+  --ink-muted: #5d5852;
+  --ink-faint: #8a847d;
+  --accent: #46698c;
+  --accent-strong: #2f5172;
+  --accent-ink: #f4f7fa;
+  --espresso: #4a3328;
+  --espresso-2: #6d4c3d;
+  --crema: #9a7352;
+  --win: #3f7a52;
+  --loss: #a5463c;
+  --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
+}
+
+:root {
+  --mana-w: #f4ecd0;
+  --mana-u: #4b9fe0;
+  --mana-b: #8a7b8e;
+  --mana-r: #b3261e;
+  --mana-g: #3fa862;
+  --mana-c: #b9b4aa;
+
+  --font-display: 'Inter Tight Variable', system-ui, sans-serif;
+  --font-text: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+
+  --page-max: 1200px;
+  --gutter: clamp(16px, 4vw, 40px);
+
+  /* Motion (emil animate skill) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-fast: 180ms;
+  --dur-ui: 260ms;
+}
