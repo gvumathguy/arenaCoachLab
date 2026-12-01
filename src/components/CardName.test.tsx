@@ -49,3 +49,25 @@ describe('CardName', () => {
     expect(screen.getByRole('dialog').querySelector('img')?.getAttribute('src')).toContain('face=back')
   })
 })
+
+describe('placePreview', async () => {
+  const { placePreview } = await import('./CardName')
+  const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h })
+  const size = { w: 300, h: 418 } // popover 316 × 482
+
+  it('opens left of the decklist panel, centered on the name', () => {
+    const p = placePreview(box(860, 500, 120, 20), box(820, 300, 420, 600), 1280, 1000, size)
+    expect(p.left).toBe(820 - 316 - 16)
+    expect(p.top).toBe(Math.round(510 - 482 / 2))
+  })
+
+  it('stays on screen near the top and bottom', () => {
+    expect(placePreview(box(860, 20, 120, 20), box(820, 0, 420, 600), 1280, 1000, size).top).toBe(8)
+    expect(placePreview(box(860, 980, 120, 20), box(820, 400, 420, 600), 1280, 1000, size).top).toBe(1000 - 482 - 8)
+  })
+
+  it('goes right of the panel when the left has no room, and under the name on phones', () => {
+    expect(placePreview(box(60, 500, 120, 20), box(20, 300, 420, 600), 1280, 1000, size).left).toBe(440 + 16)
+    expect(placePreview(box(20, 300, 120, 20), box(10, 100, 370, 600), 390, 844, size)).toEqual({ left: 20, top: 328 })
+  })
+})
