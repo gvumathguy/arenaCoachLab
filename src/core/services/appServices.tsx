@@ -10,6 +10,7 @@ import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
 import { IdbReplayStore, MemoryReplayStore, type ReplayStore } from './replayStore'
 import { DraftWatch } from './draftWatch'
+import { MatchEndWatch } from './matchEndWatch'
 import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
@@ -39,6 +40,8 @@ export interface AppServices {
   replays: ReplayStore
   /** The auto-sync timer, for the countdown (the app only; tests pass one when they need it). */
   autoSync?: AutoSyncState & { start(): void; stop(): void }
+  /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
+  matchEndWatch?: MatchEndWatch
   /** Notices a draft starting (the app only; tests pass one when they need it). */
   draftWatch?: DraftWatch
 }
@@ -89,6 +92,7 @@ export function createAppServices(): AppServices {
     support: new FakeSupportService(),
     ...social(decks),
     autoSync: new AutoSync(sync),
+    matchEndWatch: new MatchEndWatch(logs, sync, decks),
     replays,
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
@@ -254,4 +258,11 @@ export function useReplay(gameId: string | undefined) {
 /** Whether the account has Pro (full replays, every flag, deep analysis). */
 export function usePro() {
   return usePlan().has('pro')
+}
+
+/** The last match-end sync (re-renders when one lands); null before any. */
+export function useMatchEnded() {
+  const { matchEndWatch: w } = useServices()
+  const noop = (fn: () => void) => { void fn; return () => {} }
+  return useSyncExternalStore(w?.subscribe ?? noop, () => w?.last ?? null)
 }

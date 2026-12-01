@@ -12,6 +12,7 @@ import { usePointerGlow } from '../../hooks/usePointerGlow'
 import { BroadcastBanner } from '../admin/BroadcastBanner'
 import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
+import { MatchEndNotice } from '../sync/MatchEndNotice'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
 import { useUser } from '../../core/services/appServices'
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {phone && <BottomBar />}
         <LogDropZone />
+        <MatchEndNotice />
       </div>
     </MotionConfig>
   )
