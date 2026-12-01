@@ -54,7 +54,9 @@ export function playFlags(r: GameReplay, cards: FlagCards): PlayFlag[] {
       // Their next turn: did you spend the mana you held (an instant, a flash card)?
       const next = r.turns[r.turns.indexOf(t) + 1]
       const usedOnTheirs = next && !next.mine ? next.events.filter((e) => e.who === 'me' && e.kind === 'cast').map((e) => (e as { grpId?: number }).grpId) : []
-      const heldInstants = [...new Set(t.hand.filter((id) => cards.isInstant?.(id)))]
+      // Only instants you could afford when you passed (Arena offered them): holding one you couldn't cast isn't a plan.
+      const affordable = new Set([...(t.offered?.instants ?? []), ...(t.offered?.castable ?? []).filter((id) => cards.isInstant?.(id))])
+      const heldInstants = [...new Set(t.hand.filter((id) => affordable.has(id)))]
       const names = list(castable.map((id) => cards.name(id)))
       if (usedOnTheirs.length) {
         // Held on purpose and used: not worth a flag.
