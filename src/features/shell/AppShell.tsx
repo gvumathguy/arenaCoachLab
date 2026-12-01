@@ -1,4 +1,4 @@
-import { MotionConfig } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery'
@@ -26,7 +26,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           </a>
           <div className="topbar__right">
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-              <span className={`theme-toggle__dot theme-toggle__dot--${theme}`} aria-hidden="true" />
+              {/* Moon in dark, sun in light: a short crossfade with a small turn (reduced motion keeps only the fade). */}
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.svg
+                  key={theme}
+                  data-icon={theme === 'dark' ? 'moon' : 'sun'}
+                  className="theme-toggle__icon"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  initial={{ opacity: 0, rotate: -60, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1, transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] } }}
+                  exit={{ opacity: 0, rotate: 60, scale: 0.8, transition: { duration: 0.15, ease: 'easeIn' } }}
+                >
+                  {theme === 'dark' ? (
+                    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" />
+                  ) : (
+                    <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />
+                      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+                    </g>
+                  )}
+                </motion.svg>
+              </AnimatePresence>
             </button>
           </div>
         </header>

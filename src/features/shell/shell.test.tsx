@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIXTURE_LADDERS } from '../../core/fixtures'
@@ -16,6 +16,23 @@ describe('brand', () => {
     renderApp('/app')
     const home = await screen.findByRole('link', { name: /arena coach home/i })
     expect(within(home).getByTestId('logo').tagName.toLowerCase()).toBe('svg')
+  })
+})
+
+describe('theme toggle', () => {
+  it('shows a moon in dark and a sun in light', async () => {
+    renderApp('/app')
+    const toggle = await screen.findByRole('button', { name: /switch to (light|dark) theme/i })
+    const icons = () => [...toggle.querySelectorAll('[data-icon]')].map((el) => el.getAttribute('data-icon'))
+    const start = icons()
+    expect(start).toHaveLength(1)
+    // Dark theme offers "Switch to light theme" and shows the moon.
+    expect(start[0]).toBe(toggle.getAttribute('aria-label')!.includes('light') ? 'moon' : 'sun')
+    const other = start[0] === 'moon' ? 'sun' : 'moon'
+    await userEvent.click(toggle)
+    await waitFor(() => expect(icons()).toEqual([other]))
+    await userEvent.click(toggle)
+    await waitFor(() => expect(icons()).toEqual(start))
   })
 })
 
