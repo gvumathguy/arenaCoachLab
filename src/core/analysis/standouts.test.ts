@@ -38,3 +38,12 @@ describe('line art', () => {
     expect(contours(g, w, h, [100], 100)[0]).toBe('')
   })
 })
+
+describe('turns in pairs', async () => {
+  const { pairedTurn, gameLength } = await import('../models')
+  it('counts your turn and theirs as one, on the play or the draw', () => {
+    expect([1, 2, 3, 4, 19, 20].map(pairedTurn)).toEqual([1, 1, 2, 2, 10, 10])
+    expect(gameLength({ gameTurns: 19, turns: 10 })).toBe(10)
+    expect(gameLength({ turns: 7 })).toBe(7) // demo games already count your turns
+  })
+})

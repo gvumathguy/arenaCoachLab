@@ -28,7 +28,7 @@ describe('replay on the match page', () => {
     expect(rows).toHaveLength(g.replay.turns.length)
     const firstLand = g.landDrops[0]
     const row = rows[g.replay.turns.findIndex((t) => t.turn === firstLand[0])]
-    expect(row).toHaveTextContent(/T\d+ You/)
+    expect(row).toHaveTextContent(/Turn \d+ · You/)
     expect(row).toHaveTextContent(/You played/)
     // No hand or board dumps: the hand only shows with a flag.
     expect(within(replay).queryByRole('region', { name: 'Your hand' })).not.toBeInTheDocument()

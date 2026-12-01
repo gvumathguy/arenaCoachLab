@@ -63,7 +63,7 @@
 
 /* Play by play: one line per turn, flags on the turn they happened. */
 .pbp { list-style: none; margin: 0; padding: 0; display: grid; }
-.pbp__turn { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pbp__turn { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) 0; border-top: 1px solid var(--line); font-size: 14px; }
 .pbp__turn:first-child { border-top: 0; }
 .pbp__t { color: var(--ink-faint); font-size: 13px; }
 .pbp__turn.is-mine .pbp__t { color: var(--ink); }

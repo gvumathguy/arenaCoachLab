@@ -29,7 +29,7 @@ export interface MatchResult {
   onPlay: boolean
   /** Your turns this game (the length of `timeline` and `landsByTurn`). */
   turns: number
-  /** Arena's own turn count (both players' turns, as Arena shows it), from a real log. */
+  /** Arena's own turn count (each player's turn counted separately), from a real log. Shown in pairs: see `gameTurn`. */
   gameTurns?: number
   /** How the game ended, from a real log: Game, Concede, Timeout… */
   endReason?: string
@@ -66,6 +66,16 @@ export interface MatchResult {
   gameWins?: number
   gameLosses?: number
 }
+
+/**
+ * Turns as players count them, in pairs: your 3rd turn and theirs are both
+ * "turn 3", on the play or on the draw. Arena's log numbers each player's
+ * turn separately (its 19 is turn 10).
+ */
+export const pairedTurn = (arenaTurn: number) => Math.ceil(arenaTurn / 2)
+
+/** How long a game went, in paired turns. */
+export const gameLength = (m: Pick<MatchResult, 'gameTurns' | 'turns'>) => (m.gameTurns ? pairedTurn(m.gameTurns) : m.turns)
 
 export type Bo = 'Bo1' | 'Bo3'
 
