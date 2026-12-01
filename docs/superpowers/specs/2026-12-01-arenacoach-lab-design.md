@@ -1,7 +1,7 @@
 # Arena Coach Lab — design
 
 Date: 2026-12-01
-Status: draft v2, awaiting approval
+Status: approved 2026-12-01
 
 ## Intent
 
@@ -139,10 +139,11 @@ into play.
   they're used for direction (browsed and screenshotted for reference, kept
   out of the repo), not copied. Per taste-skill, no reference site's code,
   copy, images or signature effect is copied.
-- **Mana colors under the new palette:** decks still need W/U/B/R/G identity
-  for their tabs. They become desaturated accents (a muted cream, slate blue,
-  charcoal plum, brick, moss) on the espresso/charcoal base, used for tab
-  edges, gradients and small marks rather than full-color fills.
+- **Mana colors (decided by the user):** W/U/B/R/G use standard,
+  easily recognizable shades (white/cream, blue, black, red, green, as in the
+  real app's `mana_theme.dart`), not muted versions. They sit on the muted
+  espresso/charcoal/blue-gray base and are what make each deck instantly
+  identifiable.
 - **Comparison:** `docs/compare/` holds Lab screenshots next to the real app's
   existing QA screenshots (`docs/screens/qa/after` in mtgArenaCoach) at
   matching widths. The real app's screenshots are only copied into the Lab
