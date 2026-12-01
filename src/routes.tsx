@@ -1,9 +1,9 @@
 import { AnimatePresence } from 'motion/react'
-import { useRef } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
 import { useServices } from './core/services/appServices'
 import { AppShell } from './features/shell/AppShell'
+import { useFlowDirection } from './hooks/useFlowDirection'
 import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
@@ -29,10 +29,7 @@ function DeckRoute() {
 
 export function AppRoutes() {
   const location = useLocation()
-  const depth = depthOf(location.pathname)
-  const prev = useRef(depth)
-  const dir = depth >= prev.current ? 1 : -1
-  prev.current = depth
+  const dir = useFlowDirection(depthOf(location.pathname))
 
   return (
     <AppShell>
