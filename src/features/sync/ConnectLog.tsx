@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLogSource, useServices, useSyncState } from '../../core/services/appServices'
 import { LOG_LOCATIONS } from '../../core/services/logSource'
+import { FIRST_GAMES } from '../../core/firstGames'
 import '../../components/chip.css'
 import './sync.css'
 
@@ -76,15 +77,15 @@ const PROBLEM_TEXT: Record<string, string> = {
   'no-source': 'Connect your Arena log first.',
   'needs-permission': 'Your browser needs one click to read the MTGA folder again. Press Sync.',
   'no-detailed-logs': 'That log has no game data. Turn on Detailed Logs (Plugin Support) in Arena’s Options → Account, restart Arena, play a game, then Sync.',
-  empty: 'The log was read, but it has no decks or finished games yet. Play a game, then Sync.',
+  empty: FIRST_GAMES.noMatches,
   failed: 'The log couldn’t be read.',
 }
 
 /** Why the last Sync saved nothing, in plain words; empty when it worked. */
-export function SyncProblemNote() {
+export function SyncProblemNote({ hide = [] }: { hide?: string[] } = {}) {
   const sync = useSyncState()
   const p = sync.problem
-  if (!p) return null
+  if (!p || hide.includes(p)) return null
   return (
     <div className="sync-problem" role="alert">
       <p>{PROBLEM_TEXT[p]}{p === 'failed' && sync.problemDetail ? ` ${sync.problemDetail}` : ''}</p>

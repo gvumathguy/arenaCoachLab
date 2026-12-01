@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useServices, useSyncPhase } from '../../core/services/appServices'
 import type { SyncPhase } from '../../core/services/syncService'
+import type { CSSProperties } from 'react'
+import { useSyncCountdown } from '../sync/useSyncCountdown'
+import '../sync/sync.css'
 
 const STEPS: { phase: SyncPhase; label: string }[] = [
   { phase: 'reading', label: 'Reading Player.log' },
@@ -18,12 +21,16 @@ export function SyncButton() {
   const busy = phase === 'reading' || phase === 'parsing' || phase === 'merging'
   const stepIndex = STEPS.findIndex((s) => s.phase === phase)
   const label = busy ? STEPS[stepIndex].label : phase === 'saved' ? 'Sync again' : 'Sync'
+  // Auto-sync's countdown: the icon turns slowly and glows brass as the next sync nears.
+  const cd = useSyncCountdown()
 
   return (
     <div className="sync">
       <button
         type="button"
-        className={`sync__btn ${busy ? 'is-busy' : ''}`}
+        className={`sync__btn ${busy ? 'is-busy' : ''} ${cd ? `is-auto is-${cd.state}` : ''}`}
+        style={cd ? ({ '--glow': cd.glow.toFixed(3) } as CSSProperties) : undefined}
+        title={cd ? `${cd.label} · Auto-sync on (Settings › Arena log)` : undefined}
         aria-busy={busy}
         aria-label={busy ? `Syncing: ${label}` : label}
         onClick={() => {
@@ -53,11 +60,18 @@ export function SyncButton() {
           </AnimatePresence>
         </span>
       </button>
-      <div className="sync__bar" aria-hidden="true">
-        {STEPS.map((s, i) => (
-          <span key={s.phase} className={`sync__seg ${busy && i <= stepIndex ? 'is-on' : ''} ${phase === 'saved' ? 'is-done' : ''}`} />
-        ))}
-      </div>
+      {cd && !busy ? (
+        <div className={`sync__countdown is-${cd.state}`} aria-hidden="true">
+          {/* One line per wait (keyed), so it fills smoothly and restarts without sliding back. */}
+          <span key={cd.state === 'counting' ? 'c' : cd.state} style={{ transform: `scaleX(${cd.state === 'counting' ? cd.fraction : cd.state === 'syncing' ? 1 : 0})` }} />
+        </div>
+      ) : (
+        <div className="sync__bar" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span key={s.phase} className={`sync__seg ${busy && i <= stepIndex ? 'is-on' : ''} ${phase === 'saved' ? 'is-done' : ''}`} />
+          ))}
+        </div>
+      )}
       <p className="sync__status" role="status">
         <AnimatePresence mode="wait" initial={false}>
           {phase === 'saved' && (
@@ -68,6 +82,7 @@ export function SyncButton() {
           )}
         </AnimatePresence>
       </p>
+      {cd && !busy && <p className="sync__next" data-testid="sync-countdown">{cd.label}</p>}
     </div>
   )
 }

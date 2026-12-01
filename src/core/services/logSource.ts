@@ -40,6 +40,8 @@ export interface LogSource {
   read(opts?: { quiet?: boolean; reader?: string }): Promise<ReadResult>
   /** Forgets the source. */
   disconnect(): void
+  /** False until a remembered folder has been looked up (a real browser only). */
+  ready?(): boolean
   subscribe(fn: () => void): () => void
 }
 
@@ -58,7 +60,7 @@ export class InMemoryLogSource implements LogSource {
   kind = (): SourceKind => (this.files.length ? 'files' : 'none')
   label = () => this.files.map((f) => f.name).join(', ')
   canPickFolder = () => false
-  pickFolder = async () => 'unsupported' as const
+  pickFolder = async (): Promise<'ok' | 'cancelled' | 'no-log' | 'unsupported'> => 'unsupported'
   useFiles(files: File[] | LogText[]) {
     this.files = [...(files as (LogText | File)[])].filter((f) => isLog(f.name)).sort(order)
     this.readCount++
@@ -120,15 +122,17 @@ export class BrowserLogSource implements LogSource {
   private files: File[] = []
   private seen = new Map<string, string>()
   private listeners = new Listeners()
+  private loaded = false
 
   constructor() {
     void idb<DirHandle>((s) => s.get('folder') as IDBRequest<DirHandle>, 'readonly').then((h) => {
-      if (h && !this.files.length) {
-        this.folder = h
-        this.listeners.notify()
-      }
+      this.loaded = true
+      if (h && !this.files.length) this.folder = h
+      this.listeners.notify()
     })
   }
+
+  ready = () => this.loaded
 
   kind = (): SourceKind => (this.folder ? 'folder' : this.files.length ? 'files' : 'none')
   label = () => (this.folder ? `${this.folder.name} folder` : this.files.map((f) => f.name).join(', '))

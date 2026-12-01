@@ -2,7 +2,8 @@ import { Bars } from '../../components/charts/Bars'
 import { Lines } from '../../components/charts/Lines'
 import { nextSteps } from '../../core/analysis/advice'
 import { monthly, rolling } from '../../core/analysis/trends'
-import { useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { useDataSource, useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { PlayAGameFirst } from '../sync/FirstGames'
 import { DeckGrid } from './DeckGrid'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
@@ -30,6 +31,8 @@ export function Dashboard() {
   const all = visibleDecks(decks.listDecks())
   const months = monthly(matches)
   const roll = rolling(matches, 20)
+  // The player's own data with no games yet: say how the first ones arrive instead of empty charts.
+  const firstGames = useDataSource() === 'player' && matches.length === 0
   return (
     <section className="container dash">
       <DataBanner />
@@ -43,7 +46,9 @@ export function Dashboard() {
           <SyncButton />
         </div>
       </header>
-      <SyncProblemNote />
+      {/* The first-games panel already says "no games yet". */}
+      <SyncProblemNote hide={firstGames ? ['empty'] : []} />
+      {firstGames ? <PlayAGameFirst /> : <>
       <StatTiles matches={matches} />
       <AdSlot place="dashboard" />
       <KpiGrid games={matches} decks={all} />
@@ -75,6 +80,7 @@ export function Dashboard() {
         <h2 className="dash__h2">Your decks</h2>
         <DeckGrid decks={all.filter((d) => d.format !== 'Brawl')} matches={matches} />
       </div>
+      </>}
     </section>
   )
 }
