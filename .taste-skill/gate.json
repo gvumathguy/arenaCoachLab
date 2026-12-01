@@ -1,34 +1,25 @@
 {
- "start": "2026-12-01T00:48:37.477Z",
- "round": 3,
+ "start": "2026-12-01T04:44:21.835Z",
+ "round": 1,
  "idle": 0,
  "errors": 0,
- "status": "open",
+ "status": "pass",
  "history": [
   {
-   "at": "2026-12-01T00:58:26.781Z",
+   "at": "2026-12-01T04:45:55.407Z",
    "mode": "manual",
    "status": "fail",
-   "fails": 10,
+   "fails": 2,
    "round": 1,
    "reused": false,
    "stopHookActive": false
   },
   {
-   "at": "2026-12-01T01:00:33.049Z",
+   "at": "2026-12-01T04:47:43.901Z",
    "mode": "manual",
-   "status": "fail",
-   "fails": 5,
-   "round": 2,
-   "reused": false,
-   "stopHookActive": false
-  },
-  {
-   "at": "2026-12-01T01:02:22.866Z",
-   "mode": "manual",
-   "status": "open",
-   "fails": 1,
-   "round": 3,
+   "status": "pass",
+   "fails": 0,
+   "round": 1,
    "reused": false,
    "stopHookActive": false
   }
@@ -42,15 +33,15 @@
   "category": "MTG Arena companion app",
   "primary": "Open the app",
   "rounds": 3,
-  "start": "2026-12-01T00:48:37.477Z",
+  "start": "2026-12-01T04:44:21.835Z",
   "by": "gate.mjs --start"
  },
  "manual": true,
- "roundKey": "019ca97ac314ec80:c50b63f0",
+ "roundKey": "a614371762953f0f:c50b63f0",
  "roundFree": false,
  "idleFree": false,
  "blockKey": null,
- "fp": "019ca97ac314ec80",
+ "fp": "e5dff4b4d625ef3b",
  "page": "dist/index.html",
  "found": {
   "fails": [
@@ -68,22 +59,6 @@
     ],
     "wheres": [
      "div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail \"StandardAlchemyHistoricExplorerTimelessB\""
-    ]
-   },
-   {
-    "check": "section-gaps",
-    "where": "section#sync / section#coach",
-    "msg": "394px between these sections, +153% against the median 156px of gaps at a change of ground",
-    "fix": "use one gap between sections (all within 25% of each other)",
-    "widths": [
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "section-gaps"
-    ],
-    "wheres": [
-     "section#sync / section#coach"
     ]
    },
    {
@@ -122,8 +97,18 @@
   "warns": [
    {
     "check": "cut-text",
+    "where": "div.ui.ui-panel > div.lp-tab__cols > div:nth-of-type(2) > p.lp-tab__h:nth-of-type(3) \"Lands · 22\"",
+    "msg": "cut 3px at the bottom by the overflow of section#decks > div.wrap > div.ui.app > div.app__pane.app__pane--open: a fragment run out through its panel's edge",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cut-text",
     "where": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(1) \"Standard\"",
-    "msg": "cut 35px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+    "msg": "cut 34px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
     "fix": "give the text room: no overflow clipping a line, no line past its box",
     "widths": [
      1440
@@ -242,6 +227,16 @@
     "from": "consistency"
    },
    {
+    "check": "fade-cut",
+    "where": "div.lp-tab__cols > div:nth-of-type(2) > ul.lp-list:nth-of-type(2) > li:nth-of-type(6) \"2 Kindle the Forge\"",
+    "msg": "a line of div.ui.ui-panel fades out under its edge (\"2 Kindle the Forge\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
+    "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
     "check": "copy-length",
     "where": "section#questions \"Questions\"",
     "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 143); 71 words a screen across the page (355 words in 5 screens): a tech page says it in about 80 or fewer",
@@ -303,16 +298,6 @@
     "from": "consistency"
    },
    {
-    "check": "cut-text",
-    "where": "div.ui.ui-panel > ul.ui-checks__list > li.ui-check:nth-of-type(4) > span.ui-check__label \"Save to your history\"",
-    "msg": "cut 5px at the bottom by the overflow of section#sync > div.wrap > div.grid.lp-cards > article.card.card--row:nth-of-type(1): a fragment run out through its panel's edge",
-    "fix": "give the text room: no overflow clipping a line, no line past its box",
-    "widths": [
-     390
-    ],
-    "from": "consistency"
-   },
-   {
     "check": "cta",
     "where": "section#sync \"One button syncs your games. Three thing\"",
     "msg": "a section over 1.5 screens long with no link or button in it",
@@ -335,7 +320,7 @@
    {
     "check": "section-gaps",
     "where": "section#sync / section#coach",
-    "msg": "uneven space at the edge of a band: 300px outside its edge, 94px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+    "msg": "uneven space at the edge of a band: 60px outside its edge, 94px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
     "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
      390
@@ -355,7 +340,7 @@
    {
     "check": "grounds",
     "where": "section#coach \"Answers questions about your deck Open t\"",
-    "msg": "4 flat grounds across the page (#0d0f12 section x4, #171b21 band x2, #ebe7e1 section, #c6d3df footer): three at most (the base, a surface, an inverse)",
+    "msg": "4 flat grounds across the page (#0d0f12 section x4, #171b21 band x3, #ebe7e1 section, #c6d3df footer): three at most (the base, a surface, an inverse)",
     "fix": "three flat grounds at most (the base, one surface, one inverse): lay the other bands on one of them",
     "widths": [
      390
@@ -365,28 +350,11 @@
   ],
   "crashed": [],
   "seconds": {
-   "consistency": 87,
-   "layout": 3
+   "consistency": 88,
+   "layout": 4
   }
  },
- "open": [
-  {
-   "check": "section-gaps",
-   "where": "section#sync / section#coach",
-   "msg": "394px between these sections, +153% against the median 156px of gaps at a change of ground",
-   "fix": "use one gap between sections (all within 25% of each other)",
-   "widths": [
-    390
-   ],
-   "from": "consistency",
-   "ids": [
-    "section-gaps"
-   ],
-   "wheres": [
-    "section#sync / section#coach"
-   ]
-  }
- ],
+ "open": [],
  "waived": [
   {
    "check": "row-lines",
@@ -440,7 +408,6 @@
    "reason": "The marquee's clone track for the seamless loop, clipped by the same rail; not visible past the .wrap."
   }
  ],
- "warnCount": 24,
- "at": "2026-12-01T01:02:22.866Z",
- "openTold": true
+ "warnCount": 25,
+ "at": "2026-12-01T04:47:43.902Z"
 }

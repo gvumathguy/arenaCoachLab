@@ -1,4 +1,4 @@
-.coach { display: grid; gap: var(--space-6); max-width: 860px; }
+.coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); max-width: 860px; }
 .coach__head { display: grid; gap: var(--space-3); }
 .coach__head h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 500; letter-spacing: -0.035em; }
 .coach__h1-lead { color: var(--ink-muted); }

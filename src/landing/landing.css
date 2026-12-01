@@ -71,7 +71,7 @@
     radial-gradient(80% 70% at 20% 0%, color-mix(in oklab, var(--ground-surface) 70%, #2a3a4c), transparent 70%),
     radial-gradient(70% 60% at 100% 100%, color-mix(in oklab, var(--ground-bg) 80%, #3a2a22), transparent 70%),
     var(--ground-bg); }
-@media (max-width: 639px) { .lp-cards .panel { --p-h: 220px; } }
+@media (max-width: 639px) { .lp-cards .panel { --p-h: 300px; } }
 
 /* Coach split on the inverse (cream) band. */
 .lp-lede { font-size: 20px; line-height: 1.5; }

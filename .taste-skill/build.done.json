@@ -6,6 +6,6 @@
  "category": "MTG Arena companion app",
  "primary": "Open the app",
  "rounds": 3,
- "start": "2026-12-01T00:48:37.477Z",
+ "start": "2026-12-01T04:44:21.835Z",
  "by": "gate.mjs --start"
 }

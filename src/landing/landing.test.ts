@@ -26,7 +26,11 @@ describe('landing page', () => {
 
   it('app deep links use routes the app has', () => {
     const deep = [...doc.querySelectorAll('a[href^="app.html#"]')].map((a) => a.getAttribute('href')!)
-    for (const href of deep) expect(href).toMatch(/^app\.html#\/app(\/decks\/[a-z-]+|\/coach\?deck=[a-z-]+)?$/)
+    for (const href of deep) expect(href).toMatch(/^app\.html#\/app(\/decks\/[a-z-]+|\/coach\?deck=[a-z-]+|\/brain)?$/)
+  })
+
+  it('links to the Brain page', () => {
+    expect(doc.querySelector('a[href="app.html#/app/brain"]')).not.toBeNull()
   })
 
   it('keeps the Fan Content notice', () => {
