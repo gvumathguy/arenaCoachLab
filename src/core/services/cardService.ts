@@ -14,6 +14,8 @@ export interface CardService {
   byName(name: string): CardInfo | undefined
   /** Facts for every id, looking up unknown ones (missing ids are left out). */
   resolve(ids: number[]): Promise<Map<number, CardInfo>>
+  /** The card has flash (public/data/flash.json): it follows instant timing. */
+  hasFlash?(grpId: number): boolean
   /** Changes when the list loads. */
   version(): number
   subscribe(fn: () => void): () => void
@@ -25,10 +27,14 @@ export class InMemoryCardService implements CardService {
   protected names = new Map<string, CardInfo>()
   protected listeners = new Listeners()
   protected v = 0
+  protected flash = new Set<number>()
 
-  constructor(cards: CardInfo[] = []) {
+  constructor(cards: CardInfo[] = [], opts: { flash?: number[] } = {}) {
     this.add(cards)
+    for (const id of opts.flash ?? []) this.flash.add(id)
   }
+
+  hasFlash = (grpId: number) => this.flash.has(grpId)
 
   protected add(cards: Iterable<CardInfo>) {
     for (const c of cards) {
@@ -90,9 +96,10 @@ export class BundledCardService extends InMemoryCardService {
 
   private async load() {
     try {
-      const [cardsRes, costsRes] = await Promise.all([this.fetchFn(`${this.base}cards.json`), this.fetchFn(`${this.base}mana_costs.json`)])
+      const [cardsRes, costsRes, flashRes] = await Promise.all([this.fetchFn(`${this.base}cards.json`), this.fetchFn(`${this.base}mana_costs.json`), this.fetchFn(`${this.base}flash.json`).catch(() => null)])
       const rows = cardsRes.ok ? ((await cardsRes.json()) as Record<string, CardRow>) : {}
       const costs = costsRes.ok ? ((await costsRes.json()) as Record<string, string>) : {}
+      if (flashRes?.ok) for (const id of ((await flashRes.json()) as { ids?: number[] }).ids ?? []) this.flash.add(id)
       this.add(Object.entries(rows).map(([id, r]) => fromRow(Number(id), r, costs[r[0]])))
       this.cacheRead()
     } catch {

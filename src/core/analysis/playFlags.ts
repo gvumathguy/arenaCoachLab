@@ -18,7 +18,7 @@ export interface PlayFlag {
 export interface FlagCards {
   isLand(grpId: number): boolean
   name(grpId: number): string
-  /** An instant (from the card list): holding it is a plan, never "castable but not cast". */
+  /** Instant timing (an instant, or a card with flash): holding it is a plan, never "castable but not cast". */
   isInstant?(grpId: number): boolean
 }
 
