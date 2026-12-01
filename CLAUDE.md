@@ -45,4 +45,7 @@ Project-specific rules:
 - Brain edits made here (`.sss-brain/` lessons, standards, templates, brain
   skills) reach sssBrain through the brain-sync skill, since this repo is in
   sssBrain's `projects.txt`. The forward workflow stays off (deleted on purpose).
-  Changes to an existing standard or skill go to sssBrain as a pull request.
+  Changes to an existing standard or skill go to sssBrain as a pull request,
+  which Claude opens and merges itself once its checks pass (user's standing
+  instruction, 2026-12-01). The GitHub workflow skips this repo
+  (`sessions-only` in projects.txt), so run the brain-sync skill after brain changes.
