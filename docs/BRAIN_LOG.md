@@ -8,8 +8,8 @@ building the Lab. Verdicts: **helped**, **conflicted**, **missing**, **n/a**.
 **Time figures are estimates, not measurements.** Nothing timed the work; each
 figure is a judgment, explained in its Basis column.
 
-Estimated: **455–1140 min saved**, **105–230 min lost**, net **225–1035 min** across 36 entries
-(23 helped, 3 conflicted, 10 missing).
+Estimated: **455–1140 min saved**, **115–260 min lost**, net **195–1025 min** across 37 entries
+(23 helped, 3 conflicted, 11 missing).
 
 | # | When | Brain part | What happened | Verdict | Proposed change | Estimate | Basis |
 |---|---|---|---|---|---|---|---|
@@ -49,5 +49,6 @@ Estimated: **455–1140 min saved**, **105–230 min lost**, net **225–1035 mi
 | 34 | Parity build: real Sync | lesson `web-react-service-container.md` + standards (services with fakes) | Every screen read data through `useServices()`, so the real Player.log Sync, card data and a switchable demo/player repository went in behind the existing interfaces with almost no screen changes; the fakes stayed for tests. | helped | — | 60–180 min saved | Threading real data through screens that read fixtures directly, and rewriting their tests. |
 | 35 | Parity build: overlay | lesson `web-css-class-names-collide.md` | Grepping before reusing `.overlay-picks` found an old rule in settings.css that would have restyled the new live overlay; removed before it shipped. Third sighting, added to the lesson. | helped | Done: lesson updated. | 10–20 min saved | A broken overlay layout found in screenshots, then traced to another feature’s stylesheet. |
 | 36 | Parity build: card hover | whole brain (web testing) | Nothing warned that Motion exit animations may never finish in jsdom: an Escape test waited for the popover to leave the DOM and timed out, though it closed in the browser. | missing | Done: new lesson `testing-motion-exit-jsdom.md` (assert the closed state; check removal in Playwright). | 10–20 min lost | Debugging a passing-in-browser, failing-in-test close, and finding why other dialogs passed. |
+| 37 | Parity build: merging | standards.md "Claude merges its own pull requests" | A self-merge through the API acted on a stale pull-request head: two pushed commits were left out of main and out of the published build, found only when the next change was missing code. | missing | Done: lesson `tooling-merge-pr-with-head-sha.md` (merge with `sha` pinned; check each commit reached main). | 10–30 min lost | Noticing the missing code, tracing it to the PR head, and re-landing the commits in a new pull request. |
 
-Entries 34–36 come from the live-app parity build. Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).
+Entries 34–37 come from the live-app parity build. Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).

@@ -276,6 +276,13 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 10, high: 20 },
     basis: 'Debugging a passing-in-browser, failing-in-test close, and finding why other dialogs passed.',
   },
+  {
+    n: 37, when: 'Parity build: merging', part: 'standards.md "Claude merges its own pull requests"', kind: 'standards', verdict: 'missing',
+    what: 'A self-merge through the API acted on a stale pull-request head: two pushed commits were left out of main and out of the published build, found only when the next change was missing code.',
+    change: 'Done: lesson `tooling-merge-pr-with-head-sha.md` (merge with `sha` pinned; check each commit reached main).',
+    minutes: { low: 10, high: 30 },
+    basis: 'Noticing the missing code, tracing it to the PR head, and re-landing the commits in a new pull request.',
+  },
 ]
 
-export const BRAIN_FOOTER = 'Entries 34–36 come from the live-app parity build. Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
+export const BRAIN_FOOTER = 'Entries 34–37 come from the live-app parity build. Entries 26–33 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
