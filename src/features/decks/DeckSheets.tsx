@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Sheet } from '../../components/Sheet'
 import { CardName } from '../../components/CardName'
-import { cardType } from '../../core/cards/cardInfo'
+import { cardType, spellKind } from '../../core/cards/cardInfo'
 import { arenaDeckText, deckFileName, parseDeckText } from '../../core/deckText'
 import { copyText, downloadText } from '../../core/download'
 import { deckColors } from '../../core/log/toLab'
@@ -11,7 +11,7 @@ import { useCards, useServices } from '../../core/services/appServices'
 import type { CardService } from '../../core/services/cardService'
 import '../../components/chip.css'
 
-const FORMATS: Format[] = ['Standard', 'Historic', 'Explorer', 'Limited', 'Brawl']
+const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl']
 const COLOR_NAMES: Record<ManaColor, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }
 export const MAX_DECK_NAME = 40
 
@@ -26,7 +26,7 @@ export function deckNameError(name: string): string | null {
 function toEntries(list: { name: string; count: number }[], cards: CardService): CardEntry[] {
   return list.map(({ name, count }) => {
     const c = cards.byName(name)
-    return c ? { name: c.name, count, colors: c.colors, type: cardType(c.typeLine), grpId: c.grpId, manaValue: c.manaValue, manaCost: c.manaCost } : { name, count, colors: [], type: 'other' as const }
+    return c ? { name: c.name, count, colors: c.colors, type: cardType(c.typeLine), kind: spellKind(c.typeLine), grpId: c.grpId, manaValue: c.manaValue, manaCost: c.manaCost } : { name, count, colors: [], type: 'other' as const }
   })
 }
 

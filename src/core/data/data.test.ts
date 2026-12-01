@@ -11,7 +11,7 @@ const rec = (id: string) => { const r = record(games(id)); return `${r.wins}–$
 describe('rich fixtures', () => {
   it('has 14 decks across every format', () => {
     expect(FIXTURE_DECKS).toHaveLength(14)
-    for (const f of ['Standard', 'Historic', 'Explorer', 'Limited', 'Brawl'] as const) {
+    for (const f of ['Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl'] as const) {
       expect(FIXTURE_DECKS.some((d) => d.format === f), f).toBe(true)
     }
   })
@@ -91,7 +91,7 @@ describe('rich fixtures', () => {
       expect(l.matches).toHaveLength(30)
       for (const m of l.matches) { expect(pids.has(m.a) && pids.has(m.b)).toBe(true); expect([m.a, m.b]).toContain(m.winner) }
     }
-    expect(FIXTURE_RANKS.map((r) => r.format).sort()).toEqual(['Explorer', 'Historic', 'Standard'])
+    expect(FIXTURE_RANKS.map((r) => r.format).sort()).toEqual(['Historic', 'Pioneer', 'Standard'])
   })
 
   it('uses unique ids', () => {

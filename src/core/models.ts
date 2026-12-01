@@ -2,11 +2,17 @@ export type ManaColor = 'W' | 'U' | 'B' | 'R' | 'G'
 
 export const MANA_ORDER: readonly ManaColor[] = ['W', 'U', 'B', 'R', 'G']
 
+/** Noncreature spell groups in a deck list, in display order. */
+export const SPELL_KINDS = ['instant', 'sorcery', 'enchantment', 'artifact', 'planeswalker', 'battle'] as const
+export type SpellKind = (typeof SPELL_KINDS)[number]
+
 export interface CardEntry {
   name: string
   count: number
   colors: ManaColor[]
   type: 'creature' | 'spell' | 'land' | 'other'
+  /** For noncreature, nonland cards: which deck-list group (from the card's type line). */
+  kind?: SpellKind
   /** Arena card id, when the card came from a real log. */
   grpId?: number
   manaValue?: number
@@ -58,7 +64,7 @@ export interface MatchResult {
 
 export type Bo = 'Bo1' | 'Bo3'
 
-export type Format = 'Standard' | 'Historic' | 'Explorer' | 'Limited' | 'Brawl'
+export type Format = 'Standard' | 'Historic' | 'Pioneer' | 'Limited' | 'Brawl'
 
 export interface Deck {
   id: string

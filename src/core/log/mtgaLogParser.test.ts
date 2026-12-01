@@ -126,7 +126,7 @@ it('timestamps in several locales and epoch forms', () => {
 it('classifies Arena event ids', () => {
   expect(classifyEvent('PremierDraft_DSK_20240924')).toMatchObject({ format: 'Limited', setCode: 'DSK', limitedPool: true })
   expect(classifyEvent('Traditional_Ladder')).toMatchObject({ format: 'Standard', bo: 'Bo3', ranked: true })
-  expect(classifyEvent('Explorer_Ladder')).toMatchObject({ format: 'Explorer', ranked: true })
+  expect(classifyEvent('Explorer_Ladder')).toMatchObject({ format: 'Pioneer', ranked: true })
   expect(classifyEvent('Play_Brawl_Historic').format).toBe('Brawl')
   expect(classifyEvent('Play', { deckFormat: 'Historic' }).format).toBe('Historic')
 })

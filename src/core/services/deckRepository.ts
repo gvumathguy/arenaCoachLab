@@ -125,6 +125,13 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 
 const KEY = 'acl-player-data-v1'
 
+type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
+/** Saved data from older builds: the Explorer format is now called Pioneer. */
+export function migrate(data: Saved): Saved {
+  const fmt = <T extends { format: string }>(x: T): T => (x.format === 'Explorer' ? { ...x, format: 'Pioneer' } : x)
+  return { ...data, decks: (data.decks ?? []).map(fmt), ranks: (data.ranks ?? []).map(fmt) }
+}
+
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */
 export class PlayerDeckRepository extends InMemoryDeckRepository {
   constructor() {
@@ -135,7 +142,7 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
   static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] } {
     try {
       const raw = localStorage.getItem(KEY)
-      if (raw) return JSON.parse(raw)
+      if (raw) return migrate(JSON.parse(raw))
     } catch {
       /* nothing saved */
     }

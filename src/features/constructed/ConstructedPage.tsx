@@ -9,7 +9,7 @@ import { formatPercent, record } from '../../core/stats'
 import '../../components/chip.css'
 import '../formats.css'
 
-const FORMATS: Format[] = ['Standard', 'Historic', 'Explorer']
+const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer']
 
 export function ConstructedPage() {
   const { format: raw } = useParams()

@@ -1,7 +1,7 @@
 import type { GameFilter } from '../../core/analysis/filters'
 import type { Deck } from '../../core/models'
 
-const FORMATS = ['all', 'Standard', 'Historic', 'Explorer', 'Limited', 'Brawl'] as const
+const FORMATS = ['all', 'Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl'] as const
 
 export function FilterBar({ filter, set, decks }: { filter: GameFilter; set: (p: Partial<GameFilter>) => void; decks: Deck[] }) {
   return (

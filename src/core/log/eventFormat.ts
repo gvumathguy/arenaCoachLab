@@ -31,7 +31,7 @@ export function formatFromDeckFormat(deckFormat?: string | null): Format | null 
   if (!d) return null
   if (d.includes('brawl')) return 'Brawl'
   if (/sealed|draft|limited|cube/.test(d)) return 'Limited'
-  if (d.includes('explorer') || d.includes('pioneer')) return 'Explorer'
+  if (d.includes('explorer') || d.includes('pioneer')) return 'Pioneer'
   if (d.includes('historic') || d.includes('timeless') || d.includes('alchemy')) return 'Historic'
   if (d.includes('standard')) return 'Standard'
   return null
@@ -61,7 +61,7 @@ export function classifyEvent(eventId?: string | null, opts: { deckFormat?: stri
   }
   if (lower.includes('brawl')) return { format: 'Brawl', bo: 'Bo1', ranked, limitedPool: false, displayName: ranked ? 'Competitive Brawl' : 'Brawl' }
   const named: [RegExp, Format, string][] = [
-    [/explorer|pioneer/, 'Explorer', 'Explorer'],
+    [/explorer|pioneer/, 'Pioneer', 'Pioneer'],
     [/historic/, 'Historic', 'Historic'],
     [/timeless/, 'Historic', 'Timeless'],
     [/alchemy/, 'Historic', 'Alchemy'],

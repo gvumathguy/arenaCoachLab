@@ -1,4 +1,4 @@
-import { MANA_ORDER, type CardEntry, type ManaColor } from '../models'
+import { MANA_ORDER, type CardEntry, type ManaColor, type SpellKind } from '../models'
 
 /** Card facts for an Arena card id (Scryfall `arena_id`). */
 export interface CardInfo {
@@ -36,6 +36,24 @@ export function cardType(typeLine?: string): CardEntry['type'] {
   if (/\bCreature\b/.test(front)) return 'creature'
   if (/\b(Instant|Sorcery|Enchantment|Artifact|Planeswalker|Battle|Kindred)\b/.test(front)) return 'spell'
   return 'other'
+}
+
+/**
+ * The deck-list group of a noncreature, nonland card from its type line (front
+ * face): "Legendary Planeswalker — Jace" → planeswalker. Creatures and lands
+ * (artifact creatures, artifact lands included) give undefined.
+ */
+export function spellKind(typeLine?: string): SpellKind | undefined {
+  if (!typeLine) return undefined
+  const front = typeLine.split(' // ')[0]
+  if (/\b(Creature|Land)\b/.test(front)) return undefined
+  if (/\bPlaneswalker\b/.test(front)) return 'planeswalker'
+  if (/\bBattle\b/.test(front)) return 'battle'
+  if (/\bInstant\b/.test(front)) return 'instant'
+  if (/\bSorcery\b/.test(front)) return 'sorcery'
+  if (/\bEnchantment\b/.test(front)) return 'enchantment'
+  if (/\bArtifact\b/.test(front)) return 'artifact'
+  return undefined
 }
 
 /** A double-faced card ("Front // Back"): the preview can flip. */

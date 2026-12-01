@@ -1,4 +1,4 @@
-import { cardType, isLand } from '../cards/cardInfo'
+import { cardType, isLand, spellKind } from '../cards/cardInfo'
 import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankTier } from '../models'
 import type { CardService } from '../services/cardService'
 import { classifyEvent, formatFromDeckFormat } from './eventFormat'
@@ -18,7 +18,7 @@ function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
   return list.map(({ grpId, count }) => {
     const c = cards.byId(grpId)
     return c
-      ? { name: c.name, count, colors: c.colors, type: cardType(c.typeLine), grpId, manaValue: c.manaValue, manaCost: c.manaCost }
+      ? { name: c.name, count, colors: c.colors, type: cardType(c.typeLine), kind: spellKind(c.typeLine), grpId, manaValue: c.manaValue, manaCost: c.manaCost }
       : { name: `Unknown card #${grpId}`, count, colors: [], type: 'other' as const, grpId }
   })
 }
