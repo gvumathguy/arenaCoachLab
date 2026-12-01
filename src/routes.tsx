@@ -59,7 +59,9 @@ function DeckRoute() {
   const { deckId = '' } = useParams()
   const { decks } = useServices()
   useDecks()
-  return decks.getDeck(deckId) ? <DeckPage deckId={deckId} /> : <Navigate to="/app/decks" replace />
+  const deck = decks.getDeck(deckId)
+  // A deck deleted in Arena is gone from Decks; an old link lands on your decks.
+  return deck && !deck.deletedInArena ? <DeckPage deckId={deckId} /> : <Navigate to="/app/decks" replace />
 }
 /** /app/decks: the first deck, or a way to get some. */
 function DecksIndex() {

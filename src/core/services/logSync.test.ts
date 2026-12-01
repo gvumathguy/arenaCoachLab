@@ -109,3 +109,19 @@ it('auto-sync ticks quietly on its interval and stops', async () => {
   expect(spy).toHaveBeenCalledTimes(3)
   vi.useRealTimers()
 })
+
+it('a Sync whose log no longer lists a deck removes it from Decks and keeps its games', async () => {
+  const { repo, sync } = setup()
+  await sync.sync()
+  const red = repo.getDeck('deck-red')!
+  expect(red.hidden).toBeFalsy()
+  const games = repo.matchesFor('deck-red').length
+  const login = [
+    '[UnityCrossThreadLogger]<== StartHook(00000000-0000-4000-8000-0000000000aa)',
+    JSON.stringify({ DeckSummaries: [{ DeckId: 'deck-wu', Name: 'Azorius Control' }] }),
+  ].join('\n')
+  await sync.syncFiles([{ name: 'Player.log', text: login }])
+  expect(repo.getDeck('deck-red')).toMatchObject({ hidden: true, deletedInArena: true })
+  expect(repo.getDeck('deck-wu')?.deletedInArena).toBeFalsy()
+  expect(repo.matchesFor('deck-red')).toHaveLength(games)
+})

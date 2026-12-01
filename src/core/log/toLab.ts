@@ -12,6 +12,10 @@ export interface Imported {
   playerName?: string
   /** Matches the log had but no deck could be tied to. */
   unassigned: number
+  /** Every deck the account has (login list and since), when the log shows it. */
+  allDeckIds?: string[]
+  /** Decks deleted in Arena during the log. */
+  deletedDeckIds: string[]
 }
 
 function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
@@ -112,7 +116,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     // A Limited event's deck takes its event's format.
     if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
   }
-  return { decks, matches, ranks: ranksFrom(log.rank), playerName: log.playerName, unassigned }
+  return { decks, matches, ranks: ranksFrom(log.rank), playerName: log.playerName, unassigned, allDeckIds: log.allDeckIds, deletedDeckIds: log.deletedDeckIds ?? [] }
 }
 
 /** Every card id a parsed log mentions (to resolve before importing). */

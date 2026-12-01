@@ -172,6 +172,9 @@ export class MtgaLogState {
   private lastDeckId?: string
   private matches = new Map<string, MatchBuilder>()
   private current?: MatchBuilder
+  /** Decks at the last login and since (null until a login list is seen). */
+  private sessionDecks: Set<string> | null = null
+  private deleted = new Set<string>()
 
   line(raw: string): void {
     if (this.failed) return
@@ -225,6 +228,15 @@ export class MtgaLogState {
 
   private block(text: string, header?: string) {
     if (header) this.sawApi = true
+    if (header && /delete.?deck/i.test(header)) {
+      this.deleteRequest(text)
+      return
+    }
+    if (header === 'StartHook' && text.includes('DeckSummaries')) {
+      const j = decode(text)
+      // The login response lists every deck the account has: a fresh full list.
+      if (isMap(j) && (Array.isArray(j.DeckSummaries) || Array.isArray(j.DeckSummariesV2))) this.sessionDecks = new Set()
+    }
     if (text.includes('"constructedClass"') || text.includes('"limitedClass"')) {
       const j = decode(text)
       if (isMap(j)) this.rank = rankFromLog(j, this.lastTs) ?? this.rank
@@ -316,7 +328,25 @@ export class MtgaLogState {
     }
   }
 
+  /** `==> Deck_DeleteDeck {"request":"{\"DeckId\":\"…\"}"}`: the player deleted a deck. */
+  private deleteRequest(text: string) {
+    const j = decode(text)
+    if (!isMap(j)) return
+    let body: unknown = j
+    for (const k of ['request', 'Request', 'payload', 'Payload']) {
+      const v = j[k]
+      if (isStr(v) && v.trimStart().startsWith('{')) body = decode(v)
+      else if (isMap(v)) body = v
+    }
+    const id = isMap(body) ? body.DeckId ?? body.deckId ?? body.Id : undefined
+    if (!isStr(id) || !id) return
+    this.deleted.add(id)
+    this.sessionDecks?.delete(id)
+  }
+
   private builder(id: string): DeckBuilder {
+    this.sessionDecks?.add(id)
+    this.deleted.delete(id)
     let b = this.decks.get(id)
     if (!b) {
       b = new DeckBuilder(id)
@@ -575,7 +605,11 @@ export class MtgaLogState {
     }
     const decks: Record<string, ArenaDeck> = {}
     for (const d of this.decks.values()) decks[d.id] = d.build()
-    return { playerName: name, playerId: this.playerId, decks, matches: out, linesRead: this.lines, detailedLogsEnabled: this.sawApi, rank: this.rank }
+    return {
+      playerName: name, playerId: this.playerId, decks, matches: out, linesRead: this.lines, detailedLogsEnabled: this.sawApi, rank: this.rank,
+      allDeckIds: this.sessionDecks ? [...this.sessionDecks] : undefined,
+      deletedDeckIds: [...this.deleted],
+    }
   }
 }
 
@@ -594,9 +628,10 @@ export function parseLog(content: string): ParsedLog {
 
 /** Merges Player-prev.log + Player.log results (pass oldest first; later wins, matches deduped by id). */
 export function mergeLogs(logs: ParsedLog[]): ParsedLog {
-  if (!logs.length) return { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false }
+  if (!logs.length) return { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [] }
   if (logs.length === 1) return logs[0]
-  const out: ParsedLog = { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false }
+  const out: ParsedLog = { decks: {}, matches: [], linesRead: 0, detailedLogsEnabled: false, deletedDeckIds: [] }
+  const deleted = new Set<string>()
   const matches = new Map<string, ArenaMatch>()
   for (const log of logs) {
     out.playerName = log.playerName ?? out.playerName
@@ -612,7 +647,13 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
           : d
     }
     for (const m of log.matches) matches.set(m.matchId, m)
+    // The newest login list wins; decks seen in later logs exist too.
+    if (log.allDeckIds) out.allDeckIds = [...log.allDeckIds]
+    else if (out.allDeckIds) out.allDeckIds = [...new Set([...out.allDeckIds, ...Object.keys(log.decks)])]
+    for (const id of log.deletedDeckIds ?? []) deleted.add(id)
+    for (const id of Object.keys(log.decks)) if (!(log.deletedDeckIds ?? []).includes(id)) deleted.delete(id)
   }
+  out.deletedDeckIds = [...deleted]
   out.matches = [...matches.values()]
   return out
 }

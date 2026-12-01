@@ -27,3 +27,13 @@ describe('routes', () => {
     expect(document.documentElement.dataset.theme).not.toBe(before)
   })
 })
+
+it('a deck deleted in Arena is not shown at its old link', async () => {
+  const { createFakeServices } = await import('./core/services/appServices')
+  const svc = createFakeServices()
+  svc.decks.importData?.({ decks: [], matches: [], deletedDeckIds: [] })
+  const d = svc.decks.getDeck('ember-rush')!
+  Object.assign(d, { source: 'arena', hidden: true, deletedInArena: true })
+  renderApp('/app/decks/ember-rush', svc)
+  expect(await screen.findByRole('heading', { level: 1 })).not.toHaveTextContent('Ember Rush')
+})
