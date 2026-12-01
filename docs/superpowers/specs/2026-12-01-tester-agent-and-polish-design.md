@@ -1,7 +1,7 @@
 # Tester agent (in sssBrain) + Lab palette, cards and theme toggle: design
 
 Date: 2026-12-01
-Status: draft, waiting for approval
+Status: Part 2 approved 2026-12-01 and built first; Part 1 (tester agent) deferred by the user to a later session, design kept as written
 Builds on: `2026-12-01-lab-polish-design.md`
 
 ## Part 1: The tester agent
