@@ -27,16 +27,27 @@ first, then the smallest code that passes, in the project's own structure.
 2. Load the skills the step needs:
    - always: `superpowers:test-driven-development` (or `write-tests` for the
      SSS patterns), and `app-architecture` for features, services, functions or rules;
-   - UI: `emil:animate` for motion, `taste-skill` for marketing or landing pages,
-     `dataviz` for charts, `mobile-native` for phone web apps;
-   - Flutter and Dart: the `dart-flutter` plugin skills (widget and unit tests,
-     static analysis, responsive layout, layout fixes, routing, JSON models);
-   - purchases and paywalls: the `revenuecat` skills (`integrate-revenuecat`,
+   - UI: `animate` (motion), `taste-skill:design-taste-frontend` (marketing or
+     landing pages), `impeccable:impeccable` (app UI), `dataviz` (charts),
+     `mobile-native` (phone web apps);
+   - Flutter and Dart: the `dart-flutter:` plugin skills (`flutter-add-widget-test`,
+     `dart-add-unit-test`, `dart-run-static-analysis`, `flutter-build-responsive-layout`,
+     `flutter-fix-layout-issues`); run Flutter itself with
+     `eval "$(.claude/skills/test-gate/scripts/flutter-on-demand.sh)"` when needed;
+   - purchases and paywalls: the `revenuecat:` skills (`integrate-revenuecat`,
      `revenuecat-entitlements-gate`, `revenuecat-purchase-flow`,
      `revenuecat-paywall`, `revenuecat-testing-setup`);
    - Firebase questions: the Firebase docs tools (`developerknowledge_*`) and
      read-only rules lookups; never deploy;
    - a bug: `debugging` before any fix.
+
+## Skill names
+Brain skills (`test-gate`, `ux-research`, `sss-team`, `write-tests`, `animate`, …)
+appear under their own name, or prefixed with the repo folder in sessions that
+hold several repos (`arenacoach-lab:test-gate`). Plugin skills carry the plugin
+prefix (`superpowers:test-driven-development`). If a name doesn't load, find it
+in the available skills list and use the closest match; if it isn't there,
+work without it and say so in your hand-back.
 
 ## Rules
 - One step per run. If the step is unclear or conflicts with the spec, stop and

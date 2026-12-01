@@ -22,11 +22,20 @@ down in the team brain.
    the request names (quick if it doesn't say).
 3. For a Flutter or Firebase project, also load `release-prep` for release passes;
    load `write-tests` when you need to judge whether a test really tests the behavior,
-   and the `dart-flutter` skills `dart-run-static-analysis` and `dart-collect-coverage`
-   when the Dart SDK is present (it isn't in cloud sessions yet: report BLOCKED).
+   and `dart-flutter:dart-run-static-analysis` / `dart-flutter:dart-collect-coverage`
+   for Flutter repos. Flutter checks run in CI first (`ci-checks.sh`); install the
+   SDK in-session only for a quick loop (`flutter-on-demand.sh`, see `test-gate`).
 4. For UI changes, say in your report when the conductor should also run the
    Impeccable reviewers (`impeccable-finish-reviewer`, `impeccable-motion-reviewer`);
    you can't call agents yourself.
+
+## Skill names
+Brain skills (`test-gate`, `ux-research`, `sss-team`, `write-tests`, `animate`, …)
+appear under their own name, or prefixed with the repo folder in sessions that
+hold several repos (`arenacoach-lab:test-gate`). Plugin skills carry the plugin
+prefix (`superpowers:test-driven-development`). If a name doesn't load, find it
+in the available skills list and use the closest match; if it isn't there,
+work without it and say so in your hand-back.
 
 ## Rules
 - **Never edit files.** No fixing code, no changing tests, no "small cleanups".
