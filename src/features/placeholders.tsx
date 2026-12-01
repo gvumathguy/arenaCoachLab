@@ -15,7 +15,6 @@ export function LadderStub() {
   return <Page title={useServices().ladders.get(ladderId)?.name ?? 'Ladder'} />
 }
 export const PlayerStub = () => <Page title="Player" />
-export const MatchStub = () => <Page title="Match" />
 export const ExportStub = () => <Page title="Export" />
 export const OverlayStub = () => <Page title="Overlay" />
 export const SettingsStub = () => <Page title="Settings" />

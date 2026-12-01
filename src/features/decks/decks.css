@@ -49,7 +49,7 @@
 
 .games { list-style: none; margin: 0; padding: 0; display: grid; }
 .games__row { display: grid; grid-template-columns: 32px auto 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); font-size: 14px; }
-.games__row:first-child { border-top: 0; }
+.games li:first-child .games__row { border-top: 0; }
 .games__res { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .games__res.is-win { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .games__res.is-loss { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
@@ -70,3 +70,16 @@
   .games__meta { display: none; }
   .deck-head__ask { width: 100%; }
 }
+
+.deck-views { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.deck-view { min-height: 36px; display: inline-flex; align-items: center; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line); text-decoration: none; color: var(--ink-muted); font-size: 14px; font-weight: 600; transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+.deck-view.is-on { color: var(--ink); border-color: var(--deck); background: color-mix(in srgb, var(--deck) 14%, transparent); }
+@media (hover: hover) { .deck-view:hover { color: var(--ink); } }
+.deck-note { margin: calc(-1 * var(--space-2)) 0 var(--space-4); font-size: 14px; }
+.games__row { text-decoration: none; color: inherit; border-radius: var(--radius-s); transition: background-color var(--dur-fast) ease; }
+@media (hover: hover) { .games__row:hover { background: var(--surface-2); } }
+.plans { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.plan-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); font-size: 14px; }
+.plan-row__opp { font-weight: 600; }
+.plan-row__res { color: var(--ink-muted); }
+@media (max-width: 720px) { .plan-row { grid-template-columns: 1fr; gap: 2px; } }

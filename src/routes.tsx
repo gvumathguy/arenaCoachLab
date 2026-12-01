@@ -9,6 +9,7 @@ import { DeckPage } from './features/decks/DeckPage'
 import * as Stub from './features/placeholders'
 import { AnalysisPage } from './features/analysis/AnalysisPage'
 import { BrainPage } from './features/brain/BrainPage'
+import { MatchPage } from './features/match/MatchPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -44,7 +45,7 @@ function DeckRoute() {
 }
 function MatchRoute() {
   const { matchId = '' } = useParams()
-  return useServices().decks.getMatch(matchId).length ? <Stub.MatchStub /> : <Navigate to="/app/analysis" replace />
+  return useServices().decks.getMatch(matchId).length ? <MatchPage /> : <Navigate to="/app/analysis" replace />
 }
 function RunRoute() {
   const { runId = '' } = useParams()

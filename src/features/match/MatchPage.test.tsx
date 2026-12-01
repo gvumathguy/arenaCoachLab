@@ -1,0 +1,31 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { FIXTURE_MATCHES } from '../../core/fixtures'
+import { renderApp } from '../../test/renderApp'
+
+const bo3 = FIXTURE_MATCHES.filter((m) => m.matchId === FIXTURE_MATCHES.find((x) => x.bo === 'Bo3' && x.gameNo === 3)!.matchId)
+const wins = bo3.filter((g) => g.won).length
+
+describe('MatchPage', () => {
+  it('summarises a Bo3 match', async () => {
+    renderApp(`/app/matches/${bo3[0].matchId}`)
+    const title = await screen.findByRole('heading', { level: 1 })
+    expect(title).toHaveTextContent(`${wins > 1 ? 'Won' : 'Lost'} ${wins}–${bo3.length - wins} vs ${bo3[0].opponentArchetype}`)
+    expect(screen.getAllByRole('tab')).toHaveLength(bo3.length)
+  })
+
+  it('shows three charts and a turn-by-turn list for the chosen game', async () => {
+    renderApp(`/app/matches/${bo3[0].matchId}`)
+    await userEvent.click(await screen.findByRole('tab', { name: /game 2/i }))
+    for (const name of [/life/i, /board/i, /hand/i]) expect(screen.getByRole('img', { name })).toBeInTheDocument()
+    const turns = screen.getByRole('list', { name: /turn by turn/i })
+    expect(within(turns).getAllByRole('listitem')).toHaveLength(bo3[1].turns)
+  })
+
+  it('a Bo1 game has one tab', async () => {
+    const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
+    renderApp(`/app/matches/${bo1.matchId}`)
+    expect(await screen.findAllByRole('tab')).toHaveLength(1)
+  })
+})

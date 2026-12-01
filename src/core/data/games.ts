@@ -70,7 +70,8 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
   const hand: [number, number][] = []
   let yb = 0, tb = 0, yh: number = keptCards, th = 7
   for (let t = 0; t < turns; t++) {
-    yb = Math.max(0, yb + int(rand, -2, won ? 4 : 3)); tb = Math.max(0, tb + int(rand, -2, won ? 3 : 4))
+    // The winner usually builds the bigger board.
+    yb = Math.max(0, yb + (won ? int(rand, -1, 4) : int(rand, -2, 2))); tb = Math.max(0, tb + (won ? int(rand, -2, 2) : int(rand, -1, 4)))
     yh = Math.max(0, Math.min(8, yh + 1 - int(rand, 0, 2))); th = Math.max(0, Math.min(8, th + 1 - int(rand, 0, 2)))
     board.push([yb, tb]); hand.push([yh, th])
   }

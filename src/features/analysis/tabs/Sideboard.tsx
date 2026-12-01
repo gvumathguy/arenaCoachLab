@@ -1,24 +1,8 @@
 import { matchups } from '../../../core/analysis/matchups'
+import { sideboardPlans } from '../../../core/analysis/sideboard'
 import { summary } from '../../../core/analysis/summary'
 import type { MatchResult } from '../../../core/models'
 import { pct, Rate, Section, Table } from '../parts'
-
-/** Most common swaps after game 1, by opponent. */
-function plans(games: MatchResult[]) {
-  const by = new Map<string, Map<string, { n: number; won: number }>>()
-  for (const g of games) {
-    if (!g.postBoard || !g.sideboard) continue
-    const key = `+${g.sideboard.in.join(', +')} / −${g.sideboard.out.join(', −')}`
-    const m = by.get(g.opponentArchetype ?? '—') ?? new Map()
-    const cur = m.get(key) ?? { n: 0, won: 0 }
-    m.set(key, { n: cur.n + 1, won: cur.won + (g.won ? 1 : 0) })
-    by.set(g.opponentArchetype ?? '—', m)
-  }
-  return [...by.entries()].map(([opp, m]) => {
-    const [swap, v] = [...m.entries()].sort((a, b) => b[1].n - a[1].n)[0]
-    return { opp, swap, n: v.n, rate: v.won / v.n }
-  }).sort((a, b) => b.n - a.n)
-}
 
 export function Sideboard({ games }: { games: MatchResult[] }) {
   const bo3 = games.filter((g) => g.bo === 'Bo3')
@@ -27,7 +11,7 @@ export function Sideboard({ games }: { games: MatchResult[] }) {
     const s = summary(gs)
     return { m, g1: s.game1, post: s.postBoard, n1: gs.filter((g) => g.gameNo === 1).length, n2: gs.filter((g) => g.postBoard).length }
   })
-  const p = plans(bo3)
+  const p = sideboardPlans(bo3)
   return (
     <>
       <Section title="Did sideboarding help?" sub="Bo3 only: game 1 against games 2 and 3, by opponent.">
