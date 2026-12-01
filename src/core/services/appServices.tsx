@@ -8,6 +8,7 @@ import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository,
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { FakeSupportService, type SupportService } from './supportService'
+import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
@@ -25,6 +26,22 @@ export interface AppServices {
   auth: AuthService
   billing: SubscriptionService
   support: SupportService
+  ready: ReadyService
+  share: ShareService
+}
+
+const FRIENDS_READY = [
+  { name: 'Lumen_Vale', format: 'Standard' as const, bestOf: 3 as const, note: 'testing a new list' },
+  { name: 'Quietfox', format: 'Any' as const, bestOf: 0 as const },
+]
+
+function social(decks: DeckRepository) {
+  const share = new LocalShareService()
+  // The public page follows the games and the share settings.
+  const publish = () => share.publish(decks.listDecks(), decks.allMatches())
+  decks.subscribe(publish)
+  share.subscribe(publish)
+  return { ready: new LocalReadyService(FRIENDS_READY), share }
 }
 
 const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
@@ -55,6 +72,7 @@ export function createAppServices(): AppServices {
     auth,
     billing: new LocalSubscriptionService(auth),
     support: new FakeSupportService(),
+    ...social(decks),
   }
 }
 
@@ -71,6 +89,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
     cards: new InMemoryCardService(),
     logs: new InMemoryLogSource(),
     ...accounts(),
+    ...social(decks),
   }
 }
 
@@ -150,6 +169,16 @@ export function usePlan() {
   const { billing } = useServices()
   useSyncExternalStore(billing.subscribe, billing.state)
   return billing
+}
+
+export function useReady() {
+  const { ready } = useServices()
+  return useSyncExternalStore(ready.subscribe, ready.state)
+}
+
+export function useShare() {
+  const { share } = useServices()
+  return useSyncExternalStore(share.subscribe, share.settings)
 }
 
 export function useLadders() {

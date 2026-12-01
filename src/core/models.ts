@@ -126,6 +126,8 @@ export interface Ladder {
   id: string
   name: string
   season: string
+  /** Ended ladders keep their standings and take no more results. */
+  ended?: boolean
   players: LadderPlayer[]
   matches: LadderMatch[]
 }

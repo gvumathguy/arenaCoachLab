@@ -4,6 +4,8 @@ import { ConnectLog } from '../sync/ConnectLog'
 import { HiddenDecks } from '../decks/DeckSheets'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
+import { SharePanel } from '../social/SharePanel'
+import '../account/account.css'
 import { Link } from 'react-router'
 import { usePlan } from '../../core/services/appServices'
 import { useDecks } from '../../core/services/appServices'
@@ -80,6 +82,11 @@ export function SettingsPage() {
           <Link className="chip chip--sm" to="/app/plans">See plans</Link>
           <Link className="chip chip--sm" to="/app/account">Account</Link>
         </div>
+      </div>
+
+      <div className="panel-card">
+        <h2 className="panel-card__h">Share my profile</h2>
+        <SharePanel />
       </div>
 
       <div className="panel-card">

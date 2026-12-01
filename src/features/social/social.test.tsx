@@ -1,0 +1,84 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderApp } from '../../test/renderApp'
+import { elo, InMemoryLadderService } from '../../core/services/ladderService'
+import { LocalReadyService, LocalShareService } from '../../core/services/socialService'
+import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
+
+describe('ladders', () => {
+  it('Elo moves ratings by expected score', () => {
+    expect(elo(1500, 1500, true)).toEqual([1516, 1484])
+    const [a] = elo(1700, 1300, true)
+    expect(a - 1700).toBeLessThan(5)
+  })
+  it('creates a ladder, adds players, records results and ends it', () => {
+    const s = new InMemoryLadderService([])
+    const id = s.create('Friday Night', '', { name: 'Me', deckName: 'Ember' })
+    s.addPlayer(id, 'Sam')
+    s.addPlayer(id, 'sam')
+    const l = s.get(id)!
+    expect(l.season).toBe('Season 1')
+    expect(l.players).toHaveLength(2)
+    s.recordMatch(id, 'you', l.players[1].id, 'you')
+    expect(s.player(id, 'you')).toMatchObject({ wins: 1, rating: 1516 })
+    s.end(id)
+    s.recordMatch(id, 'you', l.players[1].id, 'you')
+    expect(s.get(id)!.matches).toHaveLength(1)
+  })
+  it('the New ladder sheet opens the new ladder', async () => {
+    renderApp('/app/ladders')
+    await userEvent.click(await screen.findByRole('button', { name: '+ New ladder' }))
+    const dlg = screen.getByRole('dialog', { name: 'New ladder' })
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'Office league')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create ladder' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Office league' })).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Add a player'), 'Riley')
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(screen.getByRole('link', { name: 'Riley' })).toBeInTheDocument()
+  })
+})
+
+describe('ready to play', () => {
+  it('lasts an hour and keeps Brawl to Bo1', () => {
+    let now = 0
+    const r = new LocalReadyService([], () => now)
+    expect(r.set('Brawl', 3, 'x'.repeat(200)).bestOf).toBe(1)
+    expect(r.state()?.note).toHaveLength(80)
+    now = 3_600_001
+    expect(r.state()).toBeNull()
+  })
+  it('the dashboard button shows you as ready', async () => {
+    renderApp('/app')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ready to play' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Ready to play' })).getByRole('button', { name: 'I’m ready' }))
+    expect(await screen.findByRole('button', { name: /Ready · Any format/ })).toBeInTheDocument()
+  })
+})
+
+describe('share my profile', () => {
+  it('publishes only what is allowed, stops with the link, and a new link retires the old', () => {
+    const s = new LocalShareService()
+    s.publish(FIXTURE_DECKS, FIXTURE_MATCHES)
+    s.enable()
+    const id = s.settings().shareId!
+    s.update({ showDecks: false, displayName: 'Ember Fan' })
+    s.publish(FIXTURE_DECKS, FIXTURE_MATCHES)
+    expect(s.view(id)).toMatchObject({ displayName: 'Ember Fan' })
+    expect(s.view(id)?.decks).toBeUndefined()
+    expect(s.view(id)?.record?.games).toBe(FIXTURE_MATCHES.length)
+    s.resetLink()
+    expect(s.view(id)).toBeNull()
+    s.stop()
+    expect(s.view(s.settings().shareId!)).toBeNull()
+  })
+  it('the public page shows the shared profile', async () => {
+    const first = renderApp('/app/settings')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Share my profile/ }))
+    const id = first.services.share.settings().shareId!
+    first.unmount()
+    renderApp(`/app/u/${id}`, first.services)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Arena player' })).toBeInTheDocument()
+    expect(screen.getByText('Win rate')).toBeInTheDocument()
+  })
+})

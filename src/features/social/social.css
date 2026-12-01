@@ -1,0 +1,7 @@
+.ready-btn__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
+.ready-btn.is-on .ready-btn__dot { background: var(--win); box-shadow: 0 0 0 3px color-mix(in srgb, var(--win) 25%, transparent); }
+.ready__h { font-size: 15px; margin: var(--space-2) 0; }
+.ready__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.profile__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.profile__stats p { margin: 0; }
+.profile__big { font-size: 36px; font-weight: 600; }

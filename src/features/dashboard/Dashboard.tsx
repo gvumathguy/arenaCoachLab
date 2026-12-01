@@ -12,6 +12,8 @@ import { SyncButton } from './SyncButton'
 import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
 import { AdSlot } from '../account/AdSlot'
+import { ReadyToPlay } from '../social/ReadyToPlay'
+import '../../components/sheet.css'
 import { SyncProblemNote } from '../sync/ConnectLog'
 import { monthSpan, visibleDecks } from '../../core/stats'
 import '../../components/chip.css'
@@ -35,7 +37,10 @@ export function Dashboard() {
           <p className="eyebrow">All formats{monthSpan(matches) ? ` · ${monthSpan(matches)}` : ''}</p>
           <h1>Dashboard</h1>
         </div>
-        <SyncButton />
+        <div className="dash__actions">
+          <ReadyToPlay />
+          <SyncButton />
+        </div>
       </header>
       <SyncProblemNote />
       <StatTiles matches={matches} />
