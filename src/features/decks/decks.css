@@ -189,3 +189,21 @@
 @media (hover: hover) { .decklist li:hover .mana-cost { transform: translateX(-1px); } }
 .mana-cost { transition: transform var(--dur-fast, 120ms) ease; }
 @media (prefers-reduced-motion: reduce) { .mana-cost { transition: none; } }
+
+/* The backdrop from the deck's signature cards: coarse mosaics of their art's colors. */
+.deck-mosaic {
+  position: absolute; inset: 0 0 auto 0; z-index: -1; pointer-events: none;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: start; gap: 6px; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%);
+  animation: mosaic-in 900ms var(--ease-out) both;
+}
+[data-theme='light'] .deck-mosaic { opacity: 0.4; }
+.deck-mosaic__panel { display: grid; grid-template-rows: repeat(8, 1fr); gap: 4px; aspect-ratio: 3 / 2; }
+.deck-mosaic__panel i { display: block; border-radius: 4px; min-height: 0; }
+/* The mosaic replaces the plain wash once it's there. */
+.deck-page:has(.deck-mosaic) .deck-page__wash { opacity: 0.12; }
+.deck-mosaic__credit { flex-basis: 100%; font-size: 12px; color: var(--ink-faint); margin-top: calc(-1 * var(--space-2)); }
+.deck-head__meta { flex-wrap: wrap; }
+.deck-head > div:first-child { min-width: 0; flex: 1 1 360px; }
+@keyframes mosaic-in { from { opacity: 0; filter: blur(8px); } }
+@media (prefers-reduced-motion: reduce) { .deck-mosaic { animation: none; } }
