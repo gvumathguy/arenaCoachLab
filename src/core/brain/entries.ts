@@ -192,6 +192,13 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 5, high: 15 },
     basis: 'Another broken commit pushed behind a piped `tail`, as happened once before the lesson existed.',
   },
+  {
+    n: 25, when: 'Palette and cards', part: 'Lab lesson `web-css-class-names-collide.md`', kind: 'lesson', verdict: 'helped',
+    what: 'Followed the day after it was written: grepped for card classes and hover rules before adding `card-link`, which turned up hover lifts spread over three stylesheets, one of them on an info card that links nowhere. All moved into one rule.',
+    change: '—',
+    minutes: { low: 5, high: 15 },
+    basis: 'Stacked hover effects (two lifts at once) or an info card that still looks clickable, found later in review.',
+  },
 ]
 
 export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'

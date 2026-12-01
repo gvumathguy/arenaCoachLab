@@ -8,8 +8,8 @@ building the Lab. Verdicts: **helped**, **conflicted**, **missing**, **n/a**.
 **Time figures are estimates, not measurements.** Nothing timed the work; each
 figure is a judgment, explained in its Basis column.
 
-Estimated: **225–555 min saved**, **65–150 min lost**, net **75–490 min** across 24 entries
-(15 helped, 3 conflicted, 6 missing).
+Estimated: **230–570 min saved**, **65–150 min lost**, net **80–505 min** across 25 entries
+(16 helped, 3 conflicted, 6 missing).
 
 | # | When | Brain part | What happened | Verdict | Proposed change | Estimate | Basis |
 |---|---|---|---|---|---|---|---|
@@ -37,5 +37,6 @@ Estimated: **225–555 min saved**, **65–150 min lost**, net **75–490 min** 
 | 22 | Polish: deck picker | `code-review` skill, Web/React checks | The Web/React block (new since sssBrain#3) was checked while building the scrolling strip: every listener and observer it adds is removed on cleanup, and arrow scrolling drops smooth motion under reduced motion. | helped | — | 10–25 min saved | A leaked wheel listener or ResizeObserver showing up later as a slow page after many deck switches. |
 | 23 | Polish: checks | `standards.md` "Every bug fix gets a test that fails without it" | The phone overflow check found the Brain page 442px wide: a markdown link in entry 20 was printed raw. A test that fails on raw link syntax came first; the page now renders it as a link. | helped | — | 10–30 min saved | The next markdown link in an entry breaking phones again, found by a teammate on the shared page. |
 | 24 | Polish: every step | Lab lesson `tooling-pipes-hide-failures.md` | The lesson this Lab sent to sssBrain (#4) was followed in every build-and-commit command here: `set -o pipefail` first, so a failing test or build stops the commit. | helped | — | 5–15 min saved | Another broken commit pushed behind a piped `tail`, as happened once before the lesson existed. |
+| 25 | Palette and cards | Lab lesson `web-css-class-names-collide.md` | Followed the day after it was written: grepped for card classes and hover rules before adding `card-link`, which turned up hover lifts spread over three stylesheets, one of them on an info card that links nowhere. All moved into one rule. | helped | — | 5–15 min saved | Stacked hover effects (two lifts at once) or an info card that still looks clickable, found later in review. |
 
 **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).
