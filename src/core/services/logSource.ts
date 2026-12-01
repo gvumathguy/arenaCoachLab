@@ -45,6 +45,12 @@ export interface LogSource {
   disconnect(): void
   /** False until a remembered folder has been looked up (a real browser only). */
   ready?(): boolean
+  /**
+   * The text Player.log gained since this `reader` last peeked (null the first
+   * time, when nothing changed, or for sources that can't grow). Reads only the
+   * new bytes, so it's cheap to call every couple of seconds.
+   */
+  peek?(reader: string): Promise<string | null>
   subscribe(fn: () => void): () => void
 }
 
@@ -82,6 +88,23 @@ export class InMemoryLogSource implements LogSource {
     this.listeners.notify()
   }
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+  // Tests: a log that grows.
+  private grown = ''
+  private peeked = new Map<string, number>()
+  /** Adds text to the end of Player.log (as Arena writing), for tests. */
+  append(text: string) {
+    const last = this.files[this.files.length - 1] as LogText | undefined
+    if (last && typeof last.text === 'string') this.files[this.files.length - 1] = { ...last, text: last.text + text }
+    else this.files.push({ name: 'Player.log', text })
+    this.grown += text
+    this.readCount++
+  }
+  async peek(reader: string) {
+    const at = this.peeked.get(reader)
+    this.peeked.set(reader, this.grown.length)
+    if (at == null || at === this.grown.length) return null
+    return this.grown.slice(at)
+  }
 }
 
 // ---- Browser ---------------------------------------------------------------
@@ -170,6 +193,22 @@ export class BrowserLogSource implements LogSource {
   }
 
   ready = () => this.loaded
+  private sizes = new Map<string, number>()
+
+  async peek(reader: string): Promise<string | null> {
+    if (!this.folder) return null
+    try {
+      if ((await this.folder.queryPermission?.({ mode: 'read' })) === 'prompt') return null
+      const f = await (await this.folder.getFileHandle('Player.log')).getFile()
+      const at = this.sizes.get(reader)
+      this.sizes.set(reader, f.size)
+      // First look, or Arena started a fresh log: just remember where it ends.
+      if (at == null || f.size < at || f.size === at) return null
+      return await f.slice(at, f.size).text()
+    } catch {
+      return null
+    }
+  }
 
   kind = (): SourceKind => (this.folder ? 'folder' : this.files.length ? 'files' : 'none')
   label = () => (this.folder ? `${this.folder.name} folder` : this.files.map((f) => f.name).join(', '))

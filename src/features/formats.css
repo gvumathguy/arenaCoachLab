@@ -9,8 +9,12 @@
 .rank__tier { font: 500 28px/1.1 var(--font-display); }
 .rank__sub { color: var(--ink-muted); font-size: 14px; }
 .cards3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
-.fcard { position: relative; display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 6px); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; overflow: hidden; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease; }
-.fcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--deck-g, var(--accent)); }
+.fcard { position: relative; isolation: isolate; display: grid; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; overflow: hidden; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease; }
+.fcard::before {
+  /* The deck's colors as a soft glow from the corner (as on the deck pages). */
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--deck-g, var(--accent)); opacity: 0.16;
+  -webkit-mask-image: radial-gradient(90% 120% at 0% 0%, #000, transparent 65%); mask-image: radial-gradient(90% 120% at 0% 0%, #000, transparent 65%);
+}
 .fcard__top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .fcard__name { font: 600 18px/1.25 var(--font-display); }
 .fcard__meta { font-size: 13px; color: var(--ink-muted); }
@@ -30,3 +34,4 @@
 .profile { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .profile dt { font-size: 12px; color: var(--ink-faint); } .profile dd { margin: 2px 0 0; font: 500 20px/1.2 var(--font-display); }
 @media (max-width: 860px) { .packs, .fmt-two { grid-template-columns: 1fr; } }
+.fmt__h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: var(--space-2) 0 calc(-1 * var(--space-2)); }

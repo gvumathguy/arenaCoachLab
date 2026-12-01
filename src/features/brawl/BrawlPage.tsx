@@ -4,18 +4,20 @@ import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
 import { formatPercent, record, winRate } from '../../core/stats'
+import { formatProfile } from '../../core/analysis/formatProfile'
+import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
 
 export function BrawlPage() {
   const { decks } = useServices()
   const matches = useMatches()
+  const bDecks = decks.listDecks().filter((d) => d.format === 'Brawl')
+  const p = formatProfile(matches.filter((m) => bDecks.some((d) => d.id === m.deckId)), bDecks)
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Brawl</p>
-        <h1>Commanders</h1>
-        <p className="fmt__lede">One 100-card deck per commander, Bo1.</p>
-      </header>
+      <FormatHeader title="Brawl" profile={p} sub={<>One 100-card deck per commander · <span className="num">{decks.listCommanders().length}</span> commanders, <span className="num">{p.games}</span> games</>} />
+      <FormatProfileView p={p} name="Brawl" />
+      <h2 className="fmt__h2">Commanders</h2>
       <ul className="cards3" aria-label="Commanders">
         {decks.listCommanders().map((c) => {
           const gs = matches.filter((m) => m.deckId === c.deckId)

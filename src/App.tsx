@@ -18,14 +18,24 @@ export default function App() {
 /** Auto-sync while the page is open, when Settings has it on (as the live app does). */
 function useRunAutoSync(services: ReturnType<typeof createAppServices>) {
   useEffect(() => {
-    const { autoSync: auto, settings } = services
+    const { autoSync: auto, matchEndWatch: watch, settings, logs } = services
     if (!auto) return
-    const apply = () => (settings.get().autoSync ? auto.start() : auto.stop())
+    // Auto-sync (every 30 s) and the match-end watch both follow the Settings switch; the watch needs a folder.
+    const apply = () => {
+      const on = settings.get().autoSync
+      if (on) auto.start()
+      else auto.stop()
+      if (on && logs.kind() === 'folder') watch?.start()
+      else watch?.stop()
+    }
     apply()
     const off = settings.subscribe(apply)
+    const offLogs = logs.subscribe(apply)
     return () => {
       off()
+      offLogs()
       auto.stop()
+      watch?.stop()
     }
   }, [services])
 }
