@@ -1,4 +1,6 @@
 import { CardArrow } from '../../components/CardArrow'
+import { PageHeader } from '../../components/PageHeader'
+import { RungsArt } from '../../components/HeaderArt'
 import { Link } from 'react-router'
 import { useLadders } from '../../core/services/appServices'
 import '../formats.css'
@@ -11,12 +13,13 @@ export function LaddersPage() {
   const [open, setOpen] = useState(false)
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Ladders</p>
-        <h1>Ladders</h1>
-        <p className="fmt__lede">Private leagues with friends: standings, each player's record and notes on your matches.</p>
-        <button type="button" className="chip chip--sm" onClick={() => setOpen(true)}>+ New ladder</button>
-      </header>
+      <PageHeader
+        title="Ladders"
+        lede="Private leagues with friends: standings, each player's record and notes on your matches."
+        art={<RungsArt />}
+      >
+        <div><button type="button" className="chip chip--sm connect__primary" onClick={() => setOpen(true)}>+ New ladder</button></div>
+      </PageHeader>
       <NewLadderSheet open={open} onClose={() => setOpen(false)} />
       <ul className="cards3" aria-label="Ladders">
         {ladders.map((l) => {

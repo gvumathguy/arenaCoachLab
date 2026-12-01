@@ -6,6 +6,9 @@ import { useDataSource, useDecks, useMatches, useServices } from '../../core/ser
 import { PlayAGameFirst } from '../sync/FirstGames'
 import { DetailedLogsNotice } from '../sync/DetailedLogs'
 import { DeckGrid } from './DeckGrid'
+import { PageHeader } from '../../components/PageHeader'
+import { formatProfile } from '../../core/analysis/formatProfile'
+import { ColorBand, colorWash } from '../formatProfile/FormatProfile'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
 import { FormatStrip } from './FormatStrip'
@@ -33,21 +36,21 @@ export function Dashboard() {
   const all = visibleDecks(decks.listDecks())
   const months = monthly(matches)
   const roll = rolling(matches, 20)
+  // Your colors across every game: the dashboard's wash and band.
+  const overall = formatProfile(matches, all)
   // The player's own data with no games yet: say how the first ones arrive instead of empty charts.
   const firstGames = useDataSource() === 'player' && matches.length === 0
   return (
     <section className="container dash">
       <DataBanner />
-      <header className="dash__head">
-        <div>
-          <p className="eyebrow">All formats{monthSpan(matches) ? ` · ${monthSpan(matches)}` : ''}</p>
-          <h1>Dashboard</h1>
-        </div>
-        <div className="dash__actions">
-          <ReadyToPlay />
-          <SyncButton />
-        </div>
-      </header>
+      <PageHeader
+        title="Dashboard"
+        sub={<>All formats{monthSpan(matches) ? <> · {monthSpan(matches)}</> : null}</>}
+        wash={colorWash(overall)}
+        actions={<><ReadyToPlay /><SyncButton /></>}
+      >
+        {overall.games > 0 && <ColorBand colors={overall.colors} />}
+      </PageHeader>
       {/* The first-games panel already says "no games yet". */}
       <SyncProblemNote hide={firstGames ? ['empty'] : []} />
       <DetailedLogsNotice />

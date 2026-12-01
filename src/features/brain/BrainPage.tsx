@@ -29,8 +29,8 @@ export function BrainPage() {
   return (
     <section className="container brain">
       <header className="brain__head">
-        <p className="eyebrow">sssBrain @ {BRAIN_COMMIT} · {entries.length} entries</p>
         <h1>Brain</h1>
+        <p className="brain__sub">sssBrain @ {BRAIN_COMMIT} · {entries.length} entries</p>
         <p className="brain__lede">What the SSS team brain did while the Lab was built: what it helped with, where it got in the way, and what it was missing.</p>
         <p className="brain__notice" role="note">
           <strong>Estimates, not measurements.</strong> Nothing timed the work. Each figure is a judgment, and its reason sits beside it.

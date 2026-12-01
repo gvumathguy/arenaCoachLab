@@ -22,3 +22,10 @@
 .support__msg--me { justify-self: end; background: var(--surface-2); }
 .support__msg--support { background: var(--bg-raise); border: 1px solid var(--line); }
 .support__input { flex: 1; min-width: 200px; }
+/* The steps joined by a path, circle to circle. */
+.tut li { position: relative; }
+.tut li:not(:last-child)::after {
+  content: ''; position: absolute; z-index: 1; width: 2px; border-radius: 1px;
+  left: calc(var(--space-4) + 15px); top: calc(var(--space-4) + 38px); bottom: calc(-1 * (var(--space-3) + var(--space-4)) + 4px);
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
+}

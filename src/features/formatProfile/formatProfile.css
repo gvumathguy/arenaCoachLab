@@ -1,18 +1,4 @@
 /* Format pages: a header in the colors you play there, and "how you play" panels. */
-.fhead { position: relative; isolation: isolate; display: grid; gap: var(--space-3); padding-bottom: var(--space-2); }
-.fhead__wash {
-  position: absolute; z-index: -1; pointer-events: none;
-  inset: calc(-1 * var(--space-7)) calc(-1 * var(--gutter)) auto; height: 380px;
-  background: var(--fmt-wash, none); opacity: 0;
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-  transition: opacity 400ms ease;
-}
-.fhead.has-wash .fhead__wash { opacity: 0.2; }
-[data-theme='light'] .fhead.has-wash .fhead__wash { opacity: 0.16; }
-.fhead__title { font-size: 56px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; margin: var(--space-2) 0 0; }
-.fhead__sub { margin: 0; color: var(--ink-muted); font-size: 15px; }
-@media (max-width: 640px) { .fhead__title { font-size: 40px; } }
-
 /* Color band: your games by deck color. */
 .cband { margin: var(--space-2) 0 0; display: grid; gap: var(--space-2); max-width: 560px; }
 .cband__bar { display: flex; gap: 3px; height: 8px; }

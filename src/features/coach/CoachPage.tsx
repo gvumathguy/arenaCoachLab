@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { PageHeader } from '../../components/PageHeader'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
-import { deckAccent } from '../../core/mana'
+import { deckAccent, deckWash } from '../../core/mana'
 import type { Deck } from '../../core/models'
 import { usePlan, useServices, useUser } from '../../core/services/appServices'
 import { CoachUsage, coachAllowance, safetyCheck, sanitize } from '../../core/coachQuota'
@@ -22,10 +23,7 @@ export function CoachPage() {
   if (!deck) {
     return (
       <section className="container coach">
-        <header className="coach__head">
-          <h1>Ask the Coach</h1>
-          <p className="coach__sub">Pick a deck so the answers can use its list and record.</p>
-        </header>
+        <PageHeader className="coach__head" title="Ask the Coach" sub="Pick a deck so the answers can use its list and record." tint="petrol" />
         <div className="coach__pick">
           {decks.listDecks().map((d) => (
             <button key={d.id} type="button" className="chip" onClick={() => setParams({ deck: d.id })}>
@@ -127,19 +125,24 @@ function Conversation({ deck }: { deck: Deck }) {
 
   return (
     <section className="container coach" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
-      <header className="coach__head">
-        <Link className="coach__back" to={`/app/decks/${deck.id}`}>
-          <span aria-hidden="true">←</span> Back to {deck.name}
-        </Link>
-        <h1>
-          <span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span>
-        </h1>
+      <PageHeader
+        className="coach__head"
+        wash={deckWash(deck.colors)}
+        nav={<Link className="coach__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> Back to {deck.name}</Link>}
+        title={<><span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span></>}
+      >
         <p className="coach__plan">
-          {allowance.label}{user ? ` · ${left} left ${allowance.period === 'day' ? 'today' : 'this week'}` : ''}
-          {' · '}<Link to="/app/plans" className="connect__link">Plans</Link>
-          {messages.length > 0 && <> · <button type="button" className="connect__link" onClick={newConversation}>New conversation</button></>}
+          {/* The week's questions as pips: one per question, used ones dimmed. */}
+          {allowance.limit <= 60 && (
+            <span className="quota" aria-label={`${left} of ${allowance.limit} questions left`}>
+              {Array.from({ length: allowance.limit }, (_, i) => <i key={i} className={i < left ? 'is-left' : ''} />)}
+            </span>
+          )}
+          <span>{allowance.label}{user ? ` · ${left} left ${allowance.period === 'day' ? 'today' : 'this week'}` : ''}</span>
+          <span> · <Link to="/app/plans" className="connect__link">Plans</Link></span>
+          {messages.length > 0 && <span> · <button type="button" className="connect__link" onClick={newConversation}>New conversation</button></span>}
         </p>
-      </header>
+      </PageHeader>
 
       <div className="chat">
         <ol className="chat__log" role="log" aria-live="polite" aria-label="Conversation" ref={logRef}>

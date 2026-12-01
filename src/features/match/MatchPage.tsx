@@ -6,6 +6,8 @@ import { useDataSource, usePro, useReplay, useServices } from '../../core/servic
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
 import { ReplayView } from './ReplayView'
+import { PageHeader } from '../../components/PageHeader'
+import { ManaPips } from '../../components/ManaPips'
 import './match.css'
 
 const DAY = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -20,6 +22,7 @@ export function MatchPage() {
   const wins = games.filter((x) => x.won).length
   const won = wins > games.length - wins
   const tl = g.timeline
+  const oppColors = [...new Set(games.flatMap((x) => x.opponentColors))]
   const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
   const { replay, loading } = useReplay(g.id)
   const own = useDataSource() === 'player'
@@ -31,14 +34,17 @@ export function MatchPage() {
   return (
     <section className="container matchp">
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
-      <header className="matchp__head">
-        <h1>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype ?? games[0].opponentName ?? 'opponent'}</h1>
+      <PageHeader
+        tint={won ? 'win' : 'loss'}
+        title={<>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
+      >
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>
           <span className="pill">{DAY.format(new Date(games[0].playedAt))}</span>
           <span className="pill">{deck.name}</span>
+          {oppColors.length > 0 && <span className="pill matchp__opp">They showed <ManaPips colors={oppColors} size={14} /></span>}
         </div>
-      </header>
+      </PageHeader>
 
       <div className="panel-card">
         <h2 className="panel-card__h">Match summary</h2>

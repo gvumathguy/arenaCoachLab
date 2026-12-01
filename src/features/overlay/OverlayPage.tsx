@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { PageHeader } from '../../components/PageHeader'
+import { PackArt } from '../../components/HeaderArt'
 import { CardName } from '../../components/CardName'
 import { cardType } from '../../core/cards/cardInfo'
 import { rankPack } from '../../core/log/draftLog'
@@ -25,11 +27,7 @@ export function OverlayPage() {
   const entitled = billing.has('limited_overlay')
   return (
     <section className="container fmt">
-      <header className="fmt__head">
-        <p className="eyebrow">Overlay</p>
-        <h1>Limited overlay</h1>
-        <p className="fmt__lede">Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen. (The live app still lists the overlay as coming soon.)</p>
-      </header>
+      <PageHeader title="Limited overlay" sub="Live draft help" lede="Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen." art={<PackArt />} />
       {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
       <LiveOverlay full={entitled} />
     </section>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { Link, useNavigate } from 'react-router'
 import { AuthError } from '../../core/services/accountService'
 import { usePlan, useServices, useUser } from '../../core/services/appServices'
@@ -13,7 +14,7 @@ export function AccountPage() {
   const user = useUser()
   return (
     <section className="container fmt account">
-      <header className="fmt__head"><p className="eyebrow">Account</p><h1>{user ? 'Your account' : 'Sign in'}</h1></header>
+      <PageHeader title={user ? 'Your account' : 'Sign in'} sub={user ? (user.anonymous ? 'Guest account' : user.email) : 'Account'} tint="brass" />
       {user ? <SignedIn /> : <SignInForm />}
     </section>
   )

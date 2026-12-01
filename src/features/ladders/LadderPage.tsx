@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
+import { RungsArt } from '../../components/HeaderArt'
 import { Link, useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { useLadders, useServices } from '../../core/services/appServices'
@@ -21,10 +23,7 @@ export function LadderPage() {
   return (
     <section className="container fmt">
       <Link className="matchp__back" to="/app/ladders"><span aria-hidden="true">←</span> Ladders</Link>
-      <header className="fmt__head">
-        <p className="eyebrow">{ladder.season}{ladder.ended ? ' · ended' : ''}</p>
-        <h1>{ladder.name}</h1>
-      </header>
+      <PageHeader title={ladder.name} sub={<>{ladder.season}{ladder.ended ? ' · ended' : ''}</>} art={<RungsArt />} />
       <div className="panel-card">
         <h2 className="panel-card__h">Standings</h2>
         <div className="a-table-wrap">

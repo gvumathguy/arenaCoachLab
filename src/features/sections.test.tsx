@@ -79,9 +79,9 @@ describe('Tutorial, Overlay, Coach', () => {
     await userEvent.click(screen.getByRole('link', { name: /go to sync/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /dashboard/i })).toBeInTheDocument()
   })
-  it('overlay is coming soon', async () => {
+  it('overlay page opens', async () => {
     renderApp('/app/overlay')
-    expect((await screen.findAllByText(/coming soon/i)).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Limited overlay' })).toBeInTheDocument()
   })
   it('coach shows the Lab plan line', async () => {
     renderApp('/app/coach?deck=ember-rush')

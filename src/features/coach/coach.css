@@ -34,3 +34,10 @@
 .chat__send:disabled { opacity: 0.3; cursor: default; }
 @media (max-width: 640px) { .msg { max-width: 92%; } .chat { padding: var(--space-4); } }
 .coach__plan { font-size: 13px; color: var(--ink-faint); }
+
+/* The week's questions as pips. */
+.coach__plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.quota { display: inline-flex; flex-wrap: wrap; gap: 3px; margin-right: var(--space-2); }
+.quota i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.quota i.is-left { background: var(--deck, var(--petrol)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+.matchp__opp { display: inline-flex; align-items: center; gap: 6px; }
