@@ -1,0 +1,14 @@
+# sssBrain log
+
+Every point where the SSS brain (sssBrain @ b79b6d6) came into play while
+building the Lab. Verdicts: **helped**, **conflicted**, **missing**, **n/a**.
+
+| # | When | Brain part | What happened | Verdict | Proposed change |
+|---|---|---|---|---|---|
+| 1 | Setup | `standards.md` intro | Says SSS builds Flutter apps; nothing on web-only or React projects, so most sections (Flutter, Firebase, ads, store builds) don't apply and there's no guidance for what does. | missing | Add a short "Other stacks" pointer in standards to a web skill or lesson. |
+| 2 | Setup | `new-project` skill | Entirely Flutter (bundle IDs, iOS/Android baseline, flutterfire). Step 3 (team files) and step 10 (one real test, git on main, decision record) carried over fine. | conflicted | Make the skill branch on stack; keep steps 3, 8, 10 stack-neutral. |
+| 3 | Setup | `scripts/sync-brain.sh` | Worked first try on a non-SSS-org repo; clear output. | helped | — |
+| 4 | Setup | `sync-brain.sh` forward workflow | Installs `sss-brain-forward.yml` unconditionally. For a personal/test repo that should never push to sssBrain automatically, it had to be deleted by hand. | missing | Add a `--no-forward` flag, or document removing it for test repos. |
+| 5 | Setup | `templates/CLAUDE.md` | Flutter-only placeholders, and its Conventions text says the brain loads "through the sss-brain plugin enabled in `.claude/settings.json`", but sync-brain removes the plugin entries and uses a hook instead. | conflicted | Fix the Conventions line to match the hook; make Stack/Commands stack-neutral. |
+| 6 | Setup | `templates/gitignore` | Secrets block was useful as-is; the rest is Flutter/Android/iOS noise for a web app. | helped | Split secrets from platform sections so web projects can take only the first. |
+| 7 | Setup | `templates/PULL_REQUEST.md` | Stack-neutral; used unchanged. | helped | — |

@@ -1,0 +1,10 @@
+# Brain skills copied from sssBrain. Add a new brain skill's folder name here.
+app-architecture
+brain-sync
+brain-update
+code-review
+debugging
+new-project
+release-prep
+sss-lessons
+write-tests
