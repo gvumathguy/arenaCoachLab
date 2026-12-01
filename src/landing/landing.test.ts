@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import html from '../../index.html?raw'
 
 // The landing is static HTML (taste-skill), so test its markup directly.
-const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8')
 const doc = new DOMParser().parseFromString(html, 'text/html')
 
 describe('landing page', () => {
