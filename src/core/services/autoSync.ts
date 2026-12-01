@@ -23,7 +23,8 @@ export interface AutoSyncState {
 /**
  * Auto-sync, as in the live app: while the page is open and visible, every
  * `intervalMs` (30 s) a quiet Sync that reads nothing when the log hasn't
- * changed and never asks for permission. One timer per wait, so the
+ * changed and never asks for permission. Paused while the tab is hidden (Arena
+ * in front counts); coming back syncs at once. One timer per wait, so the
  * countdown can follow it exactly (`cycleStart`, `progressAt`).
  */
 export class AutoSync implements AutoSyncState {
@@ -81,7 +82,8 @@ export class AutoSync implements AutoSyncState {
       this.listeners.notify()
     } else if (this.paused === 'hidden') {
       this.paused = null
-      this.wait() // a fresh wait when the tab comes back
+      // Back from Arena (or another tab): check for new games now, then wait as usual.
+      void this.fire()
     }
   }
 
