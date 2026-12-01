@@ -35,7 +35,7 @@ Plugin agents the conductor can add to the flow when installed:
    Merge and publish only on PASS (standards: Claude merges its own pull
    requests once checks pass).
 5. **After:** write any drafted lessons to `.sss-brain/lessons/`, merge, and run
-   brain-sync when brain files changed.
+   brain-sync to send brain changes to sssBrain (never to other projects).
 
 Small, clear tasks can skip agents: the conductor can run the `test-gate`
 skill itself. Use an agent when a fresh, focused context helps: long builds,
@@ -54,7 +54,8 @@ independent checks, research that would flood the main context.
 
 ## Only the conductor
 Asks the user, approves designs, commits to shared branches, opens and merges
-pull requests, publishes artifacts, deploys, runs brain-sync, and writes
+pull requests, publishes artifacts, deploys, runs brain-sync (for the project
+being worked on), and writes
 lessons into the brain.
 
 ## The learning loop
@@ -75,4 +76,5 @@ lessons into the brain.
    `description` (it decides when the agent is used), the smallest `tools` list,
    `model`; body: start-of-run reading, rules, hand-back format.
 4. Add it to the roster above and to `knowledge/agents.md` with its capabilities and gaps.
-5. `claude plugin validate .`, pull request, merge, brain-sync.
+5. `claude plugin validate .`, pull request, merge. Projects get it when someone
+   working on them updates their brain.

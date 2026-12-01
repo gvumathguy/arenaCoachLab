@@ -29,7 +29,7 @@ in an SSS project, or `plugins/sss-brain/templates/` in sssBrain.
    `USE_EMULATORS` flags.
 3. **Add team files** from the templates folder:
    - Brain: add the repo and its default branch to `projects.txt` in sssBrain
-     and push. The brain-sync skill then copies the brain into the project
+     and push, then run the brain-sync skill for this project, which copies the brain in
      (standards hook, skills, lessons, and the workflow that sends lessons back).
      Until then, `claude-settings.json` → `.claude/settings.json` loads it as a plugin.
      A personal or test repo that should not send brain edits back can run

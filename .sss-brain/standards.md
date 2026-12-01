@@ -15,7 +15,7 @@ intent; see the `web-*` lessons. A project's own CLAUDE.md overrides this.
 - Commit and push when the user asks for a change; when it's done, open a pull request and merge it yourself once its checks pass (see Git).
 
 ## Growing the team brain
-The brain lives in every project: `.sss-brain/` (standards, lessons, templates) and the skills listed in `.sss-brain/manifest.txt`. GitHub Actions is off, so brain edits don't spread on their own: right after any push that changes brain files, offer to run the brain-sync skill without being asked.
+The brain lives in every project: `.sss-brain/` (standards, lessons, templates), the skills in `.sss-brain/manifest.txt` and the agents in `.sss-brain/agents.txt`. Projects pull brain changes: a project is updated only when someone working on it wants it (brain-sync skill, this project only), and the session-start note says when its copy is behind. Never change another project's code, branches or pull requests unless someone working on that project asks.
 - Before finishing any change that will be pushed, ask: did this teach something reusable across SSS projects (a pitfall, root cause, fix, pattern, store or Firebase gotcha, better workflow)? Most changes don't; then do nothing.
 - If it did, record it without asking: it's part of finishing the change. Use the sss-lessons skill to update the matching lesson or add one under `.sss-brain/lessons/`, put it in the same commit, and mention it in your summary. A user correcting your approach in a way that applies beyond this task counts too.
 - A rule every session must follow goes in `.sss-brain/standards.md` (keep it under 9,500 characters); a workflow step goes in that brain skill. Use the brain-update skill for these.
@@ -77,7 +77,7 @@ The brain lives in every project: `.sss-brain/` (standards, lessons, templates) 
 - `main` stays releasable; work on `feature/…`, `fix/…`, or `chore/…` branches.
 - One logical change per commit. Message: the area, then what changed in user-visible terms, e.g. "Ladders: both players confirm a manual result before it counts". No vague or repeated messages ("fixing CI/CD").
 - Pull requests say what changed, why, and how it was tested on each platform. Run the code-review skill first.
-- Claude merges its own pull requests, brain sync included, without waiting for the user, but only after tests, the build and any CI on the pull request pass (and the tester's release pass where a merge deploys). A failing check leaves it open, with the reason in the summary.
+- Claude merges its own pull requests (in the project being worked on and in sssBrain) without waiting for the user, but only after tests, the build and any CI on the pull request pass (and the tester's release pass where a merge deploys). A failing check leaves it open, with the reason in the summary.
 - Keep README (folders, quick start), docs/ARCHITECTURE.md (data model), and the deployment checklist current with the change.
 
 ## sss-brain skills

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cat \"$CLAUDE_PROJECT_DIR/.sss-brain/standards.md\"",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.sss-brain/standards.md\"; bash \"$CLAUDE_PROJECT_DIR/.sss-brain/brain-status.sh\" 2>/dev/null || true",
             "timeout": 10
           }
         ]
