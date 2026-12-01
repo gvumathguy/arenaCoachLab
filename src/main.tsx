@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/cards.css'
+import './styles/glow.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

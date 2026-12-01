@@ -1,0 +1,12 @@
+/* Pointer glow: a soft light in the section's color (the deck's on deck pages) that follows the
+   mouse across a card. usePointerGlow sets --gx/--gy on the card under the pointer; mouse users
+   only, and off under reduced motion (the hook never runs then). Drawn behind the card's content. */
+.panel-card, .deck-stat, .fcard, .kpi, .tile, .deck-card { position: relative; isolation: isolate; }
+.panel-card::after, .deck-stat::after, .fcard::after, .kpi::after, .tile::after, .deck-card::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity 240ms var(--ease-out, ease);
+  background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%),
+    color-mix(in srgb, var(--deck, var(--section, var(--accent))) var(--glow-strength, 30%), transparent), transparent 70%);
+}
+[data-theme='light'] { --glow-strength: 16%; }
+.has-glow:hover::after { opacity: 1; }
