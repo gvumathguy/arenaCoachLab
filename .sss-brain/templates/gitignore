@@ -1,4 +1,4 @@
-# Signing and secrets: never commit
+# Signing and secrets: never commit (every project; web-only projects can take just this block)
 *.jks
 *.keystore
 *.p8

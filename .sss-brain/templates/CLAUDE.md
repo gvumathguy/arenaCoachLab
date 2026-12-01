@@ -4,7 +4,7 @@
 <One or two sentences: what the app does and who it's for.>
 
 ## Stack
-- Flutter <version>, platforms: <iOS / Android / web>
+- Flutter <version>, platforms: <iOS / Android / web> (web-only: <React / Vite / ...>)
 - FlutterFlow: <still synced with FlutterFlow | exported once, now hand-written | not used>
 - Firebase: <Auth, Firestore, Storage, Functions, Crashlytics…>
 - Purchases: <RevenueCat entitlement name, or none>
@@ -29,8 +29,9 @@
 - Signing: copy `android/key.properties.example` to `android/key.properties`
 
 ## Conventions
-The SSS team standards load automatically through the sss-brain plugin
-(enabled in `.claude/settings.json`). Rules here take precedence where they differ.
+The SSS team standards load automatically at session start from
+`.sss-brain/standards.md` (a hook in `.claude/settings.json`, added by the brain
+sync). Rules here take precedence where they differ.
 
 Project-specific rules:
 - <e.g. All Firestore access goes through lib/services/.>

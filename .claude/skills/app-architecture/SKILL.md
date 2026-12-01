@@ -36,6 +36,14 @@ lib/core/
 lib/features/<feature>/  pages, sheets, and widgets for one area of the app
 ```
 
+## Web apps (React)
+Same shape, translated: `src/core/` (models, pure logic with no React imports),
+`src/core/services/` (an interface + a fake per service, built in one
+`createServices()`), `src/features/<feature>/`. Provide services through React
+context; components read them with a `useServices()` hook, never fixtures or
+`fetch` directly. Live data uses `useSyncExternalStore(service.subscribe, ...)`;
+actions return promises. Static hosting: lesson `web-static-hosting-routes`.
+
 ## Adding a service
 1. Define an abstract class in `lib/core/services/<name>.dart` describing what
    the UI needs (streams for live data, futures for actions).

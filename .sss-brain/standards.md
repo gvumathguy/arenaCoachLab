@@ -3,7 +3,8 @@
 Schroeder's Software Solutions builds Flutter apps (iOS, Android, web, and
 desktop) on Firebase, with RevenueCat for purchases and AdMob for ads.
 Older apps started in FlutterFlow; new hand-written apps follow mtgArenaCoach
-(see the app-architecture skill). A project's own CLAUDE.md overrides this.
+(see the app-architecture skill). Web-only projects (React, Vite) keep the same
+intent; see the `web-*` lessons. A project's own CLAUDE.md overrides this.
 
 ## Working approach
 - Read the project's CLAUDE.md, docs/ARCHITECTURE.md if present, and the code being changed first.

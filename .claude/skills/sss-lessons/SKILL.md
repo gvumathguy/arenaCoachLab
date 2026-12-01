@@ -1,6 +1,6 @@
 ---
 name: sss-lessons
-description: Lessons learned across SSS projects - Firebase rules and functions, App Store and Play submissions and rejections, iOS and Android build config, AdMob, RevenueCat, Flutter state and startup, tests, CI/CD, web hosting, FlutterFlow exports. Use before working in any of these areas, when debugging, and before pushing a change that taught something reusable, to record the lesson for the team.
+description: Lessons learned across SSS projects - Firebase rules and functions, App Store and Play submissions and rejections, iOS and Android build config, AdMob, RevenueCat, Flutter state and startup, tests, CI/CD, web hosting, React/Vite web apps and landing pages, FlutterFlow exports. Use before working in any of these areas, when debugging, and before pushing a change that taught something reusable, to record the lesson for the team.
 ---
 
 # SSS Lessons Skill

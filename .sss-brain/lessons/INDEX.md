@@ -27,3 +27,6 @@ Don't edit by hand. Open a lesson file for the details.
 
 ## web
 - [Set hosting cache headers so web users get new builds.](web-hosting-cache-headers.md) (mtgArenaCoach)
+- [Build marketing and landing pages with taste-skill and run its gate; copy only the kit files the page uses.](web-landing-pages-taste-skill.md) (arenaCoachLab)
+- [In React apps, keep the services container and fakes, and never write refs or state during render.](web-react-service-container.md) (arenaCoachLab)
+- [Static hosts with no SPA fallback need hash routes, relative asset paths, and storage that may throw.](web-static-hosting-routes.md) (arenaCoachLab)

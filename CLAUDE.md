@@ -40,5 +40,7 @@ Project-specific rules:
 - No Wizards card art or official mana symbol files. Keep the Fan Content notice.
 
 ## Notes for Claude
-- Brain edits found here go to sssBrain by pull request, not by the forward
-  workflow (deleted on purpose) and not by brain-sync.
+- Brain edits made here (`.sss-brain/` lessons, standards, templates, brain
+  skills) reach sssBrain through the brain-sync skill, since this repo is in
+  sssBrain's `projects.txt`. The forward workflow stays off (deleted on purpose).
+  Changes to an existing standard or skill go to sssBrain as a pull request.

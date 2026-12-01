@@ -146,7 +146,7 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
   {
     n: 18, when: 'Full build: review', part: '`code-review` skill (project copy)', kind: 'skill', verdict: 'missing',
     what: "The Lab's copy of the brain predates sssBrain#3, so its review checklist still has no React items; the render-purity, effect-cleanup and storage checks had to be run from memory again.",
-    change: 'Merge sssBrain#3 and run brain-sync so projects get the Web/React checks.',
+    change: 'Done 2026-12-01: sssBrain#3 merged and the Lab’s copy refreshed to db45f1b, which has the Web/React checks.',
     minutes: { low: 5, high: 10 },
     basis: 'Re-deriving and running the five React checks by hand across the new screens.',
   },
@@ -157,6 +157,13 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 5, high: 15 },
     basis: 'Month buckets or "last 7 days" shifting by a day for players far from UTC, found only by someone in another time zone.',
   },
+  {
+    n: 20, when: 'Brain sync', part: '`brain-sync` skill + `projects.txt`', kind: 'workflow', verdict: 'missing',
+    what: 'The Lab was left out of `projects.txt`, so brain-sync never refreshed its copy and the lessons it learned had no way back to sssBrain. Two new lessons (hidden tables, pipes hiding failures) sat in the Lab only.',
+    change: 'Add the Lab to `projects.txt` so the sync refreshes it and rescues its lessons, the same as the app repos.',
+    minutes: { low: 10, high: 20 },
+    basis: 'Reading the sync scripts to find how lessons return, diffing the Lab’s copy against sssBrain, and copying the lessons over by hand.',
+  },
 ]
 
-export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged 2026-12-01; not yet synced into projects, so the Lab’s brain copy is still the older one).'
+export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is on db45f1b).'

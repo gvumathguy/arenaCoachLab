@@ -19,6 +19,9 @@ in an SSS project, or `plugins/sss-brain/templates/` in sssBrain.
    (`com.schroederssoftwaresolutions.<app>`, or the app's own domain such as
    `com.mtgarenacoach.app`), platforms, whether it starts in
    FlutterFlow, and whether it uses Firebase, RevenueCat, and AdMob.
+   A web-only app (React, Vite) skips the Flutter, mobile-platform, ads and
+   store steps (4, 6, 7's mobile lanes, 9); follow app-architecture's "Web apps"
+   section and the `web-*` lessons, and keep steps 3, 8 and 10.
 2. **Create the code.** Export from FlutterFlow, or for a hand-written app use
    the app-architecture skill's layout (the mtgArenaCoach model): `app/`,
    `functions/`, `store/`, `docs/`, `lib/core/` + `lib/features/`, an
@@ -29,6 +32,9 @@ in an SSS project, or `plugins/sss-brain/templates/` in sssBrain.
      and push. The brain-sync skill then copies the brain into the project
      (standards hook, skills, lessons, and the workflow that sends lessons back).
      Until then, `claude-settings.json` → `.claude/settings.json` loads it as a plugin.
+     A personal or test repo that should not send brain edits back can run
+     `scripts/sync-brain.sh` once without being listed, then delete
+     `.github/workflows/sss-brain-forward.yml` and send brain fixes by pull request.
    - `CLAUDE.md` → fill in the stack, commands, and whether the project stays
      synced with FlutterFlow.
    - `gitignore` → merge into `.gitignore`.

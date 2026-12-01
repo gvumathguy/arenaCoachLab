@@ -52,6 +52,10 @@ without unnecessarily rewriting working functionality.
 - **Builds:** iOS minimum version mismatched between Podfile, `project.pbxproj`,
   and `AppFrameworkInfo.plist`; new permissions without usage strings; unused
   permissions.
+- **Web/React:** refs or state written during render; effects without
+  cleanup; components reading fixtures or calling `fetch` instead of a service;
+  per-item CSS variables that reuse a global token name; motion that ignores
+  `prefers-reduced-motion`; `localStorage` calls without try/catch.
 - **Commits:** version bumps mixed with feature changes; vague or repeated
   commit messages.
 
