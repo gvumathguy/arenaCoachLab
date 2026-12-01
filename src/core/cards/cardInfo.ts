@@ -64,6 +64,16 @@ export function scryfallCardUrl(name: string): string {
   return `https://scryfall.com/search?q=${encodeURIComponent(`!"${name}"`)}`
 }
 
+/**
+ * Scryfall's image of the exact Arena printing, by Arena card id: right for
+ * Alchemy rebalanced cards (A-), cards with an Arena-only name and Arena art.
+ */
+export function scryfallArenaImageUrl(grpId: number, back = false): string {
+  const p = new URLSearchParams({ format: 'image', version: 'normal' })
+  if (back) p.set('face', 'back')
+  return `https://api.scryfall.com/cards/arena/${grpId}?${p}`
+}
+
 /** Scryfall's image of a card by exact name (the API redirects to the image); `back` for the back face. */
 export function scryfallImageUrl(name: string, back = false): string {
   const p = new URLSearchParams({ exact: name, format: 'image', version: 'normal' })

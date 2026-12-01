@@ -69,7 +69,7 @@ function LiveOverlay() {
             {ranked.map((c, i) => (
               <li key={`${c.grpId}-${i}`} className={c.fits ? '' : 'is-off'}>
                 <span className={`dot dot--${c.colors[0] ?? 'C'}`} aria-hidden="true" />
-                <CardName name={c.name} />
+                <CardName name={c.name} grpId={c.grpId} />
                 <span className="muted">{c.fits ? 'fits' : 'off-color'}</span>
               </li>
             ))}
@@ -80,7 +80,7 @@ function LiveOverlay() {
       <div className="panel-card">
         <h2 className="panel-card__h">Your picks <span className="num muted">{picked.length}</span></h2>
         <p className="muted">{[...colorCount].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(' · ') || 'No picks yet'}</p>
-        <ul className="overlay-pool">{picked.slice(-15).reverse().map((c, i) => <li key={`${c.grpId}-${i}`}><CardName name={c.name} /></li>)}</ul>
+        <ul className="overlay-pool">{picked.slice(-15).reverse().map((c, i) => <li key={`${c.grpId}-${i}`}><CardName name={c.name} grpId={c.grpId} /></li>)}</ul>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { fromRow, toColors, type CardInfo, type CardRow } from '../cards/cardInfo'
+import { fromRow, isLand, toColors, type CardInfo, type CardRow } from '../cards/cardInfo'
 import { Listeners } from './listeners'
 
 /**
@@ -35,9 +35,11 @@ export class InMemoryCardService implements CardService {
       this.ids.set(c.grpId, c)
       const key = c.name.toLowerCase()
       // Prefer the first printing seen; also index the front face of "A // B".
-      if (!this.names.has(key)) this.names.set(key, c)
+      // The first printing seen keeps the name, unless this is that same card with more facts.
+      const keep = (k: string) => !this.names.has(k) || this.names.get(k)!.grpId === c.grpId
+      if (keep(key)) this.names.set(key, c)
       const front = key.split(' // ')[0]
-      if (!this.names.has(front)) this.names.set(front, c)
+      if (keep(front)) this.names.set(front, c)
     }
     this.v++
     this.listeners.notify()
@@ -66,6 +68,8 @@ type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Pro
 export class BundledCardService extends InMemoryCardService {
   private loading: Promise<void> | null = null
   private missing = new Set<number>()
+  /** Known cards already asked about a missing cost (asked once per visit). */
+  private costChecked = new Set<number>()
   private lastRequest = 0
   private readonly base: string
   private readonly fetchFn: Fetch
@@ -105,12 +109,17 @@ export class BundledCardService extends InMemoryCardService {
       if (c) out.set(id, c)
       else if (!this.missing.has(id)) unknown.push(id)
     }
+    // Cards the bundled cost list lacks (Alchemy's rebalanced A- cards): their real cost from Scryfall.
+    for (const [id, c] of out) if (!c.manaCost && !isLand(c.typeLine) && !this.costChecked.has(id)) unknown.push(id)
     const found: CardInfo[] = []
     for (const id of unknown) {
+      this.costChecked.add(id)
       const c = await this.scryfall(id)
       if (c) {
-        found.push(c)
-        out.set(id, c)
+        const known = out.get(id)
+        const merged = known ? { ...known, manaCost: c.manaCost ?? known.manaCost, manaValue: c.manaValue ?? known.manaValue } : c
+        found.push(merged)
+        out.set(id, merged)
       }
     }
     if (found.length) {

@@ -71,3 +71,25 @@ describe('placePreview', async () => {
     expect(placePreview(box(20, 300, 120, 20), box(10, 100, 370, 600), 390, 844, size)).toEqual({ left: 20, top: 328 })
   })
 })
+
+it('with an Arena card id, shows that exact Arena printing (Alchemy, Arena-only names)', async () => {
+  const { InMemoryCardService } = await import('../core/services/cardService')
+  const services = { ...createFakeServices(), cards: new InMemoryCardService([{ grpId: 99, name: 'A-Goldspan Dragon', colors: ['R'] }]) }
+  render(<ServicesProvider services={services}><p><CardName name="A-Goldspan Dragon" grpId={99} /></p></ServicesProvider>)
+  await userEvent.click(screen.getByRole('button', { name: 'A-Goldspan Dragon' }))
+  expect(screen.getByRole('dialog').querySelector('img')?.getAttribute('src')).toBe('https://api.scryfall.com/cards/arena/99?format=image&version=normal')
+})
+
+it('falls back to the image by name when Scryfall lacks the Arena id', async () => {
+  const { InMemoryCardService } = await import('../core/services/cardService')
+  const { fireEvent } = await import('@testing-library/react')
+  const services = { ...createFakeServices(), cards: new InMemoryCardService([{ grpId: 7, name: 'Lightning Strike', colors: ['R'] }]) }
+  render(<ServicesProvider services={services}><p><CardName name="Lightning Strike" grpId={7} /></p></ServicesProvider>)
+  await userEvent.click(screen.getByRole('button', { name: 'Lightning Strike' }))
+  const img = () => screen.getByRole('dialog').querySelector('img')!
+  expect(img().getAttribute('src')).toContain('/cards/arena/7')
+  fireEvent.error(img())
+  expect(img().getAttribute('src')).toContain('named?exact=Lightning+Strike')
+  fireEvent.error(img())
+  expect(screen.getByText('Image unavailable')).toBeInTheDocument()
+})
