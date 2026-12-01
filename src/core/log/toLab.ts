@@ -1,5 +1,6 @@
 import { cardType, isLand, spellKind } from '../cards/cardInfo'
-import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankTier } from '../models'
+import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankLadder } from '../models'
+import { TIERS } from '../ranks'
 import type { CardService } from '../services/cardService'
 import { classifyEvent, formatFromDeckFormat } from './eventFormat'
 import { isPlayerCreated } from './mtgaLogParser'
@@ -43,17 +44,22 @@ function deckFormat(d: ArenaDeck, size: number): Format {
   return 'Standard'
 }
 
-const TIERS: RankTier[] = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic']
-
+/** The log's ranks (Constructed and Limited, current season) as the Lab's ranks. */
 export function ranksFrom(rank?: PlayerRank): RankInfo[] {
   const out: RankInfo[] = []
-  const one = (format: Format, r?: PlayerRank['constructed']) => {
+  const one = (ladder: RankLadder, r?: PlayerRank['constructed']) => {
     const tier = TIERS.find((t) => t.toLowerCase() === r?.tier.toLowerCase())
     if (!r || !tier) return
     const level = Math.min(4, Math.max(1, r.level ?? 4)) as 1 | 2 | 3 | 4
-    out.push({ format, tier, step: level, mythicPercent: tier === 'Mythic' ? r.percentile : undefined })
+    out.push({
+      ladder, tier, level, step: r.step,
+      mythicPercent: tier === 'Mythic' ? r.percentile : undefined,
+      mythicPlace: tier === 'Mythic' && r.place ? r.place : undefined,
+      season: r.season ?? (ladder === 'Constructed' ? rank?.seasonOrdinal : undefined),
+      won: r.won, lost: r.lost, at: rank?.at,
+    })
   }
-  one('Standard', rank?.constructed)
+  one('Constructed', rank?.constructed)
   one('Limited', rank?.limited)
   return out
 }

@@ -40,6 +40,8 @@ export interface ArenaMatch {
 }
 
 export interface LadderRank {
+  /** Arena's season number for this ladder (constructedSeasonOrdinal / limitedSeasonOrdinal). */
+  season?: number
   tier: string
   level?: number
   step?: number

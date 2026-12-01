@@ -12,6 +12,7 @@ import { SyncButton } from './SyncButton'
 import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
 import { AdSlot } from '../account/AdSlot'
+import { RankHistory } from '../ranks/RankHistory'
 import { ReadyToPlay } from '../social/ReadyToPlay'
 import '../../components/sheet.css'
 import { SyncProblemNote } from '../sync/ConnectLog'
@@ -61,6 +62,10 @@ export function Dashboard() {
           <Lines label="Rolling win rate over 20 games" xName="Game" domain={[0, 1]} format={pct} height={200}
             series={[{ name: 'Win rate', values: roll.map((r) => r.winRate) }]} />
         </div>
+      </div>
+      <div className="panel-card rank-history-card">
+        <h2 className="panel-card__h">Rank history</h2>
+        <RankHistory ladders={['Constructed', 'Limited']} />
       </div>
       <div className="dash__section">
         <h2 className="dash__h2">Your games</h2>

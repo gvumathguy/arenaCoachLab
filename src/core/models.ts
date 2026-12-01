@@ -138,9 +138,25 @@ export interface Ladder {
 
 export type RankTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Mythic'
 
+/** Arena has two ranked ladders: Constructed (every constructed format) and Limited. */
+export type RankLadder = 'Constructed' | 'Limited'
+
+/** One ladder's rank in one season, as last seen on a Sync. */
 export interface RankInfo {
-  format: Format
+  ladder: RankLadder
   tier: RankTier
-  step: 1 | 2 | 3 | 4
+  /** Tier 4 (lowest) to 1 within the rank; Mythic has none. */
+  level: 1 | 2 | 3 | 4
+  /** Pips earned toward the next tier. */
+  step?: number
+  /** Mythic: Arena's percentile (the share of Mythic players below you). */
   mythicPercent?: number
+  /** Mythic: leaderboard place, when in the top 1,500. */
+  mythicPlace?: number
+  /** Arena's season number for this ladder. */
+  season?: number
+  won?: number
+  lost?: number
+  /** When this rank was seen (ISO). */
+  at?: string
 }

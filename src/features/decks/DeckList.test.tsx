@@ -42,10 +42,10 @@ it('reads the spell type from a type line', () => {
   expect(spellKind('Sorcery // Instant')).toBe('sorcery')
 })
 
-it('renames Explorer to Pioneer in data saved by older builds', () => {
-  const m = migrate({ decks: [{ id: 'a', name: 'A', format: 'Explorer' as never, colors: [], cards: [] }], matches: [], ranks: [{ format: 'Explorer' as never, tier: 'Gold', step: 1 }] })
+it('renames Explorer to Pioneer and turns per-format ranks into the two ladders in data saved by older builds', () => {
+  const m = migrate({ decks: [{ id: 'a', name: 'A', format: 'Explorer' as never, colors: [], cards: [] }], matches: [], ranks: [{ format: 'Explorer', tier: 'Gold', step: 1 }, { format: 'Standard', tier: 'Diamond', step: 2 }, { format: 'Limited', tier: 'Silver', step: 3 }] as never })
   expect(m.decks[0].format).toBe('Pioneer')
-  expect(m.ranks[0].format).toBe('Pioneer')
+  expect(m.ranks.map((r) => `${r.ladder} ${r.tier} ${r.level}`).sort()).toEqual(['Constructed Diamond 2', 'Limited Silver 3'])
 })
 
 it('shows each card’s real mana cost as pips; lands show none', () => {

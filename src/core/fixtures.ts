@@ -182,8 +182,32 @@ export const FIXTURE_LADDERS: Ladder[] = [
   makeLadder('office', 'Office Ladder', 'Autumn', 1002, '2026-09-15T12:00:00Z'),
 ]
 
+/**
+ * Demo ranks: Arena's two ladders over two years of monthly seasons (89–112),
+ * the final rank seen each season, climbing with the odd setback. Season 112 is
+ * this season.
+ */
+const DEMO_TIERS: RankInfo['tier'][] = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic']
+function demoRankHistory(ladder: RankInfo['ladder'], start: number, end: number, skip: number[]): RankInfo[] {
+  const out: RankInfo[] = []
+  for (let season = 89; season <= 112; season++) {
+    if (skip.includes(season)) continue
+    const t = (season - 89) / 23
+    const wobble = ((hashSeed(`${ladder}${season}`) % 5) - 2) * 0.7
+    const score = Math.max(0, Math.min(23.4, start + (end - start) * Math.sqrt(t) + wobble))
+    const month = new Date(Date.UTC(2024, 11 + (season - 89), 28, 20))
+    const won = 20 + (hashSeed(`${season}w${ladder}`) % 30)
+    if (score >= 20) out.push({ ladder, season, tier: 'Mythic', level: 1, mythicPercent: Math.round(((score - 20) / 4) * 100), won, lost: won - 6, at: month.toISOString() })
+    else {
+      const tierIdx = Math.floor(score / 4)
+      const level = (4 - Math.floor(score - tierIdx * 4)) as 1 | 2 | 3 | 4
+      out.push({ ladder, season, tier: DEMO_TIERS[tierIdx], level, step: hashSeed(`${season}s${ladder}`) % 6, won, lost: won - 2, at: month.toISOString() })
+    }
+  }
+  return out
+}
+
 export const FIXTURE_RANKS: RankInfo[] = [
-  { format: 'Standard', tier: 'Mythic', step: 1, mythicPercent: 87 },
-  { format: 'Historic', tier: 'Diamond', step: 2 },
-  { format: 'Pioneer', tier: 'Platinum', step: 1 },
+  ...demoRankHistory('Constructed', 8, 23.4, [93]),
+  ...demoRankHistory('Limited', 5, 14.6, [90, 97, 98]),
 ]
