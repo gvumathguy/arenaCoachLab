@@ -11,13 +11,18 @@ export function Sheet({ open, title, onClose, children, wide = false }: { open: 
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
   const back = useRef<Element | null>(null)
+  // Callers pass inline functions; keep the latest without re-running the open effect (which moves focus).
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
   useEffect(() => {
     if (!open) return
     back.current = document.activeElement
     const first = panel.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.sheet__x)')
     ;(first ?? panel.current)?.focus()
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close.current()
       if (e.key === 'Tab' && panel.current) {
         const els = [...panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, textarea, select, [tabindex]:not([tabindex="-1"])')]
         if (!els.length) return
@@ -31,7 +36,7 @@ export function Sheet({ open, title, onClose, children, wide = false }: { open: 
       window.removeEventListener('keydown', key)
       if (back.current instanceof HTMLElement) back.current.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   return createPortal(
     <AnimatePresence>

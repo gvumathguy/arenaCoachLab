@@ -82,3 +82,13 @@ describe('share my profile', () => {
     expect(screen.getByText('Win rate')).toBeInTheDocument()
   })
 })
+
+it('typing in the Ready to play note keeps focus (Sheet effect must not re-run each render)', async () => {
+  renderApp('/app')
+  await userEvent.click(await screen.findByRole('button', { name: 'Ready to play' }))
+  const note = screen.getByLabelText('Note (optional)')
+  await userEvent.click(note)
+  await userEvent.type(note, 'gg')
+  expect(note).toHaveValue('gg')
+  expect(note).toHaveFocus()
+})
