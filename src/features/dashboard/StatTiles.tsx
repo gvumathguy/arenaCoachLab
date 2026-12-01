@@ -8,7 +8,7 @@ export function StatTiles({ matches }: { matches: MatchResult[] }) {
   return (
     <dl className="tiles">
       <div className="tile">
-        <dt>Games this month</dt>
+        <dt>Games tracked</dt>
         <dd className="tile__num num" data-testid="stat-games"><AnimatedNumber value={matches.length} /></dd>
       </div>
       <div className="tile">
