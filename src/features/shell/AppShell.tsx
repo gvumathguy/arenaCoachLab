@@ -10,6 +10,7 @@ import { groupOf, sectionOf } from './nav'
 import { LogDropZone } from '../sync/LogDropZone'
 import { usePointerGlow } from '../../hooks/usePointerGlow'
 import { BroadcastBanner } from '../admin/BroadcastBanner'
+import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
 import { useUser } from '../../core/services/appServices'
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <BroadcastBanner />
+        <DraftPrompt />
         <div className="shell__body">
           {!phone && <Sidebar />}
           <div className="shell__content">

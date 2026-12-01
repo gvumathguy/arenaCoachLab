@@ -3,6 +3,7 @@ import { useDataSource, useServices, useSettings } from '../../core/services/app
 import { ConnectLog } from '../sync/ConnectLog'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
+import { enableDraftNotifications } from '../draftPrompt/DraftPrompt'
 import { SharePanel } from '../social/SharePanel'
 import '../account/account.css'
 import { Link } from 'react-router'
@@ -21,6 +22,7 @@ export function SettingsPage() {
   const source = useDataSource()
   const billing = usePlan()
   const [outward, setOutward] = useState<string | null>(null)
+  const [notif, setNotif] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [done, setDone] = useState(false)
 
@@ -55,6 +57,14 @@ export function SettingsPage() {
           <input type="checkbox" checked={settings.autoSync} onChange={(e) => svc.settings.set({ autoSync: e.target.checked })} />
           <span>Sync automatically every 30 seconds while this page is open <span className="muted">(only reads when the log changed)</span></span>
         </label>
+        <label className="settings__check">
+          <input type="checkbox" checked={settings.draftPrompt !== false} onChange={(e) => svc.settings.set({ draftPrompt: e.target.checked })} />
+          <span>Tell me when a draft starts <span className="muted">(and offer the overlay)</span></span>
+        </label>
+        <div className="settings__row">
+          <button type="button" className="chip chip--sm" onClick={async () => setNotif((await enableDraftNotifications()) ? 'Desktop notifications are on.' : 'Your browser didn’t allow notifications.')}>Also notify me when this tab is in the background</button>
+          <span role="status" className="muted">{notif}</span>
+        </div>
         {svc.decks.setSource && (
           <div className="settings__row">
             <span className="muted">Showing:</span>

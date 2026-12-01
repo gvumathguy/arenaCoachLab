@@ -17,9 +17,11 @@ export class LiveDraft {
   status: 'idle' | 'watching' | 'no-source' | 'needs-permission' = 'idle'
   private readonly source: LogSource
   private readonly everyMs: number
-  constructor(source: LogSource, everyMs = 1000) {
+  private readonly readerName: string
+  constructor(source: LogSource, everyMs = 1000, readerName = 'overlay') {
     this.source = source
     this.everyMs = everyMs
+    this.readerName = readerName
   }
   state = (): DraftState | null => this.reader.state
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
@@ -42,7 +44,7 @@ export class LiveDraft {
     if (this.busy) return
     this.busy = true
     try {
-      const r = await this.source.read({ quiet: true, reader: 'overlay' })
+      const r = await this.source.read({ quiet: true, reader: this.readerName })
       const before = this.snapshot()
       if (r.kind === 'no-source') this.status = 'no-source'
       else if (r.kind === 'needs-permission') this.status = 'needs-permission'
