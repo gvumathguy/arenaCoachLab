@@ -29,6 +29,7 @@ Don't edit by hand. Open a lesson file for the details.
 - [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
 
 ## web
+- [In a Vite/React app every component's CSS is global; prefix class names with the feature so two components can't share one.](web-css-class-names-collide.md) (arenaCoachLab)
 - [Wrap a screen-reader-only table in a hidden div; the visually-hidden class alone doesn't shrink a table.](web-hidden-table-stretches-page.md) (arenaCoachLab)
 - [Set hosting cache headers so web users get new builds.](web-hosting-cache-headers.md) (mtgArenaCoach)
 - [Build marketing and landing pages with taste-skill and run its gate; copy only the kit files the page uses.](web-landing-pages-taste-skill.md) (arenaCoachLab)
