@@ -1,8 +1,11 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { FIXTURE_DECKS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
+import { formatCounts } from './deckPicker'
+
+const PICKABLE = FIXTURE_DECKS.filter((d) => d.format !== 'Brawl')
 
 describe('DeckPage', () => {
   it('shows a tab per deck with the current one selected', async () => {
@@ -47,5 +50,35 @@ describe('DeckPage', () => {
   it('the tab strip scrolls sideways instead of overflowing the page', async () => {
     renderApp('/app/decks/ember-rush')
     expect(await screen.findByRole('tablist')).toHaveClass('deck-tabs')
+  })
+
+  it('shows format chips with counts', async () => {
+    renderApp('/app/decks/ember-rush')
+    const chips = within(await screen.findByRole('group', { name: 'Formats' })).getAllByRole('button')
+    expect(chips.map((c) => c.textContent)).toEqual([`All${PICKABLE.length}`, ...formatCounts(PICKABLE).map((c) => `${c.format}${c.count}`)])
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('picking a format shows only its decks and opens its first deck', async () => {
+    renderApp('/app/decks/ember-rush')
+    const chips = await screen.findByRole('group', { name: 'Formats' })
+    await userEvent.click(within(chips).getByRole('button', { name: /^Historic/ }))
+    const historic = PICKABLE.filter((d) => d.format === 'Historic')
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(historic.map((d) => d.name))
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(within(chips).getByRole('button', { name: /^Historic/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a deep link keeps its deck even when fmt names another format', async () => {
+    renderApp('/app/decks/prism-court?fmt=Standard')
+    expect(await screen.findByRole('tab', { name: /prism court/i })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('group', { name: 'Formats' })).getByRole('button', { name: /^Historic/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('hides the scroll arrows when every deck fits', async () => {
+    renderApp('/app/decks/ember-rush')
+    await screen.findByRole('tablist')
+    expect(screen.queryByRole('button', { name: /scroll decks/i })).toBeNull()
   })
 })

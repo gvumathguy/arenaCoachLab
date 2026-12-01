@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
 import { deckSummary, formatPercent, recent } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
+import { FormatChips } from './FormatChips'
+import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './deckPicker'
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
@@ -29,13 +31,25 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
+  const pickable = decks.listDecks().filter((d) => d.format !== 'Brawl')
+  const [params] = useSearchParams()
+  const fmt = effectiveFormat(params.get('fmt'), deck)
+  const query = (f: FormatFilter) => (f === 'All' ? '' : `?fmt=${f}`)
+  const openDeck = (id: string, f: FormatFilter = fmt) => navigate(`/app/decks/${id}${suffix}${query(f)}`, { replace: true })
+  function chooseFormat(f: FormatFilter) {
+    const shown = inFormat(pickable, f)
+    openDeck(shown.some((d) => d.id === deckId) ? deckId : shown[0].id, f)
+  }
   const avgTurns = matches.length ? matches.reduce((n, m) => n + m.turns, 0) / matches.length : 0
 
   return (
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
       <div className="deck-page__wash" aria-hidden="true" />
       <div className="container deck-page__inner">
-        <DeckTabs decks={decks.listDecks().filter((d) => d.format !== 'Brawl')} selectedId={deckId} onSelect={(id) => navigate(`/app/decks/${id}${suffix}`, { replace: true })} />
+        <div className="deck-picker">
+          <FormatChips counts={formatCounts(pickable)} value={fmt} onChange={chooseFormat} />
+          <DeckTabs decks={inFormat(pickable, fmt)} selectedId={deckId} onSelect={(id) => openDeck(id)} />
+        </div>
 
         {/* Tab content: a quick crossfade only. Tabs switch often, so no stagger (choreograph rule 2). */}
         <AnimatePresence mode="popLayout" initial={false}>
@@ -65,7 +79,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
 
             <nav className="deck-views" aria-label="Deck views">
               {VIEWS.map((v) => (
-                <Link key={v.id} to={`/app/decks/${deck.id}${v.id === 'overview' ? '' : `/${v.id}`}`} replace aria-current={v.id === tab ? 'page' : undefined} className={`deck-view ${v.id === tab ? 'is-on' : ''}`}>{v.label}</Link>
+                <Link key={v.id} to={`/app/decks/${deck.id}${v.id === 'overview' ? '' : `/${v.id}`}${query(fmt)}`} replace aria-current={v.id === tab ? 'page' : undefined} className={`deck-view ${v.id === tab ? 'is-on' : ''}`}>{v.label}</Link>
               ))}
             </nav>
 
