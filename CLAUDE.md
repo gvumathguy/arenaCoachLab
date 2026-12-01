@@ -52,9 +52,10 @@ Project-specific rules:
   muted blues, blacks and grays, with petrol (teal) and brass (gold) accents.
 - No Wizards card art or official mana symbol files in the repo. Card images
   appear only in hover previews, loaded from Scryfall at runtime as the live app
-  does. Deck-page backdrops use only colors averaged from Scryfall's art crops at
-  runtime (a coarse tile grid, cached in localStorage); the art is never shown or
-  stored. Keep the Fan Content notice.
+  does. Deck pages show minimal line art of the deck's standout cards, traced at
+  runtime from Scryfall's art crops (contour lines; only a small brightness grid
+  is cached in localStorage). The art itself is never shown or stored in the
+  repo (user's decision, 2026-12-01). Keep the Fan Content notice.
 - Demo data stays available (a switch on the dashboard and in Settings) and is
   what tests run on; the player's own data never mixes with it.
 

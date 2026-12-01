@@ -5,7 +5,7 @@
  */
 import { classifyEvent } from './eventFormat'
 import { JsonBlockScanner } from './jsonBlockScanner'
-import { GameLogReader } from './gameLog'
+import { GameLogReader, dedupeGames } from './gameLog'
 import { timestampFromEpoch, timestampFromLine } from './logTimestamp'
 import type { ArenaGame } from './gameLog'
 import type { ArenaCard, ArenaDeck, ArenaMatch, LadderRank, MatchOutcome, ParsedLog, PlayerRank } from './types'
@@ -662,11 +662,11 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
           : d
     }
     for (const m of log.matches) matches.set(m.matchId, m)
-    // A finished copy of a game beats one cut off at the end of the older log.
+    // A finished copy beats one cut off at the end of the older log; then the longer one.
     for (const g of log.games ?? []) {
       const k = `${g.matchId}#${g.gameNumber}`
       const old = games.get(k)
-      if (!old || g.complete || !old.complete) games.set(k, g)
+      games.set(k, old ? dedupeGames([old, g])[0] : g)
     }
     // The newest log says whether Detailed Logs is on now.
     out.detailedLogs = log.detailedLogs ?? out.detailedLogs
