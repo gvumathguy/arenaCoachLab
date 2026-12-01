@@ -1,12 +1,12 @@
 {
- "start": "2026-12-01T06:07:33.010Z",
+ "start": "2026-12-01T06:38:29.975Z",
  "round": 0,
  "idle": 0,
  "errors": 0,
  "status": "pass",
  "history": [
   {
-   "at": "2026-12-01T06:09:05.300Z",
+   "at": "2026-12-01T06:40:07.454Z",
    "mode": "manual",
    "status": "pass",
    "fails": 0,
@@ -24,11 +24,11 @@
   "category": null,
   "primary": null,
   "rounds": 3,
-  "start": "2026-12-01T06:07:33.010Z",
+  "start": "2026-12-01T06:38:29.975Z",
   "by": "gate.mjs --start"
  },
  "manual": true,
- "fp": "0729c5fc720614ca",
+ "fp": "d260a2608a39b939",
  "page": "dist/index.html",
  "found": {
   "fails": [
@@ -95,7 +95,7 @@
    {
     "check": "cut-text",
     "where": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(1) \"Standard\"",
-    "msg": "cut 36px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+    "msg": "cut 34px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
     "fix": "give the text room: no overflow clipping a line, no line past its box",
     "widths": [
      1440
@@ -105,7 +105,7 @@
    {
     "check": "cut-text",
     "where": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(10) \"Quick Draft\"",
-    "msg": "cut 87px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+    "msg": "cut 88px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
     "fix": "give the text room: no overflow clipping a line, no line past its box",
     "widths": [
      1440
@@ -396,5 +396,5 @@
   }
  ],
  "warnCount": 25,
- "at": "2026-12-01T06:09:05.300Z"
+ "at": "2026-12-01T06:40:07.454Z"
 }

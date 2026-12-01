@@ -1,0 +1,26 @@
+# Routes for the tester's web check (test-gate: release pass). Add new pages here.
+index.html
+app.html#/app
+app.html#/app/decks/ember-rush
+app.html#/app/decks/prism-court?fmt=Historic
+app.html#/app/decks/ember-rush/suggestions
+app.html#/app/decks/ember-rush/sideboard
+app.html#/app/decks/ember-rush/list
+app.html#/app/analysis
+app.html#/app/analysis/matchups
+app.html#/app/analysis/hands
+app.html#/app/analysis/cards
+app.html#/app/analysis/games
+app.html#/app/analysis/sideboard
+app.html#/app/coach
+app.html#/app/constructed
+app.html#/app/constructed/Historic
+app.html#/app/limited
+app.html#/app/limited/run-1
+app.html#/app/brawl
+app.html#/app/ladders
+app.html#/app/export
+app.html#/app/overlay
+app.html#/app/settings
+app.html#/app/tutorial
+app.html#/app/brain

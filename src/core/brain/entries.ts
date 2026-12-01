@@ -199,6 +199,41 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 5, high: 15 },
     basis: 'Stacked hover effects (two lifts at once) or an info card that still looks clickable, found later in review.',
   },
+  {
+    n: 26, when: 'Agent team: sync', part: '`sync-brain.yml` workflow + `projects.txt`', kind: 'workflow', verdict: 'missing',
+    what: 'With Actions on, the org token couldn’t push to the Lab (a personal repo), so every brain push sent a "Sync brain to projects" failure email although six projects synced fine.',
+    change: 'Done: sssBrain#6 marks the Lab `sessions-only`; the workflow skips it and brain-sync covers it.',
+    minutes: { low: 15, high: 30 },
+    basis: 'Reading run logs to find the 403 and the cause, plus the noise of failure emails on every push.',
+  },
+  {
+    n: 27, when: 'Agent team: first tester run', part: '`tester` agent + `test-gate` skill', kind: 'skill', verdict: 'helped',
+    what: 'Its first release pass found what the main session missed: after installing the agents, `npm test` exited 1 (a self-test picked up by Vitest) while reporting 177 passed. Fixed in the brain before it reached any project.',
+    change: '—',
+    minutes: { low: 30, high: 90 },
+    basis: 'Every SSS project that runs Vitest failing its test command after the next brain-sync, found one CI run at a time.',
+  },
+  {
+    n: 28, when: 'Agent team: web check', part: '`standards.md` "Every bug fix gets a test that fails without it"', kind: 'standards', verdict: 'helped',
+    what: 'Writing the web check’s self-test first caught two bugs before it shipped: a malformed URL crashed its server, and a route was read as a routes file when a file of that name sat in the current folder.',
+    change: '—',
+    minutes: { low: 20, high: 40 },
+    basis: 'A release check that hangs or reports nonsense in some projects, debugged from a teammate’s report.',
+  },
+  {
+    n: 29, when: 'Agent team: first runs', part: '`sss-team` skill', kind: 'skill', verdict: 'missing',
+    what: 'A session only sees agents that existed when it started, so the freshly synced tester and UX agents couldn’t be called by name. Ran them as general-purpose with their agent files.',
+    change: 'Done: sss-team now says how to run an agent synced mid-session.',
+    minutes: { low: 5, high: 10 },
+    basis: 'One failed call and working out the stand-in.',
+  },
+  {
+    n: 30, when: 'Agent team: first UX run', part: '`ux` agent + `ux-research` skill', kind: 'skill', verdict: 'helped',
+    what: 'Turned a five-line brief into two dashboard themes in about five minutes, from untapped, curious and linear, with contrast checked and a reasoned pick. It also flagged that petrol sits between the blue and green mana colors.',
+    change: '—',
+    minutes: { low: 45, high: 90 },
+    basis: 'Finding and vetting references, pulling out their systems and building two comparable mockups by hand.',
+  },
 ]
 
-export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
+export const BRAIN_FOOTER = 'Entries 26–30 come from the SSS agent team (sssBrain decision 0003). **Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'
