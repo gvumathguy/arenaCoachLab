@@ -63,7 +63,7 @@ describe('FakeCoachService', () => {
 describe('createFakeServices', () => {
   it('wires every service', () => {
     const s = createFakeServices({ stepMs: 0, delayMs: 0 })
-    expect(s.decks.listDecks()).toHaveLength(5)
+    expect(s.decks.listDecks()).toHaveLength(14)
     expect(s.sync.phase).toBe('idle')
   })
 })

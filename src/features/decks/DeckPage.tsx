@@ -26,7 +26,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
       <div className="deck-page__wash" aria-hidden="true" />
       <div className="container deck-page__inner">
-        <DeckTabs decks={decks.listDecks()} selectedId={deckId} onSelect={(id) => navigate(`/app/decks/${id}`, { replace: true })} />
+        <DeckTabs decks={decks.listDecks().filter((d) => d.format !== 'Brawl')} selectedId={deckId} onSelect={(id) => navigate(`/app/decks/${id}`, { replace: true })} />
 
         {/* Tab content: a quick crossfade only. Tabs switch often, so no stagger (choreograph rule 2). */}
         <AnimatePresence mode="popLayout" initial={false}>

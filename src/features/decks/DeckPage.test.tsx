@@ -1,13 +1,15 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { FIXTURE_DECKS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
 
 describe('DeckPage', () => {
   it('shows a tab per deck with the current one selected', async () => {
     renderApp('/app/decks/ember-rush')
     const tabs = await screen.findAllByRole('tab')
-    expect(tabs).toHaveLength(5)
+    // Brawl decks live in the Brawl section, as in the real app.
+    expect(tabs).toHaveLength(FIXTURE_DECKS.filter((d) => d.format !== 'Brawl').length)
     expect(screen.getByRole('tab', { name: /ember rush/i })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: /tidal ward/i })).toHaveAttribute('aria-selected', 'false')
   })
