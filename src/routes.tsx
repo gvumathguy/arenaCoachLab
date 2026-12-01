@@ -7,6 +7,7 @@ import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
 import * as Stub from './features/placeholders'
+import { BrainPage } from './features/brain/BrainPage'
 import { AppShell } from './features/shell/AppShell'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
@@ -89,7 +90,7 @@ export function AppRoutes() {
           <Route path="/app/overlay" element={page(<Stub.OverlayStub />)} />
           <Route path="/app/settings" element={page(<Stub.SettingsStub />)} />
           <Route path="/app/tutorial" element={page(<Stub.TutorialStub />)} />
-          <Route path="/app/brain" element={page(<Stub.BrainStub />)} />
+          <Route path="/app/brain" element={page(<BrainPage />)} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </AnimatePresence>

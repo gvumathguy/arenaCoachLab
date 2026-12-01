@@ -21,6 +21,9 @@
   --win: #7fb38f;
   --loss: #c47a72;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
+  /* chart series (dataviz validator: all checks pass on --surface) */
+  --series-1: #4f97de;
+  --series-2: #c9843f;
 }
 
 [data-theme='light'] {
@@ -43,6 +46,8 @@
   --win: #3f7a52;
   --loss: #a5463c;
   --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
+  --series-1: #3a74b0;
+  --series-2: #b06b2b;
 }
 
 :root {

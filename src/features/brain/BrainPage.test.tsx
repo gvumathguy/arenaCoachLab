@@ -1,0 +1,37 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { BRAIN_ENTRIES } from '../../core/brain/entries'
+import { fmtRange, totals } from '../../core/brain/brainLog'
+import { renderApp } from '../../test/renderApp'
+
+const t = totals(BRAIN_ENTRIES)
+
+describe('BrainPage', () => {
+  it('says plainly that the figures are estimates', async () => {
+    renderApp('/app/brain')
+    expect(await screen.findByText(/estimates, not measurements/i)).toBeInTheDocument()
+  })
+  it('shows saved, lost and net ranges from the entries', async () => {
+    renderApp('/app/brain')
+    expect(await screen.findByTestId('brain-saved')).toHaveTextContent(fmtRange(t.saved))
+    expect(screen.getByTestId('brain-lost')).toHaveTextContent(fmtRange(t.lost))
+    expect(screen.getByTestId('brain-net')).toHaveTextContent(fmtRange(t.net))
+  })
+  it('lists every entry with its basis and the word estimate', async () => {
+    renderApp('/app/brain')
+    const list = await screen.findByRole('list', { name: /brain entries/i })
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(BRAIN_ENTRIES.length)
+    items.forEach((li, i) => {
+      expect(li).toHaveTextContent(BRAIN_ENTRIES[i].basis)
+      if (BRAIN_ENTRIES[i].verdict !== 'n/a') expect(li).toHaveTextContent(/estimate/i)
+    })
+  })
+  it('filters by verdict', async () => {
+    renderApp('/app/brain')
+    await userEvent.click(await screen.findByRole('button', { name: /conflicted/i }))
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: /brain entries/i })).getAllByRole('listitem')).toHaveLength(t.byVerdict.conflicted))
+  })
+})

@@ -21,4 +21,3 @@ export const ExportStub = () => <Page title="Export" />
 export const OverlayStub = () => <Page title="Overlay" />
 export const SettingsStub = () => <Page title="Settings" />
 export const TutorialStub = () => <Page title="Set up Arena Coach" />
-export const BrainStub = () => <Page title="Brain" />

@@ -7,6 +7,7 @@ import type { Deck } from '../../core/models'
 import { useServices } from '../../core/services/appServices'
 import { Message, type ChatMessage } from './Message'
 import '../../components/button.css'
+import '../../components/chip.css'
 import './coach.css'
 
 const SUGGESTIONS = ['When should I mulligan?', 'What should I sideboard?', 'How many lands should I run?']
