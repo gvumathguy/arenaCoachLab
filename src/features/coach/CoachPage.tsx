@@ -4,7 +4,9 @@ import { Link, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import type { Deck } from '../../core/models'
-import { useServices } from '../../core/services/appServices'
+import { usePlan, useServices, useUser } from '../../core/services/appServices'
+import { CoachUsage, coachAllowance, safetyCheck, sanitize } from '../../core/coachQuota'
+import { AdSlot } from '../account/AdSlot'
 import { Message, type ChatMessage } from './Message'
 import '../../components/button.css'
 import '../../components/chip.css'
@@ -39,12 +41,37 @@ export function CoachPage() {
   return <Conversation key={deck.id} deck={deck} />
 }
 
+const usage = new CoachUsage()
+const threadKey = (uid: string, deckId: string) => `acl-coach-thread-${uid}-${deckId}`
+function loadThread(uid: string | undefined, deckId: string): ChatMessage[] {
+  if (!uid) return []
+  try {
+    const raw = localStorage.getItem(threadKey(uid, deckId))
+    return raw ? (JSON.parse(raw) as ChatMessage[]) : []
+  } catch {
+    return []
+  }
+}
+function saveThread(uid: string, deckId: string, messages: ChatMessage[]) {
+  try {
+    localStorage.setItem(threadKey(uid, deckId), JSON.stringify(messages.slice(-60)))
+  } catch {
+    /* kept for this visit */
+  }
+}
+
 function Conversation({ deck }: { deck: Deck }) {
-  const { coach } = useServices()
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const { coach, auth } = useServices()
+  const user = useUser()
+  const billing = usePlan()
+  const allowance = coachAllowance(billing)
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadThread(user?.uid, deck.id))
+  const [, bump] = useState(0)
+  const used = user ? usage.used(user.uid, allowance.period) : 0
+  const left = Math.max(0, allowance.limit - used)
   const [draft, setDraft] = useState('')
   const [waiting, setWaiting] = useState(false)
-  const nextId = useRef(1)
+  const nextId = useRef(messages.reduce((n, m) => Math.max(n, m.id), 0) + 1)
   const logRef = useRef<HTMLOListElement>(null)
   const accent = deckAccent(deck.colors)
 
@@ -54,17 +81,43 @@ function Conversation({ deck }: { deck: Deck }) {
   }, [messages, waiting])
 
   async function send(text: string) {
-    const question = text.trim()
+    const question = sanitize(text.trim(), 1000)
     if (!question || waiting) return
+    // Like the live app, a visitor gets a guest account on first use.
+    const u = auth.user() ?? auth.continueAsGuest()
+    const a = coachAllowance(billing)
+    if (usage.used(u.uid, a.period) >= a.limit) return
     setDraft('')
-    setMessages((m) => [...m, { id: nextId.current++, from: 'me', text: question }])
+    const mine: ChatMessage = { id: nextId.current++, from: 'me', text: question }
+    setMessages((m) => [...m, mine])
+    if (safetyCheck(question) === 'refused') {
+      setMessages((m) => {
+        const next = [...m, { id: nextId.current++, from: 'coach' as const, text: 'I can’t help with that. Ask me about your decks, games or Magic and I’m glad to help.' }]
+        saveThread(u.uid, deck.id, next)
+        return next
+      })
+      return
+    }
+    usage.add(u.uid, a.period)
+    bump((n) => n + 1)
     setWaiting(true)
     try {
-      const answer = await coach.ask(question, deck.id)
-      setMessages((m) => [...m, { id: nextId.current++, from: 'coach', text: answer }])
+      const answer = sanitize(await coach.ask(question, deck.id))
+      setMessages((m) => {
+        const next = [...m, { id: nextId.current++, from: 'coach' as const, text: answer }]
+        saveThread(u.uid, deck.id, next)
+        return next
+      })
+    } catch {
+      usage.refund(u.uid, a.period)
+      setMessages((m) => [...m, { id: nextId.current++, from: 'coach', text: 'That didn’t go through, and the question wasn’t counted. Try again.' }])
     } finally {
       setWaiting(false)
     }
+  }
+  function newConversation() {
+    setMessages([])
+    if (user) saveThread(user.uid, deck.id, [])
   }
 
   function onSubmit(e: FormEvent) {
@@ -81,7 +134,11 @@ function Conversation({ deck }: { deck: Deck }) {
         <h1>
           <span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span>
         </h1>
-        <p className="coach__plan">Lab build: unlimited questions. The live app's AI Coach plan allows 50 a day.</p>
+        <p className="coach__plan">
+          {allowance.label}{user ? ` · ${left} left ${allowance.period === 'day' ? 'today' : 'this week'}` : ''}
+          {' · '}<Link to="/app/plans" className="connect__link">Plans</Link>
+          {messages.length > 0 && <> · <button type="button" className="connect__link" onClick={newConversation}>New conversation</button></>}
+        </p>
       </header>
 
       <div className="chat">
@@ -122,6 +179,11 @@ function Conversation({ deck }: { deck: Deck }) {
           </div>
         )}
 
+        {user && left === 0 && (
+          <div className="sync-problem" role="alert">
+            <p>You’ve used this {allowance.period === 'day' ? 'day' : 'week'}’s questions ({allowance.limit}). <Link className="connect__link" to="/app/plans">{billing.canStartTrial() ? 'Start the free trial' : 'See plans'}</Link> for more; they reset at 00:00 UTC{allowance.period === 'week' ? ' on Monday' : ''}.</p>
+          </div>
+        )}
         <form className="chat__form" onSubmit={onSubmit}>
           <label className="visually-hidden" htmlFor="coach-input">Message</label>
           <input
@@ -132,11 +194,12 @@ function Conversation({ deck }: { deck: Deck }) {
             onChange={(e) => setDraft(e.target.value)}
             autoComplete="off"
           />
-          <button type="submit" className="chat__send" disabled={!draft.trim() || waiting} aria-label="Send">
+          <button type="submit" className="chat__send" disabled={!draft.trim() || waiting || (!!user && left === 0)} aria-label="Send">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         </form>
       </div>
+      <AdSlot place="coach" />
     </section>
   )
 }

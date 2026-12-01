@@ -85,6 +85,6 @@ describe('Tutorial, Overlay, Coach', () => {
   })
   it('coach shows the Lab plan line', async () => {
     renderApp('/app/coach?deck=ember-rush')
-    expect(await screen.findByText(/lab build: unlimited questions/i)).toBeInTheDocument()
+    expect(await screen.findByText(/questions a week/i)).toBeInTheDocument()
   })
 })

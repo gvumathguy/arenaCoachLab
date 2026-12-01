@@ -1,6 +1,6 @@
 .settings .panel-card { display: grid; gap: var(--space-3); justify-items: start; }
 .settings .panel-card__h { margin-bottom: 0; }
-.settings__input { width: 100%; min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; }
+.settings__input { width: 100%; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 16px; }
 .settings__hint { font-size: 13px; }
 .settings__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .plans-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: min(100%, 420px); font-size: 14px; }
@@ -19,3 +19,9 @@
 .settings .sel { width: min(100%, 560px); }
 .settings__check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding-top: var(--space-2); cursor: pointer; }
 .settings__check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--petrol); flex: none; }
+.support { display: grid; gap: var(--space-3); }
+.support__log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 320px; overflow: auto; }
+.support__msg { padding: var(--space-2) var(--space-3); border-radius: 12px; max-width: 85%; }
+.support__msg--me { justify-self: end; background: var(--surface-2); }
+.support__msg--support { background: var(--bg-raise); border: 1px solid var(--line); }
+.support__input { flex: 1; min-width: 200px; }

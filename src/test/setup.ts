@@ -2,7 +2,15 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
-afterEach(() => cleanup())
+// Each test starts signed out with nothing saved (accounts, threads, synced data live in localStorage).
+afterEach(() => {
+  cleanup()
+  try {
+    localStorage.clear()
+  } catch {
+    /* no storage */
+  }
+})
 
 // jsdom has no matchMedia; Motion and our hooks query it.
 if (!window.matchMedia) {

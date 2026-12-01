@@ -7,6 +7,7 @@ import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
+import { FakeSupportService, type SupportService } from './supportService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
@@ -23,6 +24,7 @@ export interface AppServices {
   logs: LogSource
   auth: AuthService
   billing: SubscriptionService
+  support: SupportService
 }
 
 const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
@@ -44,7 +46,7 @@ export function createAppServices(): AppServices {
   return {
     decks,
     sync,
-    coach: new FakeCoachService(decks),
+    coach: new FakeCoachService(decks, { cards }),
     ladders: new InMemoryLadderService(FIXTURE_LADDERS),
     settings: new LocalSettingsStore(),
     brain: { entries: () => BRAIN_ENTRIES },
@@ -52,6 +54,7 @@ export function createAppServices(): AppServices {
     logs,
     auth,
     billing: new LocalSubscriptionService(auth),
+    support: new FakeSupportService(),
   }
 }
 
@@ -73,7 +76,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number } =
 
 function accounts() {
   const auth = new LocalAuthService()
-  return { auth, billing: new LocalSubscriptionService(auth) }
+  return { auth, billing: new LocalSubscriptionService(auth), support: new FakeSupportService({ delayMs: 0 }) }
 }
 
 const ServicesContext = createContext<AppServices | null>(null)

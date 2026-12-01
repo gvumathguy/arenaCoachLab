@@ -3,6 +3,7 @@ import { useDataSource, useServices, useSettings } from '../../core/services/app
 import { ConnectLog } from '../sync/ConnectLog'
 import { HiddenDecks } from '../decks/DeckSheets'
 import { InviteSection } from '../account/InviteSection'
+import { SupportChat } from './SupportChat'
 import { Link } from 'react-router'
 import { usePlan } from '../../core/services/appServices'
 import { useDecks } from '../../core/services/appServices'
@@ -88,6 +89,7 @@ export function SettingsPage() {
 
       <div className="panel-card">
         <h2 className="panel-card__h">Support and community</h2>
+        <SupportChat />
         <div className="settings__row">
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open your email app to write to support')}>Email support</button>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open the Arena Coach Discord')}>Join the Discord</button>
