@@ -6,7 +6,7 @@ does, and where the Lab stands. **Real** = works for real in the browser with no
 (kept in this browser); making it real means writing the real implementation of that
 interface (see "Making the Lab real" below).
 
-Updated 2026-12-01.
+Updated 2026-12-01 (hosting checklist added).
 
 ## Arena game data
 
@@ -108,3 +108,16 @@ Every fake is one class behind an interface in `src/core/services/`, built in
 6. Port `match_log.dart` for per-game detail and `ensureDraftRatings` for real pick ratings.
 
 Then: hosting, store/legal pages, and a data check against the live app before archiving it.
+
+### Hosting checklist
+
+- [ ] **Scryfall must stay reachable.** Card hover images and costs for cards the bundled list
+  lacks load from Scryfall at runtime. The live app's Firebase Hosting (`firebase.json`) sets
+  no Content-Security-Policy today, so this works as is. If a CSP is ever added (on the hosting
+  or in `index.html`/`app.html`), it must allow:
+  - `img-src https://api.scryfall.com https://cards.scryfall.io` (the image endpoints redirect to `cards.scryfall.io`)
+  - `connect-src https://api.scryfall.com` (card lookups by Arena id)
+
+  Without these the hover preview opens with "Image unavailable", exactly as on the artifact
+  host (which allows only the page's own files). Check after deploying: hover a card from a
+  synced log and see the image load.
