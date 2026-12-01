@@ -63,6 +63,7 @@ export function createAppServices(): AppServices {
   const cards = new BundledCardService()
   const logs = new BrowserLogSource()
   const sync = new LogSyncService(logs, cards, decks)
+  const settings = new LocalSettingsStore()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
   const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset() } })
   return {
@@ -70,12 +71,12 @@ export function createAppServices(): AppServices {
     sync,
     coach: new FakeCoachService(decks, { cards }),
     ladders: new InMemoryLadderService(FIXTURE_LADDERS),
-    settings: new LocalSettingsStore(),
+    settings,
     brain: { entries: () => BRAIN_ENTRIES },
     cards,
     logs,
     auth,
-    billing: new LocalSubscriptionService(auth),
+    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
     support: new FakeSupportService(),
     ...social(decks),
     draftWatch: new DraftWatch(logs),

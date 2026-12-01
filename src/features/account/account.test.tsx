@@ -108,3 +108,30 @@ describe('account screens', () => {
     expect(await screen.findByRole('complementary', { name: 'Advertisement' })).toBeInTheDocument()
   })
 })
+
+describe('Lab tester mode', () => {
+  it('unlocks every plan without signing in, and turns off cleanly', async () => {
+    const { LocalSettingsStore } = await import('../../core/services/settingsStore')
+    const settings = new LocalSettingsStore()
+    const auth = new LocalAuthService()
+    const b = new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } })
+    expect(settings.get().labAllAccess).toBe(true)
+    expect([...b.entitlements()].sort()).toEqual(['ad_free', 'coach', 'export_pack', 'limited_overlay'])
+    expect(b.planLabel()).toBe('Lab tester: everything included')
+    expect(b.state().products).toContain('mtgac_all_yearly')
+    expect(b.state()).toBe(b.state()) // stable for React
+    expect(b.useExportCredit()).toBe(true)
+    let changed = 0
+    b.subscribe(() => changed++)
+    settings.set({ labAllAccess: false })
+    expect(changed).toBeGreaterThan(0)
+    expect(b.has('limited_overlay')).toBe(false)
+    expect(b.planLabel()).toBe('Signed out')
+  })
+
+  it('the app’s services start with it on; the test services never use it', async () => {
+    const { createAppServices, createFakeServices } = await import('../../core/services/appServices')
+    expect(createAppServices().billing.has('limited_overlay')).toBe(true)
+    expect(createFakeServices().billing.has('limited_overlay')).toBe(false)
+  })
+})

@@ -168,21 +168,33 @@ export class LocalAuthService implements AuthService {
 
 const emptyPlan = (uid: string): PlanState => ({ products: [], trial: null, exportCredits: 0, adFreeUntil: null, referralCode: uid.slice(2, 8).toUpperCase().padEnd(6, 'X'), friendsJoined: 0 })
 
+/** The Lab's "everything included" switch (Settings); get() true unlocks every plan. */
+export interface AllAccessSwitch {
+  get(): boolean
+  subscribe(fn: () => void): () => void
+}
+
 /** A pretend RevenueCat: purchases are granted at once and kept per account in this browser. */
 export class LocalSubscriptionService implements SubscriptionService {
   private listeners = new Listeners()
   private plan: PlanState
   private readonly auth: AuthService
   private readonly clock: () => number
-  constructor(auth: AuthService, opts: { clock?: () => number } = {}) {
+  private readonly allAccess?: AllAccessSwitch
+  private testerCache: { base: PlanState; plan: PlanState } | null = null
+  constructor(auth: AuthService, opts: { clock?: () => number; allAccess?: AllAccessSwitch } = {}) {
     this.auth = auth
     this.clock = opts.clock ?? Date.now
+    this.allAccess = opts.allAccess
     this.plan = this.read()
     auth.subscribe(() => {
       this.plan = this.read()
       this.listeners.notify()
     })
+    opts.allAccess?.subscribe(() => this.listeners.notify())
   }
+  /** Lab tester mode: every plan included, signed in or not (the Lab's own switch; never in the real app). */
+  private tester = () => !!this.allAccess?.get()
   private uid = () => this.auth.user()?.uid ?? null
   private read(): PlanState {
     const uid = this.uid()
@@ -195,10 +207,22 @@ export class LocalSubscriptionService implements SubscriptionService {
     save(PLAN_KEY(uid), p)
     this.listeners.notify()
   }
-  state = () => this.plan
+  state = (): PlanState => {
+    if (!this.tester()) return this.plan
+    // Same object until the plan changes, so React's external store stays stable.
+    if (this.testerCache?.base !== this.plan) {
+      const products = PRODUCTS.filter((p) => p.period !== 'once').map((p) => p.id)
+      this.testerCache = { base: this.plan, plan: { ...this.plan, products, exportCredits: Math.max(this.plan.exportCredits, 999) } }
+    }
+    return this.testerCache.plan
+  }
   trialActive = () => !!this.plan.trial && Date.parse(this.plan.trial.endsAt) > this.clock()
   entitlements(): Set<Entitlement> {
     const out = new Set<Entitlement>()
+    if (this.tester()) {
+      for (const p of PRODUCTS) for (const e of p.entitlements) out.add(e)
+      return out
+    }
     if (!this.uid()) return out // fail closed
     for (const id of this.plan.products) for (const e of productById(id)?.entitlements ?? []) out.add(e)
     if (this.plan.adFreeUntil && Date.parse(this.plan.adFreeUntil) > this.clock()) out.add('ad_free')
@@ -230,12 +254,14 @@ export class LocalSubscriptionService implements SubscriptionService {
     return this.plan.products.length
   }
   useExportCredit(): boolean {
+    if (this.tester()) return true
     if (!this.uid()) return false
     if (this.plan.exportCredits <= 0) return false
     this.write({ ...this.plan, exportCredits: this.plan.exportCredits - 1 })
     return true
   }
   planLabel(): string {
+    if (this.tester()) return 'Lab tester: everything included'
     if (!this.uid()) return 'Signed out'
     if (this.auth.user()?.admin) return 'Admin (everything included)'
     const names = this.plan.products.map((id) => productById(id)?.name).filter(Boolean)
