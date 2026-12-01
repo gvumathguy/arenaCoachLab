@@ -20,6 +20,7 @@ Updated 2026-12-01 (hosting checklist added).
 | Detailed Logs off / no log / empty log explained | **Real** | |
 | Per-game detail (turns, mulligans, life, cards drawn) | Partial | Demo data has it; the real parser gives one record per match (score, play/draw, opponent, event). Port `match_log.dart` next |
 | Live draft from the log (Quick, Premier, Sealed) | **Real** | `draftLog.ts` ported from `draft_log.dart`; overlay polls every second |
+| Land count and suggested build in the overlay | **Lab only** | 17 lands to start (12–20); the pack ranking's curve, the spell slots (40 − lands), the suggested build and the basic split follow it; Copy for Arena (`core/draft/landPlan.ts`) |
 | Draft pick ratings from 17lands | Partial | Ranked by your colors and curve instead (no 17lands feed); live uses `ensureDraftRatings` |
 | Deck tracker during games | Not yet | |
 

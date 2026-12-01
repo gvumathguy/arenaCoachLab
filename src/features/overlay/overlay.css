@@ -6,3 +6,10 @@
 .overlay-picks li.is-off { opacity: 0.7; }
 .overlay-note { font-size: 13px; }
 .overlay-pool { margin: 0; padding-left: 1.1em; display: grid; gap: var(--space-1); font-size: 14px; }
+.overlay-build { display: grid; gap: var(--space-3); align-content: start; }
+.land-ctl { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.land-ctl output { min-width: 150px; text-align: center; font-weight: 600; }
+.land-ctl .chip { width: 44px; justify-content: center; padding: 0; font-size: 18px; }
+.overlay-build__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; max-height: 360px; overflow: auto; }
+.overlay-build__list li { display: flex; align-items: center; gap: var(--space-2); }
+.overlay-build__lands { margin: 0; font-weight: 600; }
