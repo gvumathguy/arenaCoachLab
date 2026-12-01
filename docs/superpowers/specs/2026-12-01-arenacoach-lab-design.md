@@ -1,7 +1,7 @@
 # Arena Coach Lab — design
 
 Date: 2026-12-01
-Status: draft, awaiting approval
+Status: draft v2, awaiting approval
 
 ## Intent
 
@@ -23,7 +23,26 @@ into play.
 
 ## Goals
 
-- Three screens matching the real app's core flow:
+- A **landing page** for Arena Coach at the front, built with taste-skill
+  (marketing pages are what it's for), whose main button opens the app.
+- A **clickable page flow** through the app, with a small number of buttons,
+  so the transitions and animations have something to show:
+
+  ```
+  Landing ──Open app──▶ Dashboard ──Sync──▶ (animated sync, numbers update)
+                           │
+                      tap a deck
+                           ▼
+                       Deck tab ◀──tab/swipe──▶ other decks
+                           │
+                 "Ask the coach about this deck"
+                           ▼
+                     Coach chat ──back──▶ Deck tab
+  ```
+
+  Every button in the Lab does something. Anything outside the flow is left
+  out, not shown as a dead button.
+- Three app screens matching the real app's core flow:
   - **Dashboard** with the big **Sync** button. Sync is fake: it plays
     through "reading log → parsing → merging → saved" and then updates the
     numbers.
@@ -81,6 +100,12 @@ into play.
 ## Decided by the user
 
 - Approach B, as a web app, with Flutter left for later.
+- Add the landing page and the clickable flow above. Keep the number of
+  buttons small.
+- **Palette: muted blues, blacks, grays, and espresso.** This replaces the
+  real app's bright look.
+- **Inspiration sites:** https://curious.co/, https://www.awwwards.com/,
+  https://dribbble.com/ (to start).
 - Scope: Dashboard + Sync, deck tabs, Ask the Coach. Fake data only.
 - sssBrain: use this session to improve it and to see where it comes into play.
 - The Lab repo can live under `gvumathguy`.
@@ -108,6 +133,16 @@ into play.
   to existing skills only where the log shows a real problem.
 - **Coach answers:** chosen by keyword and the selected deck from a canned
   set, with a short "thinking" delay, so the chat feels real at no cost.
+- **Using the inspiration sites:** run Taste Engine's website extraction on
+  curious.co to get its type, spacing, layout and component patterns.
+  awwwards.com and dribbble.com are galleries of other people's work, so
+  they're used for direction (browsed and screenshotted for reference, kept
+  out of the repo), not copied. Per taste-skill, no reference site's code,
+  copy, images or signature effect is copied.
+- **Mana colors under the new palette:** decks still need W/U/B/R/G identity
+  for their tabs. They become desaturated accents (a muted cream, slate blue,
+  charcoal plum, brick, moss) on the espresso/charcoal base, used for tab
+  edges, gradients and small marks rather than full-color fills.
 - **Comparison:** `docs/compare/` holds Lab screenshots next to the real app's
   existing QA screenshots (`docs/screens/qa/after` in mtgArenaCoach) at
   matching widths. The real app's screenshots are only copied into the Lab
@@ -116,8 +151,8 @@ into play.
 
 ## Left to the builder
 
-- The visual direction, within taste-skill's rules and the real app's mana
-  palette as a starting point.
+- The exact color values and type choices, within the palette above,
+  taste-skill's rules, and what the Taste Engine extraction suggests.
 - The fixture contents (deck names, lists, match histories).
 - Which specific motions, following the emil skills' "should this animate at
   all" test.
