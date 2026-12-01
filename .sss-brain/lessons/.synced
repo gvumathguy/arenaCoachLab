@@ -8,8 +8,10 @@ ios-build-minimum-version-everywhere.md
 store-release-apple-rejections.md
 store-release-play-rejections.md
 testing-dates-in-utc.md
+testing-motion-exit-jsdom.md
 testing-selftests-outside-runner-globs.md
 testing-vitest-css-raw-empty.md
+tooling-merge-pr-with-head-sha.md
 tooling-pipes-hide-failures.md
 web-contrast-both-themes-both-surfaces.md
 web-css-class-names-collide.md
