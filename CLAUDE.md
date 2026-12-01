@@ -16,7 +16,7 @@ Design: `docs/superpowers/specs/2026-12-01-arenacoach-lab-design.md`.
 - Run: `npm run dev`
 - Test: `npm test`
 - Build: `npm run build`
-- Screenshots: `npm run shots`
+- Screenshots: `npm run shots` (only when asked)
 
 ## Project structure
 - `src/core/`: models, fixtures, pure logic (no React imports), and
@@ -40,6 +40,8 @@ Project-specific rules:
 - No Wizards card art or official mana symbol files. Keep the Fan Content notice.
 
 ## Notes for Claude
+- Don't regenerate the `docs/compare/` screenshots as part of a change; the
+  user compares the Lab and the live app side by side in a browser.
 - Brain edits made here (`.sss-brain/` lessons, standards, templates, brain
   skills) reach sssBrain through the brain-sync skill, since this repo is in
   sssBrain's `projects.txt`. The forward workflow stays off (deleted on purpose).

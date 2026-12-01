@@ -164,6 +164,34 @@ export const BRAIN_ENTRIES: BrainEntry[] = [
     minutes: { low: 10, high: 20 },
     basis: 'Reading the sync scripts to find how lessons return, diffing the Lab’s copy against sssBrain, and copying the lessons over by hand.',
   },
+  {
+    n: 21, when: 'Polish: deck picker', part: 'whole brain (web)', kind: 'lesson', verdict: 'missing',
+    what: 'Nothing warned that Vite bundles every component’s CSS into one global sheet. The new picker reused `fmt-chip`, a class the Constructed page already had, and each page took the other’s styles; screenshots caught it.',
+    change: 'New lesson `web-css-class-names-collide.md` (prefix classes per feature, grep before adding), sent back through brain-sync.',
+    minutes: { low: 10, high: 20 },
+    basis: 'Tracing why chips wrapped on phones to a rule in another feature’s stylesheet, then renaming and re-checking both pages.',
+  },
+  {
+    n: 22, when: 'Polish: deck picker', part: '`code-review` skill, Web/React checks', kind: 'skill', verdict: 'helped',
+    what: 'The Web/React block (new since sssBrain#3) was checked while building the scrolling strip: every listener and observer it adds is removed on cleanup, and arrow scrolling drops smooth motion under reduced motion.',
+    change: '—',
+    minutes: { low: 10, high: 25 },
+    basis: 'A leaked wheel listener or ResizeObserver showing up later as a slow page after many deck switches.',
+  },
+  {
+    n: 23, when: 'Polish: checks', part: '`standards.md` "Every bug fix gets a test that fails without it"', kind: 'standards', verdict: 'helped',
+    what: 'The phone overflow check found the Brain page 442px wide: a markdown link in entry 20 was printed raw. A test that fails on raw link syntax came first; the page now renders it as a link.',
+    change: '—',
+    minutes: { low: 10, high: 30 },
+    basis: 'The next markdown link in an entry breaking phones again, found by a teammate on the shared page.',
+  },
+  {
+    n: 24, when: 'Polish: every step', part: 'Lab lesson `tooling-pipes-hide-failures.md`', kind: 'lesson', verdict: 'helped',
+    what: 'The lesson this Lab sent to sssBrain (#4) was followed in every build-and-commit command here: `set -o pipefail` first, so a failing test or build stops the commit.',
+    change: '—',
+    minutes: { low: 5, high: 15 },
+    basis: 'Another broken commit pushed behind a piped `tail`, as happened once before the lesson existed.',
+  },
 ]
 
 export const BRAIN_FOOTER = '**Result:** [schroederssoftwaresolutionsllc/sssBrain#3](https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/3) covers entries 1, 2, 4, 5, 6, 8, 9, 10 and 12 (merged and synced 2026-12-01; the Lab’s copy is now on f8ec9db).'

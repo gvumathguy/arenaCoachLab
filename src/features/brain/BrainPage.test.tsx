@@ -34,4 +34,11 @@ describe('BrainPage', () => {
     await waitFor(() =>
       expect(within(screen.getByRole('list', { name: /brain entries/i })).getAllByRole('listitem')).toHaveLength(t.byVerdict.conflicted))
   })
+
+  it('shows markdown links in entries as links, never as raw syntax', async () => {
+    renderApp('/app/brain')
+    const link = await screen.findByRole('link', { name: 'sssBrain#4' })
+    expect(link).toHaveAttribute('href', 'https://github.com/schroederssoftwaresolutionsllc/sssBrain/pull/4')
+    expect(screen.getByRole('main').textContent).not.toMatch(/\]\(https?:/)
+  })
 })

@@ -1,7 +1,7 @@
 {
  "page": "/home/user/arenacoach-lab/dist/index.html",
  "url": "http://127.0.0.1:5200/index.html",
- "at": "2026-12-01T04:46:12.883Z",
+ "at": "2026-12-01T05:48:13.389Z",
  "out": "/home/user/arenacoach-lab/.taste-skill/gate/consistency",
  "widths": [
   {
@@ -18,7 +18,7 @@
      "text": "Lands · 22",
      "msg": "cut 3px at the bottom by the overflow of section#decks > div.wrap > div.ui.app > div.app__pane.app__pane--open: a fragment run out through its panel's edge",
      "stop": 2,
-     "crop": "1440-07-cut-text.jpg",
+     "crop": "1440-06-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
     },
     {
@@ -28,7 +28,7 @@
      "text": "Standard",
      "msg": "cut 34px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
      "stop": 5,
-     "crop": "1440-15-cut-text.jpg",
+     "crop": "1440-13-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
     },
     {
@@ -38,27 +38,17 @@
      "text": "Quick Draft",
      "msg": "cut 88px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
      "stop": 5,
-     "crop": "1440-16-cut-text.jpg",
+     "crop": "1440-14-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
     },
     {
      "check": "copy-headings",
      "sev": "WARN",
-     "sel": "h2#decks-h",
-     "text": "Deck tabs in each deck's colors",
-     "msg": "\"Deck tabs in each deck's colors\" names no product, part, place or section (the one brand line a page may have)",
-     "stop": 1,
-     "crop": "1440-03-copy-headings.jpg",
-     "fix": "name the thing in every heading: the product, a part, the place or a section noun"
-    },
-    {
-     "check": "copy-headings",
-     "sev": "WARN",
-     "sel": "div.wrap > div.grid.lp-cards > article.card.card--row:nth-of-type(2) > h3",
-     "text": "Adds new games to each deck",
-     "msg": "the card title \"Adds new games to each deck\" names no product, part, place or section (2 card titles like it) (and 1 more like it: \"Updates every record\")",
-     "stop": 2,
-     "crop": "1440-08-copy-headings.jpg",
+     "sel": "div.grid > div.faq.span-6 > div.faq__item:nth-of-type(4) > h3",
+     "text": "Is this the live app?",
+     "msg": "\"Is this the live app?\" names no product, part, place or section (the one brand line a page may have)",
+     "stop": 5,
+     "crop": "1440-15-copy-headings.jpg",
      "fix": "name the thing in every heading: the product, a part, the place or a section noun"
     },
     {
@@ -69,7 +59,7 @@
      "stop": 1,
      "msg": "8 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
      "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-     "crop": "1440-04-text-contrast.jpg"
+     "crop": "1440-03-text-contrast.jpg"
     },
     {
      "check": "section-gaps",
@@ -78,7 +68,7 @@
      "text": "",
      "stop": 1,
      "msg": "181px between these sections, -39% against the median 296px",
-     "crop": "1440-05-section-gaps.jpg",
+     "crop": "1440-04-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -88,7 +78,7 @@
      "text": "",
      "stop": 2,
      "msg": "189px between these sections, -36% against the median 296px",
-     "crop": "1440-09-section-gaps.jpg",
+     "crop": "1440-07-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -98,7 +88,7 @@
      "text": "",
      "stop": 4,
      "msg": "395px between these sections, +32% against the median 299px of gaps at a change of ground",
-     "crop": "1440-12-section-gaps.jpg",
+     "crop": "1440-10-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -108,7 +98,7 @@
      "text": "",
      "stop": 4,
      "msg": "uneven space at the edge of a band: 117px outside its edge, 278px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-13-section-gaps.jpg",
+     "crop": "1440-11-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -118,7 +108,7 @@
      "text": "",
      "stop": 5,
      "msg": "uneven space at the edge of a band: 182px outside its edge, 117px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-17-section-gaps.jpg",
+     "crop": "1440-16-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -128,7 +118,7 @@
      "text": "Open the app from the footer",
      "msg": "\"Open the app from the footer\" goes to #contact, in the footer",
      "stop": 4,
-     "crop": "1440-14-links.jpg",
+     "crop": "1440-12-links.jpg",
      "fix": "point every link at a real section, page or file"
     },
     {
@@ -148,7 +138,7 @@
      "text": "Game · win vs G, turn 8",
      "stop": 2,
      "msg": "2 lines of div.ui.ui-panel fade out under its edge (\"Game · win vs G, turn \", \"Win\"): drawn at a fraction of #9aa1aa on #0d0f12, half-erased",
-     "crop": "1440-10-fade-cut.jpg",
+     "crop": "1440-08-fade-cut.jpg",
      "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
     },
     {
@@ -158,7 +148,7 @@
      "text": "2 Kindle the Forge",
      "stop": 2,
      "msg": "a line of div.ui.ui-panel fades out under its edge (\"2 Kindle the Forge\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-     "crop": "1440-11-fade-cut.jpg",
+     "crop": "1440-09-fade-cut.jpg",
      "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
     },
     {
@@ -169,7 +159,7 @@
      "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 143); 71 words a screen across the page (355 words in 5 screens): a tech page says it in about 80 or fewer",
      "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
      "stop": 5,
-     "crop": "1440-18-copy-length.jpg"
+     "crop": "1440-17-copy-length.jpg"
     },
     {
      "check": "nav-current",
@@ -178,7 +168,7 @@
      "text": "",
      "stop": 1,
      "msg": "the nav stays on screen with 4 links to the page's sections, but never marks the one you are in (no link changes as the page scrolls)",
-     "crop": "1440-06-nav-current.jpg",
+     "crop": "1440-05-nav-current.jpg",
      "fix": "mark the link of the section on screen (a colour, a weight or a line under it) as the visitor scrolls"
     },
     {
@@ -207,7 +197,7 @@
      "text": "open the app",
      "stop": 7,
      "msg": "\"open the app\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
-     "crop": "1440-19-action-repeat.jpg",
+     "crop": "1440-18-action-repeat.jpg",
      "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once"
     },
     {
@@ -241,13 +231,23 @@
    "errors": [],
    "findings": [
     {
+     "check": "nav",
+     "sev": "WARN",
+     "sel": "header.nav.nav--centre > div.wrap.nav__bar > button.nav__toggle",
+     "text": "",
+     "stop": 0,
+     "msg": "the nav is lopsided: its last item ends 13px inside the content's edge (366px), while its first starts on the other edge",
+     "fix": "start the nav's first item and end its last on the content's two edges",
+     "crop": "390-01-nav.jpg"
+    },
+    {
      "check": "cta",
      "sev": "WARN",
      "sel": "section#sync",
      "text": "One button syncs your games. Three things happen",
      "msg": "a section over 1.5 screens long with no link or button in it",
      "stop": 3,
-     "crop": "390-03-cta.jpg",
+     "crop": "390-04-cta.jpg",
      "fix": "add the action: a button in the hero, one on every priced item, one in the closing section"
     },
     {
@@ -258,7 +258,7 @@
      "stop": 3,
      "msg": "5 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
      "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-     "crop": "390-04-text-contrast.jpg"
+     "crop": "390-05-text-contrast.jpg"
     },
     {
      "check": "section-gaps",
@@ -267,7 +267,7 @@
      "text": "",
      "stop": 4,
      "msg": "uneven space at the edge of a band: 60px outside its edge, 94px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "390-05-section-gaps.jpg",
+     "crop": "390-06-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -277,7 +277,7 @@
      "text": "",
      "stop": 5,
      "msg": "uneven space at the edge of a band: 94px outside its edge, 49px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "390-06-section-gaps.jpg",
+     "crop": "390-07-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -287,7 +287,7 @@
      "text": "W vs G · on the play · turn 9",
      "stop": 2,
      "msg": "a line of div.ui.ui-panel fades out under its edge (\"W vs G · on the play ·\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-     "crop": "390-02-fade-cut.jpg",
+     "crop": "390-03-fade-cut.jpg",
      "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
     },
     {
@@ -297,7 +297,7 @@
      "text": "See the deck tabs",
      "stop": 0,
      "msg": "the button \"See the deck tabs\" (#1b1d1f) stands only 1.13:1 off the ground around it: it reads as part of the ground, or as switched off",
-     "crop": "390-01-button-contrast.jpg",
+     "crop": "390-02-button-contrast.jpg",
      "fix": "give the button a fill that stands at least 1.5:1 off what is around it, or an outline in the ink"
     },
     {
@@ -307,7 +307,7 @@
      "text": "Answers questions about your deck Open t",
      "msg": "4 flat grounds across the page (#0d0f12 section x4, #171b21 band x3, #ebe7e1 section, #c6d3df footer): three at most (the base, a surface, an inverse)",
      "stop": 5,
-     "crop": "390-07-grounds.jpg",
+     "crop": "390-08-grounds.jpg",
      "fix": "three flat grounds at most (the base, one surface, one inverse): lay the other bands on one of them"
     }
    ],
@@ -362,7 +362,7 @@
   "sample-label": "PASS",
   "caption": "PASS",
   "credit-wall": "PASS",
-  "nav": "PASS",
+  "nav": "WARN",
   "nav-covers": "PASS",
   "spill": "PASS",
   "off-viewport": "PASS",

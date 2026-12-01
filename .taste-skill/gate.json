@@ -1,25 +1,16 @@
 {
- "start": "2026-12-01T04:44:21.835Z",
- "round": 1,
+ "start": "2026-12-01T05:48:12.061Z",
+ "round": 0,
  "idle": 0,
  "errors": 0,
  "status": "pass",
  "history": [
   {
-   "at": "2026-12-01T04:45:55.407Z",
-   "mode": "manual",
-   "status": "fail",
-   "fails": 2,
-   "round": 1,
-   "reused": false,
-   "stopHookActive": false
-  },
-  {
-   "at": "2026-12-01T04:47:43.901Z",
+   "at": "2026-12-01T05:49:45.172Z",
    "mode": "manual",
    "status": "pass",
    "fails": 0,
-   "round": 1,
+   "round": 0,
    "reused": false,
    "stopHookActive": false
   }
@@ -30,18 +21,14 @@
   "url": null,
   "root": "dist",
   "kind": "software",
-  "category": "MTG Arena companion app",
-  "primary": "Open the app",
+  "category": null,
+  "primary": null,
   "rounds": 3,
-  "start": "2026-12-01T04:44:21.835Z",
+  "start": "2026-12-01T05:48:12.061Z",
   "by": "gate.mjs --start"
  },
  "manual": true,
- "roundKey": "a614371762953f0f:c50b63f0",
- "roundFree": false,
- "idleFree": false,
- "blockKey": null,
- "fp": "e5dff4b4d625ef3b",
+ "fp": "5268faaef009a86c",
  "page": "dist/index.html",
  "found": {
   "fails": [
@@ -127,18 +114,8 @@
    },
    {
     "check": "copy-headings",
-    "where": "h2#decks-h \"Deck tabs in each deck's colors\"",
-    "msg": "\"Deck tabs in each deck's colors\" names no product, part, place or section (the one brand line a page may have)",
-    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "copy-headings",
-    "where": "div.wrap > div.grid.lp-cards > article.card.card--row:nth-of-type(2) > h3 \"Adds new games to each deck\"",
-    "msg": "the card title \"Adds new games to each deck\" names no product, part, place or section (2 card titles like it) (and 1 more like it: \"Updates every record\")",
+    "where": "div.grid > div.faq.span-6 > div.faq__item:nth-of-type(4) > h3 \"Is this the live app?\"",
+    "msg": "\"Is this the live app?\" names no product, part, place or section (the one brand line a page may have)",
     "fix": "name the thing in every heading: the product, a part, the place or a section noun",
     "widths": [
      1440
@@ -298,6 +275,16 @@
     "from": "consistency"
    },
    {
+    "check": "nav",
+    "where": "header.nav.nav--centre > div.wrap.nav__bar > button.nav__toggle",
+    "msg": "the nav is lopsided: its last item ends 13px inside the content's edge (366px), while its first starts on the other edge",
+    "fix": "start the nav's first item and end its last on the content's two edges",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
     "check": "cta",
     "where": "section#sync \"One button syncs your games. Three thing\"",
     "msg": "a section over 1.5 screens long with no link or button in it",
@@ -409,5 +396,5 @@
   }
  ],
  "warnCount": 25,
- "at": "2026-12-01T04:47:43.902Z"
+ "at": "2026-12-01T05:49:45.173Z"
 }

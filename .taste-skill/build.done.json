@@ -3,9 +3,9 @@
  "url": null,
  "root": "dist",
  "kind": "software",
- "category": "MTG Arena companion app",
- "primary": "Open the app",
+ "category": null,
+ "primary": null,
  "rounds": 3,
- "start": "2026-12-01T04:44:21.835Z",
+ "start": "2026-12-01T05:48:12.061Z",
  "by": "gate.mjs --start"
 }

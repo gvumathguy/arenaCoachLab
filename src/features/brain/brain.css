@@ -42,6 +42,7 @@
 .verdict--missing { background: color-mix(in srgb, var(--crema) 20%, transparent); color: var(--crema); }
 .verdict--na { background: var(--line); color: var(--ink-muted); }
 .entry__what { color: var(--ink); font-size: 15px; }
+.entry { overflow-wrap: anywhere; }
 .entry__est { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 14px; }
 .entry__basis { color: var(--ink-muted); flex-basis: 100%; }
 .entry__change { font-size: 13px; color: var(--ink-muted); }

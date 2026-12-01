@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { fmtRange, totals, type Range } from '../../core/brain/brainLog'
@@ -87,17 +88,17 @@ export function BrainPage() {
               <div className="entry__top">
                 <span className="entry__n num">#{e.n}</span>
                 <span className={`verdict verdict--${e.verdict.replace('/', '')}`}>{e.verdict}</span>
-                <span className="entry__part">{stripTicks(e.part)}</span>
+                <span className="entry__part">{richText(e.part)}</span>
                 <span className="entry__when">{e.when}</span>
               </div>
-              <p className="entry__what">{stripTicks(e.what)}</p>
+              <p className="entry__what">{richText(e.what)}</p>
               {e.verdict !== 'n/a' && (
                 <p className="entry__est">
                   <strong className="num">{fmtRange(e.minutes)} {e.verdict === 'helped' ? 'saved' : 'lost'}</strong> <span className="est">estimate</span>
                   <span className="entry__basis">{e.basis}</span>
                 </p>
               )}
-              {e.change !== '—' && <p className="entry__change"><span>Proposed change:</span> {stripTicks(e.change)}</p>}
+              {e.change !== '—' && <p className="entry__change"><span>Proposed change:</span> {richText(e.change)}</p>}
             </motion.li>
           ))}
         </AnimatePresence>
@@ -106,7 +107,19 @@ export function BrainPage() {
   )
 }
 
-const stripTicks = (s: string) => s.replace(/`/g, '')
+/** Entry text: code ticks dropped, markdown links turned into real links (the same data feeds docs/BRAIN_LOG.md). */
+function richText(s: string): ReactNode[] {
+  const parts: ReactNode[] = []
+  const re = /\[([^\]]+)\]\((https?:[^)\s]+)\)/g
+  let last = 0
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    parts.push(s.slice(last, m.index).replace(/`/g, ''))
+    parts.push(<a key={m.index} href={m[2]} target="_blank" rel="noopener noreferrer">{m[1]}</a>)
+    last = m.index + m[0].length
+  }
+  parts.push(s.slice(last).replace(/`/g, ''))
+  return parts
+}
 
 function RangeBar({ range, scale, tone }: { range: Range; scale: number; tone: 'saved' | 'lost' }) {
   return (
