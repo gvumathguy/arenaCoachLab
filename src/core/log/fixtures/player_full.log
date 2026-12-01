@@ -1,0 +1,550 @@
+Initialize engine version: 2022.3.42f1 (b3ef8a7c0c23)
+GfxDevice: creating device client; threaded=1; jobified=0
+[UnityCrossThreadLogger]Client.TcpConnection.ProcessFrame: closing connection
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+[UnityCrossThreadLogger]11/3/2026 7:01:02 PM: Match to USERID-LOCAL-1: AuthenticateResponse
+{
+  "transactionId": "a1",
+  "requestId": 1,
+  "authenticateResponse": {
+    "clientId": "USERID-LOCAL-1",
+    "sessionId": "sess",
+    "screenName": "TestPlayer#12345"
+  }
+}
+[Accounts - Login] Logged in successfully. Display Name: TestPlayer#12345
+[UnityCrossThreadLogger]==> StartHook {"id":"r-start","request":"{}"}
+[UnityCrossThreadLogger]11/3/2026 7:01:05 PM
+<== StartHook(2d1c5c6e-0000-4000-8000-000000000001)
+{"InventoryInfo":{"Gems":1200,"Gold":4350,"Boosters":[{"CollationId":100026,"Count":3}]},"DeckSummaries":[{"DeckId":"deck-red","Name":"Mono Red Aggro","Attributes":[{"name":"Version","value":"3"},{"name":"Format","value":"Standard"},{"name":"LastUpdated","value":"2026-11-01T10:00:00"}],"Description":"","DeckTileId":87001},{"DeckId":"deck-wu","Name":"Azorius Control","Attributes":[{"name":"Version","value":"3"},{"name":"Format","value":"Standard"},{"name":"LastUpdated","value":"2026-11-01T10:00:00"}],"Description":"","DeckTileId":87001},{"DeckId":"deck-precon","Name":"?=?Loc/Decks/Precon/Precon_EPP_BG_Elves","Attributes":[{"name":"Version","value":"3"},{"name":"Format","value":"Historic"},{"name":"LastUpdated","value":"2026-11-01T10:00:00"}],"Description":"","DeckTileId":87001}],"Decks":{"deck-red":{"MainDeck":[{"cardId":87000,"quantity":20},{"cardId":87001,"quantity":4},{"cardId":87002,"quantity":4},{"cardId":87003,"quantity":4},{"cardId":87004,"quantity":4},{"cardId":87005,"quantity":4},{"cardId":87006,"quantity":4},{"cardId":87007,"quantity":4},{"cardId":87008,"quantity":4},{"cardId":87009,"quantity":4},{"cardId":87010,"quantity":4}],"ReducedSideboard":[],"Sideboard":[{"cardId":87020,"quantity":2}],"CommandZone":[],"Companions":[],"CardSkins":[]},"deck-wu":{"MainDeck":[{"cardId":80000,"quantity":12},{"cardId":80001,"quantity":12},{"cardId":80002,"quantity":4},{"cardId":80003,"quantity":4},{"cardId":80004,"quantity":4},{"cardId":80005,"quantity":4},{"cardId":80006,"quantity":4},{"cardId":80007,"quantity":4},{"cardId":80008,"quantity":4},{"cardId":80009,"quantity":4},{"cardId":80010,"quantity":4}],"ReducedSideboard":[],"Sideboard":[],"CommandZone":[],"Companions":[],"CardSkins":[]},"deck-precon":{"MainDeck":[{"cardId":70000,"quantity":17},{"cardId":70001,"quantity":4},{"cardId":70002,"quantity":39}],"ReducedSideboard":[],"Sideboard":[],"CommandZone":[],"Companions":[],"CardSkins":[]}},"KillSwitchNotification":null}
+[UnityCrossThreadLogger]11/3/2026 7:01:06 PM
+<== Deck_GetDeckListsV3(2d1c5c6e-0000-4000-8000-000000000002)
+{
+  "DeckSummariesV2": [
+    {
+      "DeckId": "deck-legacy",
+      "Name": "Old {Brace} Deck \"quoted\"",
+      "Attributes": [
+        {
+          "name": "Version",
+          "value": "3"
+        },
+        {
+          "name": "Format",
+          "value": "Historic"
+        },
+        {
+          "name": "LastUpdated",
+          "value": "2026-11-01T10:00:00"
+        }
+      ],
+      "Description": "",
+      "DeckTileId": 87001
+    }
+  ],
+  "Decks": {
+    "deck-legacy": {
+      "MainDeck": [
+        90001,
+        4,
+        90002,
+        4,
+        90003,
+        36,
+        90004,
+        16
+      ],
+      "Sideboard": [
+        90005,
+        2
+      ]
+    }
+  }
+}
+[UnityCrossThreadLogger]==> DeckUpsertDeckV2 {"id":"r-broken","request":"{\"Summary\":{\"DeckId\":\"deck-ghost\",
+[UnityCrossThreadLogger]11/3/2026 7:02:00 PM
+<== Deck_GetDeckListsV3(2d1c5c6e-0000-4000-8000-000000000003)
+{"Decks": {"deck-ghost": {"MainDeck": [1,2,3}}, "oops": tru }
+Some unity message with {0} braces } and { unmatched
+[UnityCrossThreadLogger]Something else happened
+[UnityCrossThreadLogger]11/3/2026 7:05:00 PM
+[UnityCrossThreadLogger]==> DeckUpsertDeckV2 {"id":"r-up1","request":"{\"Summary\": {\"DeckId\": \"deck-red\", \"Name\": \"Mono Red Aggro v2\", \"Attributes\": [{\"name\": \"Version\", \"value\": \"3\"}, {\"name\": \"Format\", \"value\": \"Standard\"}, {\"name\": \"LastUpdated\", \"value\": \"2026-11-01T10:00:00\"}], \"Description\": \"\", \"DeckTileId\": 87001}, \"Deck\": {\"MainDeck\": [{\"cardId\": 87000, \"quantity\": 20}, {\"cardId\": 87001, \"quantity\": 4}, {\"cardId\": 87002, \"quantity\": 4}, {\"cardId\": 87003, \"quantity\": 4}, {\"cardId\": 87004, \"quantity\": 4}, {\"cardId\": 87005, \"quantity\": 4}, {\"cardId\": 87006, \"quantity\": 4}, {\"cardId\": 87007, \"quantity\": 4}, {\"cardId\": 87008, \"quantity\": 4}, {\"cardId\": 87009, \"quantity\": 4}, {\"cardId\": 87011, \"quantity\": 4}], \"ReducedSideboard\": [], \"Sideboard\": [{\"cardId\": 87020, \"quantity\": 3}], \"CommandZone\": [], \"Companions\": [], \"CardSkins\": []}, \"ActionType\": \"Updated\"}"}
+[UnityCrossThreadLogger]11/3/2026 7:05:30 PM
+[UnityCrossThreadLogger]==> EventSetDeckV2 {"id":"r-set1","request":"{\"EventName\": \"Traditional_Ladder\", \"Summary\": {\"DeckId\": \"deck-red\", \"Name\": \"Mono Red Aggro v2\", \"Attributes\": [{\"name\": \"Version\", \"value\": \"3\"}, {\"name\": \"Format\", \"value\": \"Standard\"}, {\"name\": \"LastUpdated\", \"value\": \"2026-11-01T10:00:00\"}], \"Description\": \"\", \"DeckTileId\": 87001}, \"Deck\": {\"MainDeck\": [{\"cardId\": 87000, \"quantity\": 20}, {\"cardId\": 87001, \"quantity\": 4}, {\"cardId\": 87002, \"quantity\": 4}, {\"cardId\": 87003, \"quantity\": 4}, {\"cardId\": 87004, \"quantity\": 4}, {\"cardId\": 87005, \"quantity\": 4}, {\"cardId\": 87006, \"quantity\": 4}, {\"cardId\": 87007, \"quantity\": 4}, {\"cardId\": 87008, \"quantity\": 4}, {\"cardId\": 87009, \"quantity\": 4}, {\"cardId\": 87011, \"quantity\": 4}], \"ReducedSideboard\": [], \"Sideboard\": [{\"cardId\": 87020, \"quantity\": 3}], \"CommandZone\": [], \"Companions\": [], \"CardSkins\": []}}"}
+[UnityCrossThreadLogger]==> EventEnterPairing {"id":"r-pair1","request":"{\"EventName\": \"Traditional_Ladder\"}"}
+[UnityCrossThreadLogger]STATE CHANGED {"old":"None","new":"ConnectedToMatchDoor"}
+[UnityCrossThreadLogger]11/3/2026 7:06:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{
+  "transactionId": "t-match-0001-winying",
+  "requestId": 3,
+  "timestamp": "1762196760000",
+  "matchGameRoomStateChangedEvent": {
+    "gameRoomInfo": {
+      "gameRoomConfig": {
+        "reservedPlayers": [
+          {
+            "userId": "USERID-LOCAL-1",
+            "playerName": "TestPlayer",
+            "systemSeatId": 1,
+            "teamId": 1,
+            "sessionId": "sUSERID-LOCAL-1",
+            "connectionInfo": {
+              "connectionState": "ConnectionState_Open"
+            },
+            "courseId": "c1",
+            "platformId": "Windows",
+            "eventId": "Traditional_Ladder"
+          },
+          {
+            "userId": "OPP-1",
+            "playerName": "Opponent One",
+            "systemSeatId": 2,
+            "teamId": 2,
+            "sessionId": "sOPP-1",
+            "connectionInfo": {
+              "connectionState": "ConnectionState_Open"
+            },
+            "courseId": "c1",
+            "platformId": "Windows",
+            "eventId": "Traditional_Ladder"
+          }
+        ],
+        "responseTimeout": 180,
+        "matchId": "match-0001-win",
+        "greConfig": {
+          "gameType": "GameType_Duel"
+        }
+      },
+      "stateType": "MatchGameRoomStateType_Playing"
+    }
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 7:06:01 PM: Match to USERID-LOCAL-1: GreToClientEvent
+{
+  "transactionId": "g",
+  "requestId": 9,
+  "timestamp": "1762300000000",
+  "greToClientEvent": {
+    "greToClientMessages": [
+      {
+        "type": "GREMessageType_ConnectResp",
+        "connectResp": {
+          "status": "ConnectionStatus_Success",
+          "deckMessage": {
+            "deckCards": [
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87000,
+              87001,
+              87001,
+              87001,
+              87001,
+              87002,
+              87002,
+              87002,
+              87002,
+              87003,
+              87003,
+              87003,
+              87003,
+              87004,
+              87004,
+              87004,
+              87004,
+              87005,
+              87005,
+              87005,
+              87005,
+              87006,
+              87006,
+              87006,
+              87006,
+              87007,
+              87007,
+              87007,
+              87007,
+              87008,
+              87008,
+              87008,
+              87008,
+              87009,
+              87009,
+              87009,
+              87009,
+              87011,
+              87011,
+              87011,
+              87011
+            ],
+            "sideboardCards": []
+          }
+        },
+        "systemSeatIds": [
+          1
+        ],
+        "msgId": 1
+      }
+    ]
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 7:06:02 PM: Match to USERID-LOCAL-1: GreToClientEvent
+{
+  "transactionId": "g",
+  "requestId": 9,
+  "timestamp": "1762300000000",
+  "greToClientEvent": {
+    "greToClientMessages": [
+      {
+        "type": "GREMessageType_DieRollResultsResp",
+        "dieRollResultsResp": {
+          "playerDieRolls": [
+            {
+              "systemSeatId": 1,
+              "rollValue": 17
+            },
+            {
+              "systemSeatId": 2,
+              "rollValue": 4
+            }
+          ]
+        },
+        "systemSeatIds": [
+          1
+        ],
+        "msgId": 1
+      }
+    ]
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 7:06:10 PM: Match to USERID-LOCAL-1: GreToClientEvent
+{
+  "transactionId": "g",
+  "requestId": 9,
+  "timestamp": "1762300000000",
+  "greToClientEvent": {
+    "greToClientMessages": [
+      {
+        "type": "GREMessageType_GameStateMessage",
+        "gameStateMessage": {
+          "type": "GameStateType_Full",
+          "gameStateId": 2,
+          "gameInfo": {
+            "matchID": "x",
+            "gameNumber": 1,
+            "stage": "GameStage_Play"
+          },
+          "turnInfo": {
+            "phase": "Phase_Beginning",
+            "turnNumber": 1,
+            "activePlayer": 1,
+            "decisionPlayer": 1
+          }
+        },
+        "systemSeatIds": [
+          1
+        ],
+        "msgId": 1
+      }
+    ]
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 7:20:10 PM: Match to USERID-LOCAL-1: GreToClientEvent
+{
+  "transactionId": "g",
+  "requestId": 9,
+  "timestamp": "1762300000000",
+  "greToClientEvent": {
+    "greToClientMessages": [
+      {
+        "type": "GREMessageType_GameStateMessage",
+        "gameStateMessage": {
+          "type": "GameStateType_Full",
+          "gameStateId": 2,
+          "gameInfo": {
+            "matchID": "x",
+            "gameNumber": 2,
+            "stage": "GameStage_Play"
+          },
+          "turnInfo": {
+            "phase": "Phase_Beginning",
+            "turnNumber": 1,
+            "activePlayer": 2,
+            "decisionPlayer": 2
+          }
+        },
+        "systemSeatIds": [
+          1
+        ],
+        "msgId": 1
+      }
+    ]
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 7:45:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0001-wineted", "requestId": 3, "timestamp": "1762199100000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 1, "teamId": 1, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Traditional_Ladder"}, {"userId": "OPP-1", "playerName": "Opponent One", "systemSeatId": 2, "teamId": 2, "sessionId": "sOPP-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Traditional_Ladder"}], "responseTimeout": 180, "matchId": "match-0001-win", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_MatchCompleted", "finalMatchResult": {"matchId": "match-0001-win", "matchCompletedReason": "MatchCompletedReasonType_Success", "resultList": [{"scope": "MatchScope_Game", "result": "ResultType_WinLoss", "winningTeamId": 1, "reason": "ResultReason_Game"}, {"scope": "MatchScope_Game", "result": "ResultType_WinLoss", "winningTeamId": 2, "reason": "ResultReason_Game"}, {"scope": "MatchScope_Game", "result": "ResultType_WinLoss", "winningTeamId": 1, "reason": "ResultReason_Game"}, {"scope": "MatchScope_Match", "result": "ResultType_WinLoss", "winningTeamId": 1, "reason": "ResultReason_Game"}]}}}}
+[UnityCrossThreadLogger]11/3/2026 7:50:00 PM
+<== EventGetCoursesV2(2d1c5c6e-0000-4000-8000-000000000004)
+{
+  "Courses": [
+    {
+      "CourseId": "course-play",
+      "InternalEventName": "Play",
+      "CurrentModule": "CreateMatch",
+      "ModulePayload": "",
+      "CourseDeckSummary": {
+        "DeckId": "deck-wu",
+        "Name": "Azorius Control",
+        "Attributes": [
+          {
+            "name": "Version",
+            "value": "3"
+          },
+          {
+            "name": "Format",
+            "value": "Standard"
+          },
+          {
+            "name": "LastUpdated",
+            "value": "2026-11-01T10:00:00"
+          }
+        ],
+        "Description": "",
+        "DeckTileId": 87001
+      },
+      "CourseDeck": {
+        "MainDeck": [
+          {
+            "cardId": 80000,
+            "quantity": 12
+          },
+          {
+            "cardId": 80001,
+            "quantity": 12
+          },
+          {
+            "cardId": 80002,
+            "quantity": 4
+          },
+          {
+            "cardId": 80003,
+            "quantity": 4
+          },
+          {
+            "cardId": 80004,
+            "quantity": 4
+          },
+          {
+            "cardId": 80005,
+            "quantity": 4
+          },
+          {
+            "cardId": 80006,
+            "quantity": 4
+          },
+          {
+            "cardId": 80007,
+            "quantity": 4
+          },
+          {
+            "cardId": 80008,
+            "quantity": 4
+          },
+          {
+            "cardId": 80009,
+            "quantity": 4
+          },
+          {
+            "cardId": 80010,
+            "quantity": 4
+          }
+        ],
+        "ReducedSideboard": [],
+        "Sideboard": [],
+        "CommandZone": [],
+        "Companions": [],
+        "CardSkins": []
+      },
+      "CurrentWins": 0,
+      "CurrentLosses": 0
+    },
+    {
+      "CourseId": "course-draft",
+      "InternalEventName": "PremierDraft_DSK_20240924",
+      "CurrentModule": "DeckSelect",
+      "CourseDeckSummary": {
+        "DeckId": "deck-draft",
+        "Name": "Draft Deck",
+        "Attributes": [
+          {
+            "name": "Version",
+            "value": "3"
+          },
+          {
+            "name": "Format",
+            "value": "Limited"
+          },
+          {
+            "name": "LastUpdated",
+            "value": "2026-11-01T10:00:00"
+          }
+        ],
+        "Description": "",
+        "DeckTileId": 87001
+      },
+      "CourseDeck": {
+        "MainDeck": [
+          {
+            "cardId": 91000,
+            "quantity": 23
+          },
+          {
+            "cardId": 91001,
+            "quantity": 17
+          }
+        ],
+        "ReducedSideboard": [],
+        "Sideboard": [],
+        "CommandZone": [],
+        "Companions": [],
+        "CardSkins": []
+      }
+    }
+  ]
+}
+[UnityCrossThreadLogger]11/3/2026 7:51:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0002-lossying", "requestId": 3, "timestamp": "1762199460000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "OPP-2", "playerName": "Opponent Two", "systemSeatId": 1, "teamId": 1, "sessionId": "sOPP-2", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Play"}, {"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 2, "teamId": 2, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Play"}], "responseTimeout": 180, "matchId": "match-0002-loss", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_Playing"}}}
+[UnityCrossThreadLogger]11/3/2026 7:51:01 PM: Match to USERID-LOCAL-1: GreToClientEvent
+{
+  "transactionId": "g",
+  "requestId": 9,
+  "timestamp": "1762300000000",
+  "greToClientEvent": {
+    "greToClientMessages": [
+      {
+        "type": "GREMessageType_ConnectResp",
+        "connectResp": {
+          "status": "ConnectionStatus_Success",
+          "deckMessage": {
+            "deckCards": [
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80000,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80001,
+              80002,
+              80002,
+              80002,
+              80002,
+              80003,
+              80003,
+              80003,
+              80003,
+              80004,
+              80004,
+              80004,
+              80004,
+              80005,
+              80005,
+              80005,
+              80005,
+              80006,
+              80006,
+              80006,
+              80006,
+              80007,
+              80007,
+              80007,
+              80007,
+              80008,
+              80008,
+              80008,
+              80008,
+              80009,
+              80009,
+              80009,
+              80009,
+              80010,
+              80010,
+              80010,
+              80010
+            ],
+            "sideboardCards": []
+          }
+        },
+        "systemSeatIds": [
+          2
+        ],
+        "msgId": 1
+      },
+      {
+        "type": "GREMessageType_GameStateMessage",
+        "gameStateMessage": {
+          "type": "GameStateType_Full",
+          "gameStateId": 2,
+          "gameInfo": {
+            "matchID": "x",
+            "gameNumber": 1,
+            "stage": "GameStage_Play"
+          },
+          "turnInfo": {
+            "phase": "Phase_Beginning",
+            "turnNumber": 1,
+            "activePlayer": 1,
+            "decisionPlayer": 1
+          }
+        },
+        "systemSeatIds": [
+          2
+        ],
+        "msgId": 2
+      }
+    ]
+  }
+}
+[UnityCrossThreadLogger]11/3/2026 8:01:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0002-losseted", "requestId": 3, "timestamp": "1762200060000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "OPP-2", "playerName": "Opponent Two", "systemSeatId": 1, "teamId": 1, "sessionId": "sOPP-2", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Play"}, {"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 2, "teamId": 2, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "Play"}], "responseTimeout": 180, "matchId": "match-0002-loss", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_MatchCompleted", "finalMatchResult": {"matchId": "match-0002-loss", "matchCompletedReason": "MatchCompletedReasonType_Success", "resultList": [{"scope": "MatchScope_Game", "result": "ResultType_WinLoss", "winningTeamId": 1, "reason": "ResultReason_Game"}, {"scope": "MatchScope_Match", "result": "ResultType_WinLoss", "winningTeamId": 1, "reason": "ResultReason_Game"}]}}}}
+[UnityCrossThreadLogger]11/3/2026 8:05:00 PM
+[UnityCrossThreadLogger]==> DeckUpsertDeckV2 {"id":"r-up2","request":"{\"Summary\": {\"DeckId\": \"deck-precon\", \"Name\": \"?=?Loc/Decks/Precon/Precon_EPP_BG_Elves\", \"Attributes\": [{\"name\": \"Version\", \"value\": \"3\"}, {\"name\": \"Format\", \"value\": \"Historic\"}, {\"name\": \"LastUpdated\", \"value\": \"2026-11-01T10:00:00\"}], \"Description\": \"\", \"DeckTileId\": 87001}, \"Deck\": {\"MainDeck\": [{\"cardId\": 70000, \"quantity\": 17}, {\"cardId\": 70001, \"quantity\": 4}, {\"cardId\": 70002, \"quantity\": 39}], \"ReducedSideboard\": [], \"Sideboard\": [], \"CommandZone\": [], \"Companions\": [], \"CardSkins\": []}}"}
+[UnityCrossThreadLogger]11/3/2026 8:06:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0003-drawying", "requestId": 3, "timestamp": "1762200360000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 1, "teamId": 1, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}, {"userId": "OPP-3", "playerName": "Opponent Three", "systemSeatId": 2, "teamId": 2, "sessionId": "sOPP-3", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}], "responseTimeout": 180, "matchId": "match-0003-draw", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_Playing"}}}
+[UnityCrossThreadLogger]11/3/2026 8:30:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0003-draweted", "requestId": 3, "timestamp": "1762201800000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 1, "teamId": 1, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}, {"userId": "OPP-3", "playerName": "Opponent Three", "systemSeatId": 2, "teamId": 2, "sessionId": "sOPP-3", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}], "responseTimeout": 180, "matchId": "match-0003-draw", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_MatchCompleted", "finalMatchResult": {"matchId": "match-0003-draw", "matchCompletedReason": "MatchCompletedReasonType_Success", "resultList": [{"scope": "MatchScope_Game", "result": "ResultType_Draw", "winningTeamId": 0, "reason": "ResultReason_Game"}, {"scope": "MatchScope_Match", "result": "ResultType_Draw", "winningTeamId": 0, "reason": "ResultReason_Game"}]}}}}
+[UnityCrossThreadLogger]11/3/2026 8:40:00 PM: Match to USERID-LOCAL-1: MatchGameRoomStateChangedEvent
+{"transactionId": "t-match-0004-openying", "requestId": 3, "timestamp": "1762202400000", "matchGameRoomStateChangedEvent": {"gameRoomInfo": {"gameRoomConfig": {"reservedPlayers": [{"userId": "USERID-LOCAL-1", "playerName": "TestPlayer", "systemSeatId": 1, "teamId": 1, "sessionId": "sUSERID-LOCAL-1", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}, {"userId": "OPP-3", "playerName": "Opponent Three", "systemSeatId": 2, "teamId": 2, "sessionId": "sOPP-3", "connectionInfo": {"connectionState": "ConnectionState_Open"}, "courseId": "c1", "platformId": "Windows", "eventId": "DirectGame"}], "responseTimeout": 180, "matchId": "match-0004-open", "greConfig": {"gameType": "GameType_Duel"}}, "stateType": "MatchGameRoomStateType_Playing"}}}
+{"truncated": {"at": "end of file"

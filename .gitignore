@@ -42,3 +42,6 @@ dist-ssr
 shots/
 .taste-skill/chrome-*
 .taste-skill/*.log
+
+# Synthetic test logs (from the live app's test fixtures), not anyone's real log.
+!src/core/log/fixtures/*.log
