@@ -13,7 +13,7 @@ import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './de
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
-import { DeckChanges, DeckSettingsSheet, ExportDeckSheet, NewDeckSheet } from './DeckSheets'
+import { DeckChanges, ExportDeckSheet } from './DeckSheets'
 import { useState } from 'react'
 import '../../components/button.css'
 import './decks.css'
@@ -47,7 +47,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
     openDeck(shown.some((d) => d.id === deckId) ? deckId : shown[0].id, f)
   }
   const timed = matches.filter((m) => m.turns > 0)
-  const [sheet, setSheet] = useState<'settings' | 'export' | 'new' | null>(null)
+  const [exporting, setExporting] = useState(false)
   const avgTurns = timed.length ? timed.reduce((n, m) => n + m.turns, 0) / timed.length : 0
 
   return (
@@ -57,10 +57,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
         <div className="deck-picker">
           <div className="deck-picker__row">
             <FormatChips counts={formatCounts(pickable)} value={fmt} onChange={chooseFormat} />
-            <span className="deck-picker__end">
-              <button type="button" className="chip chip--sm" onClick={() => setSheet('new')} aria-label="New deck">+ New deck</button>
-              {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
-            </span>
+            {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
           </div>
           {phone ? (
             <AllDecks decks={pickable} currentId={deckId} trigger="switcher" record={`${s.record.wins}–${s.record.losses}`} onPick={(d) => openDeck(d.id, d.format)} />
@@ -91,8 +88,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 <h1>{deck.name}</h1>
               </div>
               <div className="deck-head__actions">
-                <button type="button" className="chip chip--sm" onClick={() => setSheet('settings')}>Deck settings</button>
-                <button type="button" className="chip chip--sm" onClick={() => setSheet('export')}>Export</button>
+                <button type="button" className="chip chip--sm" onClick={() => setExporting(true)}>Export</button>
                 <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}`}>
                   Ask the coach about this deck
                 </Link>
@@ -142,9 +138,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      <DeckSettingsSheet key={`s-${deck.id}-${sheet}`} deck={deck} open={sheet === 'settings'} onClose={() => setSheet(null)} />
-      <ExportDeckSheet deck={deck} open={sheet === 'export'} onClose={() => setSheet(null)} />
-      <NewDeckSheet open={sheet === 'new'} onClose={() => setSheet(null)} />
+      <ExportDeckSheet deck={deck} open={exporting} onClose={() => setExporting(false)} />
     </section>
   )
 }

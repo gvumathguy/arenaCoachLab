@@ -73,15 +73,11 @@ export interface Deck {
   colors: ManaColor[]
   cards: CardEntry[]
   sideboard?: CardEntry[]
-  /** Where the deck came from: Arena's log, made in the app, or demo data (unset). */
-  source?: 'arena' | 'manual'
+  /** Where the deck came from: Arena's log, or demo data (unset). */
+  source?: 'arena'
   /** ISO 8601: when Arena last changed it. */
   updatedAt?: string
-  /** The player renamed it in the app; a Sync keeps their name. */
-  renamed?: boolean
-  /** The player set the format in the app; a Sync keeps it. */
-  formatSet?: boolean
-  /** Kept out of Decks (the player hid it, or Arena handed it out). */
+  /** Kept out of Decks: a deck Arena handed out (precon, starter, Color Challenge). */
   hidden?: boolean
   /** Earlier versions of the list, newest first (from Syncs that saw it change). */
   history?: { at: string; added: { name: string; count: number }[]; removed: { name: string; count: number }[] }[]

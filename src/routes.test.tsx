@@ -10,8 +10,8 @@ describe('routes', () => {
   })
   it('Decks with no decks offers to connect the Arena log', async () => {
     const { createFakeServices } = await import('./core/services/appServices')
-    const svc = createFakeServices()
-    for (const d of [...svc.decks.listDecks()]) svc.decks.removeDeck(d.id)
+    const { InMemoryDeckRepository } = await import('./core/services/deckRepository')
+    const svc = { ...createFakeServices(), decks: new InMemoryDeckRepository([], []) }
     renderApp('/app/decks', svc)
     expect(await screen.findByRole('heading', { level: 1, name: /No decks yet/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Upload Player.log/ })).toBeInTheDocument()

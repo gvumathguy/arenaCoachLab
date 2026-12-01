@@ -35,14 +35,19 @@ Updated 2026-12-01.
 
 ## Decks
 
+Decks come only from Arena: the app never adds, edits, hides or deletes one (decided
+2026-12-01). Each Sync takes every deck as Arena has it now.
+
 | Live app | Lab | Notes |
 |---|---|---|
 | A tab per deck, colored by its mana | **Real** | Decks from your log appear after Sync |
-| Add a deck, configure (name, format, colors), delete | **Real** | Plus paste a list in Arena format |
-| Untracked/hidden decks, Track again | **Real** | Settings → Hidden decks |
-| Deck change history between Syncs | **Real** | Recorded on Sync when a list changes |
+| Deck changes picked up on Sync (name, format, list) | **Real** | The change is recorded under Recent changes |
+| Add / configure / delete a deck in the app | Removed on purpose | The live app's manual tabs are not carried over |
+| Arena's own decks (precons, Color Challenge) kept out of Decks | **Real** | |
+| Decklist grouped by type with real mana costs | **Real** | Costs from the bundled card list (`mana_costs.json`) |
 | Export in Arena import format (copy, .txt) | **Real** | |
 | Sideboard | **Real** | Shown in the list; exported |
+| A deck deleted in Arena disappears | Not yet | A log only lists the decks of that session, so a missing deck can't yet be told from a deleted one |
 
 ## Analysis and formats
 

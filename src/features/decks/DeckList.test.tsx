@@ -47,3 +47,32 @@ it('renames Explorer to Pioneer in data saved by older builds', () => {
   expect(m.decks[0].format).toBe('Pioneer')
   expect(m.ranks[0].format).toBe('Pioneer')
 })
+
+it('shows each card’s real mana cost as pips; lands show none', () => {
+  const deck: Deck = {
+    id: 'd', name: 'D', format: 'Standard', colors: [],
+    cards: [
+      { name: 'Beza, the Bounding Spring', count: 1, colors: ['W'], type: 'creature', manaCost: '{2}{W}{W}' },
+      { name: 'Plains', count: 20, colors: [], type: 'land' },
+    ],
+  }
+  renderList(deck)
+  const cost = screen.getByRole('img', { name: /Mana cost/ })
+  expect(cost).toHaveAccessibleName('Mana cost: 2 generic, White, White')
+  expect(cost.querySelectorAll('.mana-sym')).toHaveLength(3)
+  expect(cost.querySelector('.mana-sym--generic')?.textContent).toBe('2')
+  expect(screen.getAllByRole('img', { name: /Mana cost/ })).toHaveLength(1)
+})
+
+it('looks up the cost from the card list when a saved card has none', () => {
+  const deck: Deck = { id: 'd', name: 'D', format: 'Standard', colors: [], cards: [{ name: 'Lightning Strike', count: 4, colors: ['R'], type: 'spell', kind: 'instant' }] }
+  renderList(deck, new InMemoryCardService([{ grpId: 1, name: 'Lightning Strike', colors: ['R'], manaCost: '{1}{R}' }]))
+  expect(screen.getByRole('img', { name: /Mana cost/ })).toHaveAccessibleName('Mana cost: 1 generic, Red')
+})
+
+it('puts the mana cost after the card name, at the right of the row', () => {
+  renderList({ id: 'd', name: 'D', format: 'Standard', colors: [], cards: [{ name: 'Beza, the Bounding Spring', count: 1, colors: ['W'], type: 'creature', manaCost: '{2}{W}{W}' }] })
+  const row = screen.getByText('Beza, the Bounding Spring').closest('li')!
+  const order = [...row.children].map((el) => el.className.split(' ')[0])
+  expect(order).toEqual(['decklist__n', 'decklist__name', 'mana-cost'])
+})

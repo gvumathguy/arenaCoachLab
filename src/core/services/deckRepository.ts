@@ -17,10 +17,6 @@ export interface DeckRepository {
   listCommanders(): Commander[]
   getCommander(id: string): Commander | undefined
   ranks(): RankInfo[]
-  /** Adds or replaces a deck (same id). */
-  saveDeck(deck: Deck): void
-  /** Removes a deck and its games. */
-  removeDeck(id: string): void
   /** Back to the starting data (Settings → Reset). */
   reset(): void
   /** Which data is showing (only a repository that holds both). */
@@ -82,30 +78,18 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
     this.changed()
   }
 
-  saveDeck(deck: Deck): void {
-    const i = this.decks.findIndex((d) => d.id === deck.id)
-    this.decks = i < 0 ? [...this.decks, deck] : this.decks.map((d) => (d.id === deck.id ? deck : d))
-    this.changed()
-  }
-
-  removeDeck(id: string): void {
-    this.decks = this.decks.filter((d) => d.id !== id)
-    this.matches = this.matches.filter((m) => m.deckId !== id)
-    this.changed()
-  }
-
   importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
     const byId = new Map(this.decks.map((d) => [d.id, d]))
     for (const d of data.decks) {
       const old = byId.get(d.id)
-      // Keep what the player set (name, hidden, format) on a deck Arena sends again.
       if (!old) {
         byId.set(d.id, d)
         continue
       }
       const change = old.cards.length && d.cards.length ? listChange(old.cards, d.cards) : { added: [], removed: [] }
       const history = change.added.length || change.removed.length ? [{ at: d.updatedAt ?? new Date().toISOString(), ...change }, ...(old.history ?? [])].slice(0, 20) : old.history
-      byId.set(d.id, { ...d, name: old.renamed ? old.name : d.name, renamed: old.renamed, format: old.formatSet ? old.format : d.format, formatSet: old.formatSet, hidden: old.hidden ?? d.hidden, history })
+      // Arena is the source of truth: name, format and list come from the log every Sync.
+      byId.set(d.id, { ...d, history })
     }
     const known = new Set(this.matches.map((m) => m.id))
     const fresh = data.matches.filter((m) => !known.has(m.id))
@@ -205,8 +189,6 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
   listCommanders = () => this.active.listCommanders()
   getCommander = (id: string) => this.active.getCommander(id)
   ranks = () => this.active.ranks()
-  saveDeck = (d: Deck) => this.active.saveDeck(d)
-  removeDeck = (id: string) => this.active.removeDeck(id)
   reset = () => this.active.reset()
   /** Imports always go to the player's data, and show it. */
   importData(data: { decks: Deck[]; matches: MatchResult[]; ranks?: RankInfo[] }): number {
