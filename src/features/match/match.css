@@ -58,3 +58,23 @@
 .replay__end { font-weight: 600; }
 .replay__end--w { color: var(--win); }
 .replay__end--l { color: var(--loss); }
+.matchp__cap { margin: calc(-1 * var(--space-1)) 0 var(--space-3); font-size: 13px; }
+.moment__t { color: var(--ink-muted); font-size: 12px; margin-right: 4px; }
+
+/* Play by play: one line per turn, flags on the turn they happened. */
+.pbp { list-style: none; margin: 0; padding: 0; display: grid; }
+.pbp__turn { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pbp__turn:first-child { border-top: 0; }
+.pbp__t { color: var(--ink-faint); font-size: 13px; }
+.pbp__turn.is-mine .pbp__t { color: var(--ink); }
+.pbp__turn.is-theirs .pbp__what { color: var(--ink-muted); }
+.pbp__body { display: grid; gap: var(--space-2); min-width: 0; }
+.pbp__what { margin: 0; line-height: 1.5; }
+.pbp__life { color: var(--ink-muted); font-size: 13px; }
+.pbp__end { margin: 0; font-weight: 600; }
+.pbp__end.is-w { color: var(--win); }
+.pbp__end.is-l { color: var(--loss); }
+.pbp__flag { display: grid; gap: 4px; padding: var(--space-2) var(--space-3); border-radius: 10px; font-size: 13px; border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent); background: color-mix(in srgb, var(--brass) 9%, transparent); }
+.pbp__flag--note { border-color: color-mix(in srgb, var(--petrol) 50%, transparent); background: color-mix(in srgb, var(--petrol) 9%, transparent); }
+.pbp__hand { color: var(--ink-muted); }
+@media (max-width: 560px) { .pbp__turn { grid-template-columns: 64px minmax(0, 1fr); } .pbp__life { grid-column: 2; } }

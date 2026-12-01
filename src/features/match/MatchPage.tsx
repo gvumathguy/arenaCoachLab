@@ -77,17 +77,18 @@ export function MatchPage() {
 
       {tl && <>
       <div className="matchp__charts" role="tabpanel">
-        <div className="panel-card"><h2 className="panel-card__h">Life</h2><Lines label="Life by turn" series={[{ name: 'You', values: tl.life.map(([y]) => y) }, { name: 'Them', values: tl.life.map(([, t]) => t) }]} bands={swings} height={200} /></div>
-        <div className="panel-card"><h2 className="panel-card__h">Board</h2><Lines label="Board power by turn" series={[{ name: 'You', values: tl.board.map(([y]) => y) }, { name: 'Them', values: tl.board.map(([, t]) => t) }]} height={180} /></div>
-        <div className="panel-card"><h2 className="panel-card__h">Hand and library</h2><Lines label="Hand size by turn" series={[{ name: 'Your hand', values: tl.hand.map(([y]) => y) }, { name: 'Their hand', values: tl.hand.map(([, t]) => t) }]} height={180} /></div>
+        <div className="panel-card"><h2 className="panel-card__h">Life</h2><p className="muted matchp__cap">Both life totals at the end of each of your turns. Shaded: a turn with a big swing.</p><Lines label="Life by turn" xName="Your turn" series={[{ name: 'You', values: tl.life.map(([y]) => y) }, { name: 'Them', values: tl.life.map(([, t]) => t) }]} bands={swings} height={200} /></div>
+        <div className="panel-card"><h2 className="panel-card__h">Board</h2><p className="muted matchp__cap">Creatures and other non-land permanents each side controls: who is ahead on board.</p><Lines label="Board by turn" xName="Your turn" series={[{ name: 'You', values: tl.board.map(([y]) => y) }, { name: 'Them', values: tl.board.map(([, t]) => t) }]} height={180} /></div>
+        <div className="panel-card"><h2 className="panel-card__h">Cards in hand</h2><p className="muted matchp__cap">Hand sizes: running out of cards first usually means running out of options first.</p><Lines label="Hand size by turn" xName="Your turn" series={[{ name: 'Your hand', values: tl.hand.map(([y]) => y) }, { name: 'Their hand', values: tl.hand.map(([, t]) => t) }]} height={180} /></div>
       </div>
 
       <div className="panel-card">
         <h2 className="panel-card__h">Key moments</h2>
-        <ul className="moments">{moments(g).map((m, i) => <li key={i} className={`moment moment--${m.tone}`}>T{m.turn} {m.text}</li>)}</ul>
+        <ul className="moments">{moments(g).map((m, i) => <li key={i} className={`moment moment--${m.tone}`}><span className="moment__t">Your turn {m.turn}</span> {m.text}</li>)}</ul>
       </div>
 
-      <div className="panel-card">
+      {/* Games with a play by play tell their turns there. */}
+      {!replay && <div className="panel-card">
         <h2 className="panel-card__h">Turn by turn</h2>
         <ol className="turns" aria-label="Turn by turn">
           {tl.life.map(([y, t], i) => (
@@ -98,7 +99,7 @@ export function MatchPage() {
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
       </>}
     </section>
   )
