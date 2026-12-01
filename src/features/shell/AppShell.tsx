@@ -8,6 +8,7 @@ import { BottomBar } from './BottomBar'
 import { Sidebar } from './Sidebar'
 import { groupOf, sectionOf } from './nav'
 import { LogDropZone } from '../sync/LogDropZone'
+import { usePointerGlow } from '../../hooks/usePointerGlow'
 import { BroadcastBanner } from '../admin/BroadcastBanner'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme()
   const phone = useMediaQuery(PHONE_QUERY)
   const group = groupOf(sectionOf(useLocation().pathname))
+  usePointerGlow()
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">
