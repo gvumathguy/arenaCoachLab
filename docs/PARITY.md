@@ -56,7 +56,9 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 | Live app | Lab | Notes |
 |---|---|---|
 | Dashboard, analysis tabs, Constructed, Limited, Brawl pages | **Real** on your data, demo data otherwise | Some panels need per-game detail (see above) |
-| Rank from the log | **Real** | |
+| Rank from the log | **Real** | Arena's two ladders, Constructed and Limited, each with its season number |
+| This season and last season at the top of Constructed and Limited | **Real** | Arena's log only reports the current season, so each Sync keeps the season's latest rank; last season = the final rank kept for the season before |
+| Rank history over the seasons | **Lab only** | Chart on the Dashboard (both ladders) and each ladder page, tier bands Bronze to Mythic, plus a season table |
 
 ## Coach and help
 

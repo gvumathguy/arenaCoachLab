@@ -91,7 +91,7 @@ describe('rich fixtures', () => {
       expect(l.matches).toHaveLength(30)
       for (const m of l.matches) { expect(pids.has(m.a) && pids.has(m.b)).toBe(true); expect([m.a, m.b]).toContain(m.winner) }
     }
-    expect(FIXTURE_RANKS.map((r) => r.format).sort()).toEqual(['Historic', 'Pioneer', 'Standard'])
+    expect([...new Set(FIXTURE_RANKS.map((r) => r.ladder))].sort()).toEqual(['Constructed', 'Limited'])
   })
 
   it('uses unique ids', () => {

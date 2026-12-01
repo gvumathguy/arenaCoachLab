@@ -1,0 +1,36 @@
+.rank-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-5); }
+.rank-strip__note { grid-column: 1 / -1; margin: calc(var(--space-2) * -1) 0 0; font-size: 13px; }
+.rank-cell { background: var(--surface); border: 1px solid var(--card-edge); border-radius: var(--radius-l); box-shadow: var(--shadow); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
+.rank-cell p { margin: 0; }
+.rank-cell__label { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.rank-cell__body { display: flex; gap: var(--space-4); align-items: center; }
+.rank-cell__name { font-size: 26px; font-weight: 650; line-height: 1.1; }
+.rank-cell__sub { font-size: 14px; margin-top: 2px; }
+.rank-cell__empty { font-size: 14px; }
+.rank-gem { flex: none; width: 46px; height: 46px; display: grid; place-items: center; transform: rotate(45deg); border-radius: 10px; font-weight: 700; color: #111316; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25), 0 6px 14px -8px rgb(0 0 0 / 0.6); }
+.rank-gem { font-size: 0; }
+.rank-gem--bronze { background: linear-gradient(135deg, #c98b5a, #8a5530); }
+.rank-gem--silver { background: linear-gradient(135deg, #e3e6ea, #9aa1aa); }
+.rank-gem--gold { background: linear-gradient(135deg, #f0d48a, #c49a3a); }
+.rank-gem--platinum { background: linear-gradient(135deg, #bfeee6, #5fb3a5); }
+.rank-gem--diamond { background: linear-gradient(135deg, #c8dcff, #6f8fe0); }
+.rank-gem--mythic { background: linear-gradient(135deg, #ffb27a, #d4522e 55%, #7a3fd1); }
+@media (max-width: 640px) { .rank-strip { grid-template-columns: 1fr; } }
+.rank-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+.rank-history__fig { position: relative; min-height: 260px; min-width: 0; overflow: hidden; }
+.rank-history__fig svg { display: block; }
+.rank-history__legend { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-4); font-size: 13px; color: var(--ink-muted); }
+.rank-history__legend span { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.rank-band { opacity: 0.09; }
+.rank-band--bronze { fill: #c98b5a; } .rank-band--silver { fill: #9aa1aa; } .rank-band--gold { fill: #e0b64e; }
+.rank-band--platinum { fill: #5fb3a5; } .rank-band--diamond { fill: #6f8fe0; } .rank-band--mythic { fill: #d4522e; }
+[data-theme='light'] .rank-band { opacity: 0.12; }
+.rank-history__tier { font-size: 12px; fill: var(--ink-muted); }
+.rank-history__tick { font-size: 11px; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.rank-history__tick--year { fill: var(--ink-muted); font-weight: 600; }
+.rank-history__year { stroke: var(--line-strong); stroke-dasharray: 2 3; }
+.rank-history__cross { stroke: var(--ink-faint); }
+.rank-history__tip { position: absolute; top: 0; width: 190px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); border: 1px solid var(--line-strong); display: grid; gap: 2px; font-size: 13px; pointer-events: none; }
+.rank-history__table summary { cursor: pointer; color: var(--ink-muted); min-height: 44px; display: flex; align-items: center; }
+.rank-history-card { margin-bottom: var(--space-5); }
+.fmt > .rank-history-card:last-child { margin-top: var(--space-5); margin-bottom: 0; }

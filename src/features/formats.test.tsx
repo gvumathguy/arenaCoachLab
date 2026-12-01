@@ -11,8 +11,9 @@ describe('Constructed', () => {
     expect((await screen.findAllByText(/mythic/i)).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: /ember rush/i })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: /^historic$/i }))
-    expect(await screen.findByText(/diamond 2/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /mindsilt tempo/i })).toBeInTheDocument()
+    // One Constructed ladder: switching format keeps the same rank.
+    expect(await screen.findByRole('link', { name: /mindsilt tempo/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Constructed rank' })).toHaveTextContent(/Mythic/)
     expect(screen.queryByRole('link', { name: /ember rush/i })).not.toBeInTheDocument()
   })
 })

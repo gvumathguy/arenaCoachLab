@@ -4,6 +4,8 @@ import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import { useServices } from '../../core/services/appServices'
 import '../formats.css'
+import { RankStrip } from '../ranks/RankStrip'
+import { RankHistory } from '../ranks/RankHistory'
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
@@ -19,6 +21,7 @@ export function LimitedPage() {
         <h1>{runs.length} runs</h1>
         <p className="fmt__lede">Drafts and sealed events, each with its picks, its deck and its games.</p>
       </header>
+      <RankStrip ladder="Limited" />
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           <div><dt>Finished runs</dt><dd className="num">{done.length}</dd></div>
@@ -48,6 +51,10 @@ export function LimitedPage() {
           )
         })}
       </ul>
+      <div className="panel-card rank-history-card">
+        <h2 className="panel-card__h">Limited rank by season</h2>
+        <RankHistory ladders={['Limited']} table />
+      </div>
     </section>
   )
 }

@@ -8,6 +8,8 @@ import { useMatches, useServices } from '../../core/services/appServices'
 import { formatPercent, record } from '../../core/stats'
 import '../../components/chip.css'
 import '../formats.css'
+import { RankStrip } from '../ranks/RankStrip'
+import { RankHistory } from '../ranks/RankHistory'
 
 const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer']
 
@@ -17,7 +19,6 @@ export function ConstructedPage() {
   const matches = useMatches()
   if (raw && !FORMATS.includes(raw as Format)) return <Navigate to="/app/constructed" replace />
   const format = (raw as Format) ?? 'Standard'
-  const rank = decks.ranks().find((r) => r.format === format)
   const fDecks = decks.listDecks().filter((d) => d.format === format)
   const games = matches.filter((m) => fDecks.some((d) => d.id === m.deckId))
   const s = summary(games)
@@ -27,22 +28,11 @@ export function ConstructedPage() {
         <p className="eyebrow">Constructed</p>
         <h1>{format}</h1>
       </header>
+      <RankStrip ladder="Constructed" />
       <nav className="fmt-chips" aria-label="Formats">
         {FORMATS.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
       </nav>
-      <div className="fmt-two">
-        <div className="panel-card">
-          <h2 className="panel-card__h">Rank</h2>
-          {rank ? (
-            <div className="rank">
-              <span className="rank__gem" aria-hidden="true">{rank.tier[0]}</span>
-              <div>
-                <p className="rank__tier">{rank.tier}{rank.tier === 'Mythic' ? '' : ` ${rank.step}`}</p>
-                <p className="rank__sub">{rank.mythicPercent ? `Top ${100 - rank.mythicPercent}% of Mythic` : `Step ${rank.step} of 4`} · this season</p>
-              </div>
-            </div>
-          ) : <p className="muted">No rank yet in {format}.</p>}
-        </div>
+      <div>
         <div className="panel-card">
           <h2 className="panel-card__h">This format</h2>
           <dl className="profile">
@@ -71,6 +61,10 @@ export function ConstructedPage() {
             )
           })}
         </ul>
+      </div>
+      <div className="panel-card rank-history-card">
+        <h2 className="panel-card__h">Constructed rank by season</h2>
+        <RankHistory ladders={['Constructed']} table />
       </div>
     </section>
   )

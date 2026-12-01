@@ -1,5 +1,6 @@
 import type { Commander, Deck, LimitedRun, MatchResult, RankInfo } from '../models'
 import { listChange } from '../log/toLab'
+import { mergeRanks, migrateRanks } from '../ranks'
 import { Listeners } from './listeners'
 
 export type DataSource = 'demo' | 'player'
@@ -119,7 +120,8 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
     const fresh = data.matches.filter((m) => !known.has(m.id))
     this.decks = [...byId.values()]
     this.matches = [...this.matches, ...fresh].sort((a, b) => a.playedAt.localeCompare(b.playedAt))
-    if (data.ranks?.length) this.extras = { ...this.extras, ranks: data.ranks }
+    // Ranks build a history (one per ladder and season), so last season's final rank stays known.
+    if (data.ranks?.length) this.extras = { ...this.extras, ranks: mergeRanks(this.extras.ranks, data.ranks) }
     this.changed()
     return fresh.length
   }
@@ -137,7 +139,7 @@ type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
 /** Saved data from older builds: the Explorer format is now called Pioneer. */
 export function migrate(data: Saved): Saved {
   const fmt = <T extends { format: string }>(x: T): T => (x.format === 'Explorer' ? { ...x, format: 'Pioneer' } : x)
-  return { ...data, decks: (data.decks ?? []).map(fmt), ranks: (data.ranks ?? []).map(fmt) }
+  return { ...data, decks: (data.decks ?? []).map(fmt), ranks: migrateRanks(data.ranks ?? []) }
 }
 
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */

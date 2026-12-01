@@ -124,7 +124,7 @@ function ladderRank(j: Json, prefix: string): LadderRank | undefined {
   const tier = j[`${prefix}Class`]
   if (!isStr(tier) || !tier || tier === 'None') return undefined
   const n = (k: string) => (isNum(j[prefix + k]) ? (j[prefix + k] as number) : undefined)
-  return { tier, level: n('Level'), step: n('Step'), percentile: n('Percentile'), place: n('LeaderboardPlace'), won: n('MatchesWon') ?? 0, lost: n('MatchesLost') ?? 0 }
+  return { season: n('SeasonOrdinal'), tier, level: n('Level'), step: n('Step'), percentile: n('Percentile'), place: n('LeaderboardPlace'), won: n('MatchesWon') ?? 0, lost: n('MatchesLost') ?? 0 }
 }
 
 function rankFromLog(j: Json, at?: Date): PlayerRank | undefined {

@@ -88,3 +88,17 @@ describe('Tutorial, Overlay, Coach', () => {
     expect(await screen.findByText(/questions a week/i)).toBeInTheDocument()
   })
 })
+
+describe('ranks on the Constructed and Limited pages', () => {
+  it('Constructed shows this season and last season on the one Constructed ladder, and the history', async () => {
+    renderApp('/app/constructed/Historic')
+    const strip = await screen.findByRole('region', { name: 'Constructed rank' })
+    expect(strip).toHaveTextContent(/This season · season 112/)
+    expect(strip).toHaveTextContent(/Last season · season 111/)
+    expect(screen.getByRole('img', { name: 'Constructed rank by season' })).toBeInTheDocument()
+  })
+  it('Limited shows the Limited ladder', async () => {
+    renderApp('/app/limited')
+    expect(await screen.findByRole('region', { name: 'Limited rank' })).toHaveTextContent(/Platinum/)
+  })
+})

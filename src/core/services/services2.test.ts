@@ -15,7 +15,7 @@ describe('deck repository extras', () => {
     expect(decks.getRun('run-1')!.wins).toBe(7)
     expect(decks.listCommanders()).toHaveLength(4)
     expect(decks.getCommander('ixa')!.name).toBe('Stormcaller Ixa')
-    expect(decks.ranks()).toHaveLength(3)
+    expect(new Set(decks.ranks().map((r) => r.ladder))).toEqual(new Set(['Constructed', 'Limited']))
   })
   it('reset returns to the fixtures', () => {
     const { decks } = createFakeServices({ stepMs: 0, delayMs: 0 })
