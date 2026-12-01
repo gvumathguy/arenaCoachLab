@@ -1,7 +1,7 @@
 .deck-page { position: relative; isolation: isolate; }
 .deck-page__wash {
-  position: absolute; inset: 0 0 auto 0; height: 420px; z-index: -1; opacity: 0.22;
-  background: radial-gradient(70% 100% at 20% 0%, var(--deck), transparent 70%);
+  position: absolute; inset: 0 0 auto 0; height: 420px; z-index: -1; opacity: 0.26;
+  background: var(--deck-wash, radial-gradient(70% 100% at 20% 0%, var(--deck), transparent 70%));
   transition: background 400ms ease;
 }
 .deck-page__inner { display: grid; gap: var(--space-6); padding-top: var(--space-5); }

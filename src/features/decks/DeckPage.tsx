@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
-import { colorLabel, deckAccent } from '../../core/mana'
+import { colorLabel, deckAccent, deckWash } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
 import { deckSummary, formatPercent, recent } from '../../core/stats'
 import { DeckList } from './DeckList'
@@ -46,7 +46,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const avgTurns = matches.length ? matches.reduce((n, m) => n + m.turns, 0) / matches.length : 0
 
   return (
-    <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
+    <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient, ['--deck-wash' as string]: deckWash(deck.colors) }}>
       <div className="deck-page__wash" aria-hidden="true" />
       <div className="container deck-page__inner">
         <div className="deck-picker">

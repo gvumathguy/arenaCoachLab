@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MANA, deckAccent } from './mana'
+import { MANA, deckAccent, deckWash } from './mana'
 
 describe('mana', () => {
   it('uses the standard WUBRG shades', () => {
@@ -19,5 +19,17 @@ describe('mana', () => {
     const g = deckAccent(['W', 'U']).gradient
     expect(g).toContain('#F4ECD0')
     expect(g).toContain('#4B9FE0')
+  })
+
+  it('gives every color of a deck its own glow in the page wash', () => {
+    const glows = (w: string) => w.match(/radial-gradient/g)?.length ?? 0
+    expect(glows(deckWash(['R']))).toBe(1)
+    const ug = deckWash(['G', 'U'])
+    expect(glows(ug)).toBe(2)
+    expect(ug).toContain(MANA.U.fill)
+    expect(ug).toContain(MANA.G.fill)
+    expect(ug.indexOf(MANA.U.fill)).toBeLessThan(ug.indexOf(MANA.G.fill)) // WUBRG order, left to right
+    expect(glows(deckWash(['W', 'U', 'R', 'G']))).toBe(4)
+    expect(deckWash([])).toContain('#B9B4AA')
   })
 })

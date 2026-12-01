@@ -31,6 +31,19 @@ export function deckAccent(colors: readonly ManaColor[]): { solid: string; gradi
   return { solid: fills[0], gradient: `linear-gradient(90deg, ${fills.join(', ')})` }
 }
 
+/**
+ * The soft glow behind a deck page: one radial glow per color, in WUBRG order from
+ * left to right along the top edge, so a multicolor deck reads as all its colors
+ * rather than only the first. A mono deck keeps one wide glow.
+ */
+export function deckWash(colors: readonly ManaColor[]): string {
+  const sorted = sortColors(colors)
+  const fills = sorted.length ? sorted.map((c) => MANA[c].fill) : [COLORLESS]
+  if (fills.length === 1) return `radial-gradient(70% 100% at 20% 0%, ${fills[0]}, transparent 70%)`
+  const step = 60 / (fills.length - 1)
+  return fills.map((f, i) => `radial-gradient(45% 95% at ${Math.round(10 + i * step)}% 0%, ${f}, transparent 70%)`).join(', ')
+}
+
 export function colorLabel(colors: readonly ManaColor[]): string {
   const sorted = sortColors(colors)
   if (sorted.length === 0) return 'Colorless'
