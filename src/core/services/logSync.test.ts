@@ -241,3 +241,21 @@ describe('a game ended by concession', () => {
     expect(gameLine({ id: 'x', deckId: 'd', playedAt: '', won: true, opponentColors: [], onPlay: true, turns: 0 })).toBe('Won on the play. No turn-by-turn detail for this game.')
   })
 })
+
+describe('repairing games an older build saved empty', () => {
+  const base = { deckId: 'd', playedAt: '2026-12-01T20:00:00Z', won: true, opponentColors: [], onPlay: true }
+  it('a game from the log replaces an empty copy (even one with an empty timeline) and collapses duplicates', () => {
+    const empty = { ...base, id: 'm1', matchId: 'm1', turns: 0, timeline: { life: [], board: [], hand: [] } }
+    const repo = new InMemoryDeckRepository([], [empty, { ...empty }])
+    const full = { ...base, id: 'm1', matchId: 'm1', turns: 2, gameTurns: 4, timeline: { life: [[20, 20], [20, 14]] as [number, number][], board: [[1, 0], [2, 0]] as [number, number][], hand: [[6, 7], [5, 6]] as [number, number][] } }
+    expect(repo.importData({ decks: [], matches: [full] })).toBe(0) // not a new game
+    expect(repo.allMatches()).toHaveLength(1)
+    expect(repo.allMatches()[0]).toMatchObject({ turns: 2, gameTurns: 4 })
+  })
+  it('never swaps a detailed game for an emptier copy', () => {
+    const full = { ...base, id: 'm2', turns: 3, timeline: { life: [[20, 20], [20, 18], [19, 12]] as [number, number][], board: [], hand: [] } }
+    const repo = new InMemoryDeckRepository([], [full])
+    repo.importData({ decks: [], matches: [{ ...base, id: 'm2', turns: 0 }] })
+    expect(repo.allMatches()[0].turns).toBe(3)
+  })
+})

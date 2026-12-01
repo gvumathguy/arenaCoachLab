@@ -9,8 +9,7 @@ import { DeckGrid } from './DeckGrid'
 import { PageHeader } from '../../components/PageHeader'
 import { formatProfile } from '../../core/analysis/formatProfile'
 import { ColorBand } from '../formatProfile/FormatProfile'
-import { GameField } from '../../components/HeaderArt'
-import { deckAccent } from '../../core/mana'
+import { BrandField } from '../../components/HeaderArt'
 import { DeckHealth } from './DeckHealth'
 import { KpiGrid } from './KpiGrid'
 import { FormatStrip } from './FormatStrip'
@@ -40,9 +39,6 @@ export function Dashboard() {
   const roll = rolling(matches, 20)
   // Your colors across every game: the dashboard's wash and band.
   const overall = formatProfile(matches, all)
-  // Every game as a tile in its deck's color: the dashboard's signature.
-  const colorOf = new Map(all.map((d) => [d.id, deckAccent(d.colors).solid]))
-  const field = [...matches].sort((a, b) => a.playedAt.localeCompare(b.playedAt)).map((m) => ({ won: m.won, color: colorOf.get(m.deckId) ?? '#9aa1aa' }))
   // The player's own data with no games yet: say how the first ones arrive instead of empty charts.
   const firstGames = useDataSource() === 'player' && matches.length === 0
   return (
@@ -51,7 +47,7 @@ export function Dashboard() {
       <PageHeader
         title="Dashboard"
         sub={<>All formats{monthSpan(matches) ? <> · {monthSpan(matches)}</> : null}</>}
-        backdrop={field.length ? <GameField games={field} /> : undefined}
+        backdrop={<BrandField />}
         actions={<><ReadyToPlay /><SyncButton /></>}
       >
         {overall.games > 0 && <ColorBand colors={overall.colors} />}
