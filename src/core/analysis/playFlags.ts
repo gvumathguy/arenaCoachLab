@@ -1,7 +1,7 @@
 import type { GameReplay, ReplayTurn } from '../log/gameLog'
 import type { DeckRole } from './deckRole'
 
-export type FlagKind = 'missed-land' | 'castable-left' | 'held-up-mana' | 'flash-held' | 'risky-keep' | 'stuck-on-lands' | 'flooded'
+export type FlagKind = 'missed-land' | 'castable-left' | 'held-up-mana' | 'flash-held' | 'no-attack' | 'chump-block' | 'risky-keep' | 'stuck-on-lands' | 'flooded'
 
 export interface PlayFlag {
   kind: FlagKind
@@ -63,6 +63,8 @@ export function playFlags(r: GameReplay, cards: FlagCards, ctx: { role?: DeckRol
     if (!last) {
       const h = heldPlay(r, t, cards, role, i)
       if (h) out.push(h)
+      const a = attackCheck(t, mine[i - 1], out, cards)
+      if (a) out.push(a)
     }
     const lands = landsOf(t)
     if (i === 3 && lands < 3 && !landInHand) out.push({ kind: 'stuck-on-lands', turn: t.turn, tone: 'note', text: `Stuck on ${lands} ${lands === 1 ? 'land' : 'lands'} on your fourth turn with none in hand.` })
@@ -70,7 +72,47 @@ export function playFlags(r: GameReplay, cards: FlagCards, ctx: { role?: DeckRol
       out.push({ kind: 'flooded', turn: t.turn, tone: 'note', text: `Flooded: ${lands} lands in play and only lands in hand.` })
     }
   })
+  for (const t of r.turns) {
+    const c = !t.mine ? chumpCheck(t, cards) : null
+    if (c) out.push(c)
+  }
   return out.sort((a, b) => a.turn - b.turn)
+}
+
+const creaturesOf = (t: ReplayTurn, side: 0 | 1) => t.battlefield[side].filter((c) => c.creature).length
+const nonlandOf = (t: ReplayTurn, side: 0 | 1) => t.battlefield[side].filter((c) => !c.land).length
+const attackedOn = (t?: ReplayTurn) => !!t?.combat?.attackers.some((a) => a.side === 'me')
+
+/**
+ * Your attacks (Attacking and Blocking; Playing From Ahead): creatures Arena
+ * offered as attackers that stayed home while they had no creatures to block
+ * (free damage); or holding back two turns running while well ahead on board.
+ */
+function attackCheck(t: ReplayTurn, prev: ReplayTurn | undefined, out: PlayFlag[], cards: FlagCards): PlayFlag | null {
+  const could = t.combat?.couldAttack ?? []
+  if (!could.length || attackedOn(t)) return null
+  if (creaturesOf(t, 1) === 0) {
+    return { kind: 'no-attack', turn: t.turn, tone: 'check', cards: could, text: `${list(could.map((id) => cards.name(id)))} could have attacked, and they had no creatures to block.` }
+  }
+  const ahead = nonlandOf(t, 0) >= nonlandOf(t, 1) + 2
+  if (ahead && prev && (prev.combat?.couldAttack ?? []).length && !attackedOn(prev) && !out.some((f) => f.kind === 'no-attack' && f.turn === prev.turn)) {
+    return { kind: 'no-attack', turn: t.turn, tone: 'note', cards: could, text: 'You held back your attackers two turns running while well ahead on board. Pressing a lead keeps them from recovering.' }
+  }
+  return null
+}
+
+/**
+ * A chump block at a healthy life total (Damage Racing): your blocker died,
+ * nothing it blocked did, and you were still at 12 or more. Early chumps spend
+ * a creature you'll want later.
+ */
+function chumpCheck(t: ReplayTurn, cards: FlagCards): PlayFlag | null {
+  const died = (who: 'me' | 'opp', grpId: number) => t.events.some((e) => e.kind === 'removed' && e.who === who && e.grpId === grpId)
+  for (const b of t.combat?.blocks ?? []) {
+    if (b.side !== 'me' || !died('me', b.grpId) || b.blocking.some((a) => died('opp', a))) continue
+    if (t.life[0] >= 12) return { kind: 'chump-block', turn: t.turn, tone: 'note', cards: [b.grpId], text: `Chump-blocked with ${cards.name(b.grpId)} at ${t.life[0]} life. Early chump blocks spend a creature you'll want later; save them for when the damage matters.` }
+  }
+  return null
 }
 
 const landsOf = (t: ReplayTurn) => t.battlefield[0].filter((c) => c.land).length
@@ -104,7 +146,8 @@ function heldPlay(r: GameReplay, t: ReplayTurn, cards: FlagCards, role: DeckRole
   const theirs = next && !next.mine ? next : undefined
   const usedOnTheirs = theirs?.events.some((e) => e.who === 'me' && e.kind === 'cast')
   if (usedOnTheirs) return null
-  const attackedYou = !!theirs?.events.some((e) => e.who === 'me' && e.kind === 'damage')
+  // Their attack: from combat when the log has it, else damage you took on their turn.
+  const attackedYou = !!theirs?.combat?.attackers.some((a) => a.side === 'opp') || !!theirs?.events.some((e) => e.who === 'me' && e.kind === 'damage')
   const instantTiming = (id: number) => !!cards.isInstant?.(id) || (t.offered?.instants ?? []).includes(id)
   const flashHeld = offered.filter((id) => cards.hasFlash?.(id) && t.hand.includes(id))
   if (flashHeld.length && attackedYou) {

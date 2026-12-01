@@ -85,6 +85,8 @@ already seen, life in burn range), not a rule per card.
 | Missed land drop | Arena offered a land (or one sat in hand) and none was played; not on the last turn | Worded more strongly for control | Tempo; Control Decks |
 | Spells left castable | Sorcery-speed spells Arena marked castable at your last main-phase priority, the mana unused on their turn, and no reason the log can see (else a note naming the reason) | Aggro, first three turns: "spend early mana on threats" | Tempo; Aggro Decks; Playing Safe and Playing Scared |
 | Flash held through an attack | A flash card you could cast stayed in hand while they attacked you | All | When to Cast Your Spells |
+| Didn't attack | Creatures Arena offered as attackers stayed home while they had no creatures (check), or two turns running while well ahead on board (note) | All | Attacking and Blocking; Playing From Ahead |
+| Chump block | Your blocker died, nothing it blocked did, and you were still at 12+ life (note) | All | Damage Racing |
 | Held up mana | You could afford an instant you held, they gave you no use for it, and a castable threat waited | Note for aggro only; control and midrange holding answers is their plan | When to Cast; Control Decks; Permission Spells |
 | No flag | You cast something on their turn (a held Consult the Star Charts, a counterspell) | All | When to Cast |
 | Risky keep | Seven cards with 0–1 or 6–7 lands | Limited wording for one-landers | Mulligans; Mulligans Part II |
@@ -96,16 +98,21 @@ instants and sorceries, is control; the rest is midrange.
 
 ## Next checks (the log can support them)
 
-- **Combat:** attacks and blocks are in the log (declare-attackers and blockers steps).
-  With them: creatures that neither attack nor block for several turns while you're
-  ahead (passivity); all-in attacks while behind on board and life (wrong role);
-  chump blocks at high life. *(Attacking and Blocking; Role Assignment; Damage Racing)*
+- **Combat, more:** all-in attacks while behind on board and life (the wrong role);
+  attacks into open mana with a trick-sized gap. *(Role Assignment; Attacking and Blocking)*
 - **Instant timing:** removal cast into the opponent's open mana when they'd be tapped
   out later. *(When to Cast Your Spells)*
 - **Mulligans by role:** aggro keeps with no castable early play; control mulligans of
   playable hands. Uses the deck's curve and the opening hand. *(Mulligans Part III)*
 - **Flooded with a sink:** a mana sink or X spell castable and unused while flooded. Needs
   oracle text the bundled card list doesn't have. *(Flexibility)*
+
+## How combat is read
+
+Each turn's attackers come from the `attackState` Arena puts on attacking creatures,
+blocks from `blockState` with `blockInfo.attackerIds`, and on your turns the creatures
+that *could* attack from the `DeclareAttackersReq` prompt (`gameLog.ts`). Checked on
+messages built in Arena's shape; the first real games confirm the field names.
 
 ## Limits
 
