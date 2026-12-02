@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match page C · Scrubber and board</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/match-data.js"></script>
+<style>
+  .head { padding: 28px 0 16px; display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; font-weight: 700; }
+  .head h1 b { color: var(--loss); }
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 12px; font-size: 14px; color: var(--ink-muted); cursor: pointer; }
+  .seg button.is-on { background: var(--surface-2); color: var(--ink); }
+
+  .board { display: grid; grid-template-rows: auto auto auto; padding: 0; overflow: hidden; }
+  .side { display: grid; grid-template-columns: 120px 1fr 120px; gap: 16px; align-items: center; padding: 18px 20px; }
+  .side + .side { border-top: 1px dashed var(--line-strong); }
+  .life { font: 500 40px/1 var(--font-mono); }
+  .life small { display: block; font: 12px var(--font-text); color: var(--ink-muted); margin-top: 6px; }
+  .perms { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; align-items: center; }
+  .perm { border: 1px solid var(--card-edge); background: var(--surface-2); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  .perm.land { background: transparent; color: var(--ink-muted); font-size: 13px; padding: 4px 8px; }
+  .perm.gone { text-decoration: line-through; opacity: .6; }
+  .counts { text-align: right; font-size: 13px; color: var(--ink-muted); display: grid; gap: 2px; }
+  .counts b { font: 500 15px var(--font-mono); color: var(--ink); }
+  .says { padding: 14px 20px; background: var(--bg-raise); border-top: 1px solid var(--line); display: flex; gap: 14px; align-items: start; flex-wrap: wrap; }
+  .says ul { margin: 0; padding: 0; list-style: none; flex: 1 1 320px; font-size: 15px; }
+  .says li { padding: 2px 0; } .says li span { font: 12px var(--font-mono); color: var(--ink-muted); margin-right: 8px; }
+  .says .note { flex: 1 1 260px; margin: 0; border-left: 2px solid var(--brass); padding: 4px 12px; font-size: 15px; }
+  .says .note.swing { border-color: var(--loss); }
+
+  .scrub { margin-top: 14px; padding: 14px 16px 12px; }
+  .ctrl { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .ctrl button { border: 1px solid var(--line-strong); background: transparent; border-radius: 8px; width: 34px; height: 30px; cursor: pointer; color: var(--ink); }
+  .ctrl .play { width: auto; padding: 0 12px; font-size: 13px; }
+  .ctrl output { margin-left: auto; font: 13px var(--font-mono); color: var(--ink-muted); }
+  .cells { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+  .cell { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 6px 6px; cursor: pointer; display: grid; gap: 6px; justify-items: center; position: relative; }
+  .cell.is-on { border-color: var(--petrol-text); background: color-mix(in srgb, var(--petrol) 12%, transparent); }
+  .bars { display: flex; gap: 3px; align-items: end; height: 46px; }
+  .bars i { width: 9px; border-radius: 3px 3px 1px 1px; background: var(--grp-games); }
+  .bars i + i { background: var(--ink-muted); opacity: .7; }
+  .cell b { font: 500 12px var(--font-mono); }
+  .cell .mk { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 2px; background: var(--brass); }
+  .cell .mk.swing, .cell .mk.note { background: transparent; box-shadow: inset 0 0 0 1.4px var(--ink-muted); }
+  .key { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--ink-muted); flex-wrap: wrap; }
+  .key span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+  .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .lower .card { padding: 16px 18px; } .lower h2 { margin: 0 0 6px; font-size: 16px; }
+  .lower ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 760px) {
+    .side { grid-template-columns: 1fr auto; } .side .perms { grid-column: 1 / -1; grid-row: 2; }
+    .life { font-size: 32px; }
+    .cells { grid-template-columns: repeat(9, 44px); overflow-x: auto; padding-bottom: 6px; }
+    .lower { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">Match page · option C</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap">
+  <div class="head">
+    <div><p class="eyebrow">Ember Rush · Bo3 · Dec 1, 2026</p><h1><b>Lost 1–2</b> vs Dimir Control</h1></div>
+    <div class="seg" role="tablist" aria-label="Games"><button class="is-on">Game 1 · Lost</button><button>Game 2 · Won</button><button>Game 3 · Lost</button></div>
+  </div>
+
+  <section class="card board" aria-live="polite">
+    <div class="side" id="them"></div>
+    <div class="side" id="you"></div>
+    <div class="says" id="says"></div>
+  </section>
+
+  <section class="card scrub" aria-label="Turns">
+    <div class="ctrl"><button onclick="pick(sel-1)" aria-label="Previous turn">←</button><button onclick="pick(sel+1)" aria-label="Next turn">→</button><button class="play" onclick="play()" id="pl">Play</button><output id="pos"></output></div>
+    <div class="cells" id="cells"></div>
+    <div class="key"><span style="--c:var(--grp-games)">Your life</span><span style="--c:var(--ink-muted)">Their life</span><span style="--c:var(--brass)">Play flag</span></div>
+  </section>
+
+  <div class="lower">
+    <section class="card"><h2>What you could do better</h2><ul id="better"></ul></section>
+    <section class="card"><h2>Game in one line</h2><p class="muted" style="margin:0">Fast start (5 damage by turn 4), one sweeper, then out of cards against a 5/5. Lost on their turn 9.</p></section>
+  </div>
+  <p class="fan">Demo game. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</main>
+<script>
+const M = window.MATCH, T = M.turns; let sel = 4, timer
+const BOARD = [
+  [[], []], [['Ashpath Scout'], []], [['Ashpath Scout', 'Sunlance Recruit'], []], [['Ashpath Scout'], ['Mistfold Sentry']],
+  [['Ashpath Scout', 'Ridgeline Charger', 'Brightfield Squire'], ['Mistfold Sentry']], [[], ['Deepwell Leviathan']],
+  [['Ashpath Scout'], ['Deepwell Leviathan']], [['Ashpath Scout'], ['Deepwell Leviathan']], [[], ['Deepwell Leviathan']],
+]
+const LANDS = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 6], [7, 6], [7, 6]]
+function side(who, i) {
+  const t = T[i], k = who === 'you' ? 0 : 1
+  return `<div class="life">${t.l[k]}<small>${who === 'you' ? 'Your life' : 'Their life'}</small></div>
+  <div class="perms">${BOARD[i][k].map((p) => `<span class="perm">${p}</span>`).join('') || '<span class="muted" style="font-size:14px">No creatures</span>'}<span class="perm land">${LANDS[i][k]} lands</span></div>
+  <div class="counts"><span><b>${t.h[k]}</b> in hand</span><span><b>${40 - 7 - t.t - (k ? 1 : 0)}</b> in library</span></div>`
+}
+function pick(i) {
+  sel = Math.max(0, Math.min(T.length - 1, i)); const t = T[sel]
+  document.getElementById('them').innerHTML = side('them', sel)
+  document.getElementById('you').innerHTML = side('you', sel)
+  document.getElementById('says').innerHTML = `<ul>${t.you.map((p) => `<li><span>YOU</span>${p}</li>`).join('')}${t.them.map((p) => `<li><span>THEM</span>${p}</li>`).join('')}</ul>${t.note ? `<p class="note ${t.tag === 'flag' ? '' : 'swing'}">${t.note}</p>` : ''}`
+  document.getElementById('pos').textContent = `Your turn ${t.t} of ${T.length}`
+  document.getElementById('cells').innerHTML = T.map((x, j) => `<button class="cell ${j === sel ? 'is-on' : ''}" onclick="pick(${j})" aria-label="Turn ${x.t}">${x.tag ? `<i class="mk ${x.tag}"></i>` : ''}<span class="bars"><i style="height:${x.l[0] * 2.2}px"></i><i style="height:${x.l[1] * 2.2}px"></i></span><b>T${x.t}</b></button>`).join('')
+}
+function play() {
+  const b = document.getElementById('pl')
+  if (timer) { clearInterval(timer); timer = null; b.textContent = 'Play'; return }
+  if (sel === T.length - 1) pick(0)
+  b.textContent = 'Pause'; timer = setInterval(() => { if (sel >= T.length - 1) return play(); pick(sel + 1) }, 1400)
+}
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') pick(sel + 1); if (e.key === 'ArrowLeft') pick(sel - 1) })
+document.getElementById('better').innerHTML = M.better.map((b) => `<li>${b}</li>`).join('')
+pick(sel)
+</script>
+</body>
+</html>

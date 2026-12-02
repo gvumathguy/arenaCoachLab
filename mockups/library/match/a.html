@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match page A · Review graph</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/match-data.js"></script>
+<style>
+  .head { padding: 28px 0 18px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; font-weight: 700; }
+  .head h1 b { color: var(--loss); font-weight: 700; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .games { display: flex; gap: 6px; }
+  .g { border: 1px solid var(--line-strong); background: transparent; border-radius: 10px; padding: 6px 12px; font-size: 14px; color: var(--ink-muted); cursor: pointer; }
+  .g.is-on { background: var(--surface); color: var(--ink); border-color: var(--card-edge); }
+  .g i { font-style: normal; font-size: 12px; margin-left: 6px; }
+  .g .w { color: var(--win); } .g .l { color: var(--loss); }
+
+  .graph { padding: 18px 18px 10px; }
+  .graph h2, .panel h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .graph .cap { margin: 2px 0 10px; font-size: 14px; color: var(--ink-muted); }
+  .graph svg { width: 100%; height: 190px; display: block; overflow: visible; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-muted); margin-top: 6px; flex-wrap: wrap; }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+  .list { padding: 6px; }
+  .row { display: grid; grid-template-columns: 44px 1fr 1fr 74px; gap: 10px; align-items: start; width: 100%; text-align: left; padding: 10px 10px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--ink-muted); position: relative; }
+  .row:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+  .row.is-on { background: var(--surface-2); color: var(--ink); }
+  .row .tn { font: 500 13px var(--font-mono); color: var(--ink); }
+  .row .life { text-align: right; font: 13px var(--font-mono); color: var(--ink); }
+  .row .flag { position: absolute; left: 2px; top: 14px; width: 6px; height: 6px; border-radius: 2px; background: var(--brass); }
+  .row .flag.swing { background: var(--loss); }
+  .row.head-row { cursor: default; font: 500 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; padding-top: 8px; padding-bottom: 4px; }
+  .row.head-row:hover { background: transparent; }
+
+  .panel { padding: 18px; position: sticky; top: 12px; }
+  .big { display: flex; gap: 22px; margin: 12px 0 14px; }
+  .big div { display: grid; }
+  .big strong { font: 500 32px/1.1 var(--font-mono); }
+  .big small { font-size: 13px; color: var(--ink-muted); }
+  .plays { margin: 0 0 12px; padding: 0; list-style: none; font-size: 15px; }
+  .plays li { padding: 4px 0; display: flex; gap: 8px; }
+  .plays .who { font: 12px var(--font-mono); color: var(--ink-muted); width: 44px; flex: none; padding-top: 2px; }
+  .note { border-left: 2px solid var(--brass); padding: 8px 12px; background: color-mix(in srgb, var(--brass) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 15px; }
+  .note.swing { border-color: var(--loss); background: color-mix(in srgb, var(--loss) 8%, transparent); }
+  .better { margin-top: 16px; padding: 18px; }
+  .better ul { margin: 8px 0 0; padding-left: 18px; }
+  .better li { margin: 4px 0; }
+  .step { display: flex; gap: 6px; margin-top: 14px; }
+  .step button { border: 1px solid var(--line-strong); background: transparent; border-radius: 8px; padding: 4px 10px; cursor: pointer; color: var(--ink-muted); font-size: 13px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } .panel { position: static; order: -1; } .row { grid-template-columns: 34px 1fr 64px; } .row .them { grid-column: 2; } .row .life { grid-row: 1; grid-column: 3; } .row.head-row .them { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">Match page · option A</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Ember Rush · Bo3 · Dec 1, 2026</p>
+      <h1><b>Lost 1–2</b> vs Dimir Control</h1>
+      <div class="chips"><span class="pill"><i class="pip pip--R"></i><i class="pip pip--W"></i> Ember Rush</span><span class="pill">They showed <i class="pip pip--U"></i><i class="pip pip--B"></i></span></div>
+    </div>
+    <div class="games" role="tablist" aria-label="Games" id="games"></div>
+  </div>
+
+  <section class="card graph" aria-label="Life lead by turn">
+    <h2>Life lead</h2>
+    <p class="cap">Your life minus theirs at the end of each of your turns. Tap a turn, or use ← →.</p>
+    <svg id="g" role="img" aria-label="Life lead graph"></svg>
+    <div class="legend"><span style="--c:var(--win)">Ahead</span><span style="--c:var(--loss)">Behind</span><span style="--c:var(--brass)">Play flag</span><span style="--c:var(--ink-muted)">Big swing</span></div>
+  </section>
+
+  <div class="split">
+    <section class="card list" aria-label="Turn by turn">
+      <div class="row head-row"><span>Turn</span><span>You</span><span class="them">Them</span><span class="life">Life</span></div>
+      <div id="rows"></div>
+    </section>
+    <aside class="card panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <section class="card better"><h2 style="margin:0;font-size:17px">What you could do better</h2><ul id="better"></ul></section>
+  <p class="fan">Demo game. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</main>
+<script>
+const M = window.MATCH, T = M.turns; let sel = 3
+document.getElementById('games').innerHTML = M.games.map((g, i) => `<button class="g ${i === 0 ? 'is-on' : ''}" role="tab" aria-selected="${i === 0}">Game ${g.n}<i class="${g.r === 'Won' ? 'w' : 'l'}">${g.r}</i></button>`).join('')
+document.getElementById('better').innerHTML = M.better.map((b) => `<li>${b}</li>`).join('')
+function graph() {
+  const svg = document.getElementById('g'), W = svg.clientWidth || 900, H = 190, pad = 22
+  const d = T.map((t) => t.l[0] - t.l[1]), max = 12
+  const x = (i) => pad + i * (W - pad * 2) / (T.length - 1), y = (v) => H / 2 - v * (H / 2 - 16) / max
+  const line = d.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('')
+  const area = `${line}L${x(T.length - 1)},${y(0)}L${x(0)},${y(0)}Z`
+  let s = `<defs><clipPath id="up"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="dn"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath></defs>`
+  s += `<line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line-strong)"/>`
+  s += `<path d="${area}" fill="var(--win)" fill-opacity=".18" clip-path="url(#up)"/><path d="${area}" fill="var(--loss)" fill-opacity=".18" clip-path="url(#dn)"/>`
+  s += `<path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`
+  s += `<line x1="${x(sel)}" x2="${x(sel)}" y1="6" y2="${H - 16}" stroke="var(--petrol-text)" stroke-width="1.5"/>`
+  T.forEach((t, i) => {
+    s += `<text x="${x(i)}" y="${H - 1}" text-anchor="middle" font-family="DM Mono" font-size="11" fill="var(--ink-muted)">T${t.t}</text>`
+    if (t.tag === 'flag') s += `<rect x="${x(i) - 5}" y="2" width="10" height="10" rx="2.5" fill="var(--brass)"/>`
+    if (t.tag === 'swing' || t.tag === 'note') s += `<rect x="${x(i) - 4.5}" y="2.5" width="9" height="9" rx="2.5" fill="none" stroke="var(--ink-muted)" stroke-width="1.4"/>`
+    s += `<circle cx="${x(i)}" cy="${y(d[i])}" r="${i === sel ? 5 : 3}" fill="${i === sel ? 'var(--petrol-text)' : 'var(--ink)'}"/>`
+    s += `<rect x="${x(i) - 20}" y="0" width="40" height="${H}" fill="transparent" style="cursor:pointer" onclick="pick(${i})"/>`
+  })
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s
+}
+function rows() {
+  document.getElementById('rows').innerHTML = T.map((t, i) => `<button class="row ${i === sel ? 'is-on' : ''}" onclick="pick(${i})">${t.tag ? `<i class="flag ${t.tag === 'flag' ? '' : 'swing'}"></i>` : ''}<span class="tn">T${t.t}</span><span>${t.you.join(' · ')}</span><span class="them">${t.them.join(' · ')}</span><span class="life">${t.l[0]}–${t.l[1]}</span></button>`).join('')
+}
+function panel() {
+  const t = T[sel]
+  document.getElementById('panel').innerHTML = `<p class="eyebrow">Your turn ${t.t} of ${T.length}</p>
+  <div class="big"><div><strong>${t.l[0]}</strong><small>Your life</small></div><div><strong>${t.l[1]}</strong><small>Theirs</small></div><div><strong>${t.h[0]}–${t.h[1]}</strong><small>Cards in hand</small></div></div>
+  <ul class="plays">${t.you.map((p) => `<li><span class="who">You</span>${p}</li>`).join('')}${t.them.map((p) => `<li><span class="who">Them</span>${p}</li>`).join('')}</ul>
+  ${t.note ? `<p class="note ${t.tag === 'flag' ? '' : 'swing'}">${t.note}</p>` : ''}
+  <div class="step"><button onclick="pick(${Math.max(0, sel - 1)})">← Turn ${Math.max(1, t.t - 1)}</button><button onclick="pick(${Math.min(T.length - 1, sel + 1)})">Turn ${Math.min(T.length, t.t + 1)} →</button></div>`
+}
+function pick(i) { sel = i; graph(); rows(); panel() }
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') pick(Math.min(T.length - 1, sel + 1)); if (e.key === 'ArrowLeft') pick(Math.max(0, sel - 1)) })
+addEventListener('resize', graph)
+pick(sel)
+</script>
+</body>
+</html>
