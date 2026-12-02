@@ -1,5 +1,5 @@
 import { Link, useLocation, useParams } from 'react-router'
-import { applyFilter } from '../../core/analysis/filters'
+import { applyFilter, filterOptions } from '../../core/analysis/filters'
 import { useMatches, usePro, useServices } from '../../core/services/appServices'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock, ProTag } from '../account/ProLock'
@@ -14,7 +14,7 @@ import { Matchups } from './tabs/Matchups'
 import { Overview } from './tabs/Overview'
 import { Sideboard } from './tabs/Sideboard'
 import { Empty } from './parts'
-import { useFilter } from './useFilter'
+import { FILTER_SCOPES, useFilter } from './useFilter'
 import '../../components/chip.css'
 import './analysis.css'
 
@@ -50,7 +50,7 @@ export function AnalysisPage() {
         sub="Analysis · filter by period, deck and format"
         art={<PlotArt values={rolling(games, 20).map((r) => r.winRate)} />}
       />
-      <FilterBar filter={filter} set={setFilter} reset={resetFilter} decks={all} />
+      <FilterBar filter={filter} set={setFilter} reset={resetFilter} show={FILTER_SCOPES.analysis.keys} options={filterOptions(matches, filter, all)} />
       <div className="a-tabs" role="tablist" aria-label="Analysis">
         {TABS.map((t) => (
           <Link key={t.id} role="tab" aria-selected={t.id === tab} className={`a-tab ${t.id === tab ? 'is-on' : ''}`} to={`/app/analysis/${t.id}${search}`} replace>

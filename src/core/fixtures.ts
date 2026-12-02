@@ -157,12 +157,26 @@ const NEW_DECK_GAMES = [
     generateGames({ deck: deckById(id), bias: [0.6, 0.47, 0.52, 0.44][i], matches: 25, bo3Share: 0, startIso: '2026-09-01T00:00:00Z', days: 89, seed: 801 + i })),
 ].flat()
 
-export const FIXTURE_MATCHES: MatchResult[] = [...BASE_MATCHES, ...RUN_MATCHES, ...NEW_DECK_GAMES].sort(byDate)
+/**
+ * Demo games say which queue they were played in (Arena's event ids), so the Queue filter has
+ * something to show: about two constructed matches in three are ranked and the rest are the
+ * play queue; Brawl is its play queue. Limited games go by their run.
+ */
+const QUEUE_PREFIX: Partial<Record<Deck['format'], string>> = { Standard: '', Historic: 'Historic_', Pioneer: 'Explorer_', Timeless: 'Timeless_', Other: 'Alchemy_' }
+function withQueue(m: MatchResult): MatchResult {
+  const format = deckById(m.deckId).format
+  if (format === 'Limited') return m
+  if (format === 'Brawl') return { ...m, eventId: 'Play_Brawl' }
+  const ranked = hashSeed(m.matchId ?? m.id) % 3 !== 0
+  return { ...m, eventId: `${m.bo === 'Bo3' ? 'Traditional_' : ''}${QUEUE_PREFIX[format] ?? ''}${ranked ? 'Ladder' : 'Play'}` }
+}
+
+export const FIXTURE_MATCHES: MatchResult[] = [...BASE_MATCHES, ...RUN_MATCHES, ...NEW_DECK_GAMES].sort(byDate).map(withQueue)
 
 /** What a fake Sync "finds" in the log: newer games than the fixtures. */
 export const SYNC_NEW_MATCHES: MatchResult[] = makeMatches(
   's', '2026-11-30T00:00:00Z', 1, { 'ember-rush': 2, 'tidal-ward': 2, rootrot: 1, 'prism-court': 1 }, 11,
-).map((m) => enrich(m, deckById(m.deckId)))
+).map((m) => withQueue(enrich(m, deckById(m.deckId))))
 
 export const FIXTURE_RUNS: LimitedRun[] = [
   makeRun({ id: 'run-clockwork', kind: 'Quick Draft', set: 3, wins: 6, losses: 2, active: true, deck: deckById('clockwork'), startedAt: '2026-11-01T00:00:00Z' }, 900),

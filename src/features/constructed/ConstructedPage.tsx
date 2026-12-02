@@ -11,6 +11,9 @@ import '../../components/chip.css'
 import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
 import { RankHistory } from '../ranks/RankHistory'
+import { applyFilter, filterOptions } from '../../core/analysis/filters'
+import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
+import { FILTER_SCOPES, usePageFilter } from '../analysis/useFilter'
 
 /** Other: Alchemy, Pauper, Gladiator and the like share a page, offered only once one was played (as the live app does). */
 const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless', 'Other']
@@ -19,13 +22,19 @@ export function ConstructedPage() {
   const { format: raw } = useParams()
   const { decks } = useServices()
   const matches = useMatches()
-  if (raw && !FORMATS.includes(raw as Format)) return <Navigate to="/app/constructed" replace />
-  const format = (raw as Format) ?? 'Standard'
+  const known = !raw || FORMATS.includes(raw as Format)
+  const format = known ? ((raw as Format) ?? 'Standard') : 'Standard'
   // Each game counts in the format it was played in; a deck shows under every format it was played in.
   const formatOf = (m: (typeof matches)[number]) => gameFormat(m, (id) => decks.getDeck(id))
-  const games = matches.filter((m) => formatOf(m) === format)
+  const played = matches.filter((m) => formatOf(m) === format)
+  // The live app's Constructed filters: deck, period, match type and queue (the format is the tabs). One filter for every tab.
+  const { filter, set, reset, search } = usePageFilter(FILTER_SCOPES.constructed, { deckIds: [...new Set(played.map((m) => m.deckId))] })
+  if (!known) return <Navigate to="/app/constructed" replace />
+  const all = decks.listDecks()
+  const games = applyFilter(played, filter, all)
+  const hidden = played.length > 0 && games.length === 0
   const tabs = FORMATS.filter((f) => f !== 'Other' || f === format || matches.some((m) => formatOf(m) === 'Other'))
-  const fDecks = decks.listDecks().filter((d) => d.format === format || games.some((m) => m.deckId === d.id))
+  const fDecks = all.filter((d) => (filter.deckId === 'all' ? d.format === format || played.some((m) => m.deckId === d.id) : d.id === filter.deckId))
   const p = formatProfile(games, fDecks)
   return (
     <section className="container fmt">
@@ -35,11 +44,13 @@ export function ConstructedPage() {
         sub={<>Constructed · <span className="num">{p.games}</span> {p.games === 1 ? 'game' : 'games'} with <span className="num">{fDecks.length}</span> {fDecks.length === 1 ? 'deck' : 'decks'}</>}
         nav={
           <nav className="fmt-chips" aria-label="Formats">
-            {tabs.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
+            {tabs.map((f) => <Link key={f} to={`/app/constructed/${f}${search()}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
           </nav>
         }
       />
       <RankStrip ladder="Constructed" />
+      <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.constructed.keys} options={filterOptions(played, filter, all)} />
+      {hidden ? <FilterEmpty /> : <>
       <FormatProfileView p={p} name={format} />
       <div className="panel-card">
         <h2 className="panel-card__h">{format} decks</h2>
@@ -60,6 +71,7 @@ export function ConstructedPage() {
           })}
         </ul>
       </div>
+      </>}
       <div className="panel-card rank-history-card">
         <h2 className="panel-card__h">Constructed rank by season</h2>
         <RankHistory ladders={['Constructed']} table />

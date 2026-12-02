@@ -4,7 +4,10 @@ import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
 import { formatProfile } from '../../core/analysis/formatProfile'
-import { isTrophy } from '../../core/limited/runs'
+import { gamesOfRun, isTrophy } from '../../core/limited/runs'
+import { applyFilter, filterOptions, isDefaultFilter } from '../../core/analysis/filters'
+import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
+import { FILTER_SCOPES, usePageFilter } from '../analysis/useFilter'
 import { gameFormat } from '../../core/stats'
 import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
@@ -16,18 +19,28 @@ const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' 
 export function LimitedPage() {
   const { decks } = useServices()
   const matches = useMatches() // first: re-renders after a Sync, before the runs are read
-  const runs = [...decks.listRuns()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  const everyRun = [...decks.listRuns()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  const all = decks.listDecks()
+  const played = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === 'Limited')
+  // The live app's Limited filters, less its event type and deck: set, period and match type.
+  const { filter, set, reset } = usePageFilter(FILTER_SCOPES.limited)
+  const ctx = { runs: everyRun }
+  const games = applyFilter(played, filter, all, ctx)
+  const hidden = played.length > 0 && games.length === 0
+  // A run is shown whole (its record is the event's) when any of its games passes the filter.
+  const runs = isDefaultFilter(filter, FILTER_SCOPES.limited.keys) ? everyRun : everyRun.filter((r) => gamesOfRun(r, games).length > 0)
   const done = runs.filter((r) => !r.active)
   const avgWins = done.length ? done.reduce((n, r) => n + r.wins, 0) / done.length : null
   // The prize is known only where the data has it (demo runs): Arena's log doesn't say.
   const prizes = runs.some((r) => r.gems != null)
-  const games = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === 'Limited')
-  const lDecks = decks.listDecks().filter((d) => d.format === 'Limited' || games.some((m) => m.deckId === d.id))
+  const lDecks = all.filter((d) => d.format === 'Limited' || played.some((m) => m.deckId === d.id))
   const p = formatProfile(games, lDecks)
   return (
     <section className="container fmt">
       <FormatHeader title="Limited" profile={p} sub={<>Drafts and sealed · <span className="num">{runs.length}</span> {runs.length === 1 ? 'run' : 'runs'}, <span className="num">{p.games}</span> games</>} />
       <RankStrip ladder="Limited" />
+      <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.limited.keys} options={filterOptions(played, filter, all, ctx)} />
+      {hidden ? <FilterEmpty /> : <>
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: `repeat(${prizes ? 4 : 3}, minmax(0, 1fr))` }}>
           <div><dt>Finished runs</dt><dd className="num">{done.length}</dd></div>
@@ -58,6 +71,7 @@ export function LimitedPage() {
           )
         })}
       </ul>
+      </>}
       <div className="panel-card rank-history-card">
         <h2 className="panel-card__h">Limited rank by season</h2>
         <RankHistory ladders={['Limited']} table />
