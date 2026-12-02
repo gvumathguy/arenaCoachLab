@@ -45,8 +45,10 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
 @keyframes pop-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Tracker */
-.pop-track { flex: none; display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--pop-radius); background: var(--surface); border: 1px solid var(--line); }
-.pop-tl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pop-track { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'line link' 'lc lc'; align-items: baseline; gap: 6px 8px; padding: 8px 10px; border-radius: var(--pop-radius); background: var(--surface); border: 1px solid var(--line); }
+.pop-track .pop-yours { grid-area: line; }
+.pop-track .pop-picks-link { grid-area: link; }
+.pop-track .pop-lc { grid-area: lc; }
 .pop-yours { font-size: 12px; color: var(--ink-muted); min-width: 0; }
 .pop-yours b { font: 500 12px var(--font-mono); color: var(--ink); }
 .pop-picks-link { display: inline-flex; align-items: center; gap: 2px; flex: none; border: 0; background: none; padding: 0; min-height: 24px; color: var(--petrol-text); font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -165,6 +167,13 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
   .pop-root .pop-main { padding-top: 10px; padding-bottom: 10px; }
   .pop-lc { grid-template-columns: minmax(0, 1fr); }
   .pop-hero-name { font-size: 16px; }
+  /* The tracker line gets the full width; Your picks sits beside the lane. */
+  .pop-track { grid-template-areas: 'line line' 'lc link'; align-items: center; gap: 4px 10px; padding: 7px 10px; }
+  .pop-list { gap: 4px; }
+  .pop-list--yours { padding-top: 6px; }
+  .pop-hero { padding: 7px 10px; }
+  .pop-row { padding-top: 3px; padding-bottom: 3px; }
+  .pop-root .pop-foot { padding-top: 6px; padding-bottom: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

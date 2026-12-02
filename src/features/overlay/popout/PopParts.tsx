@@ -149,12 +149,10 @@ export const Chevron = ({ left }: { left?: boolean }) => (
 export const PopTracker = forwardRef<HTMLButtonElement, { model: DraftModel; onPicks?: () => void; curve?: boolean }>(function PopTracker({ model, onPicks, curve = true }, ref) {
   return (
     <section className="pop-track" aria-label="Your colours">
-      <div className="pop-tl">
-        <YoursLine model={model} />
-        {onPicks && model.rows.length > 0 && (
-          <button ref={ref} type="button" className="pop-picks-link" onClick={onPicks}>Your picks <Chevron /></button>
-        )}
-      </div>
+      <YoursLine model={model} />
+      {onPicks && model.rows.length > 0 && (
+        <button ref={ref} type="button" className="pop-picks-link" onClick={onPicks}>Your picks <Chevron /></button>
+      )}
       <div className={`pop-lc ${curve ? '' : 'pop-lc--lane'}`}>
         <PopLane model={model} />
         {curve && <div className="pop-reg"><PopCurve cards={model.counted} label="Counted picks by mana value" /></div>}
