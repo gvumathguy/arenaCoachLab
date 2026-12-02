@@ -16,7 +16,7 @@ import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
-import { InMemoryLadderService, type LadderService } from './ladderService'
+import { InMemoryLadderService, type LadderService, type LadderStore } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
 import { FakeSyncService, type SyncService } from './syncService'
 
@@ -60,6 +60,13 @@ function social(decks: DeckRepository) {
   return { ready: new LocalReadyService(FRIENDS_READY), share, admin: new FakeAdminService() }
 }
 
+/** localStorage, read only when used (a sandboxed frame may deny it; the ladder service catches that). */
+const browserStore: LadderStore = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+  removeItem: (k) => localStorage.removeItem(k),
+}
+
 const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES, { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
 
 /**
@@ -77,12 +84,18 @@ export function createAppServices(): AppServices {
   const sync = new LogSyncService(logs, cards, decks, { replays })
   const settings = new LocalSettingsStore()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
-  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear() } })
+  // Ladders saved in this browser go too: they hold your name and results.
+  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset() } })
+  const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
+    store: browserStore,
+    isAdmin: () => auth.user()?.admin ?? false,
+    you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
+  })
   return {
     decks,
     sync,
     coach: new FakeCoachService(decks, { cards }),
-    ladders: new InMemoryLadderService(FIXTURE_LADDERS),
+    ladders,
     settings,
     brain: { entries: () => BRAIN_ENTRIES },
     cards,
@@ -103,16 +116,18 @@ export function createAppServices(): AppServices {
 /** All fakes (tests). `pro`: the account has every plan (for tests of Pro features). */
 export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pro?: boolean } = {}): AppServices {
   const decks = demoRepo()
+  const acc = accounts(opts.pro)
   return {
     decks,
     sync: new FakeSyncService(decks, SYNC_NEW_MATCHES, { stepMs: opts.stepMs }),
     coach: new FakeCoachService(decks, { delayMs: opts.delayMs }),
-    ladders: new InMemoryLadderService(FIXTURE_LADDERS),
+    // No saved copy in tests; made-up opponents confirm at once.
+    ladders: new InMemoryLadderService(FIXTURE_LADDERS, { confirmDelayMs: 0, isAdmin: () => acc.auth.user()?.admin ?? false }),
     settings: new LocalSettingsStore(),
     brain: { entries: () => BRAIN_ENTRIES },
     cards: new InMemoryCardService(),
     logs: new InMemoryLogSource(),
-    ...accounts(opts.pro),
+    ...acc,
     ...social(decks),
     ratings: new InMemoryRatingsService(),
     replays: new MemoryReplayStore(),

@@ -91,6 +91,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
               </div>
               <div className="deck-head__actions">
                 <button type="button" className="chip chip--sm" onClick={() => setExporting(true)}>Export</button>
+                <Link className="chip chip--sm deck-head__analysis" to={`/app/analysis?deck=${encodeURIComponent(deck.id)}`}>Analysis for this deck</Link>
                 <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}&from=deck`}>
                   Ask the coach about this deck
                 </Link>

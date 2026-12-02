@@ -129,35 +129,6 @@ export interface Commander {
   deckId: string
 }
 
-export interface LadderPlayer {
-  id: string
-  name: string
-  rating: number
-  wins: number
-  losses: number
-  deckName: string
-  colors: ManaColor[]
-  you?: boolean
-}
-
-export interface LadderMatch {
-  id: string
-  a: string
-  b: string
-  winner: string
-  playedAt: string
-}
-
-export interface Ladder {
-  id: string
-  name: string
-  season: string
-  /** Ended ladders keep their standings and take no more results. */
-  ended?: boolean
-  players: LadderPlayer[]
-  matches: LadderMatch[]
-}
-
 export type RankTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Mythic'
 
 /** Arena has two ranked ladders: Constructed (every constructed format) and Limited. */
@@ -181,4 +152,119 @@ export interface RankInfo {
   lost?: number
   /** When this rank was seen (ISO). */
   at?: string
+}
+
+// ---------------------------------------------------------------------------
+// Ladders, as the live app keeps them (mtgArenaCoach ladder_service.dart).
+// Ratings are never stored: standings are replayed from the matches
+// (core/ladders/rules.ts). Times are ISO 8601, UTC.
+
+export type LadderScoring = 'elo' | 'points' | 'wager'
+/** Open: anyone joins at once. Approve: the organizer approves each player (live: "invite"). */
+export type LadderAccess = 'open' | 'approve'
+export type LadderStatus = 'active' | 'paused' | 'ended'
+
+/** A later part of the season played in another format, from `from`. */
+export interface LadderPhase {
+  format: string
+  from: string
+}
+
+/** A ladder's settings and constraints (everything but its players and matches). */
+export interface LadderSettings {
+  id: string
+  name: string
+  /** The Lab's season label ("Season 4"), shown next to the dates. */
+  season: string
+  description: string
+  /** The first format (one of the live app's ladder formats). */
+  format: string
+  phases: LadderPhase[]
+  bestOf: 1 | 3
+  access: LadderAccess
+  scoring: LadderScoring
+  maxPlayers: number
+  startsAt: string
+  endsAt: string
+  /** Entries close (and play starts) at this time; null: open all season, play from the start. */
+  joinBy: string | null
+  status: LadderStatus
+  /** Nobody new can join or ask to. */
+  locked: boolean
+  ownerId: string
+  ownerName: string
+  /** Players the creator made mods. */
+  mods: string[]
+  /** The lowest Arena rank that may join; null: anyone. */
+  minRank: RankTier | null
+  /** Most matches against the same opponent in 7 days; 0: no limit. */
+  maxPerOpponentWeek: number
+  /** Late entry: wins count this % less per day late (0-50; 0: no penalty). */
+  latePenaltyPct: number
+  /** Matches must come from the reporter's synced Arena log. */
+  requireLog: boolean
+}
+
+/** A player's entry on a ladder, as stored. */
+export interface LadderEntry {
+  id: string
+  name: string
+  status: 'active' | 'pending'
+  joinedAt: string
+  /** In-game name (no tag), to find matches against them in the log. */
+  arenaName?: string
+  discord?: string
+  /** Their public profile's id, when they share one. */
+  shareId?: string
+  /** "Ready to play" until this time. */
+  readyUntil?: string
+  deckName: string
+  colors: ManaColor[]
+  /** The Lab's player (the acting user). */
+  you?: boolean
+}
+
+export interface LadderMatch {
+  id: string
+  reporterId: string
+  opponentId: string
+  /** The reporter's result: who won and the score. */
+  winnerId: string
+  score: string
+  status: 'pending' | 'confirmed' | 'disputed'
+  reportedAt: string
+  /** When it was played, from the Arena log. */
+  playedAt?: string
+  /** From the reporter's Arena log: the same Arena match counts once. */
+  arenaMatchId?: string
+  /** The opponent's own entry of the result, when they entered one. */
+  claimWinnerId?: string
+  claimScore?: string
+  /** The player who raised a disputed match to the mods. */
+  escalatedBy?: string
+  /** Who corrected the result (the creator, a mod or an admin). */
+  editedBy?: string
+}
+
+/** A player on a ladder, with their standing worked out from the matches. */
+export interface LadderPlayer extends LadderEntry {
+  /** Elo rating or points: exact (show it with `showRating`). Pending players sit at the start. */
+  rating: number
+  wins: number
+  losses: number
+  /** Joined late: wins count this % less (Wager: fewer starting points). */
+  latePct: number
+  daysLate: number
+}
+
+/** A ladder as stored: settings, entries and matches (no ratings). */
+export interface LadderRecord extends LadderSettings {
+  players: LadderEntry[]
+  matches: LadderMatch[]
+}
+
+/** A ladder as screens read it: players carry their standing. */
+export interface Ladder extends LadderSettings {
+  players: LadderPlayer[]
+  matches: LadderMatch[]
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIXTURE_DECKS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
+import { createFakeServices } from '../../core/services/appServices'
 import { formatCounts } from './deckPicker'
 
 const PICKABLE = FIXTURE_DECKS.filter((d) => d.format !== 'Brawl')
@@ -53,6 +54,14 @@ describe('DeckPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/coach/i)
     await userEvent.click(screen.getByRole('link', { name: /back to ember rush/i }))
     expect(await screen.findByRole('link', { name: /ask the coach about this deck/i })).toBeInTheDocument()
+  })
+
+  it('"Analysis for this deck" opens Analysis filtered to that deck', async () => {
+    sessionStorage.clear()
+    renderApp('/app/decks/ember-rush', createFakeServices({ stepMs: 0, delayMs: 0, pro: true }))
+    await userEvent.click(await screen.findByRole('link', { name: /analysis for this deck/i }))
+    const filters = await screen.findByRole('group', { name: 'Filters' })
+    expect(within(filters).getByLabelText(/deck/i)).toHaveValue('ember-rush')
   })
 
   it('the tab strip scrolls sideways instead of overflowing the page', async () => {

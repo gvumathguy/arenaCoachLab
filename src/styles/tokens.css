@@ -23,7 +23,7 @@
   --brass: #d4b06a;
   --on-brass: #1b1408;     /* text on a brass fill */
   --win: #8fc0a0;
-  --loss: #d98c82;
+  --loss: #dd938a;
   /* Warnings, cautions and other negatives ("Watch out for", play flags to check, sync problems).
      Loss's red, warmer and more saturated: related to loss, never confused with a loss chip.
      Brass has one job: highlights and the primary action. */

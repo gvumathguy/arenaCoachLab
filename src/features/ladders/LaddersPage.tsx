@@ -9,6 +9,8 @@ import '../../components/sheet.css'
 import { useState } from 'react'
 import { NewLadderSheet } from './LadderSheets'
 import { ReadyToPlay } from '../social/ReadyToPlay'
+import { nowMs } from '../../core/clock'
+import { byStanding, isOver, showRating } from '../../core/ladders/rules'
 
 export function LaddersPage() {
   const ladders = useLadders()
@@ -26,14 +28,15 @@ export function LaddersPage() {
       <NewLadderSheet open={open} onClose={() => setOpen(false)} />
       <ul className="cards3" aria-label="Ladders">
         {ladders.map((l) => {
-          const you = l.players.find((p) => p.you) ?? l.players[0]
-          const rank = [...l.players].sort((a, b) => b.rating - a.rating).findIndex((p) => p.you) + 1
+          const you = l.players.find((p) => p.you && p.status === 'active')
+          const rank = l.players.filter((p) => p.status === 'active').sort(byStanding).findIndex((p) => p.you) + 1
+          const ended = isOver(l, nowMs())
           return (
             <li key={l.id}>
               <Link to={`/app/ladders/${l.id}`} className="fcard card-link"><CardArrow />
-                <span className="fcard__top"><span className="fcard__name">{l.name}</span><span className={`badge ${l.ended ? '' : 'badge--live'}`}>{l.ended ? `${l.season} · ended` : l.season}</span></span>
-                <span className="fcard__meta">{l.players.length} players · {l.matches.length} matches</span>
-                <span className="fcard__stats"><span>You: #{rank} · {you.wins}–{you.losses}</span><span className="fcard__big num">{you.rating}</span></span>
+                <span className="fcard__top"><span className="fcard__name">{l.name}</span><span className={`badge ${ended ? '' : 'badge--live'}`}>{ended ? `${l.season} · ended` : l.season}</span></span>
+                <span className="fcard__meta">{l.players.filter((p) => p.status === 'active').length} players · {l.matches.length} matches</span>
+                {you && <span className="fcard__stats"><span>You: #{rank} · {you.wins}–{you.losses}</span><span className="fcard__big num">{showRating(l.scoring, you.rating)}</span></span>}
               </Link>
             </li>
           )

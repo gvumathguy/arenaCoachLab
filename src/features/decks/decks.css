@@ -60,7 +60,7 @@
 .deck-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
 .deck-head__meta { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-muted); font-size: 14px; }
 .deck-head h1 { font-size: clamp(36px, 5.6vw, 60px); font-weight: 500; letter-spacing: -0.035em; margin-top: var(--space-3); }
-.deck-head__ask { text-decoration: none; }
+.deck-head__ask, .deck-head__analysis { text-decoration: none; }
 
 /* Stats */
 .deck-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--space-4); }

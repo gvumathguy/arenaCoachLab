@@ -21,6 +21,9 @@ app.html#/app/limited
 app.html#/app/limited/run-1
 app.html#/app/brawl
 app.html#/app/ladders
+app.html#/app/ladders/friday
+app.html#/app/ladders/office
+app.html#/app/ladders/friday/players/you
 app.html#/app/export
 app.html#/app/overlay
 app.html#/app/settings

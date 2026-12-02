@@ -2,28 +2,24 @@ import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../../test/renderApp'
-import { elo, InMemoryLadderService } from '../../core/services/ladderService'
+import { InMemoryLadderService, YOU_ID } from '../../core/services/ladderService'
+import { NOW_MS } from '../../core/clock'
 import { LocalReadyService, LocalShareService } from '../../core/services/socialService'
 import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
 
 describe('ladders', () => {
-  it('Elo moves ratings by expected score', () => {
-    expect(elo(1500, 1500, true)).toEqual([1516, 1484])
-    const [a] = elo(1700, 1300, true)
-    expect(a - 1700).toBeLessThan(5)
-  })
-  it('creates a ladder, adds players, records results and ends it', () => {
-    const s = new InMemoryLadderService([])
-    const id = s.create('Friday Night', '', { name: 'Me', deckName: 'Ember' })
-    s.addPlayer(id, 'Sam')
-    s.addPlayer(id, 'sam')
+  it('creates a ladder, adds players, records results (Elo from the matches) and ends it', async () => {
+    const s = new InMemoryLadderService([], { confirmDelayMs: 0, now: () => NOW_MS })
+    const id = await s.create({ name: 'Friday Night', season: '' })
+    await s.addPlayer(id, 'Sam')
+    await expect(s.addPlayer(id, 'sam')).rejects.toThrow(/already/)
     const l = s.get(id)!
     expect(l.season).toBe('Season 1')
     expect(l.players).toHaveLength(2)
-    s.recordMatch(id, 'you', l.players[1].id, 'you')
-    expect(s.player(id, 'you')).toMatchObject({ wins: 1, rating: 1516 })
-    s.end(id)
-    s.recordMatch(id, 'you', l.players[1].id, 'you')
+    await s.reportMatch(id, { opponentId: l.players[1].id, winnerId: YOU_ID, score: '1-0' })
+    expect(s.player(id, YOU_ID)).toMatchObject({ wins: 1, rating: 1516 })
+    await s.setStatus(id, 'ended')
+    await expect(s.reportMatch(id, { opponentId: l.players[1].id, winnerId: YOU_ID, score: '1-0' })).rejects.toThrow(/isn’t taking results/)
     expect(s.get(id)!.matches).toHaveLength(1)
   })
   it('the New ladder sheet opens the new ladder', async () => {
