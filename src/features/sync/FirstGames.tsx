@@ -1,5 +1,7 @@
 import { FIRST_GAMES } from '../../core/firstGames'
-import { useAutoSync, useLogSource, useServices, useSettings, useSyncState } from '../../core/services/appServices'
+import { sanitize } from '../../core/coachQuota'
+import { useAutoSync, useLogFolder, useLogSource, useServices, useSettings, useSyncState } from '../../core/services/appServices'
+import { detectOs } from '../../core/services/logSource'
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
 import { ConnectLog } from './ConnectLog'
 import './sync.css'
@@ -23,8 +25,10 @@ export function PlayAGameFirst() {
   const { logs } = useServices()
   const kind = useLogSource()
   const autoSync = useSettings().autoSync
+  const folder = useLogFolder()
   const phone = useMediaQuery(PHONE_QUERY) && !logs.canPickFolder()
   const text = phone ? FIRST_GAMES.phone
+    : kind === 'folder' && folder.state === 'no-log' ? FIRST_GAMES.noLog(sanitize(folder.name, 80), detectOs() === 'mac')
     : kind === 'folder' ? (autoSync ? FIRST_GAMES.watching(logs.label()) : FIRST_GAMES.folderNoAuto(logs.label()))
     : kind === 'files' ? FIRST_GAMES.uploaded(logs.label())
     : FIRST_GAMES.connectFirst

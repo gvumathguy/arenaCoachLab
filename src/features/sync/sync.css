@@ -25,8 +25,7 @@
 .reconnect {
   display: flex; align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: wrap;
   margin: var(--space-3) var(--space-5) 0; padding: var(--space-3) var(--space-4);
-  border-radius: 10px; border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-left: 3px solid var(--warn);
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  border-radius: 10px; border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);  background: color-mix(in srgb, var(--warn) 10%, transparent);
 }
 .reconnect p { margin: 0; flex: 1 1 320px; max-width: 70ch; }
 .reconnect__icon { color: var(--warn); flex: none; }
@@ -83,5 +82,7 @@
 .autosync__switch:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 6px; }
 .autosync__state { font-variant-numeric: tabular-nums; }
 .autosync__link { color: var(--petrol-text); }
+.autosync__warn { flex-basis: 100%; max-width: 46ch; color: var(--warn); font-weight: 600; }
+.sync-problem__safe { font-size: 14px; }
 @media (max-width: 560px) { .autosync__switch { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .autosync__track, .autosync__knob { transition: none; } }
