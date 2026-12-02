@@ -84,5 +84,5 @@ Test gate: <quick|release> pass on <what> — PASS | FAIL | BLOCKED
 Next: <what the builder should fix first>
 ```
 For a **new** failure (no matching lesson), include a drafted lesson in the
-`sss-lessons` format (title, topic, Problem, Fix, Why, Seen in). The conductor
+`sss-lessons` format (title, topic, Problem, Fix, Why, Seen in). The coordinator
 writes it to `.sss-brain/lessons/`; don't write files yourself.

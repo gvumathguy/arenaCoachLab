@@ -20,8 +20,10 @@ Don't edit by hand. Open a lesson file for the details.
 - [Keep the iOS minimum version (15.0) identical in the Podfile, project.pbxproj and AppFrameworkInfo.plist.](ios-build-minimum-version-everywhere.md) (tankMason, smashStack)
 
 ## other
+- [Agents that write files in parallel need isolated trees; give each its own git worktree and branch, or have it hand its writes back.](other-agents-parallel-isolated-trees.md) (arenaCoachLab)
 - [When a log parser handles one kind of data in a message and returns, check the same message can't also carry another kind; Arena's login message holds the rank and the deck list.](other-log-parser-combined-messages.md) (arenaCoachLab)
 - [When porting an app's stats, check the new numbers against the old app's own data export, and when a shared stat helper changes unit, update every caller and the label beside it.](other-porting-stats-check-old-export.md) (arenaCoachLab)
+- [Guarding a local edit against overwrite needs a three-way check of base, local and remote, not a checksum of the last delivered copy.](other-sync-guard-three-way-check.md) (arenaCoachLab)
 
 ## store-release
 - [Before an App Store submission, check export compliance, EULA and privacy links, usage strings and the ATT prompt.](store-release-apple-rejections.md) (tankMason, smashStack, peoplesMarket)
@@ -38,7 +40,7 @@ Don't edit by hand. Open a lesson file for the details.
 - [Run `set -o pipefail` before chaining build, test or commit commands that pipe through tail or grep.](tooling-pipes-hide-failures.md) (arenaCoachLab)
 
 ## web
-- [Measure every new text color in both themes, on each surface it actually sits on; a dark-only eyeball check misses failures.](web-contrast-both-themes-both-surfaces.md) (arenaCoachLab)
+- [Measure every text color in both themes against the real pixels behind it (surfaces, tints, decoration); a flat-token or dark-only check misses failures.](web-contrast-both-themes-both-surfaces.md) (arenaCoachLab)
 - [In a Vite/React app every component's CSS is global; prefix class names with the feature so two components can't share one.](web-css-class-names-collide.md) (arenaCoachLab)
 - [Wrap a screen-reader-only table in a hidden div; the visually-hidden class alone doesn't shrink a table.](web-hidden-table-stretches-page.md) (arenaCoachLab)
 - [Set hosting cache headers so web users get new builds.](web-hosting-cache-headers.md) (mtgArenaCoach)

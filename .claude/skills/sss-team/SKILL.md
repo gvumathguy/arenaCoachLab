@@ -1,82 +1,143 @@
 ---
 name: sss-team
-description: How work moves through the SSS agents (tester, UX, builder, and later marketing) and what only the main session does. Use when a task spans design, building and testing, when deciding which agent to call, when an agent hands back a result, or when adding a new SSS agent.
+description: How every SSS session works delegation-first - the main session coordinates and specialised agents (ux, builder, investigator, reviewer, tester, plugin agents) do the work, up to 4 at once. Use at the start of any task bigger than a trivial edit, when deciding which agent to brief, when an agent hands back, when an agent is idle, before merging or deploying, or when adding a new SSS agent.
 ---
 
 # SSS Team Skill
 
 ## Objective
-One brain, several focused agents, one conductor. Every agent reads the same
-standards and lessons, does one job well, and hands back a short structured
-result. The main session (the conductor) decides, commits, publishes and talks
-to the user. What any agent learns becomes a lesson every agent reads next time.
+The main session is the **coordinator**. It talks with the user, turns
+requests into short briefs, keeps several agents busy in parallel, reviews
+what comes back, and alone merges, deploys, runs brain-sync and keeps
+metrics. It builds only trivial edits itself (a typo, a one-line config, a
+lesson file); those still get the tester's quick pass and a pull request
+merged per standards (Git), with the reviewer optional. Conversations stay on direction; the agents do the work. Agents
+get better from the shared taste file, their notebooks and the lessons.
 
 ## The roster (`.claude/agents/`, synced from sssBrain)
-| Agent | Job | Skill it runs | Writes |
-|---|---|---|---|
-| `ux` | Find and vet inspiration, mock up 2-3 themes, recommend one | `ux-research` | `mockups/` only |
-| `builder` | One planned step, test-first | `app-architecture`, `write-tests`, TDD | Code and tests |
-| `tester` | Quick pass after each step, release pass before deploys | `test-gate` | Nothing (report only) |
-| `marketing` | Planned: launch copy, social, store listings (see `knowledge/agents.md` in sssBrain) | – | – |
+| Agent | Job | Writes |
+|---|---|---|
+| `ux` | References, 2-3 options with images, recommendation, ready-to-build spec; design library between assignments | `mockups/` and its notebook |
+| `builder` | One approved step, test-first, in its own worktree | Code and tests on its branch |
+| `investigator` | Bug to root cause and a failing regression test; bug hunts between assignments | Tests and scratch scripts on its own `investigate/` branch (never the fix) |
+| `reviewer` | Fresh-eyes code review of a finished diff | Nothing (report only) |
+| `tester` | Quick pass after each step, release pass before merges that deploy; audits between assignments | Nothing (report only) |
+| `marketing` | Planned: launch copy, social, store listings (sssBrain `knowledge/agents.md`) | – |
 
-Plugin agents the conductor can add to the flow when installed:
-`impeccable:impeccable-finish-reviewer` (a finished UI against its comp),
-`impeccable:impeccable-motion-reviewer` (timing and reduced motion),
-`impeccable:impeccable-asset-producer` (raster assets from approved mocks),
-`nimble:nimble-researcher` and `nimble:nimble-analyst` (fast web research and synthesis).
+Plugin agents, when installed: `impeccable:impeccable-finish-reviewer` (a
+finished UI against its spec or comp), `impeccable:impeccable-motion-reviewer`
+(timing, reduced motion), `impeccable:impeccable-asset-producer` (raster
+assets from approved mocks), `nimble:nimble-researcher` and
+`nimble:nimble-analyst` (web research and synthesis).
 
-## The flow
-1. **Is the look open?** (new product, redesign, new theme) → `ux`. Show the
-   user the mockups and get a pick before building screens.
-2. **Plan** in the main session (superpowers brainstorming and writing-plans).
-3. **For each plan step:** `builder` → `tester` quick pass. A FAIL goes back to
-   `builder` with the tester's report; don't start the next step on a FAIL.
-4. **Before any deploy, publish, or merge that deploys:** `tester` release pass.
-   Merge and publish only on PASS (standards: Claude merges its own pull
-   requests once checks pass).
-5. **After:** write any drafted lessons to `.sss-brain/lessons/`, merge, and run
-   brain-sync to send brain changes to sssBrain (never to other projects).
+## The queue and the cap
+- **At most 4 agents run at once.** Whenever one finishes, review its result
+  and start the next item right away, so nobody sits idle while there is work.
+- **Order:** assigned work first (what the user asked for, in the order the
+  plan needs it), then each agent's proactive list (below).
+- **Isolated trees.** Any agent that writes files works in its own git
+  worktree and branch, or hands its writes back in its report. The
+  coordinator's tree is the one the test gate, deploys and commits use; no
+  agent writes there except `ux` (mockups and its notebook only).
+  - Builders: `git worktree add ../<repo>-<topic> -b feature/<topic> <base>`,
+    on steps that don't touch the same files.
+  - Investigators, for assigned and proactive work: `git worktree add
+    ../<repo>-inv-<topic> -b investigate/<topic> <base>`. They hand back the
+    branch with the suite green (confirmed bugs marked `it.fails` or skipped
+    with a comment). A failing test reaches `main` only together with its
+    fix, unmarked.
+  - The coordinator merges branches one at a time and removes the worktree after.
+- Keep the queue in the session's task list: item, agent, base commit, status.
 
-Small, clear tasks can skip agents: the conductor can run the `test-gate`
-skill itself. Use an agent when a fresh, focused context helps: long builds,
-independent checks, research that would flood the main context.
+## UI work
+`ux` researches and prepares options → the user picks (for assigned work the
+coordinator may decide and say so when `preferences.md` settles it; proactive
+results always go to the user) → a second `ux` brief writes `spec.md` →
+`builder` implements the spec → `tester` → the Impeccable finish reviewer
+checks the finished UI against the spec, when installed.
 
-## Handoffs
-- Give an agent everything it needs in the request: the step or brief, the
-  spec path, the base commit, what "done" means. It sees nothing else.
-- Agents answer in their report format (`ux-research`, the builder's hand-back,
-  `test-gate`). Read the verdict line first.
-- Agents can't call each other; the conductor passes results along, trimmed to what the next one needs.
-- On the "SSS projects" cloud environment, the setup script copies the agents to
-  `~/.claude/agents/`, so they are callable by name in every new session.
-- A session only knows the agents that existed when it started. Right after
-  brain-sync adds or changes one, run it as `general-purpose` with "You are the
-  <name> agent: read `.claude/agents/<name>.md` and follow it exactly", the
-  same tool limits stated in the prompt, and its model; new sessions get it by name.
+## The order every change follows
+1. **Lessons** for the area (`sss-lessons`, `.sss-brain/lessons/INDEX.md`),
+   passed into the brief.
+2. **Build:** `builder`, with a `tester` quick pass after each step. A FAIL
+   goes back to the builder with the tester's report. Bugs start with
+   `investigator`; its failing test goes to the builder.
+3. **Release checks in parallel:** `reviewer` on the diff and `tester` release
+   pass. Fix what either finds (builder), rerun until APPROVE and PASS.
+4. **Merge:** the coordinator commits, pushes, opens the pull request and
+   merges it pinned to the head sha (standards, Git), then checks every commit
+   reached `main` (`git merge-base --is-ancestor`). Never asks the user to merge.
+5. **Deploy** if the project deploys.
+6. **brain-sync** if brain files changed (lessons, preferences, skills, agents).
+7. **Metrics:** record what the project keeps (agent runs, passes and fails,
+   time to merge) in its brain log or metrics file.
 
-## Only the conductor
-Asks the user, approves designs, commits to shared branches, opens and merges
-pull requests, publishes artifacts, deploys, runs brain-sync (for the project
-being worked on), and writes
-lessons into the brain.
+## Handoff briefs
+An agent sees only its brief. Every brief has:
+- **Goal:** one or two sentences, in the user's terms.
+- **Files:** the spec, plan step, files or areas to touch (or not touch).
+- **Base commit** (and worktree and branch, for builders).
+- **Done means:** the test, report or file that proves it.
+- **Constraints:** lessons for the area, preferences that apply, what it must not do.
 
-## The learning loop
-- Any report may carry a drafted lesson. The conductor checks it isn't already
-  covered (`lessons/INDEX.md`), writes it with the `sss-lessons` format, and
-  ships it with the change.
-- A failure seen twice (two projects or twice in one) is promoted into the
-  owning agent's skill: a known failure in `test-gate`, a rule in `ux-research`,
-  a pitfall in `app-architecture`, by a brain pull request.
-- When an agent couldn't do something (missing tool, connector, SDK), add it
-  to the gaps in sssBrain's `knowledge/agents.md`.
+Agents answer in their hand-back format; read the verdict line first. They
+can't call each other; pass results along, trimmed to what the next one needs.
+
+## Proactive work: research only
+Between assignments, agents prepare; nothing reaches the app or `main` until
+the user picks a direction or asks.
+- `ux`: the design library (`mockups/library/<area>/`, `INDEX.md`), vetted
+  sites, options with a recommendation.
+- `investigator`: likely bugs in the roadmap's areas, as known-failure tests
+  on its own `investigate/` branch and a short report.
+- `tester`: audits of the deployed or preview app, coverage gaps.
+- `builder`: implementation notes for queued items (in its report), never
+  unapproved builds.
+- `reviewer`: on request only.
+Point them at the project's roadmap or checklist (`docs/PARITY.md`, open
+tasks) with a hint when you have one. Show the user the results as a
+direction to pick, in a line or two, with your recommendation.
+
+## How agents learn
+- **Taste:** every agent reads `.sss-brain/preferences.md` and may propose
+  additions; only the coordinator writes them, and adds the user's
+  corrections that apply beyond the task.
+- **Notebooks:** each agent has project notes in `docs/agents/<agent>.md`
+  (what it learned here, open threads, what it would do next). Agents put a
+  `Notebook update:` in their report and the coordinator writes it once, in
+  its own tree; only `ux`, which works in the coordinator's tree on mockups,
+  writes its own.
+- **Lessons:** any report may carry a drafted lesson. Check it isn't covered
+  (`lessons/INDEX.md`), write it in the `sss-lessons` format, ship it with
+  the change. A failure seen twice goes into the owning agent's skill by a
+  brain pull request.
+- **Gaps:** a missing tool, connector or SDK goes in sssBrain's
+  `knowledge/agents.md`.
+
+## Only the coordinator
+Asks the user, approves or states design decisions, commits to shared
+branches, opens and merges pull requests, publishes artifacts, deploys, runs
+brain-sync (for the project being worked on), keeps metrics, and writes
+lessons, preferences and agents' notebooks. Proactive output
+(`mockups/library/**`, `docs/agents/*.md`, investigators' reports) goes in
+the coordinator's own docs-only pull request at the end of each item or the
+session, never mixed into a feature pull request.
+
+## New agents mid-session
+A session only knows the agents that existed when it started. Right after
+brain-sync adds or changes one, run it as `general-purpose` with "You are the
+<name> agent: read `.claude/agents/<name>.md` and follow it exactly", its tool
+limits stated in the prompt, and its model. New sessions get it by name (on
+the "SSS projects" cloud environment the setup script copies agents to
+`~/.claude/agents/`).
 
 ## Adding an agent
 1. Write down the job in one sentence and what it must never do.
-2. Put its knowledge in a skill (`plugins/sss-brain/skills/<name>/`), so the
-   conductor can use it without the agent.
+2. Put its knowledge in a skill (`plugins/sss-brain/skills/<name>/`) or reuse
+   one, so the coordinator can do the job without the agent.
 3. Add `plugins/sss-brain/agents/<name>.md`: frontmatter `name`, a specific
-   `description` (it decides when the agent is used), the smallest `tools` list,
-   `model`; body: start-of-run reading, rules, hand-back format.
-4. Add it to the roster above and to `knowledge/agents.md` with its capabilities and gaps.
-5. `claude plugin validate .`, pull request, merge. Projects get it when someone
-   working on them updates their brain.
+   `description`, the smallest `tools` list, `model`; body: start-of-run
+   reading (standards, preferences, notebook, lessons), rules, between
+   assignments, notebook, hand-back format.
+4. Add it to the roster above and to `knowledge/agents.md`.
+5. `claude plugin validate .`, the scripts' tests, pull request, merge.

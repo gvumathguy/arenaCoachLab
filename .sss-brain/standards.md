@@ -12,10 +12,10 @@ intent; see the `web-*` lessons. A project's own CLAUDE.md overrides this.
 - Match existing patterns. Make the smallest change that solves the problem.
 - Call out new dependencies, public API changes, and file deletions.
 - Finish with: what changed, how it was verified (or that it wasn't), and risks.
-- Every change, in this order, without asking or waiting between steps: (1) read the lessons for the area (`sss-lessons`); (2) build, with the tester's quick pass (`test-gate`) after each step; (3) `code-review` skill, fix what it finds; (4) commit, push, open the pull request; (5) tester release pass, fix and rerun until PASS; (6) merge it yourself (see Git) and check every commit reached `main`; (7) deploy if the project deploys; (8) brain-sync if brain files changed. Report at the end.
+- Delegation-first: the main session coordinates (talks with the user, briefs agents, up to 4 at once, reviews, and alone merges, deploys and runs brain-sync) and builds only trivial edits itself. The `sss-team` skill has the roles and the order every change follows; run it without asking or waiting between steps, never ask the user to merge, and report at the end.
 
 ## Growing the team brain
-The brain lives in every project: `.sss-brain/` (standards, lessons, templates), the skills in `.sss-brain/manifest.txt` and the agents in `.sss-brain/agents.txt`. Projects pull brain changes: a project is updated only when someone working on it wants it (brain-sync skill, this project only), and the session-start note says when its copy is behind. Never change another project's code, branches or pull requests unless someone working on that project asks.
+The brain lives in every project: `.sss-brain/` (standards, team taste in `preferences.md`, lessons, templates), the skills in `.sss-brain/manifest.txt` and the agents in `.sss-brain/agents.txt`. Projects pull brain changes: a project is updated only when someone working on it wants it (brain-sync skill, this project only), and the session-start note says when its copy is behind. Never change another project's code, branches or pull requests unless someone working on that project asks.
 - Before finishing any change that will be pushed, ask: did this teach something reusable across SSS projects (a pitfall, root cause, fix, pattern, store or Firebase gotcha, better workflow)? Most changes don't; then do nothing.
 - If it did, record it without asking: it's part of finishing the change. Use the sss-lessons skill to update the matching lesson or add one under `.sss-brain/lessons/`, put it in the same commit, and mention it in your summary. A user correcting your approach in a way that applies beyond this task counts too.
 - A rule every session must follow goes in `.sss-brain/standards.md` (keep it under 9,500 characters); a workflow step goes in that brain skill. Use the brain-update skill for these.
@@ -70,7 +70,7 @@ The brain lives in every project: `.sss-brain/` (standards, lessons, templates),
 - New and changed logic gets tests: models, parsers, services, rules, quotas, entitlement and ad gating, game rules. Every bug fix gets a test that fails without it.
 - Tests use the fakes from the services container, real-data fixtures, and no network. They pass in any time zone.
 - UI that must work on phones and desktops is tested at several widths. Long audits and perf tests run separately from the main suite.
-- Run the tester agent's quick pass (`test-gate` skill) after each build step, and its release pass before any deploy, publish or merge that deploys. When work spans agents (UX, builder, tester), follow the `sss-team` skill.
+- Run the tester agent's quick pass (`test-gate` skill) after each build step, and its release pass before any deploy, publish or merge that deploys. Agents and their order: the `sss-team` skill.
 - FlutterFlow-generated pages don't need tests; custom code does. Report tests as passing only after running them.
 
 ## Git and docs
