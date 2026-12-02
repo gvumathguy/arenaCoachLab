@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone C · Compact table</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<link rel="stylesheet" href="../_shared/frames.css">
+<link rel="stylesheet" href="../_shared/phone.css">
+<script src="../_shared/coach-data.js"></script>
+<script src="../_shared/phone-data.js"></script>
+<script src="../_shared/phone-screens.js"></script>
+<style>
+.pbar { padding: 4px 4px 12px; }
+.pbar__ic { width: 40px; height: 28px; border-radius: 8px; }
+.pbar__i.is-on .pbar__ic { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-strong); }
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 10px; gap: 6px; }
+.strip > div + div { border-left: 1px solid var(--line); padding-left: 10px; }
+.strip .val { font-size: 20px; }
+.tscroll { overflow-x: auto; overscroll-behavior-x: contain; box-shadow: none; }
+.mt { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 470px; width: 100%; }
+.mt th, .mt td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mt thead th { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+.mt th:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.mt tbody th { font-weight: 600; }
+.mt tr:last-child > * { border-bottom: 0; }
+.composer.typing { bottom: 0; padding-bottom: 14px; }
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 250px; background: var(--surface-2); display: grid; place-items: center; font: 12px var(--font-mono); color: var(--ink-muted); border-top: 1px solid var(--line); }
+.composer.over-kbd { bottom: 250px; }
+.sgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sgrid a { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: 14px; background: var(--surface-2); color: var(--ink-muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+.sgrid a svg { color: var(--grp); }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Arena Coach <em>LAB</em></div><span class="mocknote">Phone layout · option C of 3</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap wide">
+  <div class="intro"><h1>C · Compact table</h1><p>Closest to the Lab today. The bar is compact and steps aside while you type to the Coach. The dashboard packs three figures in a strip and a matchup table that keeps its first column fixed while the rest swipes. More is today’s grid sheet with group headings.</p></div>
+  <div class="frames">
+    <figure class="phone"><div class="screen" id="s1"></div><figcaption>Dashboard: a figure strip and a swipeable table</figcaption></figure>
+    <figure class="phone"><div class="screen" id="s2"></div><figcaption>Coach while typing: the bar steps aside</figcaption></figure>
+    <figure class="phone"><div class="screen" id="s3"></div><figcaption>More: the grid sheet, grouped</figcaption></figure>
+  </div>
+  <section class="notes"><div><h2>The bar</h2><ul><li>Compact (56px), labels on; current item gets an outlined steel-blue square.</li><li>Hides while the keyboard is up so the Coach composer gets the room; back the moment typing ends. It never hides on scroll (Material allows it, but not with a screen reader, and Apple warns people lose their place).</li></ul></div><div><h2>Dense stats at 390</h2><ul><li>A three-figure strip, then the matchup table with its first column pinned (NN/g: lock the row labels when a table must swipe).</li><li>The hint says it swipes; the cut-off column shows it too. The page itself never scrolls sideways.</li></ul></div><div><h2>Watch out</h2><ul><li>Grid tiles look alike, so More reads by icon more than by name.</li><li>A table is the densest option and the slowest to scan on a small screen; best kept for Analysis, not the dashboard.</li></ul></div></section>
+  <p class="fan" id="fan"></p>
+</main>
+<script>
+s1.innerHTML = `<div class="scr-body">${dashTable()}</div>${bar('dashboard')}`
+s2.innerHTML = `<div class="scr-body">${coachScreen({ composer: composer('over-kbd') })}</div><div class="kbd">Phone keyboard</div>`
+s3.innerHTML = `<div class="scr-body dim">${analysisBehind()}</div>${bar('analysis', true)}${sheetGrid()}`
+document.getElementById('fan').textContent = FAN
+</script>
+</body>
+</html>

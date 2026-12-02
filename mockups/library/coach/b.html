@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach B · Coach desk</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/coach-data.js"></script>
+<style>
+  .desk { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 0; max-width: 1360px; margin: 0 auto; min-height: calc(100vh - 57px); }
+  .threads { border-right: 1px solid var(--line); padding: 20px 14px; }
+  .threads .new { width: 100%; text-align: left; border: 1px solid var(--line-strong); background: transparent; border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; margin-bottom: 18px; }
+  .threads h2, .see h2 { font: 500 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); margin: 0 0 8px 4px; }
+  .th { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .th.is-on { background: var(--surface); box-shadow: inset 0 0 0 1px var(--card-edge); }
+  .th b { font-weight: 550; font-size: 14px; line-height: 1.35; }
+  .th small { font: 11px var(--font-mono); color: var(--ink-muted); }
+
+  .chat { padding: 22px clamp(16px, 3vw, 40px) 0; display: flex; flex-direction: column; }
+  .chead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--petrol-text); background: color-mix(in srgb, var(--petrol) 16%, transparent); }
+  .chead h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; flex: 1; min-width: 0; }
+  .scope { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px; }
+  .scope button { border: 0; background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink-muted); cursor: pointer; }
+  .scope button.is-on { background: var(--surface-2); color: var(--ink); }
+  .log { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 16px; flex: 1; align-content: start; max-width: 720px; }
+  .me { justify-self: end; max-width: 80%; background: var(--surface-2); padding: 10px 14px; border-radius: 14px 14px 4px 14px; }
+  .coach { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+  .av { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--petrol-text); background: color-mix(in srgb, var(--petrol) 14%, transparent); }
+  .coach p { margin: 0 0 10px; max-width: 62ch; }
+  .cite { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cite a { font-size: 13px; text-decoration: none; border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 10px; color: var(--ink); }
+  .cite a::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; box-shadow: inset 0 0 0 1.5px var(--loss); }
+  .cite a.flag::before { background: var(--brass); box-shadow: none; }
+  .composer { position: sticky; bottom: 0; padding: 16px 0; background: linear-gradient(transparent, var(--bg) 25%); max-width: 720px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { border: 1px solid var(--line-strong); background: transparent; border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .row { display: flex; gap: 10px; align-items: center; border: 1px solid var(--card-edge); background: var(--surface); border-radius: 14px; padding: 6px 6px 6px 14px; }
+  .row input { flex: 1; min-width: 0; border: 0; background: none; font: 16px var(--font-text); color: var(--ink); padding: 8px 0; outline: none; }
+  .send { width: 38px; height: 38px; border-radius: 10px; border: 0; background: var(--brass); color: var(--on-brass); display: grid; place-items: center; cursor: pointer; }
+  .quota { font-size: 12px; color: var(--ink-muted); margin: 8px 2px 0; }
+
+  .see { border-left: 1px solid var(--line); padding: 20px 18px; display: grid; gap: 16px; align-content: start; }
+  .see .card { padding: 14px; }
+  .see .card h3 { margin: 0 0 4px; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin-top: 8px; }
+  .kv dt { color: var(--ink-muted); } .kv dd { margin: 0; text-align: right; font-family: var(--font-mono); }
+  .curve { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 54px; margin-top: 12px; }
+  .curve i { background: var(--accent); border-radius: 3px 3px 0 0; display: block; }
+  .curve-x { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font: 11px var(--font-mono); color: var(--ink-muted); text-align: center; margin-top: 4px; }
+  .see .muted { font-size: 13px; margin: 0; }
+  .vs { display: grid; gap: 6px; font-size: 13px; margin-top: 8px; }
+  .vs div { display: flex; justify-content: space-between; gap: 8px; } .vs span:last-child { font-family: var(--font-mono); }
+  .l { color: var(--loss); } .w { color: var(--win); }
+  .mobile-only { display: none; }
+  @media (max-width: 1100px) { .desk { grid-template-columns: 220px minmax(0, 1fr); } .see { display: none; } .mobile-only.ctxbar { display: flex; } }
+  @media (max-width: 760px) {
+    .chead h1 { flex-basis: calc(100% - 60px); } .scope { order: 3; }
+    .desk { grid-template-columns: minmax(0, 1fr); }
+    .threads { display: none; }
+    .mobile-only { display: flex; }
+    .chat { padding-top: 14px; }
+  }
+  .bar { gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .bar button { border: 1px solid var(--line-strong); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink-muted); cursor: pointer; }
+  .ctxbar { margin-top: 12px; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--card-edge); font-size: 13px; flex-wrap: wrap; }
+  .ctxbar button { border: 0; background: none; color: var(--petrol-text); font-size: 13px; cursor: pointer; padding: 0; }
+  body.shot .composer { position: static; background: none; }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">Coach · option B</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<div class="desk">
+  <nav class="threads" aria-label="Conversations">
+    <button class="new">+ New conversation</button>
+    <h2>Conversations</h2>
+    <div id="threads"></div>
+  </nav>
+  <main class="chat">
+    <div class="mobile-only bar"><button>Conversations (4)</button><button>+ New</button></div>
+    <div class="chead"><span class="mark" id="mark"></span><h1>Ask the Coach</h1>
+      <div class="scope" role="group" aria-label="What the Coach uses"><button id="s0" class="is-on" onclick="setDeck(false)">All games</button><button id="s1" onclick="setDeck(true)">Ember Rush</button></div></div>
+    <div class="mobile-only ctxbar" id="ctxbar"></div>
+    <ol class="log" aria-label="Conversation">
+      <li class="me" id="q"></li>
+      <li class="coach"><span class="av" id="av"></span><div><div id="answer"></div><div class="cite" id="cite"></div></div></li>
+    </ol>
+    <div class="composer">
+      <div class="sugg" id="sugg"></div>
+      <form class="row" onsubmit="return false"><input id="in" aria-label="Message" placeholder="Ask the Coach" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+      <p class="quota" id="quota"></p>
+    </div>
+    <p class="fan">Demo conversation. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+  </main>
+  <aside class="see" aria-label="What the Coach sees">
+    <h2>What the Coach sees</h2>
+    <div id="see"></div>
+  </aside>
+</div>
+<script>
+const C = window.COACH; let deck = false
+document.getElementById('mark').innerHTML = coachIcon(22)
+document.getElementById('av').innerHTML = coachIcon(16)
+document.getElementById('threads').innerHTML = C.threads.map((t, i) => `<div class="th ${i === 0 ? 'is-on' : ''}"><b>${t.title}</b><small>${t.ctx} · ${t.when}</small></div>`).join('')
+document.getElementById('q').textContent = C.question
+document.getElementById('answer').innerHTML = C.answer.map((p) => `<p>${p}</p>`).join('')
+document.getElementById('cite').innerHTML = C.evidence.map((e) => `<a href="#" class="${e.tag}">${e.game} · ${e.turn}</a>`).join('')
+document.getElementById('quota').textContent = `${C.plan}: ${C.limit - C.used} of ${C.limit} questions left this week, resets ${C.resets}.`
+const D = C.deck, max = Math.max(...D.curve)
+function draw() {
+  document.getElementById('s0').classList.toggle('is-on', !deck); document.getElementById('s1').classList.toggle('is-on', deck)
+  document.getElementById('sugg').innerHTML = (deck ? C.suggestions.deck : C.suggestions.general).map((s) => `<button class="chip">${s}</button>`).join('')
+  document.getElementById('in').placeholder = deck ? 'Ask about Ember Rush' : 'Ask the Coach'
+  document.getElementById('ctxbar').innerHTML = `<span>Uses: ${deck ? C.scope.deck : C.scope.all}</span><button>What the Coach sees</button>`
+  const games = `<div class="card"><h3>Your games</h3><p class="muted">68 matches since Oct 2. Ranked Gold 2 (Constructed).</p><div class="vs"><div><span>vs Dimir Control</span><span class="l">1–4</span></div><div><span>vs Mono-Green</span><span class="w">5–2</span></div><div><span>vs Boros</span><span>3–3</span></div></div></div>`
+  const dk = `<div class="card"><h3><i class="pip pip--R"></i><i class="pip pip--W"></i> ${D.name}</h3><p class="muted">${D.format} · ${D.games} games · ${D.record} (${D.wr})</p>
+    <div class="curve" aria-label="Mana curve">${D.curve.map((n) => `<i style="height:${Math.max(4, n / max * 100)}%"></i>`).join('')}</div><div class="curve-x">${D.curve.map((_, i) => `<span>${i === 6 ? '6+' : i}</span>`).join('')}</div>
+    <dl class="kv"><dt>Lands</dt><dd>${D.lands}</dd><dt>Most played</dt><dd>${D.top[0]}</dd></dl></div>`
+  document.getElementById('see').innerHTML = deck ? dk + games : games + `<p class="muted">No deck picked: answers use all your games. Pick a deck above for answers that use its list.</p>`
+}
+function setDeck(v) { deck = v; draw() }
+draw()
+</script>
+</body>
+</html>

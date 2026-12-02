@@ -50,6 +50,8 @@ describe('palette', () => {
       ['brass', 'surface-2'], ['petrol-text', 'surface'], ['on-brass', 'brass'],
       // Text that sits straight on the page (headers, the Sync status and switch, links).
       ['ink-muted', 'bg'], ['petrol-text', 'bg'], ['accent', 'bg'], ['brass', 'bg'], ['win', 'bg'], ['loss', 'bg'],
+      // Inputs, export boxes and support messages sit on the raised page colour.
+      ['ink', 'bg-raise'], ['ink-muted', 'bg-raise'],
     ]
     for (const [fg, bg] of pairs) expect(ratio(hex(theme, fg), hex(theme, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
   })
@@ -58,7 +60,36 @@ describe('palette', () => {
     expect(ratio(hex('light', 'surface'), hex('light', 'bg'))).toBeGreaterThanOrEqual(1.18)
     const light = block('light')
     expect(Number(light.match(/--card-edge: rgb\([^/]+\/ ([\d.]+)\)/)![1])).toBeGreaterThanOrEqual(0.2)
-    expect(Number(light.match(/--field-edge: ([\d.]+)/)![1])).toBeGreaterThanOrEqual(0.4)
+    const fieldEdge = Number(light.match(/--field-edge: ([\d.]+)/)![1])
+    expect(fieldEdge).toBeGreaterThanOrEqual(0.28)
+    // Stronger than dark's 0.22, but not so strong the squares pull header text under 4.5:1.
+    expect(fieldEdge).toBeLessThanOrEqual(0.34)
+    // Inputs and export boxes stay set into the page, not lost in it.
+    expect(ratio(hex('light', 'bg'), hex('light', 'bg-raise'))).toBeGreaterThanOrEqual(1.06)
+  })
+
+  // Text over the mosaic, deck washes and tinted chips loses contrast against the flat
+  // page colour; the measured worst pixel was up to 1.5x darker (PR #54 tester pass), so
+  // the light inks used on the page keep that headroom.
+  it('light text inks keep headroom over the page for the mosaic and washes behind them', () => {
+    for (const [fg, min] of [['ink-muted', 6], ['petrol-text', 5.3], ['loss', 5.3], ['win', 5]] as const) {
+      expect(ratio(hex('light', fg), hex('light', 'bg')), `${fg} on bg`).toBeGreaterThanOrEqual(min)
+    }
+  })
+
+  // The faint ink is for decoration (dots, strokes, the card arrow, placeholders); text
+  // people read uses --ink-muted or stronger (lesson: contrast-both-themes-both-surfaces).
+  it('no text colour uses the faint ink', () => {
+    const allowed = /::placeholder|card-link__arrow|tile__sep/
+    const hits: string[] = []
+    for (const [f, text] of Object.entries(files)) {
+      if (!f.endsWith('.css')) continue
+      for (const m of text.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        const [sel, body] = [m[1].trim(), m[2]]
+        if (/(^|[\s;])(color|fill):\s*var\(--ink-faint\)/.test(body) && !allowed.test(sel)) hits.push(`${f.slice(SRC.length)}: ${sel}`)
+      }
+    }
+    expect(hits).toEqual([])
   })
 
   it('dashboard text people read never uses the faint ink, and badge text follows the theme', () => {

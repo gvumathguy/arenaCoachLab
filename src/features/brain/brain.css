@@ -9,11 +9,11 @@
 .brain .tile--net { background: linear-gradient(160deg, color-mix(in srgb, var(--petrol) 22%, var(--surface)), var(--surface) 70%); }
 .tile__lbl { color: var(--ink-muted); font-size: 14px; display: flex; gap: var(--space-2); align-items: center; }
 .brain .tile__num { font: 500 clamp(30px, 3.4vw, 44px) / 1.1 var(--font-display); letter-spacing: -0.03em; margin-top: var(--space-2); }
-.tile__sub { color: var(--ink-faint); font-size: 13px; margin-top: var(--space-1); }
+.tile__sub { color: var(--ink-muted); font-size: 13px; margin-top: var(--space-1); }
 
 .kinds { display: grid; gap: var(--space-2); }
 .kinds__row { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: center; font-size: 14px; }
-.kinds__row--head { color: var(--ink-faint); font-size: 12px; }
+.kinds__row--head { color: var(--ink-muted); font-size: 12px; }
 .rbar { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-2); align-items: center; }
 .rbar__track { position: relative; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .rbar__soft, .rbar__solid { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; }
@@ -22,20 +22,20 @@
 .rbar--lost .rbar__soft { background: color-mix(in srgb, var(--series-2) 35%, transparent); }
 .rbar--lost .rbar__solid { background: var(--series-2); }
 .rbar__val { color: var(--ink-muted); font-size: 13px; text-align: right; }
-.kinds__key { margin-top: var(--space-3); font-size: 12px; color: var(--ink-faint); display: flex; align-items: center; gap: var(--space-2); }
+.kinds__key { margin-top: var(--space-3); font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: var(--space-2); }
 .key { display: inline-block; width: 14px; height: 8px; border-radius: 2px; background: var(--ink-muted); }
 .key--soft { opacity: 0.35; margin-left: var(--space-3); }
 
 .brain__filter { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .brain .chip.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
-.brain .chip .num { color: var(--ink-faint); }
+.brain .chip .num { color: var(--ink-muted); }
 
 .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .entry { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-2); }
 .entry__top { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: 13px; }
-.entry__n { color: var(--ink-faint); }
+.entry__n { color: var(--ink-muted); }
 .entry__part { font-weight: 600; font-size: 14px; }
-.entry__when { color: var(--ink-faint); margin-left: auto; }
+.entry__when { color: var(--ink-muted); margin-left: auto; }
 .verdict { font: 600 12px/1 var(--font-text); padding: 4px 8px; border-radius: var(--radius-pill); text-transform: capitalize; }
 .verdict--helped { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .verdict--conflicted { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
@@ -46,7 +46,7 @@
 .entry__est { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 14px; }
 .entry__basis { color: var(--ink-muted); flex-basis: 100%; }
 .entry__change { font-size: 13px; color: var(--ink-muted); }
-.entry__change span { color: var(--ink-faint); }
+.entry__change span { color: var(--ink-muted); }
 
 @media (max-width: 720px) {
   .brain__tiles { grid-template-columns: 1fr; }

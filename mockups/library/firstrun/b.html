@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First run B · Ghost dashboard</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/firstrun-data.js"></script>
+<style>
+  .states { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 0; font-size: 13px; }
+  .states span { color: var(--ink-muted); margin-right: 4px; align-self: center; }
+  .states button { border: 1px dashed var(--line-strong); background: transparent; border-radius: 999px; padding: 3px 12px; cursor: pointer; color: var(--ink-muted); font-size: 13px; }
+  .states button.is-on { border-style: solid; border-color: var(--petrol-text); color: var(--ink); }
+  .hero { position: relative; margin-top: 16px; border-radius: var(--radius-l); overflow: hidden; border: 1px solid var(--card-edge); background: var(--bg-raise); padding: 26px clamp(18px, 3vw, 32px); }
+  .mosaic { position: absolute; inset: 0 0 0 auto; width: 46%; display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; padding: 18px; opacity: .9; pointer-events: none; align-content: center; overflow: hidden; }
+  .mosaic i { aspect-ratio: 1; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(127 140 155 / var(--field-edge)); }
+  .mosaic i.f { background: color-mix(in srgb, var(--petrol) 55%, transparent); box-shadow: none; }
+  .hero .in { position: relative; max-width: 560px; }
+  .hero h1 { margin: 0 0 6px; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; }
+  .hero p { margin: 0 0 14px; color: var(--ink-muted); }
+  .moved { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--petrol) 14%, transparent); font-size: 14px; color: var(--ink); }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { border: 1px solid var(--line-strong); background: transparent; border-radius: 10px; padding: 9px 15px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .btn.primary { background: var(--brass); color: var(--on-brass); border-color: transparent; font-weight: 600; }
+  .link { border: 0; background: none; color: var(--petrol-text); font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
+  .small { font-size: 13px !important; margin: 12px 0 0 !important; }
+  .watch { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--card-edge); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--petrol-text); }
+  .sec { margin: 26px 0 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .sec h2 { margin: 0; font-size: 18px; } .sec span { font-size: 13px; color: var(--ink-muted); }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .ghost { border: 1px dashed var(--line-strong); border-radius: var(--radius-m); padding: 14px 16px; min-height: 104px; display: grid; align-content: space-between; }
+  .ghost .k { font: 500 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); }
+  .ghost .v { font: 500 28px var(--font-mono); color: var(--ink-muted); letter-spacing: -.02em; }
+  .ghost .w { font-size: 13px; color: var(--ink-muted); }
+  .wide { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .chart { position: relative; min-height: 180px; }
+  .chart svg { width: 100%; height: 110px; color: var(--line-strong); }
+  .decks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .decks .ghost { min-height: 84px; }
+  .bars { display: flex; gap: 3px; } .bars i { width: 22px; height: 6px; border-radius: 3px; background: var(--line-strong); }
+  .phone-only { display: none; }
+  @media (max-width: 860px) { .tiles, .decks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wide { grid-template-columns: minmax(0, 1fr); } .mosaic { width: 100%; opacity: .25; } }
+  @media (max-width: 560px) { .desk-only { display: none !important; } .phone-only { display: block; } }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">First run · option B</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap">
+  <div class="states" role="group" aria-label="Mockup state"><span>State:</span><button data-s="new" class="is-on">Nothing connected</button><button data-s="watch">Watching</button><button data-s="moved">After the move</button></div>
+  <section class="hero" aria-label="Get your games in">
+    <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+    <div class="in" id="hero"></div>
+  </section>
+
+  <div class="sec"><h2>Your numbers</h2><span>Empty until your first match. No made-up numbers.</span></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="wide">
+    <div class="ghost chart"><span class="k">Win rate over time</span><svg viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80 H400 M0 50 H400 M0 20 H400" stroke="currentColor" stroke-dasharray="3 5" fill="none"/></svg><span class="w">Draws a line once you have five matches.</span></div>
+    <div class="ghost"><span class="k">Formats</span><span class="v">—</span><span class="w">Your Constructed, Limited and Brawl split, after your first match.</span></div>
+  </div>
+  <div class="sec"><h2>Decks</h2><span>Every deck you have in Arena appears here on first sync.</span></div>
+  <div class="decks"><div class="ghost"><span class="bars"><i></i><i></i></span><span class="w">Deck</span></div><div class="ghost"><span class="bars"><i></i></span><span class="w">Deck</span></div><div class="ghost desk-only"><span class="bars"><i></i><i></i><i></i></span><span class="w">Deck</span></div><div class="ghost desk-only"><span class="bars"><i></i></span><span class="w">Deck</span></div></div>
+  <p class="fan">Mockup. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</main>
+<script>
+const F = window.FIRST; let state = 'new'
+document.getElementById('tiles').innerHTML = F.fills.map((f) => `<div class="ghost"><span class="k">${f.k}</span><span class="v">—</span><span class="w">${f.v}</span></div>`).join('')
+function mosaic(filled) { document.getElementById('mosaic').innerHTML = Array.from({ length: 14 * 6 }, (_, i) => `<i class="${i < filled ? 'f' : ''}"></i>`).join('') }
+function draw() {
+  document.querySelectorAll('.states button').forEach((b) => b.classList.toggle('is-on', b.dataset.s === state))
+  const watch = state === 'watch'
+  mosaic(0)
+  document.getElementById('hero').innerHTML = `
+    ${state === 'moved' ? `<p class="moved">${F.moved}</p>` : ''}
+    <h1>${F.title}</h1>
+    <p class="desk-only">${watch ? F.watching : F.connectFirst}</p>
+    <p class="phone-only">${F.phone}</p>
+    ${watch ? `<span class="watch"><span class="dot" aria-hidden="true"></span>Watching for new games · last checked 9:41 PM</span>`
+      : `<div class="acts"><button class="btn primary desk-only">Connect the MTGA folder</button><button class="btn desk-only">Upload Player.log</button><button class="link">Use demo data</button></div>
+         <p class="small desk-only">Turn on Detailed Logs in Arena first (Options › Account). ${F.privacy}</p>`}`
+}
+document.querySelectorAll('.states button').forEach((b) => b.onclick = () => { state = b.dataset.s; draw() })
+draw()
+</script>
+</body>
+</html>

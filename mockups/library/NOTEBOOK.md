@@ -1,0 +1,100 @@
+# UX notebook: Arena Coach Lab
+
+Started 2026-12-02 by the SSS UX agent. What I learned about this project's taste, house
+rules for the library, what to research next, and taste-file proposals for the coordinator.
+
+## The taste, as I read it
+- **Quiet base, two accents with jobs.** Muted blue-black surfaces; petrol for "live / you are
+  here / links", brass for "the one thing to act on or look at". Brass works best when it has
+  one job per screen (the top pick, the primary button, a play flag).
+- **WUBRG is data, not decoration.** Mana colors appear only where they say something about a
+  deck or card (pips, the basics split, the color lane). That is why every brand option drops
+  today's five-color strip from the logo.
+- **Line drawing is the house hand.** The Coach head, the section icons and the traced deck art are all
+  contour lines; a logo in the same pen (brand option C) fits better than a filled badge.
+- **The mosaic of small squares is the signature picture.** It reads as "data, filled in over time".
+  Use it as header art and as a band; don't repeat it in every card.
+- **Plain, short copy.** Sentence case, no slogans, says what happens ("When a match ends, it shows
+  up here"). The landing copy passed taste-skill's copy check with 0 FAIL and 0 WARN (A and C).
+- **Honesty is part of the look.** Demo data is labelled, 17Lands is credited on screen,
+  "nothing about you leaves your computer" is stated once, plainly.
+- **Light mode is a near twin.** Same layout, deeper page tone, darker edges; brass drops to
+  #7d5f22 for text. The light panels on the brand sheets check this.
+
+## House rules for library mockups
+- **Functional text ≥ 11px.** Labels, meta rows, timecodes, table cells, chips and axis ticks are
+  11px or larger; only sr-only text and sup/sub are exempt. (Coordinator, 2026-12-02.)
+- **Pulse only for a live feed.** A pulsing dot is allowed only where data really updates live
+  (the draft overlay reads the log every second), it carries a text label ("Live"), and it stops
+  under `prefers-reduced-motion`. Anything else gets a static dot. (Coordinator, 2026-12-02.)
+- **Placeholders only for assets.** No card images, card art, mana symbol files or other brands'
+  logos saved in the library. Cards are named tiles; the game window is a labelled placeholder.
+- **Same content across options**, so only the look differs; demo data and invented card names.
+- **Color never alone.** Grades are a letter and a number; play flags are a filled square, swings
+  an outlined one, plus a text label.
+- **Fan Content notice** on every mockup page.
+- **No kicker labels above headings.** No small tracked uppercase label stacked on a heading; the heading carries it, and any extra words go into the heading or the line below. (Coordinator, 2026-12-02.)
+- **At least one ≥1.25× size step between heading and body** on every page; section headings are real headings (sentence case, bigger and bolder than body), never 11px mono caps. (Coordinator, 2026-12-02.)
+- **Phone frames for phone areas.** Phone-layout mockups draw each state in a 375px frame on desktop and full width at ≤560px, and are shot at 1440, 390 and 430.
+- **Measure contrast in both themes on every surface** (lesson `web-contrast-both-themes-both-surfaces`);
+  the faint ink is for decoration only.
+
+## Run 2 (2026-12-02): first run and Coach
+What I learned:
+- **The first screen is a state machine, not a page.** Nothing connected, watching, uploaded file, phone, and after the move to arenacoach.io each need their own sentence; the app's `firstGames.ts` already has them, so mockups should be built from that copy, with a state switch, not a single frame.
+- **No fake numbers on an empty dashboard.** The empty mosaic and dashed tiles that say *when* each fills (Plausible's honesty, applied) beat sample charts on the player's own view. Demo data stays a separate, labelled switch.
+- **The Coach's trust comes from receipts.** Now that a deck is optional, each answer should say what it used ("Used: all your games · 68 matches") and list the games and turns behind it, with the same flag and swing shapes as the match page. That ties the Coach to the replay we already have.
+- **Brass held to one job on both screens** (Connect the MTGA folder; Send). Petrol carries context chips, links and the watching dot.
+- **Watching dot is static.** Folder watching checks every 2 s for a finished match, but nothing visibly streams, so it gets a still dot and "last checked 9:41 PM" (house rule kept).
+- Nimble's agent run read no pages this time (ungrounded summary); I checked the key references with Firecrawl reads and marked snippet-only ones in INDEX.md.
+
+## Run 3 (2026-12-02): phone layout and ways into the Coach
+What I learned:
+- **The bar is fine; the More sheet is where it is won or lost.** Material, Apple and NN/g agree on five labelled items. Apple's warning is about More hiding things, so the sheet should name each section and say what it holds (one line), grouped like the sidebar.
+- **Dense stats on 390 means fewer shapes, not smaller text.** One headline number, a 2 by 2 of tiles, and rows with bars read at a glance without breaking the 11px floor; a swipeable table works only with a pinned first column and a visible hint, so it belongs on Analysis.
+- **The bar moves for the keyboard, never for scroll.** Material allows hide-on-scroll but not with a screen reader; Apple says hiding it loses people. The one place it should step aside is while typing to the Coach.
+- **Context has to be seen and removable.** Every assistant that does this well (Copilot, VS Code, Gemini) shows the selection as a chip or card and lists what it used under the answer. Our "Looking at" card plus the run-2 "Used:" line covers both ends.
+- **Say the cost before a one-tap ask.** With 5 asks a week, a ready question must say "uses 1 of 3 left" before it spends one.
+- Run-2 fixes: kicker labels and flat type hierarchy were real; both are now house rules above.
+- Firecrawl reads worked for Material, Apple, NN/g, VS Code and Microsoft Learn; GitHub Docs, the Gemini blog, FotMob and the old Duolingo Max post read empty, so those are marked snippet-only or dropped.
+
+## What I'd research next
+1. **Deck page with traced line art**: references for contour illustration next to data
+   (editorial sports graphics, topographic map styles) and the soft blended seams the user wants;
+   include the "Ask the Coach about this deck" button from run 3.
+2. **Motion for the replay**: how a turn change should animate (board diff in, life count tick)
+   at under 200 ms, with a reduced-motion version; use the emil `choreograph` skill. Add the side panel's
+   open and the phone sheet's drag here.
+3. **Analysis on a phone**: the pinned-column matchup table from phone option C, hands and sideboard views at 390.
+4. **Ladders and social**: standings tables in FotMob and chess.com clubs.
+5. **Empty states inside sections** (a match with no turn detail, a new set with no ratings yet), using the run-2 rule: say when it fills, never fake it.
+6. A **Taste Engine extraction** of the shipped Lab once a direction is chosen, to check the
+   build against the mockup with its brand-adherence verifier.
+
+## Proposed additions to the team taste file (the coordinator decides)
+1. **Brass has one job per screen**: the primary action or the single thing to look at; never
+   decoration, never a border on everything.
+2. **WUBRG only carries deck or card identity**: not in logos, section marks, charts of
+   non-color data, or marketing decoration.
+3. **Section marks share the logo's pen**: 24px grid, 1.6px round stroke, `currentColor`, at most
+   one accent point.
+4. **Grades and flags never rely on color alone**: a letter or number with every grade, a shape
+   and a word with every flag.
+5. **Show the real product as proof**: landing pages use HTML-built product fragments with demo
+   data labelled, not stock imagery or invented testimonials and user counts.
+6. **Live indicators**: the pulse rule above.
+7. **Empty states never show made-up numbers**: on the player's own view, an empty stat says when
+   it fills ("after your first match"); demo numbers only behind the labelled demo switch.
+8. **AI answers show what they used and cite the player's games**: a "Used:" line on every Coach
+   answer and links to the games and turns behind each claim, with a plain "Was this useful?".
+9. **Set-up copy has one source**: first-run, tutorial and Sync messages share one text module
+   (today `core/firstGames.ts`); mockups take their copy from it.
+10. **Phone bar: five labelled items, More names what it holds**: every bar item has a one-word label;
+    the current one gets a shape (pill) as well as color; the More sheet lists each section with a one-line
+    description, grouped like the sidebar.
+11. **The phone bar never hides on scroll**; it steps aside only while the keyboard is up (the Coach composer).
+12. **Phone stats keep the 11px floor by showing fewer shapes**: one headline number, tiles, rows with bars;
+    tables that swipe only with a pinned first column and a visible hint, and the page never scrolls sideways.
+13. **The Coach always says what it is looking at**: entering from a turn or a deck pins a "Looking at" card
+    and a removable chip; the answer's "Used:" line and receipts close the loop, and a link returns to the exact turn.
+14. **Say what an AI ask costs before spending it**: one-tap questions show the asks left ("uses 1 of 3 left").

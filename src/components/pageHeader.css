@@ -63,3 +63,6 @@
 .art-plot { filter: drop-shadow(0 6px 16px color-mix(in srgb, currentColor 30%, transparent)); }
 @media (max-width: 860px) { .art-field, .art-ribbons { opacity: 0.35; } }
 @media (max-width: 640px) { .art-field, .art-ribbons { opacity: 0.18; } }
+/* The light rules above outrank these queries, so phones keep stronger art in light;
+   hold it at a level where the header text over it stays 4.5:1. */
+@media (max-width: 640px) { [data-theme='light'] .art-field { opacity: 0.4; } [data-theme='light'] .art-ribbons { opacity: 0.2; } }

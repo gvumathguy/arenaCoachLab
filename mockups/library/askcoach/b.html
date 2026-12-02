@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the Coach B · Answer in place</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<link rel="stylesheet" href="../_shared/frames.css">
+<link rel="stylesheet" href="../_shared/askcoach.css">
+<script src="../_shared/match-data.js"></script>
+<script src="../_shared/coach-data.js"></script>
+<script src="../_shared/phone-data.js"></script>
+<script src="../_shared/askcoach-screens.js"></script>
+<style>
+.inline { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); }
+.inline .q { background: var(--surface); }
+.inline .cites .n { background: var(--surface); }
+.inline__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.origin { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink-muted); padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line-strong); margin-bottom: 4px; }
+.origin a { color: var(--petrol-text); }
+.deck-qs { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.deck-qs h4 { margin: 0 0 4px; font-size: 16px; display: flex; gap: 8px; align-items: center; } .deck-qs h4 svg { color: var(--petrol-text); }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Arena Coach <em>LAB</em></div><span class="mocknote">Ways into the Coach · option B of 3</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap wide">
+  <div class="intro"><h1>B · Answer in place</h1><p>The Coach answers right under the flag or the deck header, the way Duolingo explains an answer on the spot. One tap asks a ready question; the button says what it costs first. “Continue in the Coach” carries the thread over, marked with where it started.</p></div>
+  <div class="flow">
+    <section><h2>From a play flag on the match page</h2><p>The flag’s button reads “Ask about this turn · uses 1 of 3 left”. The answer opens inside the flag; the Coach page later shows the same thread with its origin.</p><div id="f1"></div></section>
+    <section><h2>From a deck page</h2><p>Under the deck header, three ready questions. Tapping one answers in place.</p><div id="f2"></div></section>
+  </div>
+  <section class="notes"><div><h2>Why it works</h2><ul><li>No page change: the turn and the answer are read together.</li><li>Cost shown before the tap, so a ready question never spends an ask by surprise.</li><li>The thread is kept, with an origin link (our take on Strava’s summary on the activity, “Say more” for detail).</li></ul></div><div><h2>On a phone</h2><ul><li>The inline answer pushes the next turns down; long answers make the play-by-play hard to follow.</li><li>Follow-ups move to the Coach page, so typing never happens inside the rail.</li></ul></div><div><h2>Watch out</h2><ul><li>Two places render Coach answers; they must share one component.</li><li>Easy to over-use: a button on every flag starts to look like an upsell.</li></ul></div></section>
+  <p class="fan" id="fan"></p>
+</main>
+<script>
+const arrow = `<div class="pair__arrow">${icon('arrow', 24)}</div>`
+const inline = (k) => `<div class="inline"><div class="q">${ASK[k].q}</div>${answer(k)}<div class="inline__foot"><span class="quota">Used 1 ask · 2 of 5 left this week</span><a href="#" class="entry" style="margin:0">Continue in the Coach ${icon('arrow', 14)}</a></div></div>`
+const coachLater = (k, origin) => `<div class="card coachcard"><div class="coachcard__h"><h3>${coachIcon(20)} Coach</h3><span class="quota">Demo data</span></div><div class="origin">Started from <a href="#">${origin}</a></div><div class="q">${ASK[k].q}</div>${answer(k)}<form class="cbox2" onsubmit="return false"><div class="cbox2__ctx"><span class="quota">Using: ${ASK[k].used}</span></div><div class="cbox2__row"><input aria-label="Ask the Coach" placeholder="Ask a follow-up"><button class="send" aria-label="Send">${icon('send', 18, 2)}</button></div></form></div>`
+f1.innerHTML = `<div class="pair"><div class="stack"><p class="where">${ASK.turn.where} · after tapping</p>${turnRow(inline('turn'), true)}<p class="where">Before tapping, the flag shows: <button class="entry entry--btn" style="margin:4px 0 0">${coachIcon(16)} Ask about this turn <small>uses 1 of 3 left</small></button></p></div>${arrow}${coachLater('turn', 'Turn 4 · Dec 1 vs Dimir Control')}</div>`
+f2.innerHTML = `<div class="pair"><div class="stack"><p class="where">Decks › Ember Rush</p>${deckHead(`<div class="deck-qs"><h4>${coachIcon(18)} Ask the Coach about this deck</h4><div class="starters"><button type="button" aria-pressed="true" style="border-color:var(--petrol)">${ASK.deck.q}</button><button type="button">${ASK.deck.starters[0]}</button><button type="button">${ASK.deck.starters[2]}</button></div>${inline('deck')}</div>`)}</div>${arrow}${coachLater('deck', 'Ember Rush deck page')}</div>`
+document.getElementById('fan').textContent = FAN
+</script>
+</body>
+</html>

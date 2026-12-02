@@ -28,7 +28,7 @@
 .page { width: 100%; }
 .footer {
   padding: var(--space-6) var(--gutter) var(--space-7); border-top: 1px solid var(--line);
-  color: var(--ink-faint); font-size: 12px; display: grid; gap: var(--space-2); max-width: var(--page-max); margin: 0 auto; width: 100%;
+  color: var(--ink-muted); font-size: 12px; display: grid; gap: var(--space-2); max-width: var(--page-max); margin: 0 auto; width: 100%;
 }
 .footer__lab { color: var(--ink-muted); }
 
@@ -44,7 +44,7 @@
 .side-group + .side-group { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
 .side-group__h {
   margin: 0 0 var(--space-2); padding: 0 var(--space-3);
-  font: 600 11px/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+  font: 600 11px/1.2 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted);
 }
 .side-link svg, .sheet-link svg { color: var(--grp, currentColor); }
 .side-link {
@@ -80,7 +80,7 @@
 }
 .bar-link {
   display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: 6px 2px; border: 0; background: none; cursor: pointer;
-  border-radius: var(--radius-s); text-decoration: none; color: var(--ink-faint); font-size: 11px; font-weight: 600;
+  border-radius: var(--radius-s); text-decoration: none; color: var(--ink-muted); font-size: 11px; font-weight: 600;
   transition: color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
 }
 .bar-link.is-on { color: var(--ink); }

@@ -36,28 +36,30 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  /* A slightly deeper page, darker card edges and squares: cards and the mosaic
-     read as clearly as they do in dark (text stays ≥ 4.6:1 on --bg). */
-  --bg: #ebe7e0;
-  --bg-raise: #ebe7e1;
+  /* A slightly deeper page than the first light theme, darker card edges and
+     squares: cards and the mosaic read as clearly as they do in dark. The inks
+     keep headroom over the page (ink-muted ≥ 6:1) because the mosaic and deck
+     washes behind text are darker than --bg (PR #54 tester pass). */
+  --bg: #ece8e1;
+  --bg-raise: #e1ddd5;      /* inputs and export boxes, set into the page */
   --surface: #fcfcfb;
   --surface-2: #e8e9eb;
   --card-edge: rgb(20 28 38 / 0.22);
-  --field-edge: 0.42;
+  --field-edge: 0.3;
   --line: rgb(26 23 20 / 0.09);
   --line-strong: rgb(26 23 20 / 0.18);
   --ink: #1b1815;
-  --ink-muted: #5d5852;
+  --ink-muted: #56514b;
   --ink-faint: #8a847d;
   --accent: #46698c;
   --accent-strong: #2f5172;
   --accent-ink: #f4f7fa;
   --petrol: #2f6b75;
-  --petrol-text: #2f6b75;
+  --petrol-text: #2a636c;
   --brass: #7d5f22;
   --on-brass: #fcfcfb;
-  --win: #356b47;
-  --loss: #a5463c;
+  --win: #31643f;
+  --loss: #923b32;
   --shadow: 0 1px 2px rgb(26 23 20 / 0.08), 0 16px 32px -20px rgb(26 23 20 / 0.32);
   --series-1: #3a74b0;
   --series-2: #b06b2b;

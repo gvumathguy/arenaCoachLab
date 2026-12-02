@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the Coach A · Carry a chip</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<link rel="stylesheet" href="../_shared/frames.css">
+<link rel="stylesheet" href="../_shared/askcoach.css">
+<script src="../_shared/match-data.js"></script>
+<script src="../_shared/coach-data.js"></script>
+<script src="../_shared/phone-data.js"></script>
+<script src="../_shared/askcoach-screens.js"></script>
+<style>
+.pin { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--petrol) 10%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--petrol) 35%, transparent); margin-bottom: 6px; }
+.pin b { font-size: 15px; } .pin span { font-size: 12px; color: var(--ink-muted); }
+.asknext { font-size: 16px; font-weight: 700; margin: 12px 0 4px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Arena Coach <em>LAB</em></div><span class="mocknote">Ways into the Coach · option A of 3</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap wide">
+  <div class="intro"><h1>A · Carry a chip</h1><p>The entry is a plain petrol link where the question comes up. It opens the Coach page with what you were looking at pinned on top and attached to the question as a chip you can remove. A back link returns you to the exact turn or deck.</p></div>
+  <div class="flow">
+    <section><h2>From a play flag on the match page</h2><p>“Ask the Coach about this turn” sits under the flag’s note. The Coach opens with turn 4 pinned, three questions about it, and the chip in the composer.</p><div id="f1"></div></section>
+    <section><h2>From a deck page</h2><p>The deck header gets an outlined button. The Coach answers with the deck’s list and games, and says so.</p><div id="f2"></div></section>
+  </div>
+  <section class="notes"><div><h2>Why it works</h2><ul><li>The question starts where the doubt is (Duolingo puts Explain My Answer on the result itself).</li><li>The context is visible and removable, as Copilot and VS Code do with the open file and selection, so the Coach never guesses silently.</li><li>“Used:” and numbered receipts close the loop back to the turn.</li></ul></div><div><h2>On a phone</h2><ul><li>Same flow: the Coach page replaces the match page; the back link and the browser back both land on turn 4, scrolled into view.</li><li>The bottom bar stays; Coach becomes the current tab.</li></ul></div><div><h2>Watch out</h2><ul><li>Leaving the match page loses sight of the board while reading the answer.</li><li>Brass stays on Send only; the entry links are petrol.</li></ul></div></section>
+  <p class="fan" id="fan"></p>
+</main>
+<script>
+const arrow = `<div class="pair__arrow">${icon('arrow', 24)}</div>`
+const coachPage = (k, back, pinTitle, pinSub) => `<div class="card coachcard"><div class="coachcard__h"><a href="#" class="back">${icon('back', 14)} ${back}</a><span class="quota">Demo data</span></div><h3 class="sr-h" style="margin:0 0 8px;font-size:22px;display:flex;gap:8px;align-items:center">${coachIcon(20)} Coach</h3><div class="pin"><b>${pinTitle}</b><span>${pinSub}</span></div><div class="q">${ASK[k].q}</div>${answer(k)}<div class="asknext">Ask next</div>${starters(k)}${askBox(k, 'Ask a follow-up')}</div>`
+f1.innerHTML = `<div class="pair"><div class="stack"><p class="where">${ASK.turn.where}</p>${turnRow(`<a href="#" class="entry">${coachIcon(16)} Ask the Coach about this turn ${icon('arrow', 14)}</a>`)}${turnNext()}</div>${arrow}${coachPage('turn', 'Turn 4, Dec 1', 'Turn 4 · Dec 1 vs Dimir Control', ASK.turn.state)}</div>`
+f2.innerHTML = `<div class="pair"><div class="stack"><p class="where">Decks › Ember Rush</p>${deckHead(`<button class="entry entry--btn">${coachIcon(16)} Ask the Coach about this deck</button>`)}</div>${arrow}${coachPage('deck', 'Ember Rush', 'Ember Rush · Standard', ASK.deck.where)}</div>`
+document.getElementById('fan').textContent = FAN
+</script>
+</body>
+</html>

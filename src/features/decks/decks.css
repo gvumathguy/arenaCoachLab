@@ -17,7 +17,7 @@
   border-radius: var(--radius-pill); border: 1px solid var(--card-edge); background: var(--surface); color: var(--ink-muted);
   font: 550 14px/1 var(--font-text); cursor: pointer; transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
-.deck-fmt__n { font-size: 12px; color: var(--ink-faint); }
+.deck-fmt__n { font-size: 12px; color: var(--ink-muted); }
 .deck-fmt[aria-pressed='true'] { color: var(--ink); background: var(--surface-2); border-color: var(--grp-formats); }
 .deck-fmt[aria-pressed='true'] .deck-fmt__n { color: var(--grp-formats); }
 @media (hover: hover) { .deck-fmt:hover { color: var(--ink); } }
@@ -82,6 +82,9 @@
 .games__res { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .games__res.is-win { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .games__res.is-loss { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
+/* Light: a paler chip, so the W and L stay 4.5:1 over the deck wash. */
+[data-theme='light'] .games__res.is-win { background: color-mix(in srgb, var(--win) 12%, transparent); }
+[data-theme='light'] .games__res.is-loss { background: color-mix(in srgb, var(--loss) 12%, transparent); }
 .games__vs { display: inline-flex; align-items: center; gap: var(--space-2); }
 .games__meta, .games__date { color: var(--ink-muted); }
 

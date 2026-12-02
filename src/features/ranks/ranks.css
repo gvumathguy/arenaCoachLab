@@ -26,7 +26,7 @@
 .rank-band--platinum { fill: #5fb3a5; } .rank-band--diamond { fill: #6f8fe0; } .rank-band--mythic { fill: #d4522e; }
 [data-theme='light'] .rank-band { opacity: 0.12; }
 .rank-history__tier { font-size: 12px; fill: var(--ink-muted); }
-.rank-history__tick { font-size: 11px; fill: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.rank-history__tick { font-size: 11px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .rank-history__tick--year { fill: var(--ink-muted); font-weight: 600; }
 .rank-history__year { stroke: var(--line-strong); stroke-dasharray: 2 3; }
 .rank-history__cross { stroke: var(--ink-faint); }

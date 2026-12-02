@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft overlay A · Ranked list and build rail</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/draft-data.js"></script>
+<style>
+  .head { padding: 26px 0 14px; display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+  .head h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.02em; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font: 500 12px var(--font-mono); color: var(--petrol-text); letter-spacing: .08em; text-transform: uppercase; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--petrol-text); animation: pulse 2s var(--ease-in-out) infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .pack { padding: 8px 8px 12px; }
+  .credit { margin: 8px 10px 10px; font-size: 13px; color: var(--ink-muted); }
+  .credit a { color: var(--petrol-text); }
+  .r { display: grid; grid-template-columns: 26px 38px minmax(0, 1fr) 140px 44px; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 10px; }
+  .r + .r { border-top: 1px solid var(--line); }
+  .r.top { background: color-mix(in srgb, var(--brass) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 45%, transparent); border-top-color: transparent; }
+  .r.top + .r { border-top-color: transparent; }
+  .r.off { opacity: .62; }
+  .sep { margin: 14px 10px 4px; font: 500 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); }
+  .sep + .r { border-top-color: transparent; }
+  .rk { font: 500 13px var(--font-mono); color: var(--ink-muted); text-align: right; }
+  .gr { display: grid; place-items: center; width: 38px; height: 30px; border-radius: 8px; font: 600 15px var(--font-display); background: var(--surface-2); border: 1px solid var(--card-edge); }
+  .gr.a { background: var(--brass); color: var(--on-brass); border-color: transparent; }
+  .gr.b { color: var(--accent-strong); }
+  .nm { min-width: 0; }
+  .nm b { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .nm b .pips { display: inline-flex; gap: 3px; }
+  .nm small { display: block; font-size: 13px; color: var(--ink-muted); }
+  .nm small .fit { color: var(--petrol-text); }
+  .bar { display: grid; gap: 4px; }
+  .bar span { font: 13px var(--font-mono); text-align: right; }
+  .bar i { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); position: relative; overflow: hidden; }
+  .bar i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--accent); border-radius: 3px; }
+  .bar i::before { content: ''; position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: var(--ink-muted); z-index: 1; }
+  .mv { font: 13px var(--font-mono); color: var(--ink-muted); text-align: center; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 0; }
+  .note { margin: 12px 10px 0; font-size: 13px; color: var(--ink-muted); }
+
+  .rail { display: grid; gap: 16px; position: sticky; top: 12px; }
+  .rail .card { padding: 16px 18px; }
+  .rail h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .rail h2 span { font: 13px var(--font-mono); color: var(--ink-muted); }
+  .step { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .step button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; cursor: pointer; font-size: 16px; }
+  .step output { font-size: 15px; } .step output b { font: 500 18px var(--font-mono); }
+  .curve { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 92px; margin: 4px 0 4px; }
+  .col { position: relative; height: 100%; display: flex; align-items: end; justify-content: center; }
+  .col .t { position: absolute; bottom: 0; width: 70%; border: 1px dashed var(--line-strong); border-bottom: 0; border-radius: 4px 4px 0 0; }
+  .col .h { position: relative; width: 70%; background: var(--accent); border-radius: 4px 4px 0 0; }
+  .col .h.new { background: var(--brass); }
+  .xs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; font: 12px var(--font-mono); color: var(--ink-muted); }
+  .cap { font-size: 13px; color: var(--ink-muted); margin: 8px 0 0; }
+  .basics { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 6px 0 8px; }
+  .basics i { aspect-ratio: 1; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
+  .bl { display: flex; gap: 14px; font-size: 14px; }
+  .bl span { display: inline-flex; align-items: center; gap: 6px; }
+  .copy { margin-top: 12px; border: 1px solid var(--line-strong); background: transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .picks span { border: 1px solid var(--card-edge); border-radius: 8px; padding: 4px 8px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; } .rail { position: static; }
+    .r { grid-template-columns: 38px minmax(0, 1fr) 70px; } .rk, .mv { display: none; }
+    .bar i { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">Draft overlay · option A</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap">
+  <div class="head">
+    <div><p class="eyebrow" id="where"></p><h1>Pick the best card that fits</h1></div>
+    <span class="live" role="status"><i aria-hidden="true"></i>Live · log read every second</span>
+  </div>
+  <div class="grid">
+    <section class="card pack" aria-label="Pack, best first">
+      <p class="credit" id="credit"></p>
+      <div id="rows"></div>
+      <p class="note">Cards in your colors (red-white) first, each group by win rate when drawn. Grey rows are off-color. The tick on each bar is the set average.</p>
+    </section>
+    <aside class="rail">
+      <section class="card"><h2>Your build <span>after this pick</span></h2>
+        <div class="step"><button aria-label="Fewer lands">−</button><output><b>17</b> lands · <b>23</b> spells</output><button aria-label="More lands">+</button></div>
+        <div class="curve" id="curve" aria-label="Curve: picks against a target"></div>
+        <div class="xs"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6+</span></div>
+        <p class="cap">Solid: your picks. Brass: the top pick. Dashed: a typical 23 for 17 lands.</p>
+      </section>
+      <section class="card"><h2>Basics <span>17 lands</span></h2>
+        <div class="basics" id="basics" aria-hidden="true"></div>
+        <div class="bl"><span><i class="pip pip--R"></i>9 Mountain</span><span><i class="pip pip--W"></i>8 Plains</span></div>
+        <button class="copy">Copy for Arena</button>
+      </section>
+      <section class="card"><h2>Your picks <span>3</span></h2><div class="picks" id="picks"></div></section>
+    </aside>
+  </div>
+  <p class="fan">Demo pack: invented cards and numbers. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</main>
+<script>
+const D = window.DRAFT
+const pips = (c) => `<span class="pips">${(c.length ? c : ['C']).map((x) => `<i class="pip pip--${x}"></i>`).join('')}</span>`
+document.getElementById('where').textContent = `${D.set} · Pack ${D.packNo}, pick ${D.pick}`
+document.getElementById('credit').innerHTML = `Card ratings from <a href="#">17Lands</a> public data · ${D.set} ${D.event} · ${D.games.toLocaleString()} games · updated ${D.updated}`
+const ranked = [...D.pack].sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || b.gih - a.gih)
+document.getElementById('rows').innerHTML = ranked.map((c, i) => {
+  const g = grade(c.gih, D.baseline), cls = g.startsWith('A') ? 'a' : g.startsWith('B') ? 'b' : ''
+  const w = Math.max(4, Math.min(100, 50 + (c.gih - D.baseline) * 7))
+  return `${c.off && !ranked[i - 1].off ? '<p class="sep">Off your colors</p>' : ''}<div class="r ${i === 0 ? 'top' : ''} ${c.off ? 'off' : ''}"><span class="rk">${i + 1}</span><span class="gr ${cls}" aria-label="Grade ${g}">${g}</span>
+  <span class="nm"><b>${c.n} ${pips(c.c)}</b><small>${c.off ? 'Off-color' : `<span class="fit">Fits</span> · ${c.why}`}</small></span>
+  <span class="bar"><span>${c.gih.toFixed(1)}%</span><i style="--w:${w}%"></i></span><span class="mv" aria-label="Mana value ${c.mv}">${c.mv}</span></div>`
+}).join('')
+const lead = ranked[0], have = [...D.curve.have]; have[Math.min(5, lead.mv - 1)]++
+document.getElementById('curve').innerHTML = D.curve.target.map((t, i) => `<div class="col"><span class="t" style="height:${t * 13}px"></span><span class="h ${i === lead.mv - 1 ? 'new' : ''}" style="height:${have[i] * 13}px"></span></div>`).join('')
+document.getElementById('basics').innerHTML = [...Array(D.basics.R)].map(() => '<i style="background:var(--mana-r)"></i>').join('') + [...Array(D.basics.W)].map(() => '<i style="background:var(--mana-w)"></i>').join('')
+document.getElementById('picks').innerHTML = D.picked.map((p) => `<span>${pips(p.c)}${p.n}</span>`).join('')
+</script>
+</body>
+</html>
