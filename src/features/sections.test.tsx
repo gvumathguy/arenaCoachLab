@@ -54,8 +54,8 @@ describe('Ladders', () => {
     renderApp(`/app/ladders/${L.id}`)
     expect(await screen.findByRole('heading', { name: 'Your matches' })).toBeInTheDocument()
     // Results that don't count yet say so.
-    expect(screen.getByText(/^pending · /)).toBeInTheDocument()
-    expect(screen.getByText(/^disputed · /)).toBeInTheDocument()
+    expect(screen.getByText(/^Waiting for you · /)).toBeInTheDocument()
+    expect(screen.getByText(/^Disputed: not counted · /)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /note/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /save note/i })).not.toBeInTheDocument()
   })
