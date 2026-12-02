@@ -48,7 +48,14 @@ take precedence where they differ.
 
 Project-specific rules:
 - Components never read fixtures directly; they go through `useServices()`.
-- Never write to mtgArenaCoach or any SSS Firebase project. One exception (user's permission, 2026-12-01): deploying the Lab to the Hosting site `arenacoach-lab` (https://arenacoach-lab.web.app) in `mtg-arena-coach`. Never touch that project's other sites, Firestore, functions or rules.
+- Never alter the live app. In `schroederssoftwaresolutionsllc/mtgArenaCoach`, work only on the branch
+  `gvu-claude` (user's decision, 2026-12-02), adding the Lab under `web/` with its history; leave the
+  live app's files as they are (`app/`, `functions/`, Firestore and database rules, `firebase.json`,
+  CI workflows, store listings, e2e). Never push to `main` there, and open a pull request into `main`
+  only when the user asks (that's the swap).
+- Never write to any SSS Firebase project. One exception (user's permission, 2026-12-01): deploying
+  the Lab to the Hosting site `arenacoach-lab` (https://arenacoach-lab.web.app) in `mtg-arena-coach`.
+  Never touch that project's other sites, Firestore, functions or rules.
 - WUBRG colors are standard, recognizable shades; the rest of the palette is
   muted blues, blacks and grays, with petrol (teal) and brass (gold) accents.
 - No Wizards card art or official mana symbol files in the repo. Card images
