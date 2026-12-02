@@ -7,11 +7,14 @@ export interface LogText {
 }
 
 export type ReadResult =
-  | { kind: 'ok'; files: LogText[] }
+  /** `asked`: the browser had to ask for "Allow" first, and the player gave it. */
+  | { kind: 'ok'; files: LogText[]; asked?: true }
   | { kind: 'unchanged' }
   | { kind: 'no-source' }
   /** A remembered folder the browser needs one click to read again. */
   | { kind: 'needs-permission' }
+  /** The browser blocks the remembered folder (the player answered "Don't allow"): picking it again is the fix. */
+  | { kind: 'denied' }
   /** The browser never answered about the remembered folder (see `FolderState`). */
   | { kind: 'stuck' }
   /** The remembered folder has no Player.log (yet, or any more). */
@@ -503,6 +506,7 @@ export class BrowserLogSource implements LogSource {
     const who = opts.reader ?? 'sync'
     try {
       let files: File[]
+      let asked = false
       if (this.folder) {
         const h = this.folder
         // Asked afresh on every read, a stuck folder included: Chrome may answer
@@ -510,9 +514,11 @@ export class BrowserLogSource implements LogSource {
         let perm = await this.permission(h)
         if (perm === STUCK) return { kind: 'stuck' }
         if (perm !== 'granted') {
-          if (opts.quiet) return { kind: 'needs-permission' }
+          // Blocked is not "needs one click": asking again changes nothing, picking the folder does.
+          if (opts.quiet) return { kind: perm === 'denied' ? 'denied' : 'needs-permission' }
           perm = (await h.requestPermission?.({ mode: 'read' })) ?? 'denied'
-          if (perm !== 'granted') return { kind: 'needs-permission' }
+          if (perm !== 'granted') return { kind: perm === 'denied' ? 'denied' : 'needs-permission' }
+          asked = true
         }
         const found = await this.locate()
         if (found === 'stuck' || found === 'no-log') return { kind: found }
@@ -526,7 +532,7 @@ export class BrowserLogSource implements LogSource {
       if (opts.quiet && stamp === this.seen.get(who)) return { kind: 'unchanged' }
       const texts = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
       this.seen.set(who, stamp)
-      return { kind: 'ok', files: texts }
+      return asked ? { kind: 'ok', files: texts, asked: true } : { kind: 'ok', files: texts }
     } catch (e) {
       return { kind: 'failed', message: e instanceof Error ? e.message : 'The log could not be read.' }
     }

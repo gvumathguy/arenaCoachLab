@@ -310,8 +310,30 @@ describe('BrowserLogSource: reading', () => {
     dir.perm = 'prompt'
     dir.answer = 'denied'
     const { src } = await connected(dir)
-    expect(await src.read()).toEqual({ kind: 'needs-permission' })
+    expect(await src.read()).toEqual({ kind: 'denied' })
     expect(dir.files.get('Player.log')!.reads).toBe(0)
+    // Blocked now: a quiet read says so too, without asking.
+    expect(await src.read({ quiet: true })).toEqual({ kind: 'denied' })
+    expect(dir.asks).toBe(1)
+  })
+
+  it('a permission box closed without an answer still needs one click (not denied)', async () => {
+    const dir = mtga()
+    dir.perm = 'prompt'
+    dir.answer = 'prompt'
+    const { src } = await connected(dir)
+    expect(await src.read()).toEqual({ kind: 'needs-permission' })
+  })
+
+  it('says when a read had to ask for "Allow" (for the "Allow on every visit" tip)', async () => {
+    const dir = mtga()
+    dir.perm = 'prompt'
+    const { src } = await connected(dir)
+    expect(await src.read()).toMatchObject({ kind: 'ok', asked: true })
+    src.forget()
+    const again = await src.read()
+    expect(again.kind).toBe('ok')
+    expect((again as { asked?: boolean }).asked).toBeUndefined()
   })
 
   it('peek reads only the bytes Arena appended', async () => {

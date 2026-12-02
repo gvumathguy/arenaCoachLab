@@ -141,7 +141,7 @@ export class AutoSync implements AutoSyncState {
       this.lastError = e instanceof Error ? e.message : String(e)
     }
     if (!this.on) return
-    this.paused = this.sync.problem === 'needs-permission' ? 'permission' : null
+    this.paused = this.sync.problem === 'needs-permission' || this.sync.problem === 'denied' ? 'permission' : null
     this.wait()
   }
 }

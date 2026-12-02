@@ -5,6 +5,7 @@ import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
 import { GAMES_SAFE, syncProblemText } from '../../core/syncProblems'
 import { DetailedLogsStatus } from './DetailedLogs'
 import { FolderGuide, useConnectFolder } from './FolderGuide'
+import { useSessionState } from '../../hooks/useSessionState'
 import '../../components/chip.css'
 import './sync.css'
 
@@ -76,14 +77,15 @@ const PROBLEM_TEXT: Record<string, string> = {
   empty: FIRST_GAMES.noMatches,
 }
 
-const isFolderProblem = (p: string): p is 'stuck' | 'no-log' | 'failed' => p === 'stuck' || p === 'no-log' || p === 'failed'
+type FixableProblem = 'stuck' | 'no-log' | 'failed' | 'denied'
+const isFolderProblem = (p: string): p is FixableProblem => p === 'stuck' || p === 'no-log' || p === 'failed' || p === 'denied'
 
 /**
  * The fixes for a folder Sync couldn't read (live app: the Sync problem
  * dialog): pick the folder again (the picker straight away, no "Allow" first:
  * a stuck folder would hang on it), upload the log instead, or the steps.
  */
-function FolderFixes({ problem }: { problem: 'stuck' | 'no-log' | 'failed' }) {
+function FolderFixes({ problem }: { problem: FixableProblem }) {
   const { logs, sync } = useServices()
   const connect = useConnectFolder()
   const input = useRef<HTMLInputElement>(null)
@@ -129,25 +131,48 @@ function FolderFixes({ problem }: { problem: 'stuck' | 'no-log' | 'failed' }) {
   )
 }
 
-/** Why the last Sync saved nothing, in plain words, with the fixes; empty when it worked. */
-export function SyncProblemNote({ hide = [] }: { hide?: string[] } = {}) {
+/**
+ * Why the last Sync saved nothing, in plain words, with the fixes; empty when
+ * it worked. `only`: the problems to show (default: all but `hide`).
+ * `onDismiss` adds a Dismiss button (the shell's copy can be put away).
+ */
+export function SyncProblemNote({ hide = [], only, role = 'alert', testId, onDismiss }: { hide?: string[]; only?: readonly string[]; role?: 'alert' | 'status'; testId?: string; onDismiss?: () => void } = {}) {
   const sync = useSyncState()
   const folder = useLogFolder()
   const p = sync.problem
-  if (!p || hide.includes(p)) return null
+  if (!p || hide.includes(p) || (only && !only.includes(p))) return null
+  const dismiss = onDismiss && <button type="button" className="connect__link sync-problem__dismiss" onClick={onDismiss}>Dismiss</button>
   if (isFolderProblem(p)) {
     const t = syncProblemText(p, { folder: folder.name, mac: detectOs() === 'mac', detail: sync.problemDetail })
     return (
-      <div className="sync-problem" role="alert">
+      <div className="sync-problem" role={role} data-testid={testId}>
         <p><strong>{t.title}.</strong> {t.body}</p>
         <FolderFixes problem={p} />
+        {dismiss}
       </div>
     )
   }
   return (
-    <div className="sync-problem" role="alert">
+    <div className="sync-problem" role={role} data-testid={testId}>
       <p>{PROBLEM_TEXT[p]}</p>
       {p === 'no-source' && <ConnectLog compact />}
+      {dismiss}
     </div>
   )
+}
+
+/** The problems worth saying on every page: not the routine "Allow" after a browser restart, and not "connect first" (those have their own places). */
+const SHELL_PROBLEMS = ['stuck', 'no-log', 'denied', 'failed', 'no-detailed-logs'] as const
+
+/**
+ * Above every page but the dashboard (which places its own note): what the
+ * last Sync couldn't do, since Sync is in every header. A status, not an
+ * alert, and it can be put away: per problem, for this browser session.
+ */
+export function ShellSyncNote() {
+  const sync = useSyncState()
+  const [dismissed, setDismissed] = useSessionState<string>('acl-sync-note-dismissed', '')
+  const p = sync.problem
+  if (!p || p === dismissed || !(SHELL_PROBLEMS as readonly string[]).includes(p)) return null
+  return <div className="shell__notes"><SyncProblemNote only={SHELL_PROBLEMS} role="status" testId="shell-sync-note" onDismiss={() => setDismissed(p)} /></div>
 }

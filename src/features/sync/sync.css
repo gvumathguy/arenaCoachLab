@@ -9,7 +9,7 @@
 .connect__where summary { cursor: pointer; color: var(--ink-muted); min-height: 44px; display: flex; align-items: center; }
 .connect__where ol { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); font-size: 14px; }
 .connect__where code { font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
-.sync-problem { border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-left: 3px solid var(--warn); border-radius: 12px; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-3); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); text-align: left; }
+.sync-problem { border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 12px; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-3); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); text-align: left; }
 .sync-problem p { margin: 0; }
 .drop-zone { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgb(13 15 18 / 0.72); border: 3px dashed var(--petrol); pointer-events: none; }
 .drop-zone p { font-size: 22px; font-weight: 600; color: #ebe7e1; }
@@ -86,3 +86,74 @@
 .sync-problem__safe { font-size: 14px; }
 @media (max-width: 560px) { .autosync__switch { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .autosync__track, .autosync__knob { transition: none; } }
+
+/* First-sync checklist: each setup step with where it stands (done, next, needs fixing, to do). */
+.fsc { display: grid; gap: var(--space-3); min-width: 0; }
+.fsc__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.fsc__head h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.fsc__count { color: var(--ink-muted); font-size: 13px; white-space: nowrap; }
+.fsc__sub { font-size: 14px; }
+.fsc__bar { height: 3px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+.fsc__bar span { display: block; height: 100%; background: var(--brass); transform-origin: left; transition: transform var(--dur-ui) var(--ease-out); }
+.fsc__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.fsc-step { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); border: 1px solid transparent; --fsc-mark: var(--ink-faint); transition: background-color var(--dur-ui) ease, border-color var(--dur-ui) ease; }
+/* The state mark (a drawn icon, not text) takes the state's colour. */
+.fsc-step__mark { margin-top: 1px; color: var(--fsc-mark); }
+.fsc-step.is-done { --fsc-mark: var(--win); }
+.fsc-step.is-failed { --fsc-mark: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
+.fsc-step.is-current { --fsc-mark: var(--brass); border-color: color-mix(in srgb, var(--brass) 45%, transparent); background: color-mix(in srgb, var(--brass) 7%, var(--surface)); }
+.fsc-step__body { display: grid; gap: 6px; justify-items: start; min-width: 0; color: var(--ink); }
+.fsc-step__title { font-weight: 600; }
+.fsc-step.is-todo .fsc-step__title { color: var(--ink-muted); }
+.fsc-step__detail { font-size: 14px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.fsc-step__fix { font-size: 15px; line-height: 1.45; }
+.fsc-step__btn { margin-top: 2px; }
+.fsc-step__btn:disabled, .fsc .connect__link:disabled { opacity: 0.55; cursor: default; }
+.fsc-how { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-m); border: 1px solid var(--line-strong); background: var(--surface); font-size: 14px; }
+.fsc-how h4 { margin: 0; font: 600 15px/1.2 var(--font-display); }
+.fsc-how ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
+.fsc-how .connect__link { justify-self: start; }
+
+/* The first games, as proof that sync works. */
+.fsc-games { display: grid; gap: var(--space-2); }
+.fsc-games__h { font: 600 12px/1 var(--font-text); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
+.fsc-games ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fsc-games li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
+.fsc-games__mark { font-weight: 700; font-size: 14px; }
+.fsc-games__mark.is-win { color: var(--win); }
+.fsc-games__mark.is-loss { color: var(--loss); }
+.fsc-games__mark.is-draw { color: var(--ink-muted); }
+.fsc-games__line { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsc-success { display: grid; gap: var(--space-3); border-color: color-mix(in srgb, var(--win) 45%, transparent); background: color-mix(in srgb, var(--win) 6%, var(--surface)); }
+.fsc-success__head { display: flex; align-items: center; gap: var(--space-3); }
+.fsc-success__head .fsc-step { display: inline-flex; padding: 0; border: 0; }
+.fsc-success__head h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.fsc-success__ok { justify-self: end; }
+@media (prefers-reduced-motion: reduce) { .fsc__bar span, .fsc-step { transition: none; } }
+
+/* Sync in a section's header: a small button, what it found, the last-sync time and any warning. */
+.sync.sync--compact { min-width: 0; justify-items: end; gap: 4px; }
+.sync--compact .sync__btn { height: 40px; min-width: 0; padding: 0 var(--space-4) 0 var(--space-3); font-size: 14px; }
+.sync--compact .sync__status { font-size: 12px; text-align: right; }
+.sync__tip { margin: 0; max-width: 46ch; font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: var(--space-2); }
+.sync__tip-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+@media (hover: hover) { .sync__tip-x:hover { background: var(--surface-2); color: var(--ink); } }
+.sync-problem__dismiss { justify-self: start; }
+.autosync--line { justify-content: flex-end; text-align: right; }
+.autosync--line .autosync__warn { text-align: right; }
+@media (max-width: 720px) {
+  .sync.sync--compact { width: auto; justify-items: start; }
+  .sync--compact .sync__btn { width: auto; }
+  .sync--compact .sync__status, .autosync--line, .autosync--line .autosync__warn { text-align: left; justify-content: flex-start; }
+}
+/* What Sync couldn't do, on every section (the dashboard places its own). */
+.shell__notes { width: 100%; max-width: var(--page-max); margin: 0 auto; padding: 0 var(--gutter); }
+.shell__notes > * { margin-top: var(--space-4); }
+
+/* Settings › Synced from: whose Arena account the log belongs to. */
+.synced-from__rows { margin: 0; display: grid; gap: var(--space-2); width: 100%; }
+.synced-from__rows > div { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+.synced-from__rows dt { font-size: 13px; color: var(--ink-muted); }
+.synced-from__rows dd { margin: 0; overflow-wrap: anywhere; }
+.synced-from__id { font-family: var(--font-mono); font-size: 13px; }
+@media (max-width: 560px) { .synced-from__rows > div { grid-template-columns: 1fr; gap: 0; } }
