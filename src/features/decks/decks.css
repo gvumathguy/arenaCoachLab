@@ -143,10 +143,10 @@
 .deck-switcher:active { transform: scale(0.99); }
 
 /* All decks dialog (portal on <body>). */
-.all-decks { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: 10dvh var(--space-4) var(--space-4); }
+.all-decks { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: calc(10 * var(--vh)) var(--space-4) var(--space-4); }
 .all-decks__scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
 .all-decks__panel {
-  position: relative; width: min(100%, 460px); max-height: 76dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  position: relative; width: min(100%, 460px); max-height: calc(76 * var(--vh)); display: grid; grid-template-rows: auto auto minmax(0, 1fr);
   gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-l); border: 1px solid var(--card-edge);
   background: var(--surface); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6); transform-origin: top center;
 }
@@ -171,7 +171,7 @@
 .all-decks__empty { margin: 0; color: var(--ink-muted); }
 /* Deck actions, export and changes */
 .deck-head__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: flex-end; }
-.export-text { margin: 0; padding: var(--space-4); background: var(--bg-raise); border: 1px solid var(--line); border-radius: var(--radius-s); max-height: 50vh; overflow: auto; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
+.export-text { margin: 0; padding: var(--space-4); background: var(--bg-raise); border: 1px solid var(--line); border-radius: var(--radius-s); max-height: calc(50 * var(--vh)); overflow: auto; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
 .deck-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .deck-changes li { display: grid; gap: var(--space-1); }
 .deck-changes__add { color: var(--win); }

@@ -1,6 +1,6 @@
 .sheet { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--space-4); }
 .sheet__backdrop { position: absolute; inset: 0; background: rgb(8 10 12 / 0.6); }
-.sheet__panel { position: relative; width: min(520px, 100%); max-height: min(86vh, 900px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--card-edge); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow), 0 40px 80px -30px rgb(0 0 0 / 0.6); display: grid; gap: var(--space-4); align-content: start; }
+.sheet__panel { position: relative; width: min(520px, 100%); max-height: min(calc(86 * var(--vh)), 900px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--card-edge); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow), 0 40px 80px -30px rgb(0 0 0 / 0.6); display: grid; gap: var(--space-4); align-content: start; }
 .sheet__panel--wide { width: min(760px, 100%); }
 .sheet__panel:focus { outline: none; }
 .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }

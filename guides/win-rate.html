@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="tonal">
+<head>
+<!--site:head-->
+<!-- Ported from the live site (app/web/guides/win-rate.html) by scripts/import-site.mts: the text is live's, unchanged.
+     To change it, edit it there and run `npm run site`. The shared head, header and footer come from scripts/sitePages.ts. -->
+<title>How to read your win rate: games vs matches · Arena Coach</title>
+<meta name="description" content="Why your game win rate and match win rate differ, how many matches it takes before a number means something, and how to compare decks fairly.">
+<link rel="canonical" href="https://arenacoach.io/guides/win-rate">
+<meta property="og:title" content="How to read your win rate: games vs matches · Arena Coach">
+<meta property="og:description" content="Why your game win rate and match win rate differ, how many matches it takes before a number means something, and how to compare decks fairly.">
+<meta property="og:image" content="https://arenacoach.io/og-image.png?v=6">
+</head>
+<body>
+<!--site:header-->
+<main id="top" class="sp-main"><div class="wrap sp-doc">
+<p class="sp-crumbs"><a href="./">Guides</a></p>
+<article class="sp-prose">
+<h1>How to read your win rate: games vs matches</h1>
+<p class="sp-lead">Game win rate and match win rate answer different questions. Here is how to read both, and how much data you need before trusting either.</p>
+<p>Your win rate is the first number most players look at, and the one most often misread. Arena Coach shows it in two forms, game win rate and match win rate, and they can tell quite different stories about the same deck. This guide explains what each one measures, why they differ, and how to tell a real trend from a lucky week.</p>
+<h2>Games and matches are not the same thing</h2>
+<p>A <strong>game</strong> is one game of Magic: one player's life total hits zero, someone concedes, or someone decks out. A <strong>match</strong> is the unit an event scores. In a best-of-one queue, a match is a single game, so the two numbers are identical. In a best-of-three queue, a match is won by the first player to win two games, so one match holds two or three games.</p>
+<p>That means a best-of-three player can lose plenty of games and still win most matches. Picture a deck that wins every match 2–1. Its match win rate is 100%, but its game win rate is only 67%. Flip it around: a deck that loses every match 1–2 has a match win rate of 0% and a game win rate of 33%. Neither number is wrong; they answer different questions.</p>
+<h2>Which number should you use?</h2>
+<p>Use the <strong>match win rate</strong> when you want to know how a deck performs in an event. Prizes and ranks are decided by matches, so this is the number that tracks your actual results.</p>
+<p>Use the <strong>game win rate</strong> when you want to understand <em>why</em>. Game results are more numerous, so they settle faster, and you can split them further: games on the play against games on the draw, game one against games two and three after sideboarding. If your game-one win rate is strong but you keep losing post-sideboard games, the deck itself is probably fine and your sideboard plan is the thing to work on.</p>
+<p>There is also a neat relationship between the two. If you win each game with probability <em>p</em>, your chance of winning a best-of-three match is p² + 2p²(1 − p). A 55% game win rate becomes roughly a 57.5% match win rate, and 60% games become about 65% matches. Best-of-three magnifies a real edge, which is one reason strong players prefer it.</p>
+<h2>How many matches before the number means anything?</h2>
+<p>This is where most players get fooled. Win rates from small samples swing wildly. A rough rule of thumb is the margin of error: for a win rate near 50%, the 95% range is about ±1.96 × √(0.25 ÷ n), where <em>n</em> is the number of matches.</p>
+<ul><li>After <strong>20 matches</strong>, a 55% win rate could plausibly be anywhere from about 33% to 77%.</li><li>After <strong>100 matches</strong>, the range shrinks to about ±10 points.</li><li>After <strong>400 matches</strong>, it is about ±5 points.</li></ul>
+<p>So a deck that went 7–3 last night has told you very little. That is not a reason to ignore the result. It is a reason to keep playing it before deciding, and to lean on the other signals Arena Coach shows, like how your games are lost (mana trouble, running out of cards, being outpaced) rather than the bare record.</p>
+<h2>Compare like with like</h2>
+<p>Win rates are only comparable when the conditions match. A few common traps:</p>
+<ul><li><strong>Different formats.</strong> Your Standard win rate and your draft win rate measure different skills against different opponents. Arena Coach separates formats on purpose.</li><li><strong>Different ranks.</strong> Climbing changes your opponents. A deck that sits at 60% in Silver may sit at 50% in Diamond, and that is still a good deck.</li><li><strong>Different versions.</strong> If you swapped six cards on Tuesday, results from before Tuesday describe a different deck. Look at the trend since the change.</li><li><strong>Play and draw.</strong> In best-of-three, the loser of a game chooses who goes first next. If your record looks oddly lopsided, check your play/draw split before blaming the cards.</li></ul>
+<h2>Trends beat totals</h2>
+<p>An all-time win rate is slow to move: a deck with 300 matches barely changes after a bad evening. That stability is useful, but it hides change. Recent form, such as your last 20 or 50 matches, reacts faster and tells you whether a tweak helped. The best reading uses both: the long-run number for a deck's true level, the recent trend for direction.</p>
+<p>When Arena Coach marks a trend as rising or falling, it is comparing those recent matches with your longer history. Treat a small trend as a hint and a large, sustained one as a signal.</p>
+<h2>A quick checklist</h2>
+<ol><li>Check whether the number is games or matches before comparing it with anything.</li><li>Look at the sample size. Under 30 matches, hold conclusions loosely.</li><li>Compare within one format, one rank band and one version of the deck.</li><li>Split by play and draw, and by game one versus later games, to find <em>why</em> you win or lose.</li><li>Watch the trend after every change you make, not just the total.</li></ol>
+<p>Read this way, your win rate stops being a scoreboard and becomes a tool that tells you what to change next.</p>
+</article>
+<aside class="sp-next sp-card"><span class="sp-eyebrow">Next guide</span><a href="mulligans.html">Mulligan basics for Arena</a></aside>
+<aside class="sp-cta sp-card"><h2>Track this in your own games</h2><p>Arena Coach reads your Arena log and shows your win rates, matchups and mana trouble, deck by deck. Free to use in your browser.</p><a class="btn btn--primary" href="../app.html#/app">Open Arena Coach</a></aside>
+</div></main>
+<!--site:footer-->
+</body>
+</html>

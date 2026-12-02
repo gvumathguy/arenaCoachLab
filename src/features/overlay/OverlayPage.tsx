@@ -14,9 +14,10 @@ import { ManaCost } from '../decks/DeckList'
 import { ConnectLog } from '../sync/ConnectLog'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
+import { GAME_UNKNOWN, GameTracker, KeepTrackerSwitch, gameLabel, useTracksGames, waitingForGameNote } from './GameTracker'
 import { RatingsCredit } from './RatingsCredit'
 import { useDraftModel } from './useDraftModel'
-import { useAcquireLiveDraft, useLiveDraft, usePopout } from './popout/PopoutProvider'
+import { useAcquireLiveDraft, useLiveDraft, useOverlayFlow, usePopout } from './popout/PopoutProvider'
 import '../../components/chip.css'
 import '../sync/sync.css'
 import '../formats.css'
@@ -31,6 +32,7 @@ export function OverlayPage() {
     <section className="container fmt">
       <PageHeader title="Limited overlay" sub="Live draft help" lede="Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen." art={<PackArt />} />
       <PopoutRow />
+      <KeepTrackerSwitch />
       {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
       <LiveOverlay full={entitled} />
     </section>
@@ -50,8 +52,8 @@ function PopoutRow() {
         </>
       ) : (
         <>
-          <button type="button" className="chip chip--sm connect__primary" onClick={() => void pop.openWindow()}>Pop out</button>
-          <span className="muted">A small window that stays on top of Arena while you draft.</span>
+          <button type="button" className="chip chip--sm connect__primary" onClick={() => void pop.openWindow()}>{pop.canReopen ? 'Reopen pop-up' : 'Pop out'}</button>
+          <span className="muted">{pop.canReopen ? 'Your event is still on: the pop-up picks up where it was.' : 'A small window that stays on top of Arena while you draft.'}</span>
         </>
       )}
       {pop.error && <p className="overlay-popout__error" role="alert">{pop.error}</p>}
@@ -66,6 +68,8 @@ function LiveOverlay({ full }: { full: boolean }) {
   const s = live.state()
   const { settings } = useServices()
   const model = useDraftModel(s)
+  const flow = useOverlayFlow()
+  const tracks = useTracksGames()
   const { ratings, lands, quality } = model
   const ratingOf = model.rating
   if (live.status === 'no-source' || live.status === 'needs-permission') {
@@ -76,6 +80,16 @@ function LiveOverlay({ full }: { full: boolean }) {
       </div>
     )
   }
+  if (flow.stage === 'tracking' && flow.game) {
+    return (
+      <div className="panel-card overlay-tracker">
+        <p className="eyebrow">{gameLabel(flow.game)}</p>
+        <GameTracker game={flow.game} names="link" />
+      </div>
+    )
+  }
+  if (flow.stage === 'game-unknown') return <div className="panel-card"><p className="badge badge--live">Watching</p><p><strong>{GAME_UNKNOWN.title}.</strong> {GAME_UNKNOWN.body}</p></div>
+  if (flow.stage === 'waiting-game') return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for your next game. {waitingForGameNote(tracks).replace(/This window/g, 'The pop-up')}</p></div>
   if (!s) return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div>
   const picked = model.picks
   // Your colours come from the counted picks, as in the pop-up (set-aside and late picks don't steer).
@@ -87,7 +101,8 @@ function LiveOverlay({ full }: { full: boolean }) {
         <p className="eyebrow">{s.sealed ? 'Sealed pool' : `${s.setCode ?? 'Draft'} · Pack ${s.packNumber}, pick ${s.pickNumber}`}</p>
         <RatingsCredit ratings={ratings} set={s.setCode} />
         {s.complete ? (
-          <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync.</p>
+          <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync.{' '}
+            {full && <button type="button" className="connect__link" onClick={() => flow.complete()}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>}</p>
         ) : !full && (s.sealed || !FREE.overlayPicks.includes(s.pickNumber)) ? (
           <ProLock compact title={s.sealed ? 'Sealed pool help is part of Pro' : `Pick ${s.pickNumber}: live pick help is part of Pro`}>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>
         ) : ranked.length ? (

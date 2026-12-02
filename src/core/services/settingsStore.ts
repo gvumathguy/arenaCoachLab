@@ -1,3 +1,6 @@
+import { cleanDiscordName } from '../settings/discordName'
+import { clampSeasonDay } from '../settings/season'
+import { parseDisplaySize, type DisplaySize } from '../settings/uiScale'
 import { Listeners } from './listeners'
 
 export interface Settings {
@@ -13,11 +16,22 @@ export interface Settings {
   limitedLands: number
   /** Show "use the overlay" when a draft starts. */
   draftPrompt: boolean
+  /** Keep the deck tracker during Limited games (off: the overlay fades away when the event's first match starts). */
+  keepTracker: boolean
   /** Lab tester mode: every paid feature unlocked, no sign-in or purchase (for testing; on for now). */
   labAllAccess: boolean
+  /** How big everything is drawn: Auto (by the window's width) or a fixed size. Per device, like the theme. */
+  displaySize: DisplaySize
+  /** A soft outline on cards and tiles that open something. The live app has it on by default; the Lab's
+   *  cards already carry a corner arrow, so here it starts off. */
+  highlightClickable: boolean
+  /** Day of the month my season starts on, 1–28 (Arena's ranked seasons: the 1st). */
+  seasonDay: number
+  /** My Discord username, cleaned ('' when none). Kept on this device until accounts sync it. */
+  discordName: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, firstSyncPending: false, autoSync: true, limitedLands: 17, draftPrompt: true, labAllAccess: true }
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, firstSyncPending: false, autoSync: true, limitedLands: 17, draftPrompt: true, keepTracker: false, labAllAccess: true, displaySize: 'auto', highlightClickable: false, seasonDay: 1, discordName: '' }
 
 export interface SettingsStore {
   get(): Settings
@@ -27,6 +41,17 @@ export interface SettingsStore {
 }
 
 const KEY = 'acl-settings'
+
+/** Saved values are untrusted (an older build, an edited store): the ones with a fixed shape are re-checked. */
+function checked(s: Settings): Settings {
+  return {
+    ...s,
+    displaySize: parseDisplaySize(s.displaySize),
+    highlightClickable: s.highlightClickable === true,
+    seasonDay: clampSeasonDay(s.seasonDay),
+    discordName: cleanDiscordName(s.discordName) ?? '',
+  }
+}
 
 /** Settings in memory, mirrored to localStorage when the browser allows it (it may throw in sandboxed frames). */
 export class LocalSettingsStore implements SettingsStore {
@@ -38,13 +63,15 @@ export class LocalSettingsStore implements SettingsStore {
   /** `initial`: values that differ from the defaults for this store (tests start with the tutorial already seen). */
   constructor(initial: Partial<Settings> = {}) {
     this.initial = initial
-    this.value = { ...DEFAULT_SETTINGS, ...initial, ...this.read() }
+    this.value = checked({ ...DEFAULT_SETTINGS, ...initial, ...this.read() })
   }
 
   private read(): Partial<Settings> {
     try {
       const raw = localStorage.getItem(KEY)
-      return raw ? (JSON.parse(raw) as Partial<Settings>) : {}
+      const saved: unknown = raw ? JSON.parse(raw) : null
+      // Only a plain object is a saved settings value; anything else (an array, a string) is ignored.
+      return saved !== null && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Partial<Settings>) : {}
     } catch {
       return {}
     }
@@ -60,7 +87,7 @@ export class LocalSettingsStore implements SettingsStore {
 
   get = () => this.value
   set(patch: Partial<Settings>) {
-    this.value = { ...this.value, ...patch }
+    this.value = checked({ ...this.value, ...patch })
     this.write()
     this.listeners.notify()
   }
