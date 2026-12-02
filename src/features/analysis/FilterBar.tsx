@@ -1,9 +1,11 @@
-import type { GameFilter } from '../../core/analysis/filters'
+import { DEFAULT_FILTER, type GameFilter } from '../../core/analysis/filters'
+import '../../components/button.css'
 import type { Deck } from '../../core/models'
 
 const FORMATS = ['all', 'Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl'] as const
 
-export function FilterBar({ filter, set, decks }: { filter: GameFilter; set: (p: Partial<GameFilter>) => void; decks: Deck[] }) {
+export function FilterBar({ filter, set, reset, decks }: { filter: GameFilter; set: (p: Partial<GameFilter>) => void; reset: () => void; decks: Deck[] }) {
+  const isDefault = (Object.keys(DEFAULT_FILTER) as (keyof GameFilter)[]).every((k) => filter[k] === DEFAULT_FILTER[k])
   return (
     <div className="fbar" role="group" aria-label="Filters">
       <div className="seg" role="group" aria-label="Match type">
@@ -32,6 +34,7 @@ export function FilterBar({ filter, set, decks }: { filter: GameFilter; set: (p:
           {FORMATS.map((f) => <option key={f} value={f}>{f === 'all' ? 'All formats' : f}</option>)}
         </select>
       </label>
+      <button type="button" className="btn btn--ghost fbar__reset" disabled={isDefault} onClick={reset}>Reset filters</button>
     </div>
   )
 }

@@ -50,6 +50,12 @@ Read it with this; the taste below adds to it.
 - Light mode differs from dark "ever so slightly": subtle contrast lifts,
   never a dramatic change.
 - Motion is purposeful and honours reduced motion.
+- Negatives and warnings (watch out for, flags to check, problems) use the red
+  `--warn` colour, never brass; brass has one job: highlights and the primary
+  action (user, 2026-12-02).
+- Opponent decks go by their MTGTop8 archetype name ("The Rock (Golgari)"),
+  with the generic type ("Green-Black Midrange") in smaller text under it on
+  prominent cards (user, 2026-12-02).
 - The Coach mark is a head in profile with a question mark, drawn in the app's
   line-icon style.
 - The user prefers decisions made and stated over long option lists, and wants
