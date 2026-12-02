@@ -51,6 +51,8 @@ describe('DeckPage', () => {
     await userEvent.click(await screen.findByRole('link', { name: /ask the coach about this deck/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /ember rush/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/coach/i)
+    await userEvent.click(screen.getByRole('link', { name: /back to ember rush/i }))
+    expect(await screen.findByRole('link', { name: /ask the coach about this deck/i })).toBeInTheDocument()
   })
 
   it('the tab strip scrolls sideways instead of overflowing the page', async () => {

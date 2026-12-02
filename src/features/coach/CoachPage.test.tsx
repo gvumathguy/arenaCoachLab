@@ -5,11 +5,33 @@ import { createFakeServices } from '../../core/services/appServices'
 import { renderApp } from '../../test/renderApp'
 
 describe('CoachPage', () => {
-  it('shows the deck and links back to its tab', async () => {
-    renderApp('/app/coach?deck=ember-rush')
+  it('arriving from a deck page links back to that deck', async () => {
+    renderApp('/app/coach?deck=ember-rush&from=deck')
     expect(await screen.findByRole('heading', { level: 1, name: /ember rush/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /back to the coach/i })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: /back to ember rush/i }))
     expect(await screen.findByRole('tab', { name: /ember rush/i })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('a deck picked inside the Coach links back to the general chat, not the deck page', async () => {
+    renderApp('/app/coach')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /back to/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask about a deck' }))
+    const list = await screen.findByRole('dialog', { name: 'Ask about a deck' })
+    await userEvent.click(within(list).getByRole('button', { name: /tidal ward control/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /tidal ward control/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /back to tidal ward control/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /back to the coach/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ask about a deck' })).toBeInTheDocument()
+  })
+
+  it('a deck opened by link without the deck-page marker links back to the Coach', async () => {
+    renderApp('/app/coach?deck=ember-rush')
+    expect(await screen.findByRole('heading', { level: 1, name: /ember rush/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /back to the coach/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
   })
 
   it('keeps Send disabled for an empty or blank message', async () => {
