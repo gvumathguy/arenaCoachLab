@@ -13,6 +13,7 @@ import { BroadcastBanner } from '../admin/BroadcastBanner'
 import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import { PopoutProvider } from '../overlay/popout/PopoutProvider'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
+import { AccountDataNotice } from '../account/AccountDataNotice'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
 import { ShellSyncNote } from '../sync/ConnectLog'
 import { HeaderSync } from '../sync/SyncButton'
@@ -95,6 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NewVersion />
         <BroadcastBanner />
         <ReconnectBanner />
+        <AccountDataNotice />
         <DraftPrompt />
         <div className="shell__body">
           {!phone && <Sidebar />}

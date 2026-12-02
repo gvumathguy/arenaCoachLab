@@ -19,6 +19,8 @@ export interface AuthService {
   user(): AppUser | null
   /** False when a sign-in is required (the real backend, as in the live app); unset: guests allowed. */
   readonly guests?: boolean
+  /** True for real accounts (emails are really sent); unset on the in-browser fake. */
+  readonly real?: boolean
   continueAsGuest(): AppUser
   createAccount(email: string, password: string): Promise<AppUser>
   signIn(email: string, password: string): Promise<AppUser>

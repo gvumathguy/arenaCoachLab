@@ -50,6 +50,11 @@ export function authErrorMessage(code: string, fallback?: string): string {
   }
 }
 
+/** New passwords: 8 characters (Firebase alone would take 6), checked before anything is sent. */
+function longEnough(password: string) {
+  if (password.length < 8) throw new AuthError('Use at least 8 characters for the password.')
+}
+
 const toAppUser = (u: RemoteUser): AppUser => ({
   uid: u.uid,
   email: u.email,
@@ -69,6 +74,8 @@ const toAppUser = (u: RemoteUser): AppUser => ({
 export class BackendAuthService implements AuthService {
   /** No guest accounts here (the account screen hides the option). */
   readonly guests = false
+  /** Real accounts: emails are sent, and the screens say what really happens. */
+  readonly real = true
   private current: AppUser | null = null
   private listeners = new Listeners()
   private readonly gateway: Promise<AuthGateway>
@@ -122,12 +129,22 @@ export class BackendAuthService implements AuthService {
   continueAsGuest(): AppUser {
     throw new AuthError('Sign in to continue.')
   }
-  createAccount = (email: string, password: string) => this.signedIn((g) => g.createAccount(email.trim(), password))
+  createAccount = async (email: string, password: string) => {
+    longEnough(password)
+    return this.signedIn((g) => g.createAccount(email.trim(), password))
+  }
   signIn = (email: string, password: string) => this.signedIn((g) => g.signIn(email.trim(), password))
   signInWithGoogle = () => this.signedIn((g) => g.signInWithGoogle())
-  sendPasswordReset = (email: string) => this.run((g) => g.sendPasswordReset(email.trim()))
+  /** Resolves the same way whether or not the address has an account, so the screen can't be used to find out. */
+  sendPasswordReset = (email: string) =>
+    this.run((g) => g.sendPasswordReset(email.trim()).catch((e: unknown) => {
+      if (!(e instanceof GatewayError && e.code === 'user-not-found')) throw e
+    }))
   /** Adds an email-and-password login to an account made with Google (live: Settings › Set a password). */
-  setPassword = (password: string) => this.run((g) => g.setPassword(password))
+  setPassword = async (password: string) => {
+    longEnough(password)
+    return this.run((g) => g.setPassword(password))
+  }
 
   signOut() {
     this.set(null)
@@ -142,7 +159,8 @@ export class BackendAuthService implements AuthService {
     } catch (e) {
       throw new AuthError(`Could not delete your account: ${(e as Error).message}`)
     }
-    this.onDelete(u.uid)
+    // Signed out first: the clean-up below must find nobody signed in, so nothing reaches for the deleted account.
     this.set(null)
+    this.onDelete(u.uid)
   }
 }

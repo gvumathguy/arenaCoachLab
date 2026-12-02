@@ -7,7 +7,7 @@ import { BackendAuthService } from './backend/backendAuthService'
 import { CloudDeckRepository } from './backend/cloudDeckRepository'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
-import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
+import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type CloudStatus, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type FolderState, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
@@ -97,14 +97,21 @@ export function createAppServices(): AppServices {
   const backend = CONFIG.backend ? import('./backend/firebaseBackend').then((m) => m.startBackend({ target: CONFIG.backendTarget })) : null
   const auth: AuthService = backend ? new BackendAuthService(backend.then((b) => b.auth), { onDelete }) : new LocalAuthService({ onDelete })
   const player = backend
-    ? new CloudDeckRepository({ cloud: backend.then((b) => b.cloud), auth, cards, onCloudData: () => decks.setSource('player') })
+    ? new CloudDeckRepository({
+        cloud: backend.then((b) => b.cloud),
+        auth,
+        cards,
+        onCloudData: () => decks.setSource('player'),
+        // Signed out: nothing of the player stays in this browser (games are cleared by the repository itself).
+        onSignedOut: () => { decks.setSource('demo'); sync.reset(); void replays.clear(); ladders.reset() },
+      })
     : new PlayerDeckRepository()
   const decks = new SwitchableDeckRepository(demoRepo(), player)
   setRealClock(decks.source() === 'player')
   decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const logs = new BrowserLogSource()
   const replays = new IdbReplayStore()
-  const sync = new LogSyncService(logs, cards, decks, { replays })
+  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync() })
   const settings = new LocalSettingsStore()
   const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
     store: browserStore,
@@ -216,6 +223,14 @@ export function useMatches() {
   const raw = useSyncExternalStore(decks.subscribe, decks.allMatches)
   const label = useOpponentLabels()
   return useMemo(() => label(raw), [label, raw])
+}
+
+const NO_CLOUD: CloudStatus = { state: 'off', error: null, offer: null }
+
+/** With the backend on: how the player's account data stands (reading, failed, an offer); 'off' otherwise. */
+export function useCloud(): CloudStatus {
+  const { decks } = useServices()
+  return useSyncExternalStore(decks.subscribe, () => decks.cloud?.() ?? NO_CLOUD)
 }
 
 /** Re-renders when any deck changes (saved, hidden, removed, synced); returns the deck list. */

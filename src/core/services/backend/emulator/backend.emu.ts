@@ -108,7 +108,7 @@ describe('accounts (Firebase Auth emulator)', () => {
   it('signs up, writes the profile, signs out and back in to the same account', async () => {
     const b = device()
     const { auth } = player(b)
-    const made = await auth.createAccount('a@example.com', 'secret1')
+    const made = await auth.createAccount('a@example.com', 'secret-one')
     expect(made).toMatchObject({ email: 'a@example.com', anonymous: false, admin: false })
     const profile = (await getDoc(doc(b.db, 'users', made.uid))).data()!
     expect(profile.displayName).toBe('a@example.com')
@@ -116,12 +116,12 @@ describe('accounts (Firebase Auth emulator)', () => {
     auth.signOut()
     await b.auth.signOut()
     expect(auth.user()).toBeNull()
-    expect((await auth.signIn('a@example.com', 'secret1')).uid).toBe(made.uid)
+    expect((await auth.signIn('a@example.com', 'secret-one')).uid).toBe(made.uid)
   })
 
   it('sends the verification email at sign-up and a reset link on request', async () => {
     const { auth } = player(device())
-    await auth.createAccount('mail@example.com', 'secret1')
+    await auth.createAccount('mail@example.com', 'secret-one')
     await auth.sendPasswordReset('mail@example.com')
     const { oobCodes: all } = (await (await fetch(`http://${HOST}:9099/emulator/v1/projects/${EMULATOR_PROJECT}/oobCodes`)).json()) as { oobCodes: { email: string; requestType: string }[] }
     const oobCodes = all.filter((c) => c.email === 'mail@example.com')
@@ -130,11 +130,11 @@ describe('accounts (Firebase Auth emulator)', () => {
 
   it('says what went wrong in the live app’s words', async () => {
     const { auth } = player(device())
-    await auth.createAccount('a@example.com', 'secret1')
-    await expect(auth.createAccount('a@example.com', 'secret1')).rejects.toThrow('An account with that email already exists. Sign in instead.')
+    await auth.createAccount('a@example.com', 'secret-one')
+    await expect(auth.createAccount('a@example.com', 'secret-one')).rejects.toThrow('An account with that email already exists. Sign in instead.')
     await expect(auth.signIn('a@example.com', 'wrong-one')).rejects.toThrow('Wrong email or password.')
-    await expect(auth.createAccount('b@example.com', '123')).rejects.toThrow('Choose a stronger password (at least 6 characters).')
-    await expect(auth.createAccount('not-an-email', 'secret1')).rejects.toThrow('That email address looks wrong.')
+    await expect(auth.createAccount('b@example.com', 'seven77')).rejects.toThrow('Use at least 8 characters for the password.')
+    await expect(auth.createAccount('not-an-email', 'secret-one')).rejects.toThrow('That email address looks wrong.')
   })
 
   it('signs in with Google and writes the profile', async () => {
@@ -159,16 +159,16 @@ describe('accounts (Firebase Auth emulator)', () => {
   it('deletes the account and its data', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
     await repo.whenIdle()
     await auth.deleteAccount()
     expect(auth.user()).toBeNull()
-    await expect(auth.signIn('a@example.com', 'secret1')).rejects.toThrow('Wrong email or password.')
+    await expect(auth.signIn('a@example.com', 'secret-one')).rejects.toThrow('Wrong email or password.')
     // A new account with the same email is another uid: the old one's data is gone with it.
     const again = player(device())
-    const fresh = await again.auth.createAccount('a@example.com', 'secret1')
+    const fresh = await again.auth.createAccount('a@example.com', 'secret-one')
     expect(fresh.uid).not.toBe(u.uid)
   })
 })
@@ -177,11 +177,11 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
   it('saves a Sync in the live shape and reads it back the same on another device', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: GAMES, ranks: [{ ladder: 'Constructed', tier: 'Gold', level: 2, step: 3, season: 41, won: 12, lost: 9, at: '2026-12-01T09:59:00.000Z' }], sync: SYNC })
     await repo.whenIdle()
-    expect(repo.cloudState()).toBe('ready')
+    expect(repo.cloud().state).toBe('ready')
 
     // The documents the live app reads.
     const user = doc(b.db, 'users', u.uid)
@@ -204,7 +204,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
 
     // Another browser, same account.
     const other = player(device())
-    await other.auth.signIn('a@example.com', 'secret1')
+    await other.auth.signIn('a@example.com', 'secret-one')
     await other.repo.whenIdle()
     expect(other.repo.allMatches()).toEqual(GAMES)
     expect(other.repo.listDecks()).toEqual([{ ...deck, sideboard: [{ ...deck.sideboard![0], kind: 'instant' }] }])
@@ -214,7 +214,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
   it('syncing the same log again stores nothing twice', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
     repo.importData({ decks: [deck], matches: GAMES, sync: { ...SYNC, at: '2026-12-01T11:00:00.000Z' } })
@@ -229,7 +229,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
   it('reads an existing player’s games as the live app stored them, and only adds to them', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     // What the live app's sync wrote for this account (client writes, as the Flutter app makes them).
     const user = doc(b.db, 'users', u.uid)
@@ -240,7 +240,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
     for (const [i, g] of LIVE_GAMES.entries()) await setDoc(doc(user, 'arenaGames', `match-1_${i + 1}`), { ...g, savedAt: serverTimestamp() })
 
     const lab = player(device())
-    await lab.auth.signIn('a@example.com', 'secret1')
+    await lab.auth.signIn('a@example.com', 'secret-one')
     await lab.repo.whenIdle()
     expect(new Set(lab.repo.allMatches().map((m) => m.matchId)).size).toBe(2) // the live app's archiveMatchCount
     expect(lab.repo.allMatches()).toHaveLength(4)
@@ -252,7 +252,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
     const before = gameRecord((await getDoc(doc(user, 'arenaGames', 'match-1_1'))).data()!)
     lab.repo.importData({ decks: [], matches: [game({ id: 'match-1', matchId: 'match-1', deckId: 'deck-guid-1' })], sync: SYNC })
     await lab.repo.whenIdle()
-    expect(lab.repo.cloudState()).toBe('ready')
+    expect(lab.repo.cloud().state).toBe('ready')
     const after = gameRecord((await getDoc(doc(user, 'arenaGames', 'match-1_1'))).data()!)
     expect(after).toMatchObject(before)
     expect((after.lab as Doc).game).toMatchObject({ id: 'match-1', timeline: { life: turns(6) } })
@@ -264,13 +264,13 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
   it('takes a season of games with full detail and a 100-card deck (real-size documents, more than one batch)', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     const big: Deck = { ...deck, id: 'brawl-1', format: 'Brawl', cards: Array.from({ length: 100 }, (_, i) => ({ name: `Card ${i}`, count: 1, colors: ['R' as const], type: 'spell' as const, grpId: 1000 + i, manaValue: 3, manaCost: '{2}{R}', commander: i === 0 || undefined })), history: Array.from({ length: 20 }, (_, i) => ({ at: `2026-11-${String(i + 1).padStart(2, '0')}T00:00:00.000Z`, added: [{ name: 'A card with a long name', count: 1 }], removed: [{ name: 'Another long card name', count: 1 }] })) }
     const many = Array.from({ length: 450 }, (_, i) => game({ id: `s-${i}`, matchId: `s-${i}`, deckId: 'brawl-1', format: 'Brawl', brawlVariant: 'Historic Brawl', bo: 'Bo1', gameWins: 1, playedAt: new Date(Date.UTC(2026, 10, 1, 0, i)).toISOString(), turns: 30, landsByTurn: Array.from({ length: 30 }, (_, k) => k), timeline: { life: turns(30), board: turns(30), hand: turns(30) }, drawn: Array.from({ length: 40 }, (_, k) => `Drawn card number ${k}`), opponentCards: Array.from({ length: 30 }, (_, k) => `Opponent card number ${k}`) }))
     repo.importData({ decks: [big], matches: many, sync: SYNC })
     await repo.whenIdle()
-    expect(repo.lastError).toBeNull()
+    expect(repo.cloud().error).toBeNull()
     const user = doc(b.db, 'users', u.uid)
     expect((await getDocs(collection(user, 'arenaMatches'))).size).toBe(450)
     expect((await getDocs(collection(user, 'arenaGames'))).size).toBe(450)
@@ -283,7 +283,7 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
   it('Delete my data removes what was synced and keeps the account', async () => {
     const b = device()
     const { auth, repo } = player(b)
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
     await repo.whenIdle()
@@ -292,21 +292,181 @@ describe('the player’s games (Firestore emulator, live rules)', () => {
     const user = doc(b.db, 'users', u.uid)
     for (const c of ['arenaDecks', 'arenaMatches', 'arenaGames', 'syncs']) expect((await getDocs(collection(user, c))).size).toBe(0)
     const left = (await getDoc(user)).data()!
-    expect(Object.keys(left).sort()).toEqual(['createdAt', 'displayName'])
+    expect(left).toEqual({ createdAt: expect.any(String), displayName: 'a@example.com', tutorialDone: true })
     expect(auth.user()?.uid).toBe(u.uid)
   })
 })
 
+describe('documents the live app stored', () => {
+  /** An account as the Flutter app's sync left it (client writes, as it makes them). */
+  async function liveAccount(over: { deck?: Doc } = {}) {
+    const b = device()
+    const { auth } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    const user = doc(b.db, 'users', u.uid)
+    const { isAdFree: _serverOnly, ...profile } = LIVE_USER
+    await setDoc(user, profile, { merge: true })
+    for (const d of [over.deck ?? LIVE_DECK, LIVE_PRECON]) await setDoc(doc(user, 'arenaDecks', d.arenaDeckId as string), d)
+    for (const m of [LIVE_MATCH, LIVE_MATCH_NO_GAMES]) await setDoc(doc(user, 'arenaMatches', m.matchId as string), m)
+    for (const [i, g] of LIVE_GAMES.entries()) await setDoc(doc(user, 'arenaGames', `match-1_${i + 1}`), { ...g, savedAt: serverTimestamp() })
+    await setDoc(doc(user, 'syncs', 's1'), LIVE_USER.lastLogSync as Doc)
+    await setDoc(doc(user, 'stats', 'summary'), { v: 1, updatedAt: serverTimestamp(), d: {}, mo: {}, t: {} })
+    const lab = player(device())
+    await lab.auth.signIn('a@example.com', 'secret-one')
+    await lab.repo.whenIdle()
+    return { b, user, lab }
+  }
+
+  it('a Lab sync leaves a live deck’s owner, save time and card names as they were, and adds only `lab`', async () => {
+    // Synced by the live app from another Arena account; one card (999) the Lab's card list cannot name.
+    const stored = { ...LIVE_DECK, arenaPlayerId: 'OTHER', arenaPlayerName: 'Alt#99999', mainboard: [{ grpId: 101, count: 4, name: 'Llanowar Elves' }, { grpId: 999, count: 2, name: 'Brand New Card' }] }
+    const { user, lab } = await liveAccount({ deck: stored })
+    const fromLog = lab.repo.getDeck('deck-guid-1')!
+    expect(fromLog.cards.map((c) => c.name)).toEqual(['Llanowar Elves', 'Unknown card #999'])
+    lab.repo.importData({ decks: [fromLog], matches: [game({ id: 'match-1', matchId: 'match-1', deckId: 'deck-guid-1' })], sync: SYNC })
+    await lab.repo.whenIdle()
+    expect(lab.repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    const after = (await getDoc(doc(user, 'arenaDecks', 'deck-guid-1'))).data()!
+    const { lab: added, ...rest } = after
+    expect(rest).toEqual(stored)
+    expect(added).toEqual({ v: 1, format: 'Standard', colors: ['G'] })
+  })
+
+  it('Delete my data removes everything synced to the account, the live app’s documents included, and marks the tutorial seen', async () => {
+    const { user, lab } = await liveAccount()
+    expect(lab.repo.allMatches()).toHaveLength(4)
+    lab.repo.reset()
+    await lab.repo.whenIdle()
+    for (const c of ['arenaDecks', 'arenaMatches', 'arenaGames', 'syncs', 'stats']) expect((await getDocs(collection(user, c))).size).toBe(0)
+    expect((await getDoc(user)).data()).toEqual({ displayName: 'a@example.com', createdAt: '2026-09-01T00:00:00.000Z', tutorialDone: true }) // the name: the sign-in's profile write, as in the live app
+    // Another device of the same account finds nothing either.
+    const other = player(device())
+    await other.auth.signIn('a@example.com', 'secret-one')
+    await other.repo.whenIdle()
+    expect(other.repo.allMatches()).toEqual([])
+  })
+})
+
+describe('whose data (shared computers)', () => {
+  it('signing out leaves nothing of the player in the repository, and the next account gets none of it', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    await auth.createAccount('a@example.com', 'secret-one')
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
+    await repo.whenIdle()
+    auth.signOut()
+    await b.auth.signOut()
+    expect(repo.allMatches()).toEqual([])
+    expect(repo.importData({ decks: [deck], matches: [game({ id: 'x', matchId: 'x' })], sync: SYNC })).toBe(0)
+    const second = await auth.createAccount('b@example.com', 'secret-one')
+    await repo.whenIdle()
+    expect(repo.allMatches()).toEqual([])
+    expect((await getDocs(collection(b.db, 'users', second.uid, 'arenaMatches'))).size).toBe(0)
+  })
+})
+
+describe('failures', () => {
+  it('a document the server refuses fails alone: the rest of the batch is written', async () => {
+    const b = device()
+    const u = await player(b).auth.createAccount('a@example.com', 'secret-one')
+    const small = { data: '{}', ended_at: null, deck_name: null, format: null, match_type: null, complete: true }
+    const res = await b.cloud.write(u.uid, { games: [{ id: 'ok_1', doc: small }, { id: 'huge_1', doc: { ...small, data: 'x'.repeat(1_200_000) } }, { id: 'ok_2', doc: small }] })
+    expect(res.failed).toEqual(['arenaGames/huge_1'])
+    expect((await getDocs(collection(b.db, 'users', u.uid, 'arenaGames'))).docs.map((d) => d.id).sort()).toEqual(['ok_1', 'ok_2'])
+  })
+
+  it('a very long Bo3 is saved: its games are trimmed to fit', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    await repo.whenIdle()
+    const long = (k: number) => Array.from({ length: k }, (_, i): [number, number] => [i, i])
+    const bo3 = [1, 2, 3].map((n) => game({ id: n === 1 ? 'long' : `long-g${n}`, matchId: 'long', gameNo: n as 1 | 2 | 3, timeline: { life: long(40_000), board: long(40_000), hand: long(40_000) } }))
+    repo.importData({ decks: [deck], matches: bo3, sync: SYNC })
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    const stored = await getDocs(collection(b.db, 'users', u.uid, 'arenaGames'))
+    expect(stored.size).toBe(3)
+    for (const d of stored.docs) expect(((gameRecord(d.data()).lab as Doc).game as Doc).timeline).toBeUndefined()
+    expect((await getDocs(collection(b.db, 'users', u.uid, 'arenaMatches'))).size).toBe(1)
+  })
+
+  it('reading the account gives up with a message instead of loading forever', async () => {
+    const slow = startBackend({ target: 'emulator', host: HOST, name: `device-${++n}`, readTimeoutMs: 0 })
+    started.push(slow)
+    const u = await slow.auth.createAccount('a@example.com', 'secret-one')
+    await expect(slow.cloud.read(u.uid)).rejects.toSatisfy((e) => e instanceof GatewayError && e.code === 'timeout')
+    const { auth, repo } = player(slow)
+    await auth.ready()
+    expect(auth.user()?.uid).toBe(u.uid)
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'error', error: 'Reading your account took too long. Check your connection and try again.' })
+  })
+})
+
+/** Writes a document as the server would (the emulator's owner token skips the rules). */
+async function asServer(path: string, fields: Record<string, unknown> | null) {
+  const url = `http://${HOST}:8080/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}`
+  const res = await fetch(url, { method: fields ? 'PATCH' : 'DELETE', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: fields ? JSON.stringify({ fields }) : undefined })
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
+}
+
 describe('the live rules (backend/firestore.rules)', () => {
+  it('deny a blocked player’s writes (they may still read), and the next Sync after the block lifts saves the games', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: [game({ id: 'before', matchId: 'before' })], sync: SYNC })
+    await repo.whenIdle()
+    await asServer(`blocked/${u.uid}`, { reason: { stringValue: 'test' } })
+    const mine = doc(b.db, 'users', u.uid)
+    await denied(setDoc(doc(mine, 'arenaMatches', 'x'), { matchId: 'x', result: 'win' }))
+    await denied(setDoc(doc(mine, 'arenaGames', 'x_1'), { data: '{}' }))
+    await denied(setDoc(doc(mine, 'arenaDecks', 'x'), { arenaDeckId: 'x', name: 'X' }))
+    expect((await getDocs(collection(mine, 'arenaMatches'))).size).toBe(1)
+
+    // A Sync while blocked: refused, the games stay here, the state says so.
+    repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
+    await repo.whenIdle()
+    expect(repo.cloud().state).toBe('error')
+    expect(repo.allMatches()).toHaveLength(3)
+    expect((await getDocs(collection(mine, 'arenaGames'))).size).toBe(1)
+    expect((await getDocs(collection(mine, 'arenaMatches'))).size).toBe(1)
+
+    // Unblocked: the next Sync recovers everything.
+    await asServer(`blocked/${u.uid}`, null)
+    repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    expect((await getDocs(collection(mine, 'arenaGames'))).size).toBe(3)
+    expect((await getDocs(collection(mine, 'arenaMatches'))).size).toBe(2)
+    expect((await getDoc(mine)).data()).toMatchObject({ archiveMatchCount: 2 })
+  })
+
+  it('accept the Lab’s additive fields: `lab` on decks and inside games, `labRanks` on the profile', async () => {
+    const b = device()
+    const u = await player(b).auth.createAccount('a@example.com', 'secret-one')
+    const mine = doc(b.db, 'users', u.uid)
+    await setDoc(mine, { labRanks: [{ ladder: 'Constructed', tier: 'Gold', level: 2, season: 41 }] }, { merge: true })
+    await setDoc(doc(mine, 'arenaDecks', 'd1'), { ...LIVE_DECK, lab: { v: 1, format: 'Standard', colors: ['G'], hidden: true, history: [] } })
+    await setDoc(doc(mine, 'arenaDecks', 'd1'), { lab: { v: 1, format: 'Pioneer', colors: ['G'] } }, { mergeFields: ['lab'] })
+    await setDoc(doc(mine, 'arenaGames', 'g_1'), { data: JSON.stringify({ match_id: 'g', game_number: 1, lab: { v: 1, game: { id: 'g' } } }), complete: true, savedAt: serverTimestamp() })
+    expect((await getDoc(doc(mine, 'arenaDecks', 'd1'))).data()).toMatchObject({ name: 'Golgari Midrange', lab: { v: 1, format: 'Pioneer', colors: ['G'] } })
+    expect(((await getDoc(doc(mine, 'arenaDecks', 'd1'))).data()!.lab as Doc).hidden).toBeUndefined()
+  })
+
+
   async function twoPlayers() {
     const a = device()
     const pa = player(a)
-    const ua = await pa.auth.createAccount('a@example.com', 'secret1')
+    const ua = await pa.auth.createAccount('a@example.com', 'secret-one')
     await pa.repo.whenIdle()
     pa.repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
     await pa.repo.whenIdle()
     const other = device()
-    const ub = await player(other).auth.createAccount('b@example.com', 'secret1')
+    const ub = await player(other).auth.createAccount('b@example.com', 'secret-one')
     return { a, ua, other, ub }
   }
 
@@ -322,7 +482,7 @@ describe('the live rules (backend/firestore.rules)', () => {
     await denied(setDoc(theirs, { displayName: 'taken over' }, { merge: true }))
     await denied(deleteDoc(doc(theirs, 'arenaMatches', 'm-9')))
     await denied(other.cloud.read(ua.uid))
-    await denied(other.cloud.write(ua.uid, { decks: [], matches: [{ id: 'x', doc: { matchId: 'x', result: 'win' } }], games: [] }))
+    expect(await other.cloud.write(ua.uid, { matches: [{ id: 'x', doc: { matchId: 'x', result: 'win' } }] })).toEqual({ failed: ['arenaMatches/x'] })
   })
 
   it('deny everything to someone signed out', async () => {

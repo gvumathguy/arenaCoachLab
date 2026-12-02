@@ -9,7 +9,7 @@
  */
 import { deleteApp, initializeApp, FirebaseError, type FirebaseApp } from 'firebase/app'
 import {
-  EmailAuthProvider, GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, getAdditionalUserInfo, getAuth, linkWithCredential,
+  EmailAuthProvider, GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, getAdditionalUserInfo, getAuth, getRedirectResult, linkWithCredential,
   onIdTokenChanged, reauthenticateWithPopup, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
   signInWithRedirect, signOut, type Auth, type User, type UserCredential,
 } from 'firebase/auth'
@@ -19,7 +19,7 @@ import {
 } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
 import { backendSetup, type BackendTarget } from './firebaseConfig'
-import { GatewayError, SYNCED_USER_FIELDS, type AuthGateway, type Backend, type CloudWrite, type PlayerCloud, type RemoteUser } from './gateway'
+import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 
 export interface StartOptions {
@@ -30,6 +30,8 @@ export interface StartOptions {
   name?: string
   /** How "Continue with Google" signs in; the default opens Google's window (tests pass a credential sign-in). */
   googleSignIn?: (auth: Auth) => Promise<UserCredential>
+  /** How long reading the account may take before it fails with "try again" (default 20 s). */
+  readTimeoutMs?: number
   /** The server's `deleteAccount`; the default calls the function of that name (tests pass a stand-in: no functions emulator yet). */
   deleteAccountCall?: () => Promise<void>
 }
@@ -86,6 +88,10 @@ export function startBackend(opts: StartOptions): StartedBackend {
     }
     return remote(u)
   }
+
+  // Back from Google's page (the window was blocked, so the sign-in went through a redirect):
+  // the profile write a window sign-in makes. Nothing to do when there was no redirect.
+  void getRedirectResult(auth).then((cred) => (cred ? afterSignIn(cred) : undefined)).catch(() => {})
 
   const google = () => {
     const p = new GoogleAuthProvider()
@@ -155,39 +161,68 @@ export function startBackend(opts: StartOptions): StartedBackend {
     },
   }
 
-  async function writeAll(writes: [DocumentReference, Doc][]) {
+  type Write = { path: string; ref: DocumentReference; data: Doc; fields?: string[] }
+
+  /**
+   * Writes in batches. When the server refuses a batch (one document too big, or not allowed), its
+   * documents are written one by one, so only the refused ones fail; their paths are returned.
+   * A dropped connection is not a refusal: it throws.
+   */
+  async function writeAll(writes: Write[]): Promise<string[]> {
+    const failed: string[] = []
+    const add = (batch: ReturnType<typeof writeBatch>, w: Write) => batch.set(w.ref, w.data, w.fields ? { mergeFields: w.fields } : { merge: true })
+    const refusal = (e: unknown) => e instanceof FirebaseError && ['permission-denied', 'invalid-argument', 'failed-precondition', 'out-of-range', 'resource-exhausted'].includes(e.code)
     for (let i = 0; i < writes.length; i += BATCH) {
+      const part = writes.slice(i, i + BATCH)
       const batch = writeBatch(db)
-      for (const [ref, data] of writes.slice(i, i + BATCH)) batch.set(ref, data, { merge: true })
-      await batch.commit()
+      try {
+        for (const w of part) add(batch, w)
+        await batch.commit()
+      } catch (e) {
+        if (!refusal(e) && !(e instanceof Error && /maximum allowed size|exceeds the maximum/i.test(e.message))) fail(e)
+        for (const w of part) {
+          try {
+            const one = writeBatch(db)
+            add(one, w)
+            await one.commit()
+          } catch {
+            failed.push(w.path)
+          }
+        }
+      }
     }
+    return failed
   }
 
-  const SYNCED = ['arenaDecks', 'arenaMatches', 'arenaGames', 'syncs', 'stats']
+  // Games first: the live app's order when it clears (and what a half-finished delete should leave is decks, not orphan games).
+  const SYNCED = ['arenaGames', 'arenaMatches', 'arenaDecks', 'syncs', 'stats']
+  const READ_MS = opts.readTimeoutMs ?? 20_000
 
   const cloud: PlayerCloud = {
-    async read(uid): Promise<LiveDocs> {
+    read(uid): Promise<LiveDocs> {
       const user = userRef(uid)
-      const [first, decks, matches, games] = await guard(Promise.all([getDocFromServer(user), getDocsFromServer(collection(user, 'arenaDecks')), getDocsFromServer(collection(user, 'arenaMatches')), getDocsFromServer(collection(user, 'arenaGames'))]))
-      // A read made while the sign-in's profile write is still on its way comes back as only that write's
-      // fields (no rank, no sync profile), marked as having pending writes. Then: wait for the write, ask again.
-      let u = first
-      if (u.metadata.hasPendingWrites) {
-        await guard(waitForPendingWrites(db))
-        u = await guard(getDocFromServer(user))
+      const work = async (): Promise<LiveDocs> => {
+        const [first, decks, matches, games] = await guard(Promise.all([getDocFromServer(user), getDocsFromServer(collection(user, 'arenaDecks')), getDocsFromServer(collection(user, 'arenaMatches')), getDocsFromServer(collection(user, 'arenaGames'))]))
+        // A read made while the sign-in's profile write is still on its way comes back as only that write's
+        // fields (no rank, no sync profile), marked as having pending writes. Then: wait for the write, ask again.
+        let u = first
+        if (u.metadata.hasPendingWrites) {
+          await guard(waitForPendingWrites(db))
+          u = await guard(getDocFromServer(user))
+        }
+        return { user: u.data(), decks: decks.docs.map((d) => d.data()), matches: matches.docs.map((d) => d.data()), games: games.docs.map((d) => d.data()) }
       }
-      return { user: u.data(), decks: decks.docs.map((d) => d.data()), matches: matches.docs.map((d) => d.data()), games: games.docs.map((d) => d.data()) }
+      // Never loading forever: a server that doesn't answer becomes an error the player can retry.
+      return withTimeout(work(), READ_MS, 'Reading your account')
     },
     async write(uid, w: CloudWrite) {
       const user = userRef(uid)
-      const writes: [DocumentReference, Doc][] = [
-        ...w.decks.map((d): [DocumentReference, Doc] => [doc(user, 'arenaDecks', d.id), d.doc]),
-        ...w.matches.map((d): [DocumentReference, Doc] => [doc(user, 'arenaMatches', d.id), d.doc]),
-        ...w.games.map((d): [DocumentReference, Doc] => [doc(user, 'arenaGames', d.id), { ...d.doc, savedAt: serverTimestamp() }]),
-      ]
-      if (w.user || w.arenaAccount) writes.push([user, { ...w.user, ...(w.arenaAccount ? { arenaAccounts: arrayUnion(w.arenaAccount) } : {}) }])
-      if (w.sync) writes.push([doc(collection(user, 'syncs')), w.sync])
-      await guard(writeAll(writes))
+      const of = (collectionName: string, list: DocWrite[] = [], extra?: () => Doc): Write[] =>
+        list.map((d) => ({ path: `${collectionName}/${d.id}`, ref: doc(user, collectionName, d.id), data: { ...d.doc, ...extra?.() }, fields: d.fields }))
+      const writes: Write[] = [...of('arenaGames', w.games, () => ({ savedAt: serverTimestamp() })), ...of('arenaMatches', w.matches), ...of('arenaDecks', w.decks)]
+      if (w.user || w.arenaAccount) writes.push({ path: 'user', ref: user, data: { ...w.user, ...(w.arenaAccount ? { arenaAccounts: arrayUnion(w.arenaAccount) } : {}) } })
+      if (w.sync) writes.push({ path: 'syncs', ref: doc(collection(user, 'syncs')), data: w.sync })
+      return { failed: await writeAll(writes) }
     },
     async resetSynced(uid) {
       const user = userRef(uid)
@@ -199,7 +234,8 @@ export function startBackend(opts: StartOptions): StartedBackend {
           await guard(batch.commit())
         }
       }
-      if ((await guard(getDoc(user))).exists()) await guard(setDoc(user, Object.fromEntries(SYNCED_USER_FIELDS.map((k) => [k, deleteField()])), { merge: true }))
+      // As the live app: the synced profile fields go, and an account that had synced counts as past the tutorial.
+      if ((await guard(getDoc(user))).exists()) await guard(setDoc(user, { ...Object.fromEntries(SYNCED_USER_FIELDS.map((k) => [k, deleteField()])), tutorialDone: true }, { merge: true }))
     },
   }
 

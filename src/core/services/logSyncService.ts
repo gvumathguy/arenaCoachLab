@@ -104,9 +104,12 @@ export class LogSyncService implements SyncService {
   private readonly target: ImportTarget
   private readonly minStepMs: number
   private readonly replays?: ReplayStore
+  private readonly canSync: () => boolean
 
-  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore } = {}) {
+  /** `canSync`: false when there is nowhere to save (the backend is on and nobody is signed in); the log is then not read. */
+  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore; canSync?: () => boolean } = {}) {
     this.replays = opts.replays
+    this.canSync = opts.canSync ?? (() => true)
     this.source = source
     this.cards = cards
     this.target = target
@@ -241,6 +244,7 @@ export class LogSyncService implements SyncService {
 
   private async run(quiet: boolean): Promise<{ added: number }> {
     if (!quiet) this.allowTip = false
+    if (!this.canSync()) return this.fail('failed', 'sign in to your account first', quiet)
     const read = await this.step('reading', quiet, () => this.source.read({ quiet }))
     if (read.kind === 'unchanged') {
       // The folder answered: whatever stopped the last read is over.

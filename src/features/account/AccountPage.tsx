@@ -59,7 +59,7 @@ function SignInForm() {
         <button type="button" className="chip chip--sm" onClick={() => void run(() => auth.signInWithGoogle())}>Continue with Google</button>
         {auth.guests !== false && <button type="button" className="chip chip--sm" onClick={() => { auth.continueAsGuest(); navigate('/app') }}>Continue as guest</button>}
         {mode === 'in' && (
-          <button type="button" className="connect__link" onClick={async () => { try { await auth.sendPasswordReset(email); setNote(`In the live app this would email a reset link to ${email}. Not in the Lab.`) } catch (e) { setErr((e as Error).message) } }}>Forgot password?</button>
+          <button type="button" className="connect__link" onClick={async () => { try { await auth.sendPasswordReset(email); setNote(auth.real ? 'If that address has an account, we sent a link to reset the password.' : `In the live app this would email a reset link to ${email}. Not in the Lab.`) } catch (e) { setErr((e as Error).message) } }}>Forgot password?</button>
         )}
       </div>
       {note && <p className="not-in-lab" role="status">{note}</p>}

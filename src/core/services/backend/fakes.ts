@@ -1,17 +1,23 @@
 /** In-memory stand-ins for the backend (tests): no Firebase, no network. */
-import { GatewayError, SYNCED_USER_FIELDS, type AuthGateway, type CloudWrite, type PlayerCloud, type RemoteUser } from './gateway'
+import { GatewayError, SYNCED_USER_FIELDS, type AuthGateway, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 
 type Account = { docs: Map<string, Doc>; user?: Doc }
 
-/** users/{uid} documents kept in memory, merged on write as Firestore does. */
+/** users/{uid} documents kept in memory, written as Firestore does (merged, or only the named fields). */
 export class MemoryPlayerCloud implements PlayerCloud {
   private accounts = new Map<string, Account>()
-  /** Every write, in order (to check what a sync sent). */
+  /** Every write call, in order. */
   readonly writes: { uid: string; write: CloudWrite }[] = []
+  /** Every document path written, in order (to check what a sync sent, and in which order). */
+  readonly log: string[] = []
   reads = 0
-  /** Set to make the next write fail (a dropped connection). */
+  /** Set to make the next write call fail whole (a dropped connection). */
   failNextWrite = false
+  /** Set to make the next read fail (the account can't be reached). */
+  failNextRead = false
+  /** Paths the server refuses (`arenaGames/m_1`): they fail alone. */
+  refuse = new Set<string>()
 
   private account(uid: string): Account {
     let a = this.accounts.get(uid)
@@ -43,34 +49,55 @@ export class MemoryPlayerCloud implements PlayerCloud {
   }
 
   async read(uid: string): Promise<LiveDocs> {
+    if (this.failNextRead) {
+      this.failNextRead = false
+      throw new GatewayError('timeout', 'Reading your account took too long. Check your connection and try again.')
+    }
     this.reads++
     const a = this.account(uid)
     const of = (c: string) => [...a.docs].filter(([k]) => k.startsWith(`${c}/`)).map(([, v]) => v)
     return { user: a.user, decks: of('arenaDecks'), matches: of('arenaMatches'), games: of('arenaGames') }
   }
 
-  async write(uid: string, write: CloudWrite): Promise<void> {
+  async write(uid: string, write: CloudWrite): Promise<{ failed: string[] }> {
     if (this.failNextWrite) {
       this.failNextWrite = false
       throw new GatewayError('unavailable', 'offline')
     }
     this.writes.push({ uid, write })
     const a = this.account(uid)
-    const merge = (path: string, doc: Doc) => a.docs.set(path, { ...a.docs.get(path), ...doc })
-    for (const d of write.decks) merge(`arenaDecks/${d.id}`, d.doc)
-    for (const d of write.matches) merge(`arenaMatches/${d.id}`, d.doc)
-    for (const d of write.games) merge(`arenaGames/${d.id}`, d.doc)
-    if (write.sync) a.docs.set(`syncs/${a.docs.size}`, write.sync)
+    const failed: string[] = []
+    const put = (collection: string, list: DocWrite[] = []) => {
+      for (const w of list) {
+        const path = `${collection}/${w.id}`
+        if (this.refuse.has(path)) {
+          failed.push(path)
+          continue
+        }
+        this.log.push(path)
+        const old = a.docs.get(path)
+        a.docs.set(path, w.fields ? { ...old, ...Object.fromEntries(w.fields.map((f) => [f, w.doc[f]])) } : { ...old, ...w.doc })
+      }
+    }
+    put('arenaGames', write.games)
+    put('arenaMatches', write.matches)
+    put('arenaDecks', write.decks)
     if (write.user || write.arenaAccount) {
+      this.log.push('user')
       const accounts = new Set([...((a.user?.arenaAccounts as string[] | undefined) ?? []), ...(write.arenaAccount ? [write.arenaAccount] : [])])
       a.user = { ...a.user, ...write.user, ...(accounts.size ? { arenaAccounts: [...accounts] } : {}) }
     }
+    if (write.sync) {
+      this.log.push('syncs')
+      a.docs.set(`syncs/${a.docs.size}`, write.sync)
+    }
+    return { failed }
   }
 
   async resetSynced(uid: string): Promise<void> {
     const a = this.account(uid)
     a.docs.clear()
-    if (a.user) a.user = Object.fromEntries(Object.entries(a.user).filter(([k]) => !SYNCED_USER_FIELDS.includes(k)))
+    a.user = { ...Object.fromEntries(Object.entries(a.user ?? {}).filter(([k]) => !SYNCED_USER_FIELDS.includes(k))), tutorialDone: true }
   }
 }
 

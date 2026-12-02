@@ -18,34 +18,34 @@ describe('BackendAuthService', () => {
     auth.subscribe(() => n++)
     expect(auth.user()).toBeNull()
     await auth.ready()
-    await gateway.createAccount('a@example.com', 'secret1')
+    await gateway.createAccount('a@example.com', 'secret-one')
     expect(auth.user()).toMatchObject({ email: 'a@example.com', anonymous: false, admin: false, createdAt: '2026-12-02T00:00:00.000Z' })
     expect(n).toBe(1)
   })
 
   it('returns the same user object until it changes (screens read it through a store hook)', async () => {
     const { auth } = setup()
-    await auth.createAccount('a@example.com', 'secret1')
+    await auth.createAccount('a@example.com', 'secret-one')
     expect(auth.user()).toBe(auth.user())
   })
 
   it('creates an account, signs out and signs back in to the same account', async () => {
     const { auth } = setup()
-    const made = await auth.createAccount(' a@example.com ', 'secret1')
+    const made = await auth.createAccount(' a@example.com ', 'secret-one')
     auth.signOut()
     await auth.ready()
     expect(auth.user()).toBeNull()
-    const back = await auth.signIn('a@example.com', 'secret1')
+    const back = await auth.signIn('a@example.com', 'secret-one')
     expect(back.uid).toBe(made.uid)
   })
 
   it('says what went wrong in the live app’s words', async () => {
     const { auth } = setup()
-    await auth.createAccount('a@example.com', 'secret1')
+    await auth.createAccount('a@example.com', 'secret-one')
     await expect(auth.signIn('a@example.com', 'nope')).rejects.toThrow(new AuthError('Wrong email or password.'))
-    await expect(auth.createAccount('a@example.com', 'secret1')).rejects.toThrow('An account with that email already exists. Sign in instead.')
-    await expect(auth.createAccount('b@example.com', '123')).rejects.toThrow('Choose a stronger password (at least 6 characters).')
+    await expect(auth.createAccount('a@example.com', 'secret-one')).rejects.toThrow('An account with that email already exists. Sign in instead.')
     await expect(auth.sendPasswordReset('nope')).rejects.toBeInstanceOf(AuthError)
+    expect(authErrorMessage('weak-password')).toBe('Choose a stronger password (at least 6 characters).')
     expect(authErrorMessage('made-up-code')).toBe('Sign-in failed (made-up-code).')
     expect(authErrorMessage('popup-closed-by-user')).toBe('Sign-in was cancelled.')
   })
@@ -54,9 +54,27 @@ describe('BackendAuthService', () => {
     const { auth } = setup()
     const u = await auth.signInWithGoogle()
     expect(u).toMatchObject({ email: 'player@gmail.example', displayName: 'Lab Player', anonymous: false })
-    await auth.setPassword('secret1')
+    await auth.setPassword('secret-one')
     auth.signOut()
-    expect((await auth.signIn('player@gmail.example', 'secret1')).uid).toBe(u.uid)
+    expect((await auth.signIn('player@gmail.example', 'secret-one')).uid).toBe(u.uid)
+  })
+
+  it('asks for 8 characters before anything is sent', async () => {
+    const { auth, gateway } = setup()
+    let calls = 0
+    const create = gateway.createAccount.bind(gateway)
+    gateway.createAccount = (e, p) => { calls++; return create(e, p) }
+    await expect(auth.createAccount('b@example.com', 'seven77')).rejects.toThrow(new AuthError('Use at least 8 characters for the password.'))
+    expect(calls).toBe(0)
+    await auth.signInWithGoogle()
+    await expect(auth.setPassword('seven77')).rejects.toThrow('Use at least 8 characters for the password.')
+  })
+
+  it('a reset for an address with no account looks the same as one with: nothing is given away', async () => {
+    const { auth, gateway } = setup()
+    gateway.sendPasswordReset = async () => { throw new GatewayError('user-not-found') }
+    await expect(auth.sendPasswordReset('nobody@example.com')).resolves.toBeUndefined()
+    expect(auth.real).toBe(true)
   })
 
   it('sends a password reset', async () => {
@@ -74,16 +92,30 @@ describe('BackendAuthService', () => {
 
   it('deletes the account on the server, then this browser’s copy of the data', async () => {
     const { auth, gateway, deleted } = setup()
-    const u = await auth.createAccount('a@example.com', 'secret1')
+    const u = await auth.createAccount('a@example.com', 'secret-one')
     await auth.deleteAccount()
     expect(gateway.deleted).toEqual([u.uid])
     expect(deleted).toEqual([u.uid])
     expect(auth.user()).toBeNull()
   })
 
+  it('says the user is gone before the local clean-up runs (nothing may reach for the deleted account)', async () => {
+    const gateway = new FakeAuthGateway()
+    // A backend that reports the sign-out late.
+    gateway.deleteAccount = async () => {}
+    const seen: (string | undefined)[] = []
+    const order: string[] = []
+    const auth = new BackendAuthService(Promise.resolve(gateway), { onDelete: () => { seen.push(auth.user()?.uid); order.push('clean-up') } })
+    await auth.createAccount('a@example.com', 'secret-one')
+    auth.subscribe(() => { if (!auth.user()) order.push('signed out') })
+    await auth.deleteAccount()
+    expect(seen).toEqual([undefined])
+    expect(order).toEqual(['signed out', 'clean-up'])
+  })
+
   it('keeps the account and the data when the server delete fails', async () => {
     const { auth, gateway, deleted } = setup()
-    await auth.createAccount('a@example.com', 'secret1')
+    await auth.createAccount('a@example.com', 'secret-one')
     gateway.deleteAccount = async () => { throw new GatewayError('unavailable') }
     await expect(auth.deleteAccount()).rejects.toThrow('Could not delete your account')
     expect(deleted).toEqual([])
@@ -92,7 +124,7 @@ describe('BackendAuthService', () => {
 
   it('reports a backend that could not start instead of hanging', async () => {
     const auth = new BackendAuthService(Promise.reject<AuthGateway>(new Error('refused')))
-    await expect(auth.signIn('a@example.com', 'secret1')).rejects.toThrow('Accounts are unavailable right now.')
+    await expect(auth.signIn('a@example.com', 'secret-one')).rejects.toThrow('Accounts are unavailable right now.')
     expect(auth.user()).toBeNull()
   })
 })

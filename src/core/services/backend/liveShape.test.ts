@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Deck, MatchResult, RankInfo } from '../../models'
 import { InMemoryCardService } from '../cardService'
 import { LIVE_CARDS, LIVE_DECK, LIVE_GAMES, LIVE_MATCH, LIVE_MATCH_NO_GAMES, LIVE_PRECON, LIVE_USER, liveGameDoc, liveGameRecord } from './liveFixtures'
-import { deckToLive, docId, fromLive, gameDocFields, gameDocId, gameRecord, gameToLive, matchesToLive, rankToLive, syncEntry, userDocUpdate } from './liveShape'
+import { MAX_GAME_BYTES, deckToLive, docId, fromLive, gameDocFields, gameDocId, gameRecord, gameToLive, labBlock, matchesToLive, rankToLive, sameDeckContent, syncEntry, userDocUpdate, type Doc } from './liveShape'
 
 const cards = new InMemoryCardService(LIVE_CARDS)
 
@@ -107,9 +107,19 @@ describe('reading the live shape', () => {
     expect(out.decks).toEqual([expect.objectContaining({ id: 'gone-deck', name: 'Lost List', source: 'arena' })])
   })
 
-  it('reads a game with no result yet as a draw (neither won nor lost), as the importer does', () => {
+  it('leaves out a game the live app has not finished (complete: false), as its own screens do', () => {
     const out = fromLive({ decks: [LIVE_DECK], matches: [], games: [liveGameDoc(liveGameRecord({ won: null, complete: false }))] }, cards)
+    expect(out.matches).toEqual([])
+  })
+
+  it('a finished game with no winner is a draw', () => {
+    const out = fromLive({ decks: [LIVE_DECK], matches: [], games: [liveGameDoc(liveGameRecord({ won: null, complete: true }))] }, cards)
     expect(out.matches[0]).toMatchObject({ won: false, draw: true })
+  })
+
+  it('leaves play or draw unset when the live app did not know it', () => {
+    const out = fromLive({ decks: [LIVE_DECK], matches: [{ ...LIVE_MATCH_NO_GAMES, onPlay: undefined }], games: [liveGameDoc(liveGameRecord({ on_play: null }))] }, cards)
+    expect(out.matches.map((m) => 'onPlay' in m && m.onPlay !== undefined)).toEqual([false, false])
   })
 
   it('reads the ranks of both ladders', () => {
@@ -139,7 +149,7 @@ describe('writing the live shape', () => {
       mainboard: [{ grpId: 201, count: 4, name: 'Monastery Swiftspear' }, { grpId: 202, count: 20, name: 'Mountain' }],
       sideboard: [{ grpId: 103, count: 2, name: 'Cut Down' }],
       lastUpdated: '2026-12-01T08:00:00.000Z',
-      lab: { v: 1, format: 'Standard', colors: ['R'], hidden: true },
+      lab: { v: 1, mapped: true, format: 'Standard', colors: ['R'], hidden: true },
     })
   })
 
@@ -149,6 +159,27 @@ describe('writing the live shape', () => {
     expect(doc.lab).toMatchObject({ format: 'Brawl', commander: [{ grpId: 201, count: 1 }] })
     // The Lab's own group names are not Arena deck formats: left out rather than written wrong.
     expect('format' in doc).toBe(false)
+  })
+
+  it('writes no name for a card the card list could not name (never "Unknown card #id")', () => {
+    const doc = deckToLive({ ...labDeck, cards: [{ name: 'Unknown card #999', count: 2, colors: [], type: 'other', grpId: 999 }] })
+    expect(doc.mainboard).toEqual([{ grpId: 999, count: 2 }])
+  })
+
+  it('marks a deck document the Lab made, and offers the `lab` block alone for a deck the live app stored', () => {
+    expect((deckToLive(labDeck).lab as Doc).mapped).toBe(true)
+    expect(labBlock(labDeck)).toEqual({ v: 1, format: 'Standard', colors: ['R'] })
+  })
+
+  it('tells when a stored deck already holds the same list (name, cards, edit time)', () => {
+    const stored = { ...deckToLive(labDeck), arenaPlayerId: 'X', savedAt: 'then' }
+    expect(sameDeckContent(labDeck, stored)).toBe(true)
+    expect(sameDeckContent({ ...labDeck, cards: [{ ...labDeck.cards[0], count: 3 }, labDeck.cards[1]] }, stored)).toBe(false)
+    expect(sameDeckContent({ ...labDeck, name: 'Renamed' }, stored)).toBe(false)
+    expect(sameDeckContent({ ...labDeck, updatedAt: '2026-12-02T08:00:00.000Z' }, stored)).toBe(false)
+    // A commander sits outside the live mainboard.
+    const brawl = { ...labDeck, cards: [{ ...labDeck.cards[0], count: 1, commander: true }, labDeck.cards[1]] }
+    expect(sameDeckContent(brawl, { ...stored, mainboard: [{ grpId: 202, count: 20 }] })).toBe(true)
   })
 
   it('leaves out cards with no Arena id (the live reader needs one)', () => {
@@ -181,6 +212,46 @@ describe('writing the live shape', () => {
       end_reason: 'Game', opponent_conceded: false, i_conceded: false, turns: 11, my_turns: 6, mulligans: 1, opening_lands: 3,
     })
     expect(record.lab).toEqual({ v: 1, mapped: true, game: g })
+  })
+
+  it('writes the match result on every game of the match (the live app reads match_won), none for a draw', () => {
+    expect(gameToLive(labGame({ won: false, matchOutcome: 'win' }), labDeck)!.record.match_won).toBe(true)
+    expect(gameToLive(labGame({ matchOutcome: 'loss' }), labDeck)!.record.match_won).toBe(false)
+    expect('match_won' in gameToLive(labGame({ matchOutcome: 'draw' }), labDeck)!.record).toBe(false)
+    expect('match_won' in gameToLive(labGame({ matchOutcome: undefined }), labDeck)!.record).toBe(false)
+  })
+
+  it('writes the deck list a game was played with (card ids, one per copy) only when it is known', () => {
+    // Game 1, and the deck was last edited before the game.
+    const known = gameToLive(labGame(), labDeck)!.record
+    expect((known.deck_cards as number[]).length).toBe(24)
+    expect((known.deck_cards as number[]).filter((id) => id === 201)).toHaveLength(4)
+    expect(known.deck_side).toEqual([103, 103])
+    // Edited after the game, edit time unknown, or a sideboarded game: the list may differ, so none.
+    expect('deck_cards' in gameToLive(labGame(), { ...labDeck, updatedAt: '2026-12-01T12:00:00.000Z' })!.record).toBe(false)
+    expect('deck_cards' in gameToLive(labGame(), { ...labDeck, updatedAt: undefined })!.record).toBe(false)
+    expect('deck_cards' in gameToLive(labGame({ id: 'm-9-g2', gameNo: 2 }), labDeck)!.record).toBe(false)
+  })
+
+  it('writes play or draw only when the Lab knows it', () => {
+    expect(gameToLive(labGame({ onPlay: undefined }), labDeck)!.record.on_play).toBeNull()
+    expect('onPlay' in matchesToLive([labGame({ onPlay: undefined })], () => undefined)[0]).toBe(false)
+  })
+
+  it('keeps a very long game under Firestore’s document size: the timeline goes first, then the whole `lab` block', () => {
+    const long = (n: number) => Array.from({ length: n }, (_, i): [number, number] => [i, i])
+    const big = labGame({ timeline: { life: long(40_000), board: long(40_000), hand: long(40_000) } })
+    const trimmed = gameToLive(big, labDeck)!.record
+    expect(JSON.stringify(trimmed).length).toBeLessThan(MAX_GAME_BYTES)
+    expect(((trimmed.lab as Doc).game as Doc).timeline).toBeUndefined()
+    expect(((trimmed.lab as Doc).game as Doc).landsByTurn).toEqual(big.landsByTurn)
+    const huge = labGame({ drawn: Array.from({ length: 60_000 }, (_, i) => `A very long card name number ${i}`) })
+    const bare = gameToLive(huge, labDeck)!.record
+    expect(JSON.stringify(bare).length).toBeLessThan(MAX_GAME_BYTES)
+    expect('lab' in bare).toBe(false)
+    expect(bare).toMatchObject({ match_id: 'm-9', game_number: 1, won: true })
+    // Still readable, from the live fields.
+    expect(fromLive({ decks: [], matches: [], games: [gameDocFields(bare)] }, cards).matches[0]).toMatchObject({ id: 'm-9', won: true, turns: 6 })
   })
 
   it('writes a drawn game as won: null, and a concession as the live flags', () => {
@@ -272,5 +343,28 @@ describe('round trip', () => {
     const m = labGame({ gameNo: undefined, turns: 0, gameTurns: undefined, timeline: undefined, landsByTurn: undefined, keptCards: undefined, landsInOpener: undefined, drawn: undefined, opponentCards: undefined, opponentColors: [], endReason: undefined, minutes: 30, playedAt: '2026-12-01T09:30:00.000Z' })
     const out = fromLive({ decks: [deckToLive(labDeck)], matches: matchesToLive([m], () => labDeck.name), games: [] }, cards)
     expect(out.matches).toEqual([m])
+  })
+})
+
+describe('shared fixture for the live repo', () => {
+  // backend/fixtures/lab-written-documents.json: the documents the Lab writes, for the live app's Dart tests
+  // to read (ArenaDeck.fromMap, MatchResult.fromMap, the game readers). Regenerate with UPDATE_FIXTURES=1.
+  it('matches what the Lab writes today', async () => {
+    const fs = await import('node:fs')
+    const path = 'backend/fixtures/lab-written-documents.json'
+    const games = [labGame(), labGame({ id: 'm-9-g2', gameNo: 2, postBoard: true, playedAt: '2026-12-01T09:30:00.000Z', onPlay: false, sideboard: { in: ['Cut Down'], out: ['Mountain'] } })]
+    const sync = { at: '2026-12-01T10:00:00.000Z', source: 'web (Lab)', logsRead: 2, detailedLogsEnabled: true, playerId: 'WIZ123', playerName: 'Player#12345' }
+    const entry = syncEntry(sync, { decksSeen: 1, matchesSeen: 1, newMatches: 1 })
+    const made = {
+      note: 'Documents exactly as the Lab (arenaCoachLab, src/core/services/backend/liveShape.ts) writes them under users/{uid}. Generated by liveShape.test.ts; do not edit by hand. The live app (mtgArenaCoach) should read this file in its Dart tests: ArenaDeck.fromMap(arenaDecks), MatchResult.fromMap(arenaMatches), and its game readers on jsonDecode(arenaGames[].data). savedAt on arenaGames is a server timestamp added at write time.',
+      arenaDecks: { 'deck-guid-9': { ...deckToLive(labDeck), arenaPlayerId: 'WIZ123', arenaPlayerName: 'Player#12345', savedAt: sync.at } },
+      arenaMatches: Object.fromEntries(matchesToLive(games, () => labDeck.name).map((m) => [docId(m.matchId as string), { ...m, arenaPlayerId: 'WIZ123', arenaPlayerName: 'Player#12345', savedAt: sync.at }])),
+      arenaGames: Object.fromEntries(games.map((g) => { const t = gameToLive(g, labDeck)!; return [t.id, gameDocFields(t.record)] })),
+      user: userDocUpdate(sync, entry, { totalMatches: 1, totalDecks: 1 }, [{ ladder: 'Constructed', tier: 'Gold', level: 2, step: 3, season: 41, won: 12, lost: 9, at: '2026-12-01T09:59:00.000Z' }]),
+      sync: entry,
+    }
+    const text = JSON.stringify(made, null, 2) + '\n'
+    if (process.env.UPDATE_FIXTURES) fs.writeFileSync(path, text)
+    expect(fs.readFileSync(path, 'utf8')).toBe(text)
   })
 })

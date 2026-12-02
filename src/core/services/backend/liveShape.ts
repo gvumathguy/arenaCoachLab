@@ -135,7 +135,7 @@ function matchOnly(m: Doc, deck: Deck | undefined): MatchResult | undefined {
     won: outcome === 'win',
     draw: outcome === 'draw' || undefined,
     opponentColors: [],
-    onPlay: m.onPlay === true,
+    onPlay: typeof m.onPlay === 'boolean' ? m.onPlay : undefined,
     turns: 0,
     bo: ev.bo,
     minutes: Number.isFinite(started) && Number.isFinite(ended) && ended > started ? Math.round((ended - started) / 60000) : undefined,
@@ -170,7 +170,8 @@ export function fromLive(docs: LiveDocs, cards: CardService): { decks: Deck[]; m
   for (const r of records) {
     const g = labGame(r)
     if (g) own.push(g)
-    else if (str(r.match_id)) theirs.push(r)
+    // A game the live app has not finished: its own screens leave it out (`complete != false`), so does the Lab.
+    else if (str(r.match_id) && r.complete !== false) theirs.push(r)
   }
 
   // Games the live app stored go through the reader the old-app export already uses: same field names.
@@ -185,7 +186,10 @@ export function fromLive(docs: LiveDocs, cards: CardService): { decks: Deck[]; m
   }
   const read = fromOldAppExport(tables, cards)
   const byMatch = new Map(docs.matches.flatMap((m) => (str(m.matchId) ? [[str(m.matchId)!, m] as const] : [])))
-  const fromGames = read.matches.map((g): MatchResult => {
+  const unknownPlay = new Set(theirs.filter((r) => typeof r.on_play !== 'boolean').map((r) => `${r.match_id}#${num(r.game_number) ?? 1}`))
+  const fromGames = read.matches.map((game): MatchResult => {
+    // The reader says "on the draw" when the live app did not know: leave it unset instead.
+    const g = unknownPlay.has(`${game.matchId ?? game.id}#${game.gameNo ?? 1}`) ? clean({ ...game, onPlay: undefined }) : game
     const m = byMatch.get(g.matchId ?? g.id)
     if (!m) return g
     // The match document is the live app's count of the match: its result and score stand.
@@ -243,12 +247,30 @@ export function cardIdsIn(docs: LiveDocs): number[] {
 /** Deck formats that mean the same in Arena's deck `Format` and the Lab's groups. */
 const SHARED_DECK_FORMATS: readonly Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless']
 
-const line = (c: CardEntry) => clean({ grpId: c.grpId!, count: c.count, name: c.name })
+/** A card line; no name when the card list could not name it (the live app then shows its own). */
+const line = (c: CardEntry) => clean({ grpId: c.grpId!, count: c.count, name: /^(Unknown card|Card) #\d+$/.test(c.name) ? undefined : c.name })
+const withId = (l: CardEntry[] = []) => l.filter((c) => c.grpId != null)
 
-/** A Lab deck as an arenaDecks document (ArenaDeck.toMap's fields; the Lab's own under `lab`). `savedAt` is the store's. */
-export function deckToLive(deck: Deck): Doc {
-  const withId = (l: CardEntry[] = []) => l.filter((c) => c.grpId != null)
+/** What only the Lab knows about a deck: the `lab` map of an arenaDecks document. */
+export function labBlock(deck: Deck): Doc {
   const commander = withId(deck.cards).filter((c) => c.commander)
+  return clean({
+    v: LAB_V,
+    format: deck.format,
+    colors: deck.colors,
+    hidden: deck.hidden,
+    deletedInArena: deck.deletedInArena,
+    history: deck.history,
+    commander: commander.length ? commander.map((c) => ({ grpId: c.grpId!, count: c.count })) : undefined,
+  })
+}
+
+/**
+ * A Lab deck as a whole arenaDecks document (ArenaDeck.toMap's fields; the Lab's own under `lab`),
+ * for a deck the account does not hold yet. `lab.mapped` marks the document as the Lab's own making.
+ * A deck the live app stored is not rewritten like this: see `sameDeckContent` and `labBlock`.
+ */
+export function deckToLive(deck: Deck): Doc {
   return clean({
     arenaDeckId: deck.id,
     name: deck.name,
@@ -256,16 +278,21 @@ export function deckToLive(deck: Deck): Doc {
     mainboard: withId(deck.cards).filter((c) => !c.commander).map(line),
     sideboard: withId(deck.sideboard).map(line),
     lastUpdated: deck.updatedAt,
-    lab: clean({
-      v: LAB_V,
-      format: deck.format,
-      colors: deck.colors,
-      hidden: deck.hidden,
-      deletedInArena: deck.deletedInArena,
-      history: deck.history,
-      commander: commander.length ? commander.map((c) => ({ grpId: c.grpId!, count: c.count })) : undefined,
-    }),
+    lab: { ...labBlock(deck), mapped: true },
   })
+}
+
+/** Whether a stored deck document already holds this deck's list: same name, cards and edit time (the live app's `sameArenaDeck`, without Arena's format). */
+export function sameDeckContent(deck: Deck, stored: Doc): boolean {
+  const ids = (l: { grpId?: number; count: number }[]) => l.map((c) => `${c.grpId}x${c.count}`).join(',')
+  const time = (v: unknown) => (typeof v === 'string' ? Date.parse(v) : NaN)
+  const edited = time(deck.updatedAt)
+  return (
+    deck.name === stored.name &&
+    ids(withId(deck.cards).filter((c) => !c.commander)) === ids(cardLines(stored.mainboard)) &&
+    ids(withId(deck.sideboard)) === ids(cardLines(stored.sideboard)) &&
+    (Number.isNaN(edited) || edited === time(stored.lastUpdated))
+  )
 }
 
 const startOf = (g: MatchResult) => (g.minutes && Number.isFinite(Date.parse(g.playedAt)) ? new Date(Date.parse(g.playedAt) - g.minutes * 60_000).toISOString() : undefined)
@@ -320,12 +347,16 @@ export function gameToLive(g: MatchResult, deck?: Deck, existing?: Doc): { id: s
   // `mapped`: the live-named fields below are the Lab's own reading, so the Lab may rewrite them.
   // A map the live app stored has no such mark: its fields stay as they are.
   const fromLiveApp = existing && !(isObj(existing.lab) && existing.lab.mapped === true)
-  if (fromLiveApp) return { id, record: { ...existing, lab: { v: LAB_V, game } } }
+  if (fromLiveApp) return { id, record: fit({ ...existing, lab: { v: LAB_V, game } }) }
   const lab = { v: LAB_V, mapped: true, game }
   const bo = g.bo ?? 'Bo1'
+  // The list the game was played with is known for game 1 of a deck last edited before the game.
+  const listKnown = g.gameNo === 1 && !!deck?.updatedAt && deck.updatedAt <= (startOf(g) ?? g.playedAt)
+  const copies = (l: CardEntry[] = []) => withId(l).flatMap((c) => Array.from({ length: c.count }, () => c.grpId!))
+  const commander = deck?.cards.find((c) => c.commander)?.grpId
   return {
     id,
-    record: clean({
+    record: fit(clean({
       match_id: matchId,
       game_number: g.gameNo,
       event: g.eventId,
@@ -334,14 +365,19 @@ export function gameToLive(g: MatchResult, deck?: Deck, existing?: Doc): { id: s
       ranked: /ladder/i.test(g.eventId ?? ''),
       best_of: bo === 'Bo3' ? 3 : 1,
       event_name: g.eventName,
+      commander_grp_id: listKnown ? commander : undefined,
       commander_name: g.commander,
       deck_id: isMadeUpDeckId(g.deckId) ? undefined : g.deckId,
       deck_name: deck?.name,
+      deck_cards: listKnown ? copies(deck!.cards.filter((c) => !c.commander)) : undefined,
+      deck_side: listKnown ? copies(deck!.sideboard) : undefined,
       opponent: g.opponentName,
       started_at: startOf(g),
       ended_at: g.playedAt,
       on_play: g.onPlay ?? null,
       won: g.draw ? null : g.won,
+      // Arena's result for the match, on every game of it (the live app's dashboard and streaks read this).
+      match_won: g.matchOutcome === 'win' ? true : g.matchOutcome === 'loss' ? false : undefined,
       complete: true,
       end_reason: g.endReason,
       opponent_conceded: g.won && !g.draw && g.endReason === 'Concede',
@@ -351,8 +387,26 @@ export function gameToLive(g: MatchResult, deck?: Deck, existing?: Doc): { id: s
       mulligans: g.keptCards != null ? Math.max(0, 7 - g.keptCards) : undefined,
       opening_lands: g.landsInOpener,
       lab,
-    }),
+    })),
   }
+}
+
+/** A game document may not pass this (Firestore's limit is 1 MiB a document; the wrapper fields need a little). */
+export const MAX_GAME_BYTES = 800_000
+
+const bytes = (record: Doc) => new TextEncoder().encode(JSON.stringify(record)).length
+
+/** Keeps a game map under the size limit: the Lab's turn-by-turn timeline goes first, then its whole `lab` block. */
+function fit(record: Doc): Doc {
+  if (bytes(record) <= MAX_GAME_BYTES) return record
+  const lab = record.lab
+  if (isObj(lab) && isObj(lab.game) && 'timeline' in lab.game) {
+    const { timeline: _t, ...game } = lab.game
+    const lighter = { ...record, lab: { ...lab, game } }
+    if (bytes(lighter) <= MAX_GAME_BYTES) return lighter
+  }
+  const { lab: _l, ...bare } = record
+  return bare
 }
 
 /** An arenaGames document for a game map, as the live store wraps it. `savedAt` (server time) is the store's. */

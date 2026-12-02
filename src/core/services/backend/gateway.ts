@@ -46,14 +46,21 @@ export interface AuthGateway {
   deleteAccount(): Promise<void>
 }
 
-/** One batch of writes under users/{uid}; every document is merged, as the live app writes them. */
+/** One document to write. `fields`: only these top-level fields are written, each replaced whole (the rest of the document is left alone). Without it the document is merged, as the live app writes. */
+export interface DocWrite {
+  id: string
+  doc: Doc
+  fields?: string[]
+}
+
+/** Writes under users/{uid}. */
 export interface CloudWrite {
-  /** arenaDecks/{id}. */
-  decks: { id: string; doc: Doc }[]
-  /** arenaMatches/{id}. */
-  matches: { id: string; doc: Doc }[]
   /** arenaGames/{id}; the store adds `savedAt` (server time). */
-  games: { id: string; doc: Doc }[]
+  games?: DocWrite[]
+  /** arenaMatches/{id}. */
+  matches?: DocWrite[]
+  /** arenaDecks/{id}. */
+  decks?: DocWrite[]
   /** Fields merged into users/{uid}. */
   user?: Doc
   /** Added to users/{uid}.arenaAccounts (array union). */
@@ -64,10 +71,29 @@ export interface CloudWrite {
 
 /** The player's synced documents in Firestore. */
 export interface PlayerCloud {
+  /** Reads the account from the server; fails (never hangs) when it can't be reached in time. */
   read(uid: string): Promise<LiveDocs>
-  write(uid: string, write: CloudWrite): Promise<void>
-  /** Deletes everything a sync stored (the live `resetSyncedData`): decks, matches, games, syncs, stats and the synced profile fields. */
+  /**
+   * Writes the documents. One the server refuses (too big, not allowed) fails alone: the others are
+   * still written, and its path (`arenaGames/<id>`) comes back in `failed`. Throws when nothing can be written.
+   */
+  write(uid: string, write: CloudWrite): Promise<{ failed: string[] }>
+  /**
+   * Deletes everything synced to the account, whichever app synced it (the live `resetSyncedData`):
+   * games, matches, decks, syncs, stats and the synced profile fields; marks the tutorial as seen.
+   */
   resetSynced(uid: string): Promise<void>
+}
+
+/** Rejects with a `timeout` GatewayError when `work` takes longer than `ms`. */
+export function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new GatewayError('timeout', `${what} took too long. Check your connection and try again.`)), ms)
+    work.then(
+      (v) => { clearTimeout(timer); resolve(v) },
+      (e: unknown) => { clearTimeout(timer); reject(e) },
+    )
+  })
 }
 
 /** Fields on users/{uid} that syncing writes, cleared by a reset (the live `syncedUserFields`, plus the Lab's `labRanks`). */
