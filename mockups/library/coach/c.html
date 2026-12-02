@@ -9,7 +9,7 @@
   .page { max-width: 860px; margin: 0 auto; padding: 0 var(--gutter); }
   .ask { text-align: center; padding: 48px 0 26px; }
   .mark { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px; display: grid; place-items: center; color: var(--petrol-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--petrol) 50%, transparent); }
-  .ask h1 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 40px); letter-spacing: -.025em; }
+  .ask h1 { margin: 0 0 6px; font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -.025em; }
   .ask p { margin: 0 auto 20px; color: var(--ink-muted); max-width: 52ch; }
   .big { display: flex; gap: 10px; align-items: center; border: 1px solid var(--card-edge); background: var(--surface); border-radius: 18px; padding: 8px 8px 8px 18px; box-shadow: var(--shadow); text-align: left; }
   .big input { flex: 1; min-width: 0; border: 0; background: none; font: 18px var(--font-text); color: var(--ink); padding: 10px 0; outline: none; }
@@ -18,13 +18,13 @@
   .using select { font: 13px var(--font-text); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; }
   .starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 40px; }
   .st { padding: 14px 16px; }
-  .st h2 { margin: 0 0 8px; font: 500 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); }
+  .st h2 { margin: 0 0 8px; font: 650 19px/1.25 var(--font-display); letter-spacing: -.01em; color: var(--ink); }
   .st button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 0; font-size: 15px; color: var(--ink); cursor: pointer; border-top: 1px solid var(--line); }
   .st button:first-of-type { border-top: 0; }
   .st button:hover { color: var(--petrol-text); }
 
   .thread { border-top: 1px solid var(--line); padding-top: 28px; }
-  .thread h2.q { font-size: clamp(22px, 2.6vw, 28px); letter-spacing: -.02em; margin: 0 0 6px; }
+  .thread h2.q { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; letter-spacing: -.02em; margin: 0 0 6px; }
   .meta { font: 12px var(--font-mono); color: var(--ink-muted); margin: 0 0 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .meta svg { color: var(--petrol-text); }
   .prose p { font-size: 17px; line-height: 1.6; margin: 0 0 12px; max-width: 66ch; }
@@ -35,7 +35,7 @@
   .src .top { display: flex; gap: 8px; align-items: center; font: 11px var(--font-mono); color: var(--ink-muted); }
   .src i { width: 9px; height: 9px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--loss); } .src i.flag { background: var(--brass); box-shadow: none; }
   .src b { font-size: 15px; font-weight: 600; } .src span { font-size: 14px; color: var(--ink-muted); }
-  .next h3 { font: 500 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); margin: 22px 0 6px; }
+  .next h3 { font: 650 20px/1.25 var(--font-display); letter-spacing: -.01em; color: var(--ink); margin: 24px 0 6px; }
   .next button { display: flex; justify-content: space-between; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px 0; font-size: 16px; color: var(--ink); cursor: pointer; }
   .next button span { color: var(--petrol-text); }
   .foot { font-size: 13px; color: var(--ink-muted); margin-top: 22px; }
