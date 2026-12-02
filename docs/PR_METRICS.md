@@ -21,6 +21,9 @@ session that opens it (see CLAUDE.md). Times are UTC.
 | [#60](https://github.com/gvumathguy/arenaCoachLab/pull/60) | Ladders core from the live app (rules, service, saving, permissions, auto-confirm); deck page Analysis button | 04:20 / 05:10 | 05:17 | 57 / 7 | APPROVE + 4 Medium (startSeason guard, reload auto-confirm, deep load validation, account delete keeps ladders) + 4 Low | Pass 1 PASS (dark Loss badge 4.48:1, pre-existing; join request has no UI). Pass 2 PASS after fixes | | 2 |
 | [#61](https://github.com/gvumathguy/arenaCoachLab/pull/61) | Draft overlay pop-up (Document PiP, two lists, late rule, sideboard hint) | 03:57 | 05:19 | 82 | CHANGES: 1 High (user's sideboard rule missing from copy) + 3 Medium (pack size mid-draft, async open vs unmount, shared ref count) + 6 Low | PASS (contrast note on "Live" label sampling) | | 1 |
 | [#62](https://github.com/gvumathguy/arenaCoachLab/pull/62) | Opponent decks named by MTGTop8 archetype, generic type underneath | 04:37 | 05:25 | 48 | APPROVE + 2 Medium (credit only on Matchups; cached index pages never refresh) + 4 Low | Coordinator browser check (tester skipped for speed): PASS | | 1 |
+| [#63](https://github.com/gvumathguy/arenaCoachLab/pull/63) | Play by play: only what happened on each turn | 05:04 / 05:32 | 05:37 | 33 / 5 | Coordinator self-review: 0 | Suite + typecheck (small change, no agents) | | 0 |
+| [#64](https://github.com/gvumathguy/arenaCoachLab/pull/64) | Brain sync: ship as it passes, small changes skip agents, clean up | 05:32 | ~05:45 (merged) | ~13 | sssBrain checks | n/a | | 0 |
+| [#65](https://github.com/gvumathguy/arenaCoachLab/pull/65) | Swap plan document | 05:54 | ~06:05 (merged) | ~11 | n/a (document) | n/a | | 0 |
 Notes: #54 merged a stale head on GitHub; #55 carried the missing commits (the deploy was already built from the full branch).
 
 ## Totals (filled in at the end of the week)
