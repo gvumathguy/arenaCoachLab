@@ -68,7 +68,7 @@ export function SettingsPage() {
         <ImportOldApp />
         <label className="settings__check">
           <input type="checkbox" checked={settings.autoSync} onChange={(e) => svc.settings.set({ autoSync: e.target.checked })} />
-          <span>Sync automatically every 30 seconds while this page is open <span className="muted">(only reads when the log changed)</span></span>
+          <span>Sync automatically while this page is open: when a match ends, and every 30 minutes <span className="muted">(only reads when the log changed)</span></span>
         </label>
         <label className="settings__check">
           <input type="checkbox" checked={settings.draftPrompt !== false} onChange={(e) => svc.settings.set({ draftPrompt: e.target.checked })} />

@@ -4,7 +4,7 @@ export interface Settings {
   theme: 'dark' | 'light'
   syncFolder: string
   showTutorial: boolean
-  /** Sync every 30 seconds while the page is open (live app default: on). */
+  /** Sync when a match ends and every 30 minutes while the page is open (default: on). */
   autoSync: boolean
   /** Lands in a Limited build (overlay suggestions); 17 to start. */
   limitedLands: number

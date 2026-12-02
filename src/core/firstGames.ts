@@ -8,7 +8,7 @@ export const FIRST_GAMES = {
   /** Nothing connected yet. */
   connectFirst: 'Press Sync to connect Arena’s game log, then play a game. Your stats start with your first game.',
   /** A folder is connected and auto-sync watches it. */
-  watching: (folder: string) => `Connected to “${folder}”. Play a game in Arena (with Detailed Logs on) and it shows up here within about 30 seconds.`,
+  watching: (folder: string) => `Connected to “${folder}”. Play a game in Arena (with Detailed Logs on) and it shows up here when the match ends.`,
   /** A folder is connected, auto-sync is off. */
   folderNoAuto: (folder: string) => `Connected to “${folder}”. Play a game in Arena (with Detailed Logs on), then press Sync.`,
   /** Uploaded files: a snapshot that won't grow. */

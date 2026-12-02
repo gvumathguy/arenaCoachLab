@@ -18,7 +18,7 @@ export interface SupportService {
 const ANSWERS: [RegExp, string][] = [
   [/detailed|plugin|no (games|data)|empty/i, 'Turn on Detailed Logs: in Arena open Options → Account and tick Detailed Logs (Plugin Support), then restart Arena and play a game. Without it Player.log has no game data.'],
   [/where|find|path|folder|player\.?log/i, 'Player.log is in %USERPROFILE%\\AppData\\LocalLow\\Wizards Of The Coast\\MTGA on Windows and ~/Library/Logs/Wizards Of The Coast/MTGA on macOS. In Settings → Arena log, connect that folder (Chrome or Edge) or upload the file.'],
-  [/sync|auto|not updat|missing game/i, 'Sync reads the log in your browser. Auto-sync checks every 30 seconds while the page is open, only when the log changed. If a game is missing, it may still be in progress, or it was in Player-prev.log: upload that too.'],
+  [/sync|auto|not updat|missing game/i, 'Sync reads the log in your browser. With auto-sync on, a game arrives when its match ends, and the log is checked every 30 minutes while the page is open (only read when it changed). If a game is missing, it may still be in progress, or it was in Player-prev.log: upload that too.'],
   [/refund|charge|cancel|subscription|billing|pay/i, 'Plans are managed under Plans: you can cancel any time and keep access until the period ends. For a refund, email support with the receipt and we’ll sort it out.'],
   [/delete|privacy|data/i, 'Your synced games stay in this browser. Account → Delete account removes the account, the plan and every synced deck and game.'],
   [/overlay|draft/i, 'The draft overlay reads the log while you draft and shows pick ratings. Open Overlay, connect the MTGA folder, then start a draft in Arena.'],

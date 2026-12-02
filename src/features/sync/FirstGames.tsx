@@ -1,22 +1,19 @@
 import { FIRST_GAMES } from '../../core/firstGames'
-import { useLogSource, useServices, useSettings, useSyncState } from '../../core/services/appServices'
+import { useAutoSync, useLogSource, useServices, useSettings, useSyncState } from '../../core/services/appServices'
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
 import { ConnectLog } from './ConnectLog'
-import { useSyncCountdown } from './useSyncCountdown'
 import './sync.css'
 
-/** "Watching for new games…" with the last check and the countdown bar, while auto-sync watches a folder. */
+/** "Watching for new games…" with the last check, while auto-sync watches a folder. */
 export function WatchingForGames() {
-  const cd = useSyncCountdown()
+  const auto = useAutoSync()
+  const kind = useLogSource()
   const sync = useSyncState()
-  if (!cd) return null
+  if (!auto?.running || kind !== 'folder') return null
   const last = sync.lastSyncedAt ? ` · last checked ${new Date(sync.lastSyncedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : ''
   return (
     <div className="watching" data-testid="watching-for-games">
       <p className="muted">Watching for new games…{last}</p>
-      <div className={`sync__countdown is-${cd.state}`} title={cd.label} aria-hidden="true">
-        <span key={cd.state === 'counting' ? 'c' : cd.state} style={{ transform: `scaleX(${cd.state === 'counting' ? cd.fraction : cd.state === 'syncing' ? 1 : 0})` }} />
-      </div>
     </div>
   )
 }

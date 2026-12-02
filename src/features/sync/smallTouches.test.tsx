@@ -7,8 +7,9 @@ import { createFakeServices } from '../../core/services/appServices'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository } from '../../core/services/deckRepository'
 import { InMemoryLogSource } from '../../core/services/logSource'
 import { renderApp } from '../../test/renderApp'
-import { glowAt } from './useSyncCountdown'
-import { autoSyncStatus } from './AutoSyncToggle'
+import { agoText, autoSyncStatus } from './AutoSyncToggle'
+import { AUTO_SYNC_MS } from '../../core/services/autoSync'
+import { NOW } from '../../core/clock'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { reconnectShows, RECONNECT_TEXT } from './ReconnectBanner'
@@ -46,44 +47,56 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('auto-sync countdown', () => {
-  it('glows faintly after a sync and brightens fast near the next', () => {
-    expect(glowAt(0)).toBeCloseTo(0.08)
-    expect(glowAt(0.5)).toBeLessThan(0.3)
-    expect(glowAt(1)).toBe(1)
+describe('auto-sync: when the last sync was, no countdown', () => {
+  it('checks every 30 minutes on its own (games arrive when a match ends)', () => {
+    expect(AUTO_SYNC_MS).toBe(30 * 60_000)
+    expect(new AutoSync({ syncQuietly: async () => {} }).intervalMs).toBe(AUTO_SYNC_MS)
   })
 
-  it('counts down on the Sync button while auto-sync watches a folder, and only then', async () => {
+  it('says how long ago, in words', () => {
+    const now = Date.parse('2026-12-02T12:00:00Z')
+    const ago = (s: number) => agoText(new Date(now - s * 1000).toISOString(), now)
+    expect(ago(20)).toBe('just now')
+    expect(ago(4 * 60 + 30)).toBe('4 min ago')
+    expect(ago(2 * 3600 + 5)).toBe('2 h ago')
+    expect(ago(30 * 3600)).toBe('yesterday')
+    expect(ago(3 * 86400)).toBe('3 days ago')
+  })
+
+  it('shows the last sync under the Sync button while auto-sync watches a folder, and no countdown', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(Date.parse(NOW)) // the fake Sync stamps NOW
     const services = createFakeServices({ stepMs: 0, delayMs: 0 })
-    const auto = new AutoSync({ syncQuietly: async () => {} }, 30_000)
-    const withFolder = { ...services, logs: new FolderSource(), autoSync: auto }
-    renderApp('/app', withFolder)
-    expect(screen.queryByTestId('sync-countdown')).not.toBeInTheDocument()
+    const auto = new AutoSync({ syncQuietly: async () => {} })
+    renderApp('/app', { ...services, logs: new FolderSource(), autoSync: auto })
     act(() => auto.start())
-    expect(await screen.findByTestId('sync-countdown')).toHaveTextContent('Next sync in 30s')
+    await userEvent.click(screen.getByRole('button', { name: 'Sync' }))
+    expect(await screen.findByTestId('autosync-state')).toHaveTextContent('Last sync just now')
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000)
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
     })
-    expect(screen.getByTestId('sync-countdown')).toHaveTextContent(/Next sync in 2\ds/)
-    expect(screen.getByRole('button', { name: 'Sync' })).toHaveAttribute('title', expect.stringMatching(/Auto-sync on/))
+    expect(screen.getByTestId('autosync-state')).toHaveTextContent('Last sync 5 min ago')
+    expect(screen.queryByText(/Next sync/)).not.toBeInTheDocument()
+    expect(document.querySelector('.sync__countdown')).toBeNull()
     act(() => auto.stop())
-    expect(screen.queryByTestId('sync-countdown')).not.toBeInTheDocument()
   })
 })
 
 describe('auto-sync switch under the Sync button', () => {
   it('says what auto-sync is doing', () => {
-    const cd = (state: 'counting' | 'paused' | 'syncing', label: string, pausedFor?: 'permission' | 'hidden') => ({ state, label, pausedFor, fraction: 0, glow: 0, secondsLeft: 0 })
-    expect(autoSyncStatus(false, true, null)).toBe('Off')
-    expect(autoSyncStatus(true, false, null)).toBe('Needs the folder')
-    expect(autoSyncStatus(true, true, cd('counting', 'Next sync in 12s'))).toBe('Next sync in 12s')
-    expect(autoSyncStatus(true, true, cd('paused', 'Auto-sync paused (tab hidden)', 'hidden'))).toBe('Paused (tab hidden)')
-    expect(autoSyncStatus(true, true, cd('paused', 'Auto-sync paused: press Sync to allow access', 'permission'))).toBe('Paused: press Sync to allow access')
+    const now = Date.parse('2026-12-02T12:00:00Z')
+    const base = { on: true, folder: true, busy: false, needsPermission: false, lastSyncedAt: '2026-12-02T11:56:00Z', now }
+    expect(autoSyncStatus(base)).toBe('Last sync 4 min ago')
+    expect(autoSyncStatus({ ...base, lastSyncedAt: null })).toBe('On')
+    expect(autoSyncStatus({ ...base, busy: true })).toBe('Syncing…')
+    expect(autoSyncStatus({ ...base, needsPermission: true })).toBe('Paused: press Sync to allow access')
+    expect(autoSyncStatus({ ...base, folder: false })).toBe('Needs the folder')
+    expect(autoSyncStatus({ ...base, on: false })).toBe('Off · last sync 4 min ago')
+    expect(autoSyncStatus({ ...base, on: false, lastSyncedAt: null })).toBe('Off')
   })
 
   it('turns auto-sync off and on (the Settings switch), and asks for the folder when there is none', async () => {
-    const services = { ...createFakeServices({ stepMs: 0, delayMs: 0 }), autoSync: new AutoSync({ syncQuietly: async () => {} }, 30_000) }
+    const services = { ...createFakeServices({ stepMs: 0, delayMs: 0 }), autoSync: new AutoSync({ syncQuietly: async () => {} }) }
     renderApp('/app', services)
     const sw = await screen.findByRole('switch', { name: 'Auto-sync' })
     // On by default, but an in-memory log isn't a folder, so it asks for one.
@@ -112,10 +125,9 @@ describe('auto-sync switch under the Sync button', () => {
     }
   })
 
-  it('the Sync icon turns the way its arrows point (counterclockwise)', () => {
+  it('the Sync icon spins the way its arrows point (counterclockwise) while syncing', () => {
     const css = readFileSync(join(__dirname, '../dashboard/dashboard.css'), 'utf8')
     expect(css).toMatch(/@keyframes sync-turn \{ to \{ transform: rotate\(-360deg\); \} \}/)
-    expect(css).toMatch(/\.sync__btn\.is-counting \.sync__icon \{ animation: sync-turn /)
     expect(css).toMatch(/\.sync__icon--spin \{[^}]*animation: sync-turn /)
   })
 })
@@ -129,7 +141,7 @@ describe('first games', () => {
   })
 
   it('with a watched folder it says the games show up by themselves', async () => {
-    const auto = new AutoSync({ syncQuietly: async () => {} }, 30_000)
+    const auto = new AutoSync({ syncQuietly: async () => {} })
     auto.start()
     renderApp('/app', { ...playerServices(), logs: new FolderSource(), autoSync: auto })
     expect(await screen.findByTestId('play-a-game-first')).toHaveTextContent('Connected to “MTGA folder”')

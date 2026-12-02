@@ -20,7 +20,7 @@ function useRunAutoSync(services: ReturnType<typeof createAppServices>) {
   useEffect(() => {
     const { autoSync: auto, matchEndWatch: watch, settings, logs } = services
     if (!auto) return
-    // Auto-sync (every 30 s) and the match-end watch both follow the Settings switch; the watch needs a folder.
+    // Auto-sync (every 30 min, a backstop) and the match-end watch (syncs when a match ends) both follow the Settings switch; the watch needs a folder.
     const apply = () => {
       const on = settings.get().autoSync
       if (on) auto.start()

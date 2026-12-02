@@ -1,12 +1,15 @@
 import { Listeners } from './listeners'
 
+/** How often auto-sync checks the log on its own (games also arrive when a match ends). */
+export const AUTO_SYNC_MS = 30 * 60_000
+
 /** What auto-sync needs from Sync: a quiet run, and why the last one saved nothing. */
 export interface QuietSync {
   syncQuietly(): Promise<unknown>
   readonly problem?: string | null
 }
 
-/** Where the wait for the next automatic sync is (for the countdown). */
+/** Where the wait for the next automatic sync is. */
 export interface AutoSyncState {
   /** Auto-sync is on (Settings) and its timer is running. */
   readonly running: boolean
@@ -21,11 +24,11 @@ export interface AutoSyncState {
 }
 
 /**
- * Auto-sync, as in the live app: while the page is open and visible, every
- * `intervalMs` (30 s) a quiet Sync that reads nothing when the log hasn't
- * changed and never asks for permission. Paused while the tab is hidden (Arena
- * in front counts); coming back syncs at once. One timer per wait, so the
- * countdown can follow it exactly (`cycleStart`, `progressAt`).
+ * Auto-sync: while the page is open and visible, every `intervalMs` (30 min) a
+ * quiet Sync that reads nothing when the log hasn't changed and never asks for
+ * permission. It's a backstop: new games arrive the moment a match ends through
+ * the match-end watch. Paused while the tab is hidden (Arena in front counts);
+ * coming back syncs at once. One timer per wait (`cycleStart`, `progressAt`).
  */
 export class AutoSync implements AutoSyncState {
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -37,7 +40,7 @@ export class AutoSync implements AutoSyncState {
   cycleStart: number | null = null
   paused: 'hidden' | 'permission' | null = null
 
-  constructor(sync: QuietSync, intervalMs = 30_000, opts: { now?: () => number } = {}) {
+  constructor(sync: QuietSync, intervalMs = AUTO_SYNC_MS, opts: { now?: () => number } = {}) {
     this.sync = sync
     this.intervalMs = intervalMs
     this.now = opts.now ?? Date.now
