@@ -75,3 +75,15 @@ it('ranks the pack by 17Lands win rate when drawn and credits 17Lands at the top
   expect(screen.getByRole('link', { name: '17Lands' })).toHaveAttribute('href', 'https://www.17lands.com/public_datasets')
   expect(screen.getByText(/431,627 games/)).toBeInTheDocument()
 })
+
+it('the page counts colours like the pop-up: a set-aside pick leaves the picks line and the build', async () => {
+  const { packLine, popServices, EVENT } = await import('./popout/popTestKit')
+  // Picks: Ridgeline Charger (R), Sunlance Recruit (W); the red pick is set aside.
+  const services = popServices([packLine([2, 5], 1, 3, [1, 3])])
+  services.draftMarks.setMark(`${EVENT}#1`, 0, 1, 'aside')
+  renderApp('/app/overlay', services)
+  expect(await screen.findByText('Your colours: W 1 · not counted 1')).toBeInTheDocument()
+  expect(screen.getByText((_, el) => el?.tagName === 'P' && /^In White:/.test(el.textContent ?? ''))).toBeInTheDocument()
+  await act(async () => services.draftMarks.setMark(`${EVENT}#1`, 0, 1, null))
+  expect(await screen.findByText('Your colours: R 1 · W 1')).toBeInTheDocument()
+})

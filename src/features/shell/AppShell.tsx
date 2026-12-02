@@ -11,6 +11,7 @@ import { LogDropZone } from '../sync/LogDropZone'
 import { usePointerGlow } from '../../hooks/usePointerGlow'
 import { BroadcastBanner } from '../admin/BroadcastBanner'
 import { DraftPrompt } from '../draftPrompt/DraftPrompt'
+import { PopoutProvider } from '../overlay/popout/PopoutProvider'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
 import { NewVersion } from './NewVersion'
@@ -31,6 +32,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">
+      {/* Owns the draft pop-up window and the shared live draft; survives route changes. */}
+      <PopoutProvider>
       <div className={`shell ${phone ? 'shell--phone' : ''}`}>
         <header className="topbar">
           <div className="topbar__left">
@@ -94,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <LogDropZone />
         <MatchEndNotice />
       </div>
+      </PopoutProvider>
     </MotionConfig>
   )
 }

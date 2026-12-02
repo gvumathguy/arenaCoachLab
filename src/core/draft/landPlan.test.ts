@@ -82,4 +82,11 @@ describe('suggested build', () => {
     expect(text).toMatch(/\n\d+ Mountain/)
     expect(text).toMatch(/\n\d+ Forest$/)
   })
+
+  it('uses the colours it is given (your counted colours) instead of the pool\'s', () => {
+    const b = suggestBuild(pool, 17, undefined, ['W', 'U'])
+    expect(b.colors).toEqual(['W', 'U'])
+    expect(b.spells.every((s) => s.colors.every((c) => c === 'W' || c === 'U'))).toBe(true)
+    expect(suggestBuild(pool, 17, undefined, []).colors).toEqual(suggestBuild(pool, 17).colors)
+  })
 })

@@ -19,6 +19,7 @@ import { LocalAuthService, LocalSubscriptionService, type AuthService, type Subs
 import { InMemoryLadderService, type LadderService, type LadderStore } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
 import { FakeSyncService, type SyncService } from './syncService'
+import { LocalDraftMarksStore, MemoryDraftMarksStore, SwitchableDraftMarksStore, type DraftMarksStore } from './draftMarks'
 
 export interface AppServices {
   decks: DeckRepository
@@ -38,6 +39,8 @@ export interface AppServices {
   ratings: RatingsService
   /** Turn-by-turn replays of the player's games (this browser). */
   replays: ReplayStore
+  /** Draft picks the player set aside or counted (the overlay's Your picks view). */
+  draftMarks: DraftMarksStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
   autoSync?: AutoSyncState & { start(): void; stop(): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
@@ -109,6 +112,7 @@ export function createAppServices(): AppServices {
     replays,
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
+    draftMarks: new SwitchableDraftMarksStore(() => decks.source() === 'demo', new MemoryDraftMarksStore(), new LocalDraftMarksStore(), decks.subscribe),
   }
 }
 
@@ -131,6 +135,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
     ...social(decks),
     ratings: new InMemoryRatingsService(),
     replays: new MemoryReplayStore(),
+    draftMarks: new MemoryDraftMarksStore(),
   }
 }
 
@@ -238,6 +243,12 @@ export function useRatings(set?: string) {
     if (set) void ratings.load(set)
   }, [ratings, set])
   return set ? ratings.get(set) : undefined
+}
+
+/** One draft's set-aside marks (re-renders when they change); undefined without a key or marks. */
+export function useDraftMarks(key: string | null) {
+  const { draftMarks } = useServices()
+  return useSyncExternalStore(draftMarks.subscribe, () => (key ? draftMarks.get(key) : undefined))
 }
 
 export function useLadders() {

@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { PackArt } from '../../components/HeaderArt'
 import { CardName } from '../../components/CardName'
-import { cardType } from '../../core/cards/cardInfo'
 import { rankPack } from '../../core/log/draftLog'
-import { LiveDraft } from '../../core/services/liveDraft'
-import { useCards, usePlan, useRatings, useServices, useSettings } from '../../core/services/appServices'
-import { cardQuality } from '../../core/services/ratingsService'
-import type { CardRating, SetRatings } from '../../core/draft/ratingsAggregate'
+import { usePlan, useServices } from '../../core/services/appServices'
+import type { CardRating } from '../../core/draft/ratingsAggregate'
 import { BASIC_NAME, DEFAULT_LANDS, MAX_LANDS, MIN_LANDS, buildToArena, clampLands, curveCenter, suggestBuild, type PoolCard } from '../../core/draft/landPlan'
+import type { ManaColor } from '../../core/models'
 import { copyText } from '../../core/download'
 import { MANA, sortColors } from '../../core/mana'
 import { MANA_ORDER } from '../../core/models'
 import { ManaCost } from '../decks/DeckList'
-import { useState } from 'react'
 import { ConnectLog } from '../sync/ConnectLog'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
+import { RatingsCredit } from './RatingsCredit'
+import { useDraftModel } from './useDraftModel'
+import { useAcquireLiveDraft, useLiveDraft, usePopout } from './popout/PopoutProvider'
+import '../../components/chip.css'
+import '../sync/sync.css'
 import '../formats.css'
 import '../settings/settings.css'
 import './overlay.css'
@@ -28,37 +30,44 @@ export function OverlayPage() {
   return (
     <section className="container fmt">
       <PageHeader title="Limited overlay" sub="Live draft help" lede="Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen." art={<PackArt />} />
+      <PopoutRow />
       {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
       <LiveOverlay full={entitled} />
     </section>
   )
 }
 
+/** Pop out (the small always-on-top window), its open state, or why this browser can't. */
+function PopoutRow() {
+  const pop = usePopout()
+  if (!pop.supported) return <p className="muted overlay-popout">Pop-out needs Chrome or Edge on a computer. Here, keep this page beside Arena.</p>
+  return (
+    <div className="overlay-popout">
+      {pop.open ? (
+        <>
+          <span className="muted">The overlay is open in its own window.</span>
+          <button type="button" className="chip chip--sm" onClick={pop.close}>Close pop-up</button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="chip chip--sm connect__primary" onClick={() => void pop.openWindow()}>Pop out</button>
+          <span className="muted">A small window that stays on top of Arena while you draft.</span>
+        </>
+      )}
+      {pop.error && <p className="overlay-popout__error" role="alert">{pop.error}</p>}
+    </div>
+  )
+}
+
 function LiveOverlay({ full }: { full: boolean }) {
-  const { logs } = useServices()
-  const cards = useCards()
-  const live = useMemo(() => new LiveDraft(logs), [logs])
+  const live = useLiveDraft()
+  useAcquireLiveDraft()
   useSyncExternalStore(live.subscribe, live.snapshot)
-  useEffect(() => {
-    live.start()
-    return () => live.stop()
-  }, [live])
   const s = live.state()
   const { settings } = useServices()
-  const lands = clampLands(useSettings().limitedLands ?? DEFAULT_LANDS)
-  const ratings = useRatings(s?.setCode)
-  // Cards the bundled list doesn't know yet (the newest set): look them up so names and costs show.
-  const unknown = s ? [...s.pack, ...s.picked].filter((id) => !cards.byId(id)) : []
-  const unknownKey = [...new Set(unknown)].join(',')
-  useEffect(() => {
-    if (unknownKey) void cards.resolve(unknownKey.split(',').map(Number))
-  }, [unknownKey, cards])
-  const info = (grpId: number): PoolCard => {
-    const c = cards.byId(grpId)
-    return { grpId, name: c?.name ?? `Card #${grpId}`, colors: c?.colors ?? [], manaValue: c?.manaValue, manaCost: c?.manaCost, type: cardType(c?.typeLine) }
-  }
-  const ratingOf = (c: PoolCard) => ratings?.cards[c.name] ?? ratings?.cards[c.name.split(' // ')[0]]
-  const quality = (c: PoolCard) => cardQuality(ratingOf(c), ratings?.baseline)
+  const model = useDraftModel(s)
+  const { ratings, lands, quality } = model
+  const ratingOf = model.rating
   if (live.status === 'no-source' || live.status === 'needs-permission') {
     return (
       <div className="panel-card">
@@ -68,10 +77,10 @@ function LiveOverlay({ full }: { full: boolean }) {
     )
   }
   if (!s) return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div>
-  const picked = s.picked.map(info)
-  const ranked = rankPack(s.pack.map(info), picked, { lands, quality })
-  const colorCount = new Map<string, number>()
-  for (const p of picked) for (const c of p.colors) colorCount.set(c, (colorCount.get(c) ?? 0) + 1)
+  const picked = model.picks
+  // Your colours come from the counted picks, as in the pop-up (set-aside and late picks don't steer).
+  const ranked = rankPack(model.pack, model.counted, { lands, quality })
+  const y = model.colours
   return (
     <div className="overlay-live">
       <div className="panel-card">
@@ -96,12 +105,12 @@ function LiveOverlay({ full }: { full: boolean }) {
           Order: {ratings?.baseline != null ? 'win rate when drawn' : ratings ? 'how early 17Lands players pick it' : 'card type'}, your colors, and the curve for {lands} lands (centered near {curveCenter(lands)} mana).
         </p>
       </div>
-      {full ? <BuildPanel picked={picked} lands={lands} quality={quality} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
+      {full ? <BuildPanel picked={picked} colors={model.buildColours} lands={lands} quality={quality} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
         <div className="panel-card overlay-build"><h2 className="panel-card__h">Your build</h2><ProLock compact title="Your suggested 40 is part of Pro">Land count, playables against slots, the basics split and Copy for Arena.</ProLock></div>
       )}
       <div className="panel-card">
         <h2 className="panel-card__h">Your picks <span className="num muted">{picked.length}</span></h2>
-        <p className="muted">{[...colorCount].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(' · ') || 'No picks yet'}</p>
+        <p className="muted">{!picked.length ? 'No picks yet' : `Your colours: ${y.order.map((c) => `${c} ${y.counts[c]}`).join(' · ') || 'none counted yet'}${y.notCounted ? ` · not counted ${y.notCounted}` : ''}`}</p>
         <ul className="overlay-pool">{picked.slice(-15).reverse().map((c, i) => <li key={`${c.grpId}-${i}`}><CardName name={c.name} grpId={c.grpId} /></li>)}</ul>
       </div>
     </div>
@@ -109,8 +118,8 @@ function LiveOverlay({ full }: { full: boolean }) {
 }
 
 /** Your build: the land count (17 to start), playables against the slots it leaves, and the suggested 40. */
-function BuildPanel({ picked, lands, quality, onLands }: { picked: PoolCard[]; lands: number; quality: (c: PoolCard) => number; onLands: (n: number) => void }) {
-  const b = suggestBuild(picked, lands, quality)
+function BuildPanel({ picked, colors, lands, quality, onLands }: { picked: PoolCard[]; colors: ManaColor[]; lands: number; quality: (c: PoolCard) => number; onLands: (n: number) => void }) {
+  const b = suggestBuild(picked, lands, quality, colors)
   const [msg, setMsg] = useState('')
   const basics = MANA_ORDER.filter((c) => b.basics[c])
   return (
@@ -149,18 +158,4 @@ function statOf(r?: CardRating): string {
   if (r?.gih != null) return `${(r.gih * 100).toFixed(1)}% when drawn`
   if (r?.ata != null) return `picked ${r.ata.toFixed(1)} on avg`
   return ''
-}
-
-/**
- * Credit for the numbers, kept visible at the top as 17Lands' usage guidelines ask:
- * where they come from, a link, and what this set has (win rates or pick order only).
- */
-function RatingsCredit({ ratings, set }: { ratings?: SetRatings; set?: string }) {
-  if (!ratings) return <p className="ratings-credit muted">{set ? `No card ratings for ${set} yet: ranking by colors and curve.` : 'Ranking by colors and curve.'}</p>
-  return (
-    <p className="ratings-credit">
-      Card ratings from <a href={ratings.sourceUrl} target="_blank" rel="noreferrer noopener">17Lands</a> public data
-      <span className="muted"> · {ratings.set} {ratings.event.replace(/([a-z])([A-Z])/g, '$1 $2')} · {ratings.baseline != null ? `${ratings.games.toLocaleString()} games` : 'pick order only so far'} · updated {ratings.datasetUpdated ?? ratings.builtAt}</span>
-    </p>
-  )
 }

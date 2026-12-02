@@ -22,6 +22,8 @@ export interface DraftState {
   picked: number[]
   /** The last pick is made (Arena moved on to deck building). */
   complete: boolean
+  /** The pack at pack 1 pick 1, when the log showed it (tells two drafts of one event apart). */
+  firstPack?: number[]
 }
 
 type J = Record<string, unknown>
@@ -129,14 +131,16 @@ export class DraftLogReader {
       const pack = (int(j.PackNumber) ?? 0) + 1
       const pick = (int(j.PickNumber) ?? 0) + 1
       const c = this.cur
-      this.s = { ...c, pack: ids(j.DraftPack), packNumber: pack, pickNumber: pick, picked: Array.isArray(j.PickedCards) ? ids(j.PickedCards) : pack === 1 && pick === 1 ? [] : c.picked, complete: false }
+      const cards = ids(j.DraftPack)
+      this.s = { ...c, pack: cards, packNumber: pack, pickNumber: pick, picked: Array.isArray(j.PickedCards) ? ids(j.PickedCards) : pack === 1 && pick === 1 ? [] : c.picked, complete: false, ...(pack === 1 && pick === 1 && cards.length ? { firstPack: cards } : {}) }
       return true
     }
     if (j.PackCards != null && ('SelfPick' in j || 'SelfPack' in j)) {
       const c = this.cur
       const pack = int(j.SelfPack) ?? c.packNumber
       const pick = int(j.SelfPick) ?? c.pickNumber
-      this.s = { ...c, pack: ids(j.PackCards), packNumber: pack, pickNumber: pick, picked: pack === 1 && pick === 1 ? [] : c.picked, complete: false }
+      const cards = ids(j.PackCards)
+      this.s = { ...c, pack: cards, packNumber: pack, pickNumber: pick, picked: pack === 1 && pick === 1 ? [] : c.picked, complete: false, ...(pack === 1 && pick === 1 && cards.length ? { firstPack: cards } : {}) }
       return true
     }
     if (this.applyPick(j)) return true
