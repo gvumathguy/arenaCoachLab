@@ -27,6 +27,21 @@ export type SourceKind = 'none' | 'folder' | 'files'
 export interface LogTail {
   text: string
   reset: boolean
+  /** Asked for with `top`, on a `reset` look: the log's first lines (where Arena says whether Detailed Logs is on). */
+  top?: string
+}
+/**
+ * How a reader's last `tail` went: 'ok' (it read, or there was nothing new),
+ * or why the log can't be followed. 'static': an uploaded log, which can't grow.
+ */
+export type TailStatus = 'ok' | 'static' | 'no-source' | 'needs-permission' | 'denied' | 'stuck' | 'no-log' | 'failed'
+/** How much of the log's start `top` gives. */
+export const TOP_BYTES = 16 * 1024
+export interface TailOptions {
+  backlog?: number
+  restart?: boolean
+  /** Also give the log's first lines on a `reset` look. */
+  top?: boolean
 }
 /** How far back the first `tail` reads by default: enough for the game in progress. */
 export const TAIL_BACKLOG = 8 * 1024 * 1024
@@ -95,7 +110,11 @@ export interface LogSource {
    * as on a first look (with a larger `backlog`, to reach further back). null
    * when there is nothing new or the log can't be read now.
    */
-  tail?(reader: string, opts?: { backlog?: number; restart?: boolean }): Promise<LogTail | null>
+  tail?(reader: string, opts?: TailOptions): Promise<LogTail | null>
+  /** Why `reader`'s last `tail` gave what it gave ('ok' before any look). */
+  tailStatus?(reader: string): TailStatus
+  /** Asks the browser for the remembered folder again. Must run from a click. Resolves whether the log may be read now. */
+  allow?(): Promise<boolean>
   /** The remembered folder's state; null without a folder. */
   folderState?(): FolderState | null
   /** The remembered folder's own name ("MTGA Logs"); '' without one. */
@@ -166,7 +185,7 @@ export class InMemoryLogSource implements LogSource {
   }
   /** Where each reader's `tail` is in Player.log (cleared when the files are replaced). */
   private tails = new Map<string, number>()
-  async tail(reader: string, opts: { backlog?: number; restart?: boolean } = {}): Promise<LogTail | null> {
+  async tail(reader: string, opts: TailOptions = {}): Promise<LogTail | null> {
     const last = this.files[this.files.length - 1] as LogText | undefined
     if (!last || typeof last.text !== 'string') return null
     const text = last.text
@@ -175,8 +194,12 @@ export class InMemoryLogSource implements LogSource {
     this.tails.set(reader, text.length)
     if (at != null && at <= text.length && text.length - at <= backlog) return at === text.length ? null : { text: text.slice(at), reset: false }
     const from = Math.max(0, text.length - backlog)
-    return { text: from > 0 ? fromLineStart(text.slice(from)) : text, reset: true }
+    return { text: from > 0 ? fromLineStart(text.slice(from)) : text, reset: true, ...(opts.top ? { top: text.slice(0, TOP_BYTES) } : {}) }
   }
+  tailStatus(_reader: string): TailStatus {
+    return this.files.length ? 'ok' : 'no-source'
+  }
+  allow?: () => Promise<boolean>
 }
 
 // ---- Browser ---------------------------------------------------------------
@@ -401,21 +424,57 @@ export class BrowserLogSource implements LogSource {
 
   /** Player.log as it is now, without asking for anything; null when it can't be read (the folder's state says why). */
   private async playerLog(): Promise<File | null> {
+    const f = await this.playerLogOrWhy()
+    return typeof f === 'string' ? null : f
+  }
+
+  /** Player.log as it is now, without asking for anything, or why it can't be read. */
+  private async playerLogOrWhy(): Promise<File | Exclude<TailStatus, 'ok'>> {
+    if (!this.folder) return this.files.length ? 'static' : 'no-source'
     // A stuck folder is left alone here (every look would hang); a check, a quiet Sync or picking again clears it.
-    if (!this.folder || this.state === 'stuck') return null
+    if (this.state === 'stuck') return 'stuck'
     const h = this.folder
     try {
-      if ((await this.permission(h)) !== 'granted') return null
+      const perm = await this.permission(h)
+      if (perm === STUCK) return 'stuck'
+      if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'needs-permission'
       const f = await within(h.getFileHandle('Player.log').then((fh) => fh.getFile()), this.filesMs)
       if (f === STUCK) {
         this.setState('stuck')
-        return null
+        return 'stuck'
       }
       this.setState('ok')
       return f
     } catch (e) {
       await this.gone(e)
-      return null
+      return this.whyNot(e)
+    }
+  }
+
+  /** What an error on the folder means for a reader. */
+  private whyNot(e: unknown): Exclude<TailStatus, 'ok'> {
+    const name = (e as { name?: string } | null)?.name
+    if (this.state === 'stuck') return 'stuck'
+    if (name === 'NotFoundError' || this.state === 'no-log') return 'no-log'
+    return name === 'NotAllowedError' || name === 'SecurityError' ? 'needs-permission' : 'failed'
+  }
+
+  private tailWhy = new Map<string, TailStatus>()
+  tailStatus = (reader: string): TailStatus => this.tailWhy.get(reader) ?? (this.folder ? 'ok' : this.files.length ? 'static' : 'no-source')
+
+  /** Asks the browser for the remembered folder again (from a click), then looks at it. */
+  async allow(): Promise<boolean> {
+    const h = this.folder
+    if (!h) return false
+    try {
+      const perm = (await within(h.requestPermission?.({ mode: 'read' }) ?? 'granted', FILES_MS * 6)) as PermissionState | typeof STUCK
+      if (perm !== 'granted' || this.folder !== h) return false
+      if (this.state === 'stuck') this.setState('ok')
+      await this.check()
+      this.listeners.notify()
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -455,19 +514,27 @@ export class BrowserLogSource implements LogSource {
     return within(f.slice(from, to).arrayBuffer(), this.filesMs)
   }
 
-  async tail(reader: string, opts: { backlog?: number; restart?: boolean } = {}): Promise<LogTail | null> {
+  async tail(reader: string, opts: TailOptions = {}): Promise<LogTail | null> {
     // The source as it is before the first wait: a read that ends on another folder (or none) is dropped whole.
     const gen = this.gen
     const folder = this.folder
-    const f = await this.playerLog()
-    if (!f || !this.same(gen, folder)) return null
+    const f = await this.playerLogOrWhy()
+    if (!this.same(gen, folder)) return null
+    if (typeof f === 'string') {
+      this.tailWhy.set(reader, f)
+      return null
+    }
+    this.tailWhy.set(reader, 'ok')
     try {
       const backlog = opts.backlog ?? TAIL_BACKLOG
       const mark = opts.restart ? undefined : this.tails.get(reader)
       if (mark && mark.at === f.size) return null
       const stuck = () => {
         // Nothing moves: the next look reads the same bytes.
-        if (this.same(gen, folder)) this.setState('stuck')
+        if (this.same(gen, folder)) {
+          this.setState('stuck')
+          this.tailWhy.set(reader, 'stuck')
+        }
         return null
       }
       const headBytes = await this.range(f, 0, Math.min(HEAD_BYTES, f.size))
@@ -490,10 +557,23 @@ export class BrowserLogSource implements LogSource {
       // The first look, a fresh log (Arena restarted) or too far behind: its end, from a line start.
       const decoder = new TextDecoder()
       const text = decoder.decode(bytes, { stream: true })
+      let top: string | undefined
+      if (opts.top) {
+        if (from === 0) top = text.slice(0, TOP_BYTES)
+        else {
+          const first = await this.range(f, 0, Math.min(TOP_BYTES, f.size))
+          if (first === STUCK) return stuck()
+          if (!this.same(gen, folder)) return null
+          top = new TextDecoder().decode(first)
+        }
+      }
       this.tails.set(reader, { at: f.size, head, decoder })
-      return { text: from > 0 ? fromLineStart(text) : text, reset: true }
+      return { text: from > 0 ? fromLineStart(text) : text, reset: true, ...(top != null ? { top } : {}) }
     } catch (e) {
-      if (this.same(gen, folder)) await this.gone(e)
+      if (this.same(gen, folder)) {
+        await this.gone(e)
+        this.tailWhy.set(reader, this.whyNot(e))
+      }
       return null
     }
   }
@@ -524,6 +604,7 @@ export class BrowserLogSource implements LogSource {
     this.gen++
     this.sizes.clear()
     this.tails.clear()
+    this.tailWhy.clear()
     this.state = found ? 'ok' : 'no-log'
     await idb((s) => s.put(h, 'folder'), 'readwrite')
     this.listeners.notify()
@@ -538,6 +619,8 @@ export class BrowserLogSource implements LogSource {
     this.state = 'ok'
     this.seen.clear()
     this.gen++
+    this.tails.clear()
+    this.tailWhy.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }
@@ -590,6 +673,7 @@ export class BrowserLogSource implements LogSource {
     this.gen++
     this.sizes.clear()
     this.tails.clear()
+    this.tailWhy.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }

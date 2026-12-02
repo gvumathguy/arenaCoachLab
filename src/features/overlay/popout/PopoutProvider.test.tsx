@@ -192,8 +192,9 @@ describe('pop-out window edge cases', () => {
     await screen.findByText('The overlay is open in its own window.')
     const b = popServices([packLine([2, 3], 1, 1, [])])
     let reads = 0
-    const read = b.logs.read.bind(b.logs)
-    b.logs.read = (o) => { reads++; return read(o) }
+    // The overlay follows the log with `tail` (only what Arena added), never a whole read.
+    const tail = b.logs.tail.bind(b.logs)
+    b.logs.tail = (reader, o) => { if (reader === 'overlay') reads++; return tail(reader, o) }
     rerender(appTree(b))
     await waitFor(() => expect(reads).toBeGreaterThan(0))
   })

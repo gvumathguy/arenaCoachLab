@@ -16,6 +16,8 @@ import type { MatchResult } from '../models'
 import { BundledArchetypeService, InMemoryArchetypeService, type ArchetypeService } from './archetypeService'
 import { DEMO_ARCHETYPES } from '../data/opponents'
 import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
+import { BundledCardFactsService, InMemoryCardFactsService, type CardFactsService } from './cardFactsService'
+import { LocalOverlayUsageStore, MemoryOverlayUsageStore, type OverlayUsageStore } from './overlayUsageStore'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
@@ -41,6 +43,10 @@ export interface AppServices {
   share: ShareService
   admin: AdminService
   ratings: RatingsService
+  /** Card facts and the set list for the overlay (bundled files). Absent in older test setups: the overlay then judges cards on type, cost and colours. */
+  facts?: CardFactsService
+  /** The overlay's usage on this device ("Your overlay"). */
+  overlayUsage?: OverlayUsageStore
   /** Deck archetype names per format (MTGTop8), for naming opponents' decks. */
   archetypes: ArchetypeService
   /** Turn-by-turn replays of the player's games (this browser). */
@@ -118,6 +124,8 @@ export function createAppServices(): AppServices {
     replays,
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
+    facts: new BundledCardFactsService(),
+    overlayUsage: new LocalOverlayUsageStore(),
     draftMarks: new SwitchableDraftMarksStore(() => decks.source() === 'demo', new MemoryDraftMarksStore(), new LocalDraftMarksStore(), decks.subscribe),
     archetypes: new BundledArchetypeService(),
   }
@@ -142,6 +150,8 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
     ...acc,
     ...social(decks),
     ratings: new InMemoryRatingsService(),
+    facts: new InMemoryCardFactsService(),
+    overlayUsage: new MemoryOverlayUsageStore(),
     archetypes: new InMemoryArchetypeService(DEMO_ARCHETYPES),
     replays: new MemoryReplayStore(),
     draftMarks: new MemoryDraftMarksStore(),
@@ -302,6 +312,25 @@ export function useRatings(set?: string) {
 }
 
 /** One draft's set-aside marks (re-renders when they change); undefined without a key or marks. */
+const NO_FACTS = new InMemoryCardFactsService()
+/** Card facts and the set list (loads them once); re-renders when they arrive. */
+export function useCardFacts(): CardFactsService {
+  const facts = useServices().facts ?? NO_FACTS
+  useSyncExternalStore(facts.subscribe, facts.version)
+  useEffect(() => {
+    void facts.load()
+  }, [facts])
+  return facts
+}
+
+const NO_USAGE = new MemoryOverlayUsageStore()
+/** The overlay's usage on this device; re-renders when a draft is saved or the pop-up opens. */
+export function useOverlayUsage(): OverlayUsageStore {
+  const usage = useServices().overlayUsage ?? NO_USAGE
+  useSyncExternalStore(usage.subscribe, usage.version)
+  return usage
+}
+
 export function useDraftMarks(key: string | null) {
   const { draftMarks } = useServices()
   return useSyncExternalStore(draftMarks.subscribe, () => (key ? draftMarks.get(key) : undefined))

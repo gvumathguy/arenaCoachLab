@@ -29,9 +29,20 @@ export interface Settings {
   seasonDay: number
   /** My Discord username, cleaned ('' when none). Kept on this device until accounts sync it. */
   discordName: string
+  /** The set picked under "Choose your set" on the Overlay page ('' none): a set code, or `special:Name` for a cube. */
+  overlaySet: string
+  /** Sealed picked there (the confidence then speaks to deck builds). */
+  overlaySealed: boolean
+  /** How the pop-up opens: small for a corner over Arena on one screen, full size beside it on two, or by the screens found. */
+  overlayLayout: OverlayLayout
+  /** The "Playing on one screen?" tip was dismissed. */
+  oneScreenTipSeen: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, firstSyncPending: false, autoSync: true, limitedLands: 17, draftPrompt: true, keepTracker: false, labAllAccess: true, displaySize: 'auto', highlightClickable: false, seasonDay: 1, discordName: '' }
+export type OverlayLayout = 'auto' | 'one' | 'two'
+const LAYOUTS: OverlayLayout[] = ['auto', 'one', 'two']
+
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, firstSyncPending: false, autoSync: true, limitedLands: 17, draftPrompt: true, keepTracker: false, labAllAccess: true, displaySize: 'auto', highlightClickable: false, seasonDay: 1, discordName: '', overlaySet: '', overlaySealed: false, overlayLayout: 'auto', oneScreenTipSeen: false }
 
 export interface SettingsStore {
   get(): Settings
@@ -50,6 +61,10 @@ function checked(s: Settings): Settings {
     highlightClickable: s.highlightClickable === true,
     seasonDay: clampSeasonDay(s.seasonDay),
     discordName: cleanDiscordName(s.discordName) ?? '',
+    overlaySet: typeof s.overlaySet === 'string' ? s.overlaySet.slice(0, 80) : '',
+    overlaySealed: s.overlaySealed === true,
+    overlayLayout: LAYOUTS.includes(s.overlayLayout) ? s.overlayLayout : 'auto',
+    oneScreenTipSeen: s.oneScreenTipSeen === true,
   }
 }
 

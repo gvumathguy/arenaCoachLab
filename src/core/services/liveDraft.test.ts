@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { InMemoryLogSource } from './logSource'
-import { LiveDraft } from './liveDraft'
+import { DRAFT_BACKLOG, LiveDraft } from './liveDraft'
 
 const line = (o: unknown) => `[UnityCrossThreadLogger]==> Event ${JSON.stringify(o)}`
 
@@ -68,4 +68,100 @@ it('moves a running timer to another scheduler without stopping the watch', asyn
   expect(live.running).toBe(true)
   live.stop()
   expect(log.at(-1)).toBe('pip clear')
+})
+
+it('a long log is not read again: the end once, then only what Arena added', async () => {
+  const filler = `${'x'.repeat(199)}\n`.repeat(60_000) // 12 MB of other lines
+  const text = `DETAILED LOGS: ENABLED\n${filler}${line({ EventName: 'QuickDraft_DSK_1', DraftPack: [1, 2], PackNumber: 0, PickNumber: 0 })}\n`
+  const src = new InMemoryLogSource([{ name: 'Player.log', text }])
+  const given: number[] = []
+  const tail = src.tail.bind(src)
+  src.tail = async (reader, opts) => {
+    const t = await tail(reader, opts)
+    if (t) given.push(t.text.length)
+    return t
+  }
+  let wholeReads = 0
+  const read = src.read.bind(src)
+  src.read = async (opts) => {
+    wholeReads++
+    return read(opts)
+  }
+  const live = new LiveDraft(src, 10_000)
+  await live.tick()
+  expect(live.status).toBe('watching')
+  expect(live.state()?.pack).toEqual([1, 2])
+  expect(live.detailedLogs).toBe(true)
+  // The first look reads the end of the log, not all of it.
+  expect(given).toHaveLength(1)
+  expect(given[0]).toBeLessThanOrEqual(DRAFT_BACKLOG)
+  expect(given[0]).toBeLessThan(text.length)
+  await live.tick() // nothing new: nothing read
+  expect(given).toHaveLength(1)
+  const pick = `${line({ EventId: 'QuickDraft_DSK_1', PickInfo: { CardId: 1, PackNumber: 1, PickNumber: 1 } })}\n`
+  src.append(pick)
+  await live.tick()
+  expect(live.state()?.picked).toEqual([1])
+  expect(given).toEqual([given[0], pick.length])
+  expect(wholeReads).toBe(0)
+})
+
+it('a line Arena is still writing waits for its end', async () => {
+  const src = new InMemoryLogSource([{ name: 'Player.log', text: 'start\n' }])
+  const live = new LiveDraft(src, 10_000)
+  await live.tick()
+  const full = line({ EventName: 'QuickDraft_DSK_1', DraftPack: [7], PackNumber: 0, PickNumber: 0 })
+  src.append(full.slice(0, 40))
+  await live.tick()
+  expect(live.state()).toBeNull()
+  src.append(`${full.slice(40)}\n`)
+  await live.tick()
+  expect(live.state()?.pack).toEqual([7])
+})
+
+it('says when Detailed Logs is off, and why the log cannot be followed', async () => {
+  const off = new LiveDraft(new InMemoryLogSource([{ name: 'Player.log', text: 'DETAILED LOGS: DISABLED\nsomething\n' }]), 10_000)
+  await off.tick()
+  expect(off.status).toBe('watching')
+  expect(off.detailedLogs).toBe(false)
+  const src = new InMemoryLogSource([{ name: 'Player.log', text: 'no header here\n' }])
+  const live = new LiveDraft(src, 10_000)
+  await live.tick()
+  expect(live.detailedLogs).toBeNull()
+  let seen = 0
+  live.subscribe(() => seen++)
+  for (const why of ['needs-permission', 'denied', 'stuck', 'no-log', 'failed'] as const) {
+    src.tailStatus = () => why
+    src.tail = async () => null
+    await live.tick()
+    expect(live.status).toBe(why)
+  }
+  expect(seen).toBe(5)
+})
+
+it('an uploaded log (it cannot grow) is read once, as before', async () => {
+  const text = `${line({ EventName: 'QuickDraft_DSK_1', DraftPack: [1, 2], PackNumber: 0, PickNumber: 0 })}\n`
+  const src = new InMemoryLogSource([{ name: 'Player.log', text }])
+  src.tail = async () => null
+  src.tailStatus = () => 'static'
+  const live = new LiveDraft(src, 10_000)
+  await live.tick()
+  expect(live.status).toBe('watching')
+  expect(live.state()?.pack).toEqual([1, 2])
+})
+
+it('reconnect asks the source for access again and looks at once', async () => {
+  const text = `${line({ EventName: 'QuickDraft_DSK_1', DraftPack: [4], PackNumber: 0, PickNumber: 0 })}\n`
+  const src = new InMemoryLogSource([{ name: 'Player.log', text }])
+  let allowed = false
+  const tail = src.tail.bind(src)
+  src.tail = async (r, o) => (allowed ? tail(r, o) : null)
+  src.tailStatus = () => (allowed ? 'ok' : 'needs-permission')
+  src.allow = async () => (allowed = true)
+  const live = new LiveDraft(src, 10_000)
+  await live.tick()
+  expect(live.status).toBe('needs-permission')
+  expect(await live.reconnect()).toBe(true)
+  expect(live.status).toBe('watching')
+  expect(live.state()?.pack).toEqual([4])
 })

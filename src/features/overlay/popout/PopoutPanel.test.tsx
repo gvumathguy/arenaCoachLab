@@ -187,10 +187,10 @@ describe('signals', () => {
 
   it('the Live dot turns to Paused when the log has not been read for 5s (a throttled tab)', async () => {
     const svc = popServices([packLine([2, 3], 1, 1, [])])
-    const first = svc.logs.read.bind(svc.logs)
+    const first = svc.logs.tail.bind(svc.logs)
     let reads = 0
-    // After the first read, reads never finish (as if the tab's timers were frozen).
-    svc.logs.read = (o) => (reads++ === 0 ? first(o) : new Promise(() => {}))
+    // After the overlay's first look at the log, its looks never finish (as if the tab's timers were frozen).
+    svc.logs.tail = (reader, o) => (reader !== 'overlay' || reads++ === 0 ? first(reader, o) : new Promise(() => {}))
     renderWithDraft(svc, <PopoutPanel />)
     expect(await screen.findByText('Live')).toBeInTheDocument()
     expect(await screen.findByText('Paused', {}, { timeout: 7000 })).toBeInTheDocument()
