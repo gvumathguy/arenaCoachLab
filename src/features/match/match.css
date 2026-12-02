@@ -78,3 +78,6 @@
 .pbp__flag--note { border-color: color-mix(in srgb, var(--petrol) 50%, transparent); background: color-mix(in srgb, var(--petrol) 9%, transparent); }
 .pbp__hand { color: var(--ink-muted); }
 @media (max-width: 560px) { .pbp__turn { grid-template-columns: 64px minmax(0, 1fr); } .pbp__life { grid-column: 2; } }
+
+/* Before turn 1: the mulligans and the kept hand, set off from the turns below. */
+.pbp__open { border-top: 0; border-bottom: 1px solid var(--line); margin-bottom: var(--space-1); }

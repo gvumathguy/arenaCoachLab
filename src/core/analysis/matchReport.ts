@@ -28,6 +28,12 @@ export function moments(g: MatchResult): Moment[] {
 }
 
 /** One plain line per game for the summary. */
+/** The opening hand in words: "Mulliganed to 6 (1 mulligan)" or "Kept 7", and the opponent's mulligans. */
+export function openingHandText(mulligans: number, oppMulligans: number): string {
+  const mine = mulligans > 0 ? `Mulliganed to ${7 - mulligans} (${mulligans} ${mulligans === 1 ? 'mulligan' : 'mulligans'})` : 'Kept 7'
+  return oppMulligans > 0 ? `${mine} · they mulliganed to ${7 - oppMulligans}` : mine
+}
+
 export function gameLine(g: MatchResult): string {
   const lands = g.landsByTurn ? g.landsByTurn[Math.min(3, g.turns - 1)] : null
   const mana = g.mana === 'screw' ? 'mana screw' : g.mana === 'flood' ? 'mana flood' : 'smooth mana'
