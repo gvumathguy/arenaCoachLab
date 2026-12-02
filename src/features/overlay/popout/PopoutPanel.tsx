@@ -13,9 +13,10 @@ import { LATE_FROM_PICK, colourLetters, reasonFor, type Ranked } from '../../../
 import { MANA_ORDER } from '../../../core/models'
 import { copyText } from '../../../core/download'
 import type { DraftState } from '../../../core/log/draftLog'
+import { GameTracker, gameLabel, useTracksGames, waitingForGameNote } from '../GameTracker'
 import { RatingsCredit } from '../RatingsCredit'
 import { useDraftModel, type DraftModel } from '../useDraftModel'
-import { useHostWindow, useLiveDraft } from './PopoutProvider'
+import { useHostWindow, useLiveDraft, useOverlayFlow } from './PopoutProvider'
 import { Chevron, PopAnnouncer, PopColours, PopCurve, PopHeader, PopHero, PopLane, PopLive, PopRow, PopTracker, YoursLine, type LiveKind } from './PopParts'
 
 type View = 'pack' | 'picks' | 'all'
@@ -32,6 +33,9 @@ export function PopoutPanel() {
   const host = useHostWindow()
   const navigate = useNavigate()
   const entitled = usePlan().has('limited_overlay')
+  const flow = useOverlayFlow()
+  const tracks = useTracksGames()
+  const tracked = flow.stage === 'tracking' ? flow.game : null
   const [view, setView] = useState<View>('pack')
   const [fresh, setFresh] = useState<string | null>(null)
   const [spoken, setSpoken] = useState('')
@@ -108,8 +112,8 @@ export function PopoutPanel() {
   }
 
   // 'auto': Live or Paused by how recently the log was read, checked in PopLive's own timer.
-  const liveKind: LiveKind = s?.complete ? 'done' : live.status === 'watching' ? 'auto' : 'paused'
-  const where = !s ? 'Draft' : s.sealed ? 'Sealed pool' : s.complete ? 'Draft complete' : `Pack ${s.packNumber} · pick ${s.pickNumber}`
+  const liveKind: LiveKind = (tracked ? tracked.over : s?.complete) ? 'done' : live.status === 'watching' ? 'auto' : 'paused'
+  const where = tracked ? gameLabel(tracked) : flow.stage === 'waiting-game' ? 'Limited event' : !s ? 'Draft' : s.sealed ? 'Sealed pool' : s.complete ? 'Draft complete' : `Pack ${s.packNumber} · pick ${s.pickNumber}`
 
   let body: React.ReactNode
   if (live.status === 'no-source' || live.status === 'needs-permission') {
@@ -120,6 +124,24 @@ export function PopoutPanel() {
           <h1 className="pop-title">Not reading the log</h1>
           <p className="pop-meta">Connect the MTGA folder in the Lab (or press Sync once there), then come back.</p>
           <button type="button" className="pop-link" onClick={() => toLab('/app/overlay')}>Back to the Lab</button>
+        </div>
+      </>
+    )
+  } else if (tracked) {
+    // A game of the event: the deck tracker (it starts again every game).
+    body = (
+      <>
+        <PopHeader where={where} fresh={false} live={liveKind} />
+        <GameTracker game={tracked} />
+      </>
+    )
+  } else if (flow.stage === 'waiting-game') {
+    body = (
+      <>
+        <PopHeader where={where} fresh={false} live={liveKind} />
+        <div className="pop-wait">
+          <h1 className="pop-title">Waiting for your next game</h1>
+          <p className="pop-meta">{waitingForGameNote(tracks)}</p>
         </div>
       </>
     )
@@ -134,7 +156,7 @@ export function PopoutPanel() {
       </>
     )
   } else if (s.sealed || s.complete) {
-    body = <PopDone s={s} model={model} entitled={entitled} live={liveKind} where={where} toLab={toLab} />
+    body = <PopDone s={s} model={model} entitled={entitled} live={liveKind} where={where} toLab={toLab} onComplete={flow.complete.bind(flow)} tracks={tracks} />
   } else if (view === 'picks') {
     body = <PopPicksView model={model} where={where} live={liveKind} backRef={backBtn} onBack={closeView} />
   } else if (view === 'all') {
@@ -186,9 +208,12 @@ export function PopoutPanel() {
     <main className="pop-root" aria-label="Draft pop-up">
       {fresh && <div key={fresh} className="pop-sweep" aria-hidden="true" />}
       <div className="pop-main">{body}</div>
-      <footer className="pop-foot">
-        <RatingsCredit compact ratings={model.ratings} set={s?.setCode} />
-      </footer>
+      {/* The ratings credit goes with the pick ranking; the tracker shows no ratings. */}
+      {!tracked && flow.stage !== 'waiting-game' && (
+        <footer className="pop-foot">
+          <RatingsCredit compact ratings={model.ratings} set={s?.setCode} />
+        </footer>
+      )}
       <PopAnnouncer message={spoken} />
     </main>
   )
@@ -320,7 +345,7 @@ function PopPackView({ model, where, live, backRef, onBack }: { model: DraftMode
 }
 
 /** The finished draft (or a Sealed pool): the land plan for the counted colours. */
-function PopDone({ s, model, entitled, live, where, toLab }: { s: DraftState; model: DraftModel; entitled: boolean; live: LiveKind; where: string; toLab: (p: string) => void }) {
+function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }: { s: DraftState; model: DraftModel; entitled: boolean; live: LiveKind; where: string; toLab: (p: string) => void; onComplete: () => void; tracks: boolean }) {
   const { settings } = useServices()
   const host = useHostWindow()
   const [msg, setMsg] = useState<'' | 'ok' | 'blocked'>('')
@@ -372,6 +397,8 @@ function PopDone({ s, model, entitled, live, where, toLab }: { s: DraftState; mo
               </span>
             </div>
             <button type="button" className="pop-link" onClick={() => toLab('/app/overlay')}>Open the full build in the Lab</button>
+            {/* Built it in Arena: on to the event's games (live: "Complete: start tracking games"). */}
+            <button type="button" className="pop-btn-line" onClick={onComplete}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>
           </>
         )}
       </div>

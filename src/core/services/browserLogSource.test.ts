@@ -331,6 +331,35 @@ describe('BrowserLogSource: reading', () => {
     expect(await src.peek('match-end')).toBe(' line')
   })
 
+  it('tail: the end of the log first (from a line start), then only what Arena appended; a fresh log from its start', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    f.body = 'aaaaaaaaaa\nbbbbbbbbbb\ncccc\n'
+    expect(await src.tail('tracker', { backlog: 8 })).toEqual({ text: 'cccc\n', reset: true })
+    expect(f.slices).toEqual([[f.size - 8, f.size]])
+    expect(await src.tail('tracker')).toBeNull() // nothing new
+    const was = f.size
+    dir.append('Player.log', 'draw\n')
+    expect(await src.tail('tracker')).toEqual({ text: 'draw\n', reset: false })
+    expect(f.slices[1]).toEqual([was, f.size])
+    expect(f.reads).toBe(0)
+    // Arena restarted: the fresh, shorter log is read from its start.
+    f.body = 'new\n'
+    expect(await src.tail('tracker')).toEqual({ text: 'new\n', reset: true })
+    // A short log is read whole on the first look.
+    expect(await src.tail('other')).toEqual({ text: 'new\n', reset: true })
+  })
+
+  it('tail waits for permission without asking, and reads nothing from uploaded files', async () => {
+    const dir = mtga()
+    dir.perm = 'prompt'
+    const { src } = await connected(dir)
+    expect(await src.tail('tracker')).toBeNull()
+    expect(dir.asks).toBe(0)
+    src.useFiles([new File(['x\n'], 'Player.log')])
+    expect(await src.tail('tracker')).toBeNull()
+  })
+
   it('peek waits for permission without asking', async () => {
     const dir = mtga()
     dir.perm = 'prompt'

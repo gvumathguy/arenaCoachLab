@@ -10,11 +10,13 @@ export interface Settings {
   limitedLands: number
   /** Show "use the overlay" when a draft starts. */
   draftPrompt: boolean
+  /** Keep the deck tracker during Limited games (off: the overlay fades away when the event's first match starts). */
+  keepTracker: boolean
   /** Lab tester mode: every paid feature unlocked, no sign-in or purchase (for testing; on for now). */
   labAllAccess: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true, limitedLands: 17, draftPrompt: true, labAllAccess: true }
+export const DEFAULT_SETTINGS: Settings = { theme: 'dark', syncFolder: 'C:/Users/You/AppData/LocalLow/Wizards Of The Coast/MTGA', showTutorial: true, autoSync: true, limitedLands: 17, draftPrompt: true, keepTracker: false, labAllAccess: true }
 
 export interface SettingsStore {
   get(): Settings

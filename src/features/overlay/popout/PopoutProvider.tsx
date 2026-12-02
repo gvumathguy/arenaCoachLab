@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { LiveDraft, type Scheduler } from '../../../core/services/liveDraft'
+import { LiveGame } from '../../../core/services/liveGame'
+import { FADE_MS, OverlayFlow } from '../../../core/services/overlayFlow'
 import { useServices } from '../../../core/services/appServices'
 import { useTheme } from '../../../hooks/useTheme'
 import { copyStyles, mirrorStyles } from './copyStyles'
@@ -13,6 +15,8 @@ export interface Popout {
   open: boolean
   /** Last open failure, shown under the button. */
   error?: string
+  /** Closed during a Limited event: opening it again carries on where it was. */
+  canReopen: boolean
   /** Must be called synchronously from a click handler (the browser needs the click). Resolves whether it opened. */
   openWindow(): Promise<boolean>
   close(): void
@@ -58,6 +62,7 @@ interface LiveDraftHandle {
 
 const PopoutContext = createContext<Popout | null>(null)
 const LiveDraftContext = createContext<LiveDraftHandle | null>(null)
+const FlowContext = createContext<OverlayFlow | null>(null)
 /** The window the pop-up's components render in (the pop-up's own, or the tab's on the page and in tests). */
 const HostWindowContext = createContext<Window | null>(null)
 
@@ -84,6 +89,17 @@ export function useAcquireLiveDraft() {
   }, [h])
 }
 
+/**
+ * Where the overlay is in a Limited event (the draft, waiting for a game, the
+ * deck tracker), the same for the page and the pop-up; re-renders as it moves.
+ */
+export function useOverlayFlow(): OverlayFlow {
+  const flow = useContext(FlowContext)
+  if (!flow) throw new Error('useOverlayFlow must be used inside <PopoutProvider>')
+  useSyncExternalStore(flow.subscribe, flow.snapshot)
+  return flow
+}
+
 export function useHostWindow(): Window {
   return useContext(HostWindowContext) ?? window
 }
@@ -92,15 +108,19 @@ const tabTimers = (): Scheduler => ({ setInterval: (fn, ms) => window.setInterva
 const windowTimers = (w: Window): Scheduler => ({ setInterval: (fn, ms) => w.setInterval(fn, ms), clearInterval: (h) => w.clearInterval(h) })
 
 /**
- * Owns the pop-up window and the shared LiveDraft. Mounted in AppShell so the
- * pop-up stays open while the player browses the Lab. The LiveDraft reads
- * while the Overlay page is mounted or the pop-up is open (a ref count); while
- * the pop-up is open its timer runs on the pop-up's window, which stays visible.
+ * Owns the pop-up window, the shared LiveDraft and LiveGame, and the event
+ * flow that says what the overlay shows. Mounted in AppShell so the pop-up
+ * stays open while the player browses the Lab. The log is read while the
+ * Overlay page is mounted or the pop-up is open (a ref count); while the
+ * pop-up is open the timers run on the pop-up's window, which stays visible.
  */
 export function PopoutProvider({ children }: { children: ReactNode }) {
-  const { logs } = useServices()
+  const { logs, settings, billing } = useServices()
   const { theme } = useTheme()
   const live = useMemo(() => new LiveDraft(logs), [logs])
+  const game = useMemo(() => new LiveGame(logs), [logs])
+  // One flow per log source: a new source starts a new event.
+  const flow = useMemo(() => new OverlayFlow(), [logs])
   const [pip, setPip] = useState<Window | null>(null)
   const [error, setError] = useState<string>()
   const opening = useRef(false)
@@ -115,13 +135,28 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     return {
       live,
       acquire() {
-        if (users++ === 0) live.start(tabTimers())
+        if (users++ === 0) {
+          live.start(tabTimers())
+          game.start(tabTimers())
+        }
       },
       release() {
-        if (users > 0 && --users === 0) live.stop()
+        if (users > 0 && --users === 0) {
+          live.stop()
+          game.stop()
+        }
       },
     }
-  }, [live])
+  }, [live, game])
+
+  // The flow follows the draft, the game, the switch in Settings and the plan.
+  useEffect(() => {
+    const run = () => flow.step({ draft: live.state(), game: game.game(), scene: game.scene(), caughtUp: game.ready, keepTracker: settings.get().keepTracker === true, entitled: billing.has('limited_overlay') })
+    run()
+    const offs = [live.subscribe(run), game.subscribe(run), settings.subscribe(run), billing.subscribe(run)]
+    return () => offs.forEach((off) => off())
+  }, [flow, live, game, settings, billing])
+  useSyncExternalStore(flow.subscribe, flow.snapshot)
 
   const openWindow = useCallback(async () => {
     const api = pipApi()
@@ -152,6 +187,9 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     doc.body.className = 'pop-body'
     handle.acquire()
     live.reschedule(windowTimers(win))
+    game.reschedule(windowTimers(win))
+    // Opened during a match, the tracker shows for it; `ready` says whether the game is already known.
+    flow.windowOpened(game.ready)
     // The last good size while open (a closing window can report 0×0), saved on close.
     let size = { w: win.innerWidth, h: win.innerHeight }
     const onResize = () => {
@@ -166,7 +204,9 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
       if (size.w > 0 && size.h > 0) saveSize(size.w, size.h)
       unmirror()
       live.reschedule(tabTimers())
+      game.reschedule(tabTimers())
       handle.release()
+      flow.windowClosed()
       cleanup.current = null
       winRef.current = null
       setPip(null)
@@ -176,7 +216,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     win.addEventListener('pagehide', onClose, { once: true })
     setPip(win)
     return true
-  }, [supported, handle, live, theme])
+  }, [supported, handle, live, game, flow, theme])
 
   const close = useCallback(() => {
     pip?.close()
@@ -186,6 +226,20 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pip) pip.document.documentElement.dataset.theme = theme
   }, [pip, theme])
+
+  // The event's first match with the tracker off, or Arena's home screen: the pop-up fades out, then closes.
+  // The wait runs on the pop-up's own timer (the Lab tab is hidden behind Arena, where timers slow down).
+  const fading = flow.fading
+  useEffect(() => {
+    if (!pip || !fading) return
+    const still = pip.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    pip.document.body.classList.add('pop-fading')
+    const t = pip.setTimeout(() => pip.close(), still ? 0 : FADE_MS)
+    return () => {
+      pip.clearTimeout(t)
+      pip.document.body.classList.remove('pop-fading')
+    }
+  }, [pip, fading])
 
   // The Lab unmounting (sign-out to the landing, tests) closes the pop-up too.
   useEffect(() => {
@@ -198,18 +252,21 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, openWindow, close }), [supported, pip, error, openWindow, close])
+  const canReopen = flow.canReopen
+  const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, canReopen, openWindow, close }), [supported, pip, error, canReopen, openWindow, close])
 
   return (
     <PopoutContext.Provider value={popout}>
       <LiveDraftContext.Provider value={handle}>
-        {children}
-        {pip && createPortal(
-          <HostWindowContext.Provider value={pip}>
-            <PopoutPanel />
-          </HostWindowContext.Provider>,
-          pip.document.body,
-        )}
+        <FlowContext.Provider value={flow}>
+          {children}
+          {pip && createPortal(
+            <HostWindowContext.Provider value={pip}>
+              <PopoutPanel />
+            </HostWindowContext.Provider>,
+            pip.document.body,
+          )}
+        </FlowContext.Provider>
       </LiveDraftContext.Provider>
     </PopoutContext.Provider>
   )

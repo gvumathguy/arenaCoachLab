@@ -20,6 +20,16 @@ export type ReadResult =
 
 export type SourceKind = 'none' | 'folder' | 'files'
 
+/** What `LogSource.tail` read. `reset`: this is not a continuation of the last look (the first look, or a fresh log). */
+export interface LogTail {
+  text: string
+  reset: boolean
+}
+/** How far back the first `tail` reads by default: enough for the game in progress. */
+export const TAIL_BACKLOG = 8 * 1024 * 1024
+/** `text` from its first line start (the first look began mid-line). */
+const fromLineStart = (text: string) => text.slice(text.indexOf('\n') + 1)
+
 /**
  * How the remembered folder is doing. `no-log`: it holds no Player.log (Arena
  * hasn't written one there yet, or it was the wrong folder). `stuck`: Chrome
@@ -71,6 +81,14 @@ export interface LogSource {
    * new bytes, so it's cheap to call every couple of seconds.
    */
   peek?(reader: string): Promise<string | null>
+  /**
+   * Follows Player.log for `reader` (the deck tracker): the first look gives the
+   * end of the log (at most `backlog`, from the start of a line) with `reset`;
+   * later looks give only what Arena added. A fresh log (Arena restarted) is
+   * read from its start, with `reset` again. null when there is nothing new or
+   * the log can't be read now.
+   */
+  tail?(reader: string, opts?: { backlog?: number }): Promise<LogTail | null>
   /** The remembered folder's state; null without a folder. */
   folderState?(): FolderState | null
   /** The remembered folder's own name ("MTGA Logs"); '' without one. */
@@ -99,6 +117,7 @@ export class InMemoryLogSource implements LogSource {
   useFiles(files: File[] | LogText[]) {
     this.files = [...(files as (LogText | File)[])].filter((f) => isLog(f.name)).sort(order)
     this.readCount++
+    this.tails.clear()
     this.listeners.notify()
   }
   async read(opts: { quiet?: boolean; reader?: string } = {}): Promise<ReadResult> {
@@ -137,6 +156,18 @@ export class InMemoryLogSource implements LogSource {
     this.peeked.set(reader, this.grown.length)
     if (at == null || at === this.grown.length) return null
     return this.grown.slice(at)
+  }
+  /** Where each reader's `tail` is in Player.log (cleared when the files are replaced). */
+  private tails = new Map<string, number>()
+  async tail(reader: string, opts: { backlog?: number } = {}): Promise<LogTail | null> {
+    const last = this.files[this.files.length - 1] as LogText | undefined
+    if (!last || typeof last.text !== 'string') return null
+    const text = last.text
+    const at = this.tails.get(reader)
+    this.tails.set(reader, text.length)
+    if (at != null && at <= text.length) return at === text.length ? null : { text: text.slice(at), reset: false }
+    const from = Math.max(0, text.length - (opts.backlog ?? TAIL_BACKLOG))
+    return { text: from > 0 ? fromLineStart(text.slice(from)) : text, reset: true }
   }
 }
 
@@ -360,7 +391,8 @@ export class BrowserLogSource implements LogSource {
     }
   }
 
-  async peek(reader: string): Promise<string | null> {
+  /** Player.log as it is now, without asking for anything; null when it can't be read (the folder's state says why). */
+  private async playerLog(): Promise<File | null> {
     // A stuck folder is left alone here (every look would hang); a check, a quiet Sync or picking again clears it.
     if (!this.folder || this.state === 'stuck') return null
     const h = this.folder
@@ -372,14 +404,53 @@ export class BrowserLogSource implements LogSource {
         return null
       }
       this.setState('ok')
+      return f
+    } catch (e) {
+      await this.gone(e)
+      return null
+    }
+  }
+
+  /** Player.log has gone: look properly once (it may be one folder down), then say so. */
+  private async gone(e: unknown) {
+    if ((e as { name?: string } | null)?.name === 'NotFoundError' && this.state === 'ok') await this.check()
+  }
+
+  async peek(reader: string): Promise<string | null> {
+    const f = await this.playerLog()
+    if (!f) return null
+    try {
       const at = this.sizes.get(reader)
       this.sizes.set(reader, f.size)
       // First look, or Arena started a fresh log: just remember where it ends.
       if (at == null || f.size < at || f.size === at) return null
       return await f.slice(at, f.size).text()
     } catch (e) {
-      // Player.log has gone: look properly once (it may be one folder down), then say so.
-      if ((e as { name?: string } | null)?.name === 'NotFoundError' && this.state === 'ok') await this.check()
+      await this.gone(e)
+      return null
+    }
+  }
+
+  private tails = new Map<string, number>()
+  async tail(reader: string, opts: { backlog?: number } = {}): Promise<LogTail | null> {
+    const f = await this.playerLog()
+    if (!f) return null
+    try {
+      const at = this.tails.get(reader)
+      if (at === f.size) return null
+      // Read first, then move the mark: a read that fails is tried again from the same place.
+      if (at != null && at < f.size) {
+        const text = await f.slice(at, f.size).text()
+        this.tails.set(reader, f.size)
+        return { text, reset: false }
+      }
+      // The first look, or the log shrank (Arena started a fresh one): its end, from a line start.
+      const from = Math.max(0, f.size - (opts.backlog ?? TAIL_BACKLOG))
+      const text = await f.slice(from, f.size).text()
+      this.tails.set(reader, f.size)
+      return { text: from > 0 ? fromLineStart(text) : text, reset: true }
+    } catch (e) {
+      await this.gone(e)
       return null
     }
   }
@@ -409,6 +480,7 @@ export class BrowserLogSource implements LogSource {
     this.seen.clear()
     this.gen++
     this.sizes.clear()
+    this.tails.clear()
     this.state = found ? 'ok' : 'no-log'
     await idb((s) => s.put(h, 'folder'), 'readwrite')
     this.listeners.notify()
@@ -471,6 +543,7 @@ export class BrowserLogSource implements LogSource {
     this.seen.clear()
     this.gen++
     this.sizes.clear()
+    this.tails.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }

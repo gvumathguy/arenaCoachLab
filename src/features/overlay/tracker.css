@@ -1,0 +1,47 @@
+/*
+ * The deck tracker (pop-up and Overlay page). Every class starts with trk-.
+ * No motion: the numbers change with every draw. Cards with none left are
+ * muted, never faded, so their text keeps its contrast.
+ */
+.trk { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; color: var(--ink); font: 14px/1.4 var(--font-text); }
+.trk p { margin: 0; }
+.trk-left { font-size: 13px; color: var(--ink-muted); }
+.trk-left b { font: 600 24px/1 var(--font-display); letter-spacing: -.01em; color: var(--ink); margin-right: 2px; }
+.trk-kinds { display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-muted); }
+.trk-kinds b { font: 500 13px var(--font-mono); color: var(--ink); }
+.trk-bar { height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.trk-bar i { display: block; height: 100%; background: var(--petrol-text); }
+.trk-land { font-size: 13px; color: var(--ink-muted); }
+.trk-land b { font: 500 13px var(--font-mono); color: var(--ink); }
+.trk-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+/* Colour and font are set on the table itself: a window opened without a doctype (quirks mode) doesn't let tables inherit them. */
+.trk-table { width: 100%; border-collapse: collapse; table-layout: fixed; color: var(--ink); font: 400 14px/1.4 var(--font-text); }
+.trk-table th, .trk-table td { padding: 5px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.trk-table thead th { position: sticky; top: 0; z-index: 1; background: var(--trk-bg, var(--bg-raise)); font: 11px/1.2 var(--font-mono); color: var(--ink-muted); padding: 6px 0 4px; }
+.trk-table th:first-child, .trk-table td:first-child { width: 42px; font: 500 12px var(--font-mono); }
+.trk-table th:nth-child(3), .trk-table td:nth-child(3), .trk-table th:nth-child(4), .trk-table td:nth-child(4) { width: 46px; text-align: right; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.trk-table td:nth-child(4) { color: var(--ink-muted); }
+.trk-card { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 6px; }
+.trk-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.trk-out :is(td, th, .trk-name) { color: var(--ink-muted); }
+.trk-out .pop-dots { display: none; }
+.trk-note { font-size: 12px; color: var(--ink-muted); }
+
+/* On the page the tracker sits on a card and scrolls inside it. */
+.panel-card .trk { --trk-bg: var(--surface); }
+.panel-card .trk-scroll { max-height: 460px; }
+
+/* The pop-up fading out before it closes (the first match with the tracker off, or Arena's home screen). */
+body.pop-body.pop-fading .pop-root { opacity: 0; transition: opacity 3s ease-in; }
+.pop-btn-line { justify-self: start; border: 1px solid var(--line-strong); border-radius: 9px; padding: 8px 14px; background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; }
+
+@container pop (max-width: 339px) or (max-height: 499px) {
+  .trk { gap: 6px; }
+  .trk-left b { font-size: 20px; }
+  .trk-table th, .trk-table td { padding-top: 3px; padding-bottom: 3px; }
+  .trk-table th:nth-child(3), .trk-table td:nth-child(3), .trk-table th:nth-child(4), .trk-table td:nth-child(4) { width: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.pop-body.pop-fading .pop-root { transition: none; }
+}
