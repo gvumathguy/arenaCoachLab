@@ -26,6 +26,7 @@ session that opens it (see CLAUDE.md). Times are UTC.
 | [#64](https://github.com/gvumathguy/arenaCoachLab/pull/64) | Brain sync: ship as it passes, small changes skip agents, clean up | 05:32 | ~05:45 (merged) | ~13 | sssBrain checks | n/a | | 0 |
 | [#65](https://github.com/gvumathguy/arenaCoachLab/pull/65) | Swap plan document | 05:54 | ~06:05 (merged) | ~11 | n/a (document) | n/a | | 0 |
 | [#66](https://github.com/gvumathguy/arenaCoachLab/pull/66) | Ladders step 3: page in parts, join requests, Create ladder | 05:54 | 06:04 | 10 | Coordinator self-review: 0 | Coordinator browser check (360/1280, both themes): PASS | | 1 |
+| [#68](https://github.com/gvumathguy/arenaCoachLab/pull/68) | Full live-vs-Lab feature audit (712 behaviours); owner's decisions and the queue; Tokens column | ~06:20 (paused 06:28 to 08:02, usage limit) | 08:20 (merged) | ~26 working | n/a (document) | n/a | | 0 | 4 audit agents: 395k + 400k + 409k + 410k = 1,614k after the pause (their first minutes before it are not counted) |
 Notes: #54 merged a stale head on GitHub; #55 carried the missing commits (the deploy was already built from the full branch).
 
 ## Totals (filled in at the end of the week)
