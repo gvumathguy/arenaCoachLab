@@ -73,8 +73,23 @@ What I learned:
 - **Set aside needs its own view.** A toggle on every pick doesn't fit next to the lists; a picks bar at the bottom that opens a Your picks view does, and "late, not counted" rows get a Count it button instead.
 - **Browser facts changed.** MDN now lists Firefox 151 for Document PiP, so "Chrome and Edge only" is no longer quite true; Safari and mobile still have none.
 
+## Run 5 (2026-12-02): the pop-up build spec
+The user chose A with C's tracker on top; the spec is `overlay-popup/spec.md`.
+What I learned:
+- **A PiP window can't lean on the main tab's animation loop.** Motion (Framer) runs on the main
+  window's `requestAnimationFrame`, which stops when the Lab tab is hidden behind Arena, so pop-up
+  motion is CSS only, and the log timer runs from the PiP window. The same goes for `CardName`: its
+  hover preview portals into the main document, so names in the pop-up are plain text.
+- **"New" has to expire.** In a draft every pick brings a new pack, so a chip that stays until the
+  pick says nothing; it shows for 6 s and the sweep runs once.
+- **Brass fails on `--bg-raise` in light (4.4:1)**: fine on `--surface` (5.8). The top grade sits
+  in the hero card, so it passes; brass text must never sit on the window background.
+- **The rule needed numbers**: your colours = card counts over counted picks, a second colour
+  from 34% of the first, never three; late = pick 10+ and graded C or lower (ATA 8+ without win
+  rates); grades are the Lab's own half-sd bands around the set's mean, not 17Lands' letters.
+
 ## What I'd research next
-0. **The pop-up in a real Chrome window over Arena**: open a Document PiP prototype from the Lab beside windowed and borderless Arena at 1080p and 1440p, check legibility at 300 px and whether the log records sideboard moves during a draft (rule 4's other wording).
+0. **The pop-up in a real Chrome window over Arena** (now spec section 7: exclusive fullscreen, legibility, sideboard moves, timer throttling): open a Document PiP prototype from the Lab beside windowed and borderless Arena at 1080p and 1440p, check legibility at 300 px and whether the log records sideboard moves during a draft (rule 4's other wording).
 1. **Deck page with traced line art**: references for contour illustration next to data
    (editorial sports graphics, topographic map styles) and the soft blended seams the user wants;
    include the "Ask the Coach about this deck" button from run 3.
