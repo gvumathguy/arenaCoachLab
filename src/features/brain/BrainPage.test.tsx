@@ -34,6 +34,19 @@ describe('BrainPage', () => {
     await waitFor(() =>
       expect(within(screen.getByRole('list', { name: /brain entries/i })).getAllByRole('listitem')).toHaveLength(t.byVerdict.conflicted))
   })
+  it('keeps the verdict filter for the session after leaving the page', async () => {
+    renderApp('/app/brain')
+    await userEvent.click(await screen.findByRole('button', { name: /conflicted/i }))
+    const sections = () => screen.getByRole('navigation', { name: /sections/i })
+    await userEvent.click(within(sections()).getByRole('link', { name: /ladders/i }))
+    await screen.findByRole('heading', { level: 1, name: /ladders/i })
+    // The Brain page has really unmounted (not just mid-exit), so coming back is a fresh mount.
+    await waitFor(() => expect(screen.queryByRole('list', { name: /brain entries/i })).toBeNull())
+    await userEvent.click(within(sections()).getByRole('link', { name: /brain/i }))
+    expect(await screen.findByRole('button', { name: /conflicted/i })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: /brain entries/i })).getAllByRole('listitem')).toHaveLength(t.byVerdict.conflicted))
+  })
 
   it('shows markdown links in entries as links, never as raw syntax', async () => {
     renderApp('/app/brain')

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { NOW } from '../clock'
 import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../fixtures'
 import type { MatchResult } from '../models'
-import { applyFilter, DEFAULT_FILTER } from './filters'
+import { applyFilter, DEFAULT_FILTER, filterFromQuery, filterToQuery } from './filters'
 import { summary } from './summary'
 import { lastTally } from './util'
 import { matchups } from './matchups'
@@ -124,5 +124,18 @@ describe('trends and advice', () => {
     for (const s of steps) { expect(s.title.length).toBeGreaterThan(5); expect(s.body.length).toBeGreaterThan(10) }
     const h = deckHealth(FIXTURE_MATCHES.filter((m) => m.deckId === 'ember-rush'))
     expect(h.good.length + h.watch.length).toBeGreaterThan(0)
+  })
+})
+
+describe('filter query strings', () => {
+  it('round-trips a filter and leaves defaults out', () => {
+    const f = { ...DEFAULT_FILTER, bo: 'Bo3' as const, format: 'Historic' as const }
+    const q = filterToQuery(f)
+    expect(q).toBe('bo=Bo3&format=Historic')
+    expect(filterFromQuery(new URLSearchParams(q))).toEqual(f)
+    expect(filterToQuery(DEFAULT_FILTER)).toBe('')
+  })
+  it('drops values it does not know', () => {
+    expect(filterFromQuery(new URLSearchParams('bo=Bo5&period=1y&format=Vintage&deck=x'))).toEqual({ ...DEFAULT_FILTER, deckId: 'x' })
   })
 })

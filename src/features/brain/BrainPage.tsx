@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useSessionState } from '../../hooks/useSessionState'
 import { fmtRange, totals, type Range } from '../../core/brain/brainLog'
 import { BRAIN_COMMIT, type BrainEntry, type BrainKind, type Verdict } from '../../core/brain/entries'
 import { useServices } from '../../core/services/appServices'
@@ -9,6 +9,7 @@ import './brain.css'
 
 const KIND_LABEL: Record<BrainKind, string> = { standards: 'Standards', skill: 'Skills', lesson: 'Lessons', template: 'Templates', script: 'Scripts', workflow: 'Workflows' }
 const VERDICTS: Verdict[] = ['helped', 'conflicted', 'missing']
+const isVerdictFilter = (v: unknown): v is Verdict | 'all' => v === 'all' || VERDICTS.includes(v as Verdict)
 
 const sumBy = (xs: BrainEntry[], pred: (e: BrainEntry) => boolean): Range =>
   xs.filter(pred).reduce((a, e) => ({ low: a.low + e.minutes.low, high: a.high + e.minutes.high }), { low: 0, high: 0 })
@@ -16,7 +17,7 @@ const sumBy = (xs: BrainEntry[], pred: (e: BrainEntry) => boolean): Range =>
 export function BrainPage() {
   const entries = useServices().brain.entries()
   const t = totals(entries)
-  const [verdict, setVerdict] = useState<Verdict | 'all'>('all')
+  const [verdict, setVerdict] = useSessionState<Verdict | 'all'>('acl-brain-verdict', 'all', isVerdictFilter)
   const shown = verdict === 'all' ? entries : entries.filter((e) => e.verdict === verdict)
 
   const kinds = (Object.keys(KIND_LABEL) as BrainKind[]).filter((k) => t.byKind[k] > 0).map((k) => ({

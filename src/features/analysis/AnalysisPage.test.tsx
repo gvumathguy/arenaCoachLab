@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyFilter, DEFAULT_FILTER } from '../../core/analysis/filters'
 import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
@@ -56,6 +56,63 @@ describe('AnalysisPage', () => {
     renderApp('/app/analysis/matchups', pro())
     const t = await screen.findByRole('table', { name: /matchups/i })
     expect(within(t).getAllByRole('columnheader').length).toBeGreaterThan(3)
+  })
+})
+
+describe('filters last for the session', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const heading = (f: Partial<typeof DEFAULT_FILTER>) => ({ level: 1, name: `${count({ ...DEFAULT_FILTER, ...f })} games` })
+  const fmtSelect = () => within(screen.getByRole('main')).getByLabelText(/format/i)
+  const periodSelect = () => within(screen.getByRole('main')).getByLabelText(/period/i)
+  const sections = () => screen.getByRole('navigation', { name: /sections/i })
+
+  async function chooseFilters() {
+    await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
+    await userEvent.selectOptions(fmtSelect(), 'Historic')
+    await userEvent.selectOptions(periodSelect(), '90d')
+  }
+
+  it('keeps the chosen filters after going to Ladders and back', async () => {
+    renderApp('/app/analysis', pro())
+    await chooseFilters()
+    await userEvent.click(within(sections()).getByRole('link', { name: /ladders/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /ladders/i })).toBeInTheDocument()
+    // Analysis has really unmounted (not just mid-exit), so coming back is a fresh mount.
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull())
+    await userEvent.click(within(sections()).getByRole('link', { name: /analysis/i }))
+    expect(await screen.findByRole('heading', heading({ bo: 'Bo3', format: 'Historic', period: '90d' }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bo3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(fmtSelect()).toHaveValue('Historic')
+    expect(periodSelect()).toHaveValue('90d')
+  })
+
+  it('a fresh session (nothing saved) starts at the defaults', async () => {
+    const first = renderApp('/app/analysis', pro())
+    await chooseFilters()
+    first.unmount()
+    sessionStorage.clear()
+    renderApp('/app/analysis', pro())
+    expect(await screen.findByRole('heading', heading({}))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(fmtSelect()).toHaveValue('all')
+  })
+
+  it('a link with its own filters wins over the saved ones', async () => {
+    const first = renderApp('/app/analysis', pro())
+    await chooseFilters()
+    first.unmount()
+    renderApp('/app/analysis?bo=Bo1', pro())
+    expect(await screen.findByRole('heading', heading({ bo: 'Bo1' }))).toBeInTheDocument()
+    expect(fmtSelect()).toHaveValue('all')
+  })
+
+  it('still filters when storage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied') })
+    renderApp('/app/analysis', pro())
+    await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
+    expect(await screen.findByRole('heading', heading({ bo: 'Bo3' }))).toBeInTheDocument()
   })
 })
 

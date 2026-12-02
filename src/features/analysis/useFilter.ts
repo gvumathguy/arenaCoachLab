@@ -1,30 +1,36 @@
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
-import { DEFAULT_FILTER, type GameFilter } from '../../core/analysis/filters'
+import { filterFromQuery, filterToQuery, type GameFilter } from '../../core/analysis/filters'
+import { useSessionState } from '../../hooks/useSessionState'
 
-const BO = ['all', 'Bo1', 'Bo3'] as const
-const PERIOD = ['all', '90d', '30d', '7d'] as const
+const KEYS = ['bo', 'period', 'deck', 'format']
+const SAVED = 'acl-analysis-filter'
+const isString = (v: unknown): v is string => typeof v === 'string'
 
-/** The filter lives in the URL (?bo=&period=&deck=&format=), so a view can be shared and survives tab switches. */
+/**
+ * The filter lives in the URL (?bo=&period=&deck=&format=), so a view can be shared and survives tab switches.
+ * It is also kept for the session: coming back to Analysis without a filter in the URL brings back the last one.
+ * A URL with its own filter wins and becomes the remembered one.
+ */
 export function useFilter(): [GameFilter, (patch: Partial<GameFilter>) => void] {
   const [params, setParams] = useSearchParams()
-  const pick = <T extends string>(key: string, ok: readonly T[], dflt: T): T => {
-    const v = params.get(key) as T | null
-    return v && ok.includes(v) ? v : dflt
-  }
-  const filter: GameFilter = {
-    bo: pick('bo', BO, 'all'),
-    period: pick('period', PERIOD, 'all'),
-    deckId: params.get('deck') ?? 'all',
-    format: (params.get('format') as GameFilter['format']) ?? 'all',
-  }
+  const [saved, setSaved] = useSessionState(SAVED, '', isString)
+  const inUrl = KEYS.some((k) => params.has(k))
+  const filter = filterFromQuery(inUrl ? params : new URLSearchParams(saved))
+  const query = filterToQuery(filter)
+
+  useEffect(() => {
+    if (inUrl) {
+      if (query !== saved) setSaved(query)
+    } else if (query) {
+      setParams(new URLSearchParams(query), { replace: true })
+    }
+  }, [inUrl, query, saved, setSaved, setParams])
+
   const set = (patch: Partial<GameFilter>) => {
-    const next = { ...filter, ...patch }
-    const out = new URLSearchParams()
-    if (next.bo !== DEFAULT_FILTER.bo) out.set('bo', next.bo)
-    if (next.period !== DEFAULT_FILTER.period) out.set('period', next.period)
-    if (next.deckId !== 'all') out.set('deck', next.deckId)
-    if (next.format !== 'all') out.set('format', next.format)
-    setParams(out, { replace: true })
+    const next = filterToQuery({ ...filter, ...patch })
+    setSaved(next)
+    setParams(new URLSearchParams(next), { replace: true })
   }
   return [filter, set]
 }
