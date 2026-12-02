@@ -7,6 +7,7 @@ Don't edit by hand. Open a lesson file for the details.
 - [Upgrade AGP, Gradle and Kotlin together with every Flutter upgrade.](android-build-toolchain-with-flutter-upgrade.md) (all Flutter projects)
 
 ## firebase
+- [In a cloud session, sign the Firebase CLI in with the Firebase MCP `firebase_login` tool (link, session ID, pasted code) before a deploy, without being asked.](firebase-cli-login-in-cloud-sessions.md) (arenaCoachLab)
 - [Initialize Firebase with explicit DefaultFirebaseOptions.](firebase-explicit-init-options.md) (all Flutter projects)
 - [Keep Firestore rules within the per-request evaluation limit, and test them with real-size documents.](firebase-rules-evaluation-limit.md) (mtgArenaCoach)
 
