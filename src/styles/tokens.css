@@ -103,6 +103,11 @@
   --space-8: 72px;
   --space-9: 112px;
 
+  /* Viewport height for full-height rules. Display size (Settings) zooms the page, and viewport units grow
+     with the zoom, so these divide by it (--ui-scale is set on <html> by useApplyUiScale). */
+  --vh: calc(1dvh / var(--ui-scale, 1));
+  --vh100: calc(100dvh / var(--ui-scale, 1));
+
   --page-max: 1200px;
   --gutter: clamp(16px, 4vw, 40px);
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { currentUiScale } from './useUiScale'
 
 /** The cards that glow under the pointer (see styles/glow.css). */
 export const GLOW_SELECTOR = '.panel-card, .deck-stat, .fcard, .kpi, .tile, .deck-card'
@@ -16,7 +17,9 @@ export function attachPointerGlow(root: Document = document): () => void {
     const el = (e.target as Element | null)?.closest?.(GLOW_SELECTOR) as HTMLElement | null
     if (!el) return
     const r = el.getBoundingClientRect()
-    pending = { el, x: e.clientX - r.left, y: e.clientY - r.top }
+    // Screen px to the card's own px (Display size may have the page zoomed).
+    const scale = currentUiScale()
+    pending = { el, x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }
     if (frame) return
     frame = requestAnimationFrame(() => {
       frame = 0

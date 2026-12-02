@@ -22,7 +22,8 @@ import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
-import { useUser } from '../../core/services/appServices'
+import { useSettings, useUser } from '../../core/services/appServices'
+import { useApplyAppearance, useUiScale } from '../../hooks/useUiScale'
 import '../account/account.css'
 import './shell.css'
 
@@ -41,6 +42,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const syncNotes = own && section !== 'dashboard' && section !== 'tutorial'
   usePointerGlow()
   const mobile = useIsMobile()
+  // Settings › Appearance, applied to the whole page: Display size and Highlight clickable items.
+  const { displaySize, highlightClickable } = useSettings()
+  useApplyAppearance(useUiScale(displaySize), highlightClickable)
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">
