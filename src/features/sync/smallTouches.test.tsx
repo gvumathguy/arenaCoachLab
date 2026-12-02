@@ -8,6 +8,9 @@ import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository 
 import { InMemoryLogSource } from '../../core/services/logSource'
 import { renderApp } from '../../test/renderApp'
 import { glowAt } from './useSyncCountdown'
+import { autoSyncStatus } from './AutoSyncToggle'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { reconnectShows, RECONNECT_TEXT } from './ReconnectBanner'
 import { FIRST_GAMES } from '../../core/firstGames'
 
@@ -66,6 +69,54 @@ describe('auto-sync countdown', () => {
     expect(screen.getByRole('button', { name: 'Sync' })).toHaveAttribute('title', expect.stringMatching(/Auto-sync on/))
     act(() => auto.stop())
     expect(screen.queryByTestId('sync-countdown')).not.toBeInTheDocument()
+  })
+})
+
+describe('auto-sync switch under the Sync button', () => {
+  it('says what auto-sync is doing', () => {
+    const cd = (state: 'counting' | 'paused' | 'syncing', label: string, pausedFor?: 'permission' | 'hidden') => ({ state, label, pausedFor, fraction: 0, glow: 0, secondsLeft: 0 })
+    expect(autoSyncStatus(false, true, null)).toBe('Off')
+    expect(autoSyncStatus(true, false, null)).toBe('Needs the folder')
+    expect(autoSyncStatus(true, true, cd('counting', 'Next sync in 12s'))).toBe('Next sync in 12s')
+    expect(autoSyncStatus(true, true, cd('paused', 'Auto-sync paused (tab hidden)', 'hidden'))).toBe('Paused (tab hidden)')
+    expect(autoSyncStatus(true, true, cd('paused', 'Auto-sync paused: press Sync to allow access', 'permission'))).toBe('Paused: press Sync to allow access')
+  })
+
+  it('turns auto-sync off and on (the Settings switch), and asks for the folder when there is none', async () => {
+    const services = { ...createFakeServices({ stepMs: 0, delayMs: 0 }), autoSync: new AutoSync({ syncQuietly: async () => {} }, 30_000) }
+    renderApp('/app', services)
+    const sw = await screen.findByRole('switch', { name: 'Auto-sync' })
+    // On by default, but an in-memory log isn't a folder, so it asks for one.
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('autosync-state')).toHaveTextContent('Needs the folder')
+    expect(screen.getByRole('link', { name: 'Connect' })).toHaveAttribute('href', '/app/settings#arena-log')
+    await userEvent.click(sw)
+    expect(services.settings.get().autoSync).toBe(false)
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByTestId('autosync-state')).toHaveTextContent('Off')
+    expect(screen.queryByRole('link', { name: 'Connect' })).not.toBeInTheDocument()
+    await userEvent.click(sw)
+    expect(services.settings.get().autoSync).toBe(true)
+  })
+
+  it('its Connect link opens Settings at the Arena log section', async () => {
+    const seen: string[] = []
+    // jsdom has no scrollIntoView: record which element the page asks to scroll to.
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value(this: Element) { seen.push(this.id) } })
+    try {
+      renderApp('/app/settings#arena-log')
+      await screen.findByRole('heading', { name: 'Arena log' })
+      expect(seen).toContain('arena-log')
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
+  it('the Sync icon turns the way its arrows point (counterclockwise)', () => {
+    const css = readFileSync(join(__dirname, '../dashboard/dashboard.css'), 'utf8')
+    expect(css).toMatch(/@keyframes sync-turn \{ to \{ transform: rotate\(-360deg\); \} \}/)
+    expect(css).toMatch(/\.sync__btn\.is-counting \.sync__icon \{ animation: sync-turn /)
+    expect(css).toMatch(/\.sync__icon--spin \{[^}]*animation: sync-turn /)
   })
 })
 

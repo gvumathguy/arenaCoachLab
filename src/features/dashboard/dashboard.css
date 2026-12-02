@@ -14,7 +14,9 @@
 .sync__btn.is-busy { cursor: progress; background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
 @media (hover: hover) { .sync__btn:not(.is-busy):hover { background: var(--accent-strong); } }
 .sync__icon { width: 18px; height: 18px; flex: none; }
-.sync__icon--spin { border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+.sync__icon--spin { border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: sync-turn 0.8s linear infinite; }
+/* The Sync icon's arrows point counterclockwise, so it turns that way. */
+@keyframes sync-turn { to { transform: rotate(-360deg); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .sync__label-wrap { position: relative; display: inline-grid; overflow: hidden; height: 22px; align-items: center; }
 .sync__label { white-space: nowrap; }
@@ -122,9 +124,8 @@
   filter: drop-shadow(0 0 calc(1px + var(--glow, 0) * 5px) color-mix(in srgb, var(--brass) calc(var(--glow, 0) * 100%), transparent));
   transition: filter 1s linear;
 }
-.sync__btn.is-counting .sync__icon { animation: spin 7s linear infinite; }
+.sync__btn.is-counting .sync__icon { animation: sync-turn 7s linear infinite; }
 .sync__btn.is-paused .sync__icon { opacity: 0.6; filter: none; }
-.sync__next { font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; margin-top: -4px; }
 @media (prefers-reduced-motion: reduce) {
   .sync__btn.is-counting .sync__icon { animation: none; }
 }
@@ -145,4 +146,3 @@
 .sync__bar, .sync__countdown { max-width: 200px; }
 .sync__status { min-height: 0; font-size: 13px; }
 .sync__status:empty { display: none; }
-.sync__next { margin-top: -2px; font-size: 12px; line-height: 1.2; }
