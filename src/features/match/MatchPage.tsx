@@ -44,7 +44,7 @@ export function MatchPage() {
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
       <PageHeader
         tint={won ? 'win' : outcome === 'draw' ? 'petrol' : 'loss'}
-        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'} {wins}–{losses}{draws ? `–${draws}` : ''}{left ? ` (${left})` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
+        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{outcome === 'draw' && !wins && !losses ? '' : ` ${wins}–${losses}${draws ? `–${draws}` : ''}`}{left ? ` (${left})` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
       >
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>
