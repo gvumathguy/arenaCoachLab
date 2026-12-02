@@ -1,5 +1,6 @@
 /* Arena Coach Lab design tokens.
-   Base: muted blues, blacks, grays; petrol (teal) and brass (gold) as the two accents. WUBRG: standard shades (src/core/mana.ts). */
+   Base: muted blues, blacks, grays; petrol (teal) and brass (gold) as the two accents.
+   Brass is for highlights and the primary action only; warnings use --warn (red). WUBRG: standard shades (src/core/mana.ts). */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
@@ -23,6 +24,10 @@
   --on-brass: #1b1408;     /* text on a brass fill */
   --win: #8fc0a0;
   --loss: #d98c82;
+  /* Warnings, cautions and other negatives ("Watch out for", play flags to check, sync problems).
+     Loss's red, warmer and more saturated: related to loss, never confused with a loss chip.
+     Brass has one job: highlights and the primary action. */
+  --warn: #ef7b5c;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
   /* chart series (dataviz validator: all checks pass on --surface) */
   --grp-games: #a3bdd6;
@@ -60,6 +65,7 @@
   --on-brass: #fcfcfb;
   --win: #31643f;
   --loss: #923b32;
+  --warn: #a23a1a;
   --shadow: 0 1px 2px rgb(26 23 20 / 0.08), 0 16px 32px -20px rgb(26 23 20 / 0.32);
   --series-1: #3a74b0;
   --series-2: #b06b2b;

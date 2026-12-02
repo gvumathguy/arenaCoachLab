@@ -39,7 +39,7 @@
 .verdict { font: 600 12px/1 var(--font-text); padding: 4px 8px; border-radius: var(--radius-pill); text-transform: capitalize; }
 .verdict--helped { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .verdict--conflicted { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
-.verdict--missing { background: color-mix(in srgb, var(--brass) 20%, transparent); color: var(--brass); }
+.verdict--missing { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
 .verdict--na { background: var(--line); color: var(--ink-muted); }
 .entry__what { color: var(--ink); font-size: 15px; }
 .entry { overflow-wrap: anywhere; }

@@ -5,7 +5,7 @@
 .pill { font-size: 13px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); color: var(--ink-muted); }
 .matchp__lines, .matchp__better { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; }
 .matchp__h3 { font-size: 14px; font-weight: 600; margin: var(--space-4) 0 var(--space-2); }
-.matchp__better li::marker { color: var(--brass); }
+.matchp__better li::marker { color: var(--warn); }
 .matchp__sb { margin-top: var(--space-3); font-size: 14px; color: var(--ink-muted); }
 .matchp__games { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
 .mgame { display: grid; gap: 2px; padding: var(--space-3); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; transition: border-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out); }
@@ -32,7 +32,7 @@
 .replay__lede { margin: 0; font-size: 14px; }
 .replay__flags ul, .replay__here { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .flag { display: flex; gap: var(--space-3); align-items: baseline; font-size: 14px; padding: 8px 12px; border-radius: var(--radius-m); background: var(--surface-2); border-left: 3px solid var(--line-strong); }
-.flag--check { border-left-color: var(--brass); }
+.flag--check { border-left-color: var(--warn); }
 .flag--note { border-left-color: var(--petrol); }
 .flag__turn { flex: none; min-width: 40px; padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; font-size: 12px; }
 @media (hover: hover) { .flag__turn:hover { border-color: var(--brass); } }
@@ -75,8 +75,11 @@
 .pbp__end { margin: 0; font-weight: 600; }
 .pbp__end.is-w { color: var(--win); }
 .pbp__end.is-l { color: var(--loss); }
-.pbp__flag { display: grid; gap: 4px; padding: var(--space-2) var(--space-3); border-radius: 10px; font-size: 13px; border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent); background: color-mix(in srgb, var(--brass) 9%, transparent); }
-.pbp__flag--note { border-color: color-mix(in srgb, var(--petrol) 50%, transparent); background: color-mix(in srgb, var(--petrol) 9%, transparent); }
+/* Play flags: a solid bar on the left in the tone colour (3:1 on the card and the wash), a soft outline around.
+   Check (worth fixing) is the red warning tone; note (neutral, e.g. stuck on lands) stays petrol. */
+.pbp__flag { display: grid; gap: 4px; padding: var(--space-2) var(--space-3); border-radius: 10px; font-size: 13px; border: 1px solid var(--line-strong); border-left: 3px solid var(--line-strong); }
+.pbp__flag--check { border-color: color-mix(in srgb, var(--warn) 35%, transparent); border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.pbp__flag--note { border-color: color-mix(in srgb, var(--petrol) 35%, transparent); border-left-color: var(--petrol); background: color-mix(in srgb, var(--petrol) 9%, transparent); }
 .pbp__hand { color: var(--ink-muted); }
 @media (max-width: 560px) { .pbp__turn { grid-template-columns: 64px minmax(0, 1fr); } .pbp__life { grid-column: 2; } }
 

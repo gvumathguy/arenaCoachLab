@@ -91,7 +91,7 @@
 .step__n { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 500 14px var(--font-mono); color: var(--on-brass); background: var(--brass); }
 .step__tone { font: 600 11px/1 var(--font-text); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
 .step--fix .step__tone { color: var(--loss); }
-.step--watch .step__tone { color: var(--brass); }
+.step--watch .step__tone { color: var(--warn); }
 .step--good .step__tone { color: var(--win); }
 .step__title { font-weight: 600; }
 .step__body { font-size: 14px; color: var(--ink-muted); }
@@ -103,7 +103,7 @@
 .health { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .health__col { padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); border-left: 3px solid; }
 .health__col--good { border-color: var(--win); }
-.health__col--watch { border-color: var(--brass); }
+.health__col--watch { border-color: var(--warn); }
 .health__h { font-weight: 600; font-size: 14px; margin-bottom: var(--space-2); }
 .health ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .muted { color: var(--ink-muted); }
