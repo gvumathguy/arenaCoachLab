@@ -18,6 +18,9 @@ Don't edit by hand. Open a lesson file for the details.
 ## ios-build
 - [Keep the iOS minimum version (15.0) identical in the Podfile, project.pbxproj and AppFrameworkInfo.plist.](ios-build-minimum-version-everywhere.md) (tankMason, smashStack)
 
+## other
+- [When porting an app's stats, check the new numbers against the old app's own data export, and when a shared stat helper changes unit, update every caller and the label beside it.](other-porting-stats-check-old-export.md) (arenaCoachLab)
+
 ## store-release
 - [Before an App Store submission, check export compliance, EULA and privacy links, usage strings and the ATT prompt.](store-release-apple-rejections.md) (tankMason, smashStack, peoplesMarket)
 - [Before a Play submission, check the privacy-policy link, unused permissions, in-app account deletion and google-services.json.](store-release-play-rejections.md) (smashStack, peoplesMarket, pantryEssentials)
