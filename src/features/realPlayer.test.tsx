@@ -223,3 +223,28 @@ describe('Constructed and Brawl on demo data', () => {
     expect(screen.queryByRole('navigation', { name: 'Brawl variants' })).not.toBeInTheDocument()
   })
 })
+
+describe('Analysis, on the player’s own games', () => {
+  it('the format filter offers Timeless and Other and narrows to their games', async () => {
+    open('/app/analysis?format=Timeless')
+    expect(await screen.findByRole('heading', { level: 1, name: '3 games' })).toBeInTheDocument()
+    const select = screen.getByLabelText('Format') as HTMLSelectElement
+    expect(select.value).toBe('Timeless')
+    expect([...select.options].map((o) => o.value)).toEqual(['all', 'Standard', 'Historic', 'Pioneer', 'Timeless', 'Other', 'Limited', 'Brawl'])
+    await userEvent.selectOptions(select, 'Other')
+    expect(await screen.findByRole('heading', { level: 1, name: '1 games' })).toBeInTheDocument()
+  })
+})
+
+describe('a run whose deck is gone', () => {
+  it('still shows its record and games, without the deck panel', async () => {
+    const data = realPlayerLog().imported()
+    const s = playerServices({ ...data, decks: data.decks.filter((d) => d.id !== 'draft-1') })
+    const run = s.decks.listRuns().find((r) => r.deckId === 'draft-1')!
+    renderApp(`/app/limited/${run.id}`, s)
+    const h1 = await screen.findByRole('heading', { level: 1, name: /7–2/ })
+    expect(h1.closest('.phead')).toHaveTextContent(/Premier Draft · DSK/)
+    expect(items(screen.getByRole('list', { name: /run games/i }))).toHaveLength(9)
+    expect(screen.queryByRole('heading', { name: 'Deck profile' })).not.toBeInTheDocument()
+  })
+})

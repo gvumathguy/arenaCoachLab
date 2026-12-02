@@ -70,3 +70,18 @@ describe('demo runs', () => {
     expect(isTrophy(FIXTURE_RUNS[1])).toBe(true)
   })
 })
+
+describe('a Bo3 match the log leaves undecided', () => {
+  const g = (id: string, matchId: string, p: Partial<MatchResult>): MatchResult => ({ id, matchId, deckId: 'd', playedAt: `2026-11-0${id}T10:00:00Z`, won: true, opponentColors: [], turns: 5, format: 'Limited', bo: 'Bo3', eventId: 'TradDraft_DSK_20240924', ...p })
+  it('is neither a win nor a loss without Arena’s result and two games either way', () => {
+    expect(buildRuns([g('1', 'A', {})], () => undefined)[0]).toMatchObject({ wins: 0, losses: 0, active: true })
+    expect(buildRuns([g('1', 'A', { won: false })], () => undefined)[0]).toMatchObject({ wins: 0, losses: 0 })
+    expect(buildRuns([g('1', 'A', {}), g('2', 'A', { won: false })], () => undefined)[0]).toMatchObject({ wins: 0, losses: 0 })
+  })
+  it('counts with two games won or lost, or with Arena’s result', () => {
+    expect(buildRuns([g('1', 'A', {}), g('2', 'A', {})], () => undefined)[0]).toMatchObject({ wins: 1, losses: 0 })
+    expect(buildRuns([g('1', 'A', { won: false }), g('2', 'A', { won: false })], () => undefined)[0]).toMatchObject({ wins: 0, losses: 1 })
+    // The opponent left after game 1: Arena says the match is won.
+    expect(buildRuns([g('1', 'A', { matchOutcome: 'win' })], () => undefined)[0]).toMatchObject({ wins: 1, losses: 0 })
+  })
+})

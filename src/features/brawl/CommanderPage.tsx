@@ -21,7 +21,7 @@ export function CommanderPage() {
   // Gone after a change of data (demo ↔ your own): back to Brawl.
   if (!c) return <Navigate to="/app/brawl" replace />
   const cDecks = (c.deckIds ?? [c.deckId]).map((id) => decks.getDeck(id)).filter((d): d is Deck => !!d)
-  const games = gamesOfCommander(c, matches)
+  const games = gamesOfCommander(c, matches, (id) => decks.getDeck(id))
   const s = summary(games)
   const best = bestCard(games)
   // Its deck's size (60 in Standard Brawl, 100 in Historic), when the list is known.

@@ -29,7 +29,7 @@ export function BrawlPage() {
   const bDecks = brawlDecks(decks.listDecks(), all).filter((d) => !variant || games.some((m) => m.deckId === d.id))
   const p = formatProfile(games, bDecks)
   const commanders = decks.listCommanders()
-    .map((c) => ({ c, gs: gamesOfCommander(c, games) }))
+    .map((c) => ({ c, gs: gamesOfCommander(c, games, deckOf) }))
     .filter((x) => !variant || x.gs.length)
   const listed = visibleDecks(bDecks)
   return (

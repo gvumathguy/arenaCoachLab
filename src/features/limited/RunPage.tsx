@@ -17,31 +17,32 @@ export function RunPage() {
   const { decks } = useServices()
   const matches = useMatches()
   const run = decks.getRun(runId)
-  const deck = run && decks.getDeck(run.deckId)
   // Gone after a change of data (demo ↔ your own): back to the runs.
-  if (!run || !deck) return <Navigate to="/app/limited" replace />
+  if (!run) return <Navigate to="/app/limited" replace />
+  // The deck can be missing (a game saved without its list): the run still shows, without the deck panel.
+  const deck = decks.getDeck(run.deckId)
   const games = gamesOfRun(run, matches)
-  const creatures = deck.cards.filter((c) => c.type === 'creature').reduce((n, c) => n + c.count, 0)
-  const spells = deck.cards.filter((c) => c.type === 'spell' || c.type === 'other').reduce((n, c) => n + c.count, 0)
-  const lands = deck.cards.filter((c) => c.type === 'land').reduce((n, c) => n + c.count, 0)
+  const count = (...types: string[]) => (deck?.cards ?? []).filter((c) => types.includes(c.type)).reduce((n, c) => n + c.count, 0)
   const how = run.active ? 'This run is still going.' : run.gems != null ? `Finished with ${run.gems.toLocaleString('en')} gems.` : run.status === 'dropped' ? 'Ended early: a new entry of the event started before it finished.' : 'Finished.'
   return (
     <section className="container fmt">
       <Link className="matchp__back" to="/app/limited"><span aria-hidden="true">←</span> Limited</Link>
-      <PageHeader title={<>{run.wins}–{run.losses}{run.active ? ' so far' : ''}</>} sub={<>{run.kind} · {run.setName}</>} lede={<>{how} Deck: {deck.name}.</>} wash={deckWash(deck.colors)}>
+      <PageHeader title={<>{run.wins}–{run.losses}{run.active ? ' so far' : ''}</>} sub={<>{run.kind} · {run.setName}</>} lede={<>{how}{deck ? ` Deck: ${deck.name}.` : ''}</>} wash={deckWash(deck?.colors ?? [])}>
         <RunTrack run={run} />
       </PageHeader>
-      <div className="fmt-two">
-        <div className="panel-card">
-          <h2 className="panel-card__h">Deck profile</h2>
-          <p className="fcard__meta" style={{ marginBottom: 12 }}><ManaPips colors={deck.colors} size={16} /> {colorLabel(deck.colors)} · {deckSize(deck) || 40} cards</p>
-          <dl className="profile">
-            <div><dt>Creatures</dt><dd className="num">{creatures}</dd></div>
-            <div><dt>Spells</dt><dd className="num">{spells}</dd></div>
-            <div><dt>Lands</dt><dd className="num">{lands}</dd></div>
-            <div><dt>Games</dt><dd className="num">{games.length}</dd></div>
-          </dl>
-        </div>
+      <div className={deck ? 'fmt-two' : undefined}>
+        {deck && (
+          <div className="panel-card">
+            <h2 className="panel-card__h">Deck profile</h2>
+            <p className="fcard__meta" style={{ marginBottom: 12 }}><ManaPips colors={deck.colors} size={16} /> {colorLabel(deck.colors)} · {deckSize(deck) || 40} cards</p>
+            <dl className="profile">
+              <div><dt>Creatures</dt><dd className="num">{count('creature')}</dd></div>
+              <div><dt>Spells</dt><dd className="num">{count('spell', 'other')}</dd></div>
+              <div><dt>Lands</dt><dd className="num">{count('land')}</dd></div>
+              <div><dt>Games</dt><dd className="num">{games.length}</dd></div>
+            </dl>
+          </div>
+        )}
         <div className="panel-card">
           <h2 className="panel-card__h">Games</h2>
           <RecentMatches matches={games} label="Run games" />

@@ -64,7 +64,7 @@ export interface MatchResult {
   runId?: string
   /** A Brawl game's variant, when the import could tell (else worked out from the event and the deck). */
   brawlVariant?: BrawlVariant
-  /** Brawl: your commander's name, when the game itself says (the old app's export); else the deck's commander card. */
+  /** Brawl: the commander the game was played with (partners: `A + B`), kept at import. Unset on older saves: then the deck's commander card. */
   commander?: string
   // From a real Player.log (the log gives a match, not each game's detail)
   /** A drawn game: neither won nor lost. */

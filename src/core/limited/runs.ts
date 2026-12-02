@@ -55,7 +55,7 @@ export function gamesOfRun(run: Pick<LimitedRun, 'id' | 'matchIds'>, games: read
 /**
  * The Limited games among `games` as runs, oldest first. A new entry of an event while an
  * earlier one is unfinished ends the earlier one (`dropped`); the newest unfinished entry of
- * each event is in progress. A drawn match is neither a win nor a loss.
+ * each event is in progress. A drawn or undecided match is neither a win nor a loss.
  */
 export function buildRuns(games: readonly MatchResult[], deckOf: (id: string) => Pick<Deck, 'format'> | undefined): LimitedRun[] {
   const limited = games.filter((g) => gameFormat(g, deckOf) === 'Limited')
@@ -95,7 +95,10 @@ export function buildRuns(games: readonly MatchResult[], deckOf: (id: string) =>
       open.set(event, run)
     }
     run.matchIds.push(g.matchId ?? g.id)
-    const o = matchOutcome(m)
+    // A Bo3 the log cuts short (no result from Arena, neither side at two games) is undecided, not a loss.
+    const games = (won: boolean) => m.filter((x) => !x.draw && x.won === won).length
+    const arena = m.find((x) => x.matchOutcome)?.matchOutcome
+    const o = arena ?? (run.bo === 'Bo3' ? (games(true) >= 2 ? 'win' : games(false) >= 2 ? 'loss' : undefined) : matchOutcome(m))
     if (o === 'win') run.wins++
     else if (o === 'loss') run.losses++
     if (over(run)) Object.assign(run, { status: 'finished', active: false })

@@ -1,3 +1,4 @@
+import { commanderName } from '../brawl/commanders'
 import { cardType, isLand, spellKind } from '../cards/cardInfo'
 import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankLadder } from '../models'
 import { TIERS } from '../ranks'
@@ -122,7 +123,9 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     // Every record carries Arena's match result (only when the room says it), so the match counts as Arena
     // says even when a game is missing; without it, the match is worked out from its games.
     // Brawl: which variant, from the queue, the deck's Arena format and its size.
-    const brawl = ev.format === 'Brawl' ? { brawlVariant: brawlVariantOf(m.eventId, { deckFormat: log.decks[m.deckId]?.format, deckSize: deck.cards.reduce((n, c) => n + c.count, 0) }) } : {}
+    // And the commander, kept on the game: a later swap in the deck leaves this game with the one it was played with.
+    const commander = commanderName(deck)
+    const brawl = ev.format === 'Brawl' ? { brawlVariant: brawlVariantOf(m.eventId, { deckFormat: log.decks[m.deckId]?.format, deckSize: deck.cards.reduce((n, c) => n + c.count, 0) }), ...(commander ? { commander } : {}) } : {}
     const shared = { deckId: m.deckId, format: ev.format, ...brawl, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, ...(m.matchScopeOutcome ? { matchOutcome: m.matchScopeOutcome } : {}) }
     if (games.length) {
       const byNumber = new Map(games.map((g) => [g.gameNumber, g]))

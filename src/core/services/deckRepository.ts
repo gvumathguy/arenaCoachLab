@@ -165,16 +165,36 @@ const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.t
 const KEY = 'acl-player-data-v1'
 
 type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
-/** Saved data from older builds: the Explorer format is now called Pioneer. */
+/**
+ * Saved data from older builds, brought up to date. Only formats change; nothing is dropped,
+ * and running it again changes nothing more.
+ * - The Explorer format is now called Pioneer.
+ * - Timeless and Other used to sit under Historic. A game goes where its event id says
+ *   (`Timeless_Ladder`); a Historic game on a queue that names no format (Ladder, Play, a
+ *   Direct Challenge) goes by its deck, once the deck is known as Timeless or Other (the
+ *   Sync after this build rewrites the deck from Arena). A deck still saved as Historic
+ *   moves when every game of it is filed under one of the two, so the Historic page
+ *   doesn't keep it with no games.
+ */
 export function migrate(data: Saved): Saved {
   const fmt = <T extends { format: string }>(x: T): T => (x.format === 'Explorer' ? { ...x, format: 'Pioneer' } : x)
-  // Games saved before Timeless and Other were formats sit under Historic (or the deck's format):
-  // an event id that names its format says where they belong.
-  const refile = (m: MatchResult): MatchResult => {
-    const f = m.format && m.format !== 'Limited' && m.format !== 'Brawl' ? namedConstructedFormat(m.eventId) : null
-    return f && f !== m.format ? { ...m, format: f } : m
-  }
-  return { ...data, decks: (data.decks ?? []).map(fmt), matches: (data.matches ?? []).map(refile), ranks: migrateRanks(data.ranks ?? []) }
+  const moved = (f?: string): f is 'Timeless' | 'Other' => f === 'Timeless' || f === 'Other'
+  const saved = (data.decks ?? []).map(fmt)
+  const savedFormat = new Map(saved.map((d) => [d.id, d.format]))
+  const matches = (data.matches ?? []).map((m): MatchResult => {
+    if (!m.format || m.format === 'Limited' || m.format === 'Brawl') return m
+    const named = namedConstructedFormat(m.eventId)
+    const deck = savedFormat.get(m.deckId)
+    const f = named ?? (m.format === 'Historic' && moved(deck) ? deck : m.format)
+    return f === m.format ? m : { ...m, format: f }
+  })
+  const filed = new Map<string, Set<string | undefined>>()
+  for (const m of matches) filed.set(m.deckId, (filed.get(m.deckId) ?? new Set()).add(m.format))
+  const decks = saved.map((d) => {
+    const fs = [...(filed.get(d.id) ?? [])]
+    return d.format === 'Historic' && fs.length === 1 && moved(fs[0]) ? { ...d, format: fs[0] } : d
+  })
+  return { ...data, decks, matches, ranks: migrateRanks(data.ranks ?? []) }
 }
 
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */

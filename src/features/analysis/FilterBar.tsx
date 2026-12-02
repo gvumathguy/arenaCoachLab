@@ -1,8 +1,6 @@
-import { DEFAULT_FILTER, type GameFilter } from '../../core/analysis/filters'
+import { DEFAULT_FILTER, FILTER_FORMATS, type GameFilter } from '../../core/analysis/filters'
 import '../../components/button.css'
 import type { Deck } from '../../core/models'
-
-const FORMATS = ['all', 'Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl'] as const
 
 export function FilterBar({ filter, set, reset, decks }: { filter: GameFilter; set: (p: Partial<GameFilter>) => void; reset: () => void; decks: Deck[] }) {
   const isDefault = (Object.keys(DEFAULT_FILTER) as (keyof GameFilter)[]).every((k) => filter[k] === DEFAULT_FILTER[k])
@@ -31,7 +29,7 @@ export function FilterBar({ filter, set, reset, decks }: { filter: GameFilter; s
       <label className="sel">
         <span>Format</span>
         <select value={filter.format} onChange={(e) => set({ format: e.target.value as GameFilter['format'] })}>
-          {FORMATS.map((f) => <option key={f} value={f}>{f === 'all' ? 'All formats' : f}</option>)}
+          {FILTER_FORMATS.map((f) => <option key={f} value={f}>{f === 'all' ? 'All formats' : f}</option>)}
         </select>
       </label>
       <button type="button" className="btn btn--ghost fbar__reset" disabled={isDefault} onClick={reset}>Reset filters</button>

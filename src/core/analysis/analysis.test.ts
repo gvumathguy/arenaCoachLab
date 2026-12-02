@@ -154,3 +154,25 @@ describe('filter query strings', () => {
     expect(filterFromQuery(new URLSearchParams('bo=Bo5&period=1y&format=Vintage&deck=x'))).toEqual({ ...DEFAULT_FILTER, deckId: 'x' })
   })
 })
+
+describe('the format filter follows the game, not the deck', () => {
+  const decks = [{ ...FIXTURE_DECKS[0], id: 'old-tml', format: 'Historic' as const }]
+  const games = [
+    g({ id: 'f1', deckId: 'old-tml', format: 'Timeless' }),
+    g({ id: 'f2', deckId: 'old-tml', format: 'Other' }),
+    g({ id: 'f3', deckId: 'old-tml' }),
+  ]
+  const ids = (format: 'Timeless' | 'Other' | 'Historic') => applyFilter(games, { ...DEFAULT_FILTER, format }, decks).map((m) => m.id)
+  it('a Timeless game on a deck saved as Historic is Timeless', () => {
+    expect(ids('Timeless')).toEqual(['f1'])
+    expect(ids('Other')).toEqual(['f2'])
+    // A game with no format of its own still goes by its deck.
+    expect(ids('Historic')).toEqual(['f3'])
+  })
+  it('Timeless and Other survive the query string', () => {
+    for (const format of ['Timeless', 'Other'] as const) {
+      expect(filterFromQuery(new URLSearchParams(`format=${format}`)).format).toBe(format)
+      expect(filterToQuery({ ...DEFAULT_FILTER, format })).toBe(`format=${format}`)
+    }
+  })
+})

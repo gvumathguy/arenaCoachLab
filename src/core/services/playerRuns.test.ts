@@ -83,7 +83,7 @@ describe('demo data and the player’s data stay apart', () => {
     // Every run and commander game is one of the player's.
     const own = new Set(repo.allMatches().map((m) => m.id))
     for (const r of repo.listRuns()) expect(gamesOfRun(r, repo.allMatches()).every((g) => own.has(g.id))).toBe(true)
-    for (const c of repo.listCommanders()) expect(gamesOfCommander(c, repo.allMatches()).length).toBeGreaterThan(0)
+    for (const c of repo.listCommanders()) expect(gamesOfCommander(c, repo.allMatches(), (id) => repo.getDeck(id)).length).toBeGreaterThan(0)
 
     repo.setSource('demo')
     expect(repo.listRuns()).toBe(FIXTURE_RUNS)
@@ -100,5 +100,47 @@ describe('games saved before Timeless and Other were formats', () => {
     const g = (id: string, eventId: string | undefined, format: string) => ({ id, deckId: 'd', playedAt: '2026-11-01T10:00:00Z', won: true, opponentColors: [], turns: 5, eventId, format })
     const saved = { decks: [], ranks: [], matches: [g('1', 'Timeless_Ladder', 'Historic'), g('2', 'Alchemy_Play', 'Historic'), g('3', 'Historic_Ladder', 'Historic'), g('4', 'Ladder', 'Standard'), g('5', undefined, 'Historic'), g('6', 'Play_Brawl', 'Brawl')] }
     expect(migrate(saved as never).matches.map((m) => m.format)).toEqual(['Timeless', 'Other', 'Historic', 'Standard', 'Historic', 'Brawl'])
+  })
+})
+
+describe('saved Timeless and Other decks and their generic-queue games', () => {
+  const g = (id: string, deckId: string, eventId: string | undefined, format: string) => ({ id, deckId, playedAt: '2026-11-01T10:00:00Z', won: true, opponentColors: [], turns: 5, eventId, format })
+  const d = (id: string, format: string) => ({ id, name: id, format, colors: [], cards: [] })
+  const run = (decks: object[], matches: object[]) => migrate({ decks, matches, ranks: [] } as never)
+  const formats = (x: ReturnType<typeof migrate>) => ({ decks: x.decks.map((k) => k.format), games: x.matches.map((m) => m.format) })
+
+  it('a Historic game on a generic queue takes its deck’s format once the deck is Timeless or Other', () => {
+    const out = run([d('tml', 'Timeless'), d('alc', 'Other'), d('hist', 'Historic'), d('std', 'Standard')], [
+      g('1', 'tml', 'Ladder', 'Historic'), g('2', 'tml', 'Play', 'Historic'), g('3', 'tml', 'DirectGame', 'Historic'), g('4', 'tml', 'Constructed_BestOf3', 'Historic'),
+      g('5', 'alc', 'Play', 'Historic'), g('6', 'hist', 'Play', 'Historic'), g('7', 'std', 'Ladder', 'Standard'),
+      // A queue that names its format keeps it, whatever the deck.
+      g('8', 'tml', 'Historic_Ladder', 'Historic'),
+    ])
+    expect(formats(out).games).toEqual(['Timeless', 'Timeless', 'Timeless', 'Timeless', 'Other', 'Historic', 'Standard', 'Historic'])
+  })
+
+  it('a deck saved as Historic moves when every game of it is filed under Timeless (or Other)', () => {
+    const out = run([d('tml', 'Historic'), d('alc', 'Historic'), d('mixed', 'Historic'), d('unplayed', 'Historic')], [
+      g('1', 'tml', 'Timeless_Ladder', 'Historic'), g('2', 'tml', 'Timeless_Play', 'Historic'),
+      g('3', 'alc', 'Alchemy_Ladder', 'Historic'),
+      g('4', 'mixed', 'Timeless_Ladder', 'Historic'), g('5', 'mixed', 'Historic_Ladder', 'Historic'),
+    ])
+    expect(formats(out).decks).toEqual(['Timeless', 'Other', 'Historic', 'Historic'])
+  })
+
+  it('loses nothing and changes nothing more when run again', () => {
+    const decks = [{ ...d('tml', 'Historic'), sideboard: [], hidden: true }, d('tml2', 'Timeless')]
+    const matches = [{ ...g('1', 'tml', 'Timeless_Ladder', 'Historic'), opponentName: 'Rival', minutes: 9 }, g('2', 'tml2', 'Play', 'Historic'), g('3', 'gone', 'Play', 'Historic')]
+    const once = run(decks, matches)
+    expect(once.matches).toHaveLength(3)
+    expect(once.matches[0]).toEqual({ ...matches[0], format: 'Timeless' })
+    expect(once.decks[0]).toEqual({ ...decks[0], format: 'Timeless' })
+    expect(once.matches[2]).toEqual(matches[2])
+    expect(run(once.decks, once.matches)).toEqual(once)
+  })
+
+  it('a reload after the Sync that renamed the deck re-files its older games', () => {
+    localStorage.setItem('acl-player-data-v1', JSON.stringify({ decks: [d('tml', 'Timeless')], matches: [g('1', 'tml', 'Play', 'Historic')], ranks: [] }))
+    expect(new PlayerDeckRepository().allMatches()[0].format).toBe('Timeless')
   })
 })
