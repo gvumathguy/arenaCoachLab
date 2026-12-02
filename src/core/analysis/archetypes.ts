@@ -1,7 +1,8 @@
-import type { Format, ManaColor, MatchResult } from '../models'
+import { MANA_ORDER, type Format, type ManaColor, type MatchResult } from '../models'
 import { deckTypeName, type DeckStyle } from '../deckType'
+import { inferStyle, type CardFacts } from './playStyle'
 
-/** A deck archetype as MTGTop8 names it, with nonland cards found in most of its recent lists. */
+/** A deck archetype as MTGTop8 names it, with nonland cards found in at least half of its recent lists. */
 export interface Archetype {
   name: string
   colors: ManaColor[]
@@ -30,36 +31,60 @@ export const MIN_MATCHED = 2
 /** Lowercase front face: MTGO and Arena write split, room and double-faced cards differently. */
 const key = (name: string) => name.split(/\s*\/\/?\s*/)[0].trim().toLowerCase()
 
+/** Signature cards needed before one off-color card is overlooked (a splash, a hybrid card, a stolen card). */
+export const MIN_MATCHED_OFF_COLOR = 3
+
+/** The deck is named after this card ("Arclight Phoenix", "Greasefang Parhelion", "Creativity"): seeing it alone names the deck. */
+function namesake(card: string, archetype: string): boolean {
+  const name = archetype.toLowerCase()
+  const short = card.split(',')[0]
+  return (short.length >= 5 && name.includes(short)) || (name.length >= 5 && card.includes(name))
+}
+
 /**
  * The archetype whose signature cards the opponent showed most, or null: fewer
- * than MIN_MATCHED matches, a tie for best, or no list for the format (Limited
- * never has one). `colors`, the colors the opponent showed, rules out
- * archetypes that can't hold them (a red card seen: not Golgari).
+ * than MIN_MATCHED matches (one is enough when it is the card the deck is
+ * named after), a tie for best, or no list for the format (Limited never has
+ * one). `colors`, the colors the opponent showed, rules out archetypes that
+ * can't hold them (a red card seen: not Golgari); with `cardOf` (card facts by
+ * name), a color only one of the cards shown has is overlooked when
+ * MIN_MATCHED_OFF_COLOR signature cards were seen. A tie goes to the archetype
+ * that holds every color, then the one named after a card shown, then the one
+ * that is exactly the colors shown.
  */
-export function classifyOpponent(seen: readonly string[], format: Format | undefined, index: ArchetypeIndex | undefined, colors: readonly ManaColor[] = []): Archetype | null {
+export function classifyOpponent(seen: readonly string[], format: Format | undefined, index: ArchetypeIndex | undefined, colors: readonly ManaColor[] = [], cardOf?: (name: string) => CardFacts | undefined): Archetype | null {
   if (!format || format === 'Limited' || !index) return null
   const list = index.formats[format]
   if (!list?.length || !seen.length) return null
   const shown = new Set(seen.map(key))
-  let best: Archetype | null = null
-  let bestScore = 0
-  let tied = false
+  let best: { a: Archetype; rank: number[] }[] = []
   for (const a of list) {
-    if (a.colors.length && !colors.every((c) => a.colors.includes(c))) continue
-    const score = new Set(a.cards.map(key).filter((c) => shown.has(c))).size
-    if (score > bestScore) { best = a; bestScore = score; tied = false }
-    else if (score === bestScore && score > 0) tied = true
+    const off = a.colors.length ? colors.filter((c) => !a.colors.includes(c)) : []
+    const matched = [...new Set(a.cards.map(key).filter((c) => shown.has(c)))]
+    const named = matched.some((c) => namesake(c, a.name))
+    if (matched.length < (off.length ? MIN_MATCHED_OFF_COLOR : named ? 1 : MIN_MATCHED)) continue
+    if (off.length && (!cardOf || [...shown].filter((c) => cardOf(c)?.colors?.some((x) => off.includes(x))).length > 1)) continue
+    const exact = a.colors.length === colors.length && !off.length
+    // Compared in order: cards matched, then the tie-breakers.
+    const rank = [matched.length, off.length ? 0 : 1, named ? 1 : 0, exact ? 1 : 0]
+    const d = best.length ? cmp(rank, best[0].rank) : 1
+    if (d > 0) best = [{ a, rank }]
+    else if (d === 0) best.push({ a, rank })
   }
-  return bestScore >= MIN_MATCHED && !tied ? best : null
+  return best.length === 1 ? best[0].a : null
 }
+const cmp = (x: number[], y: number[]) => x.reduce((d, v, i) => d || v - y[i], 0)
 
 /**
- * Games with `opponentArchetype` set to the archetype name (and
- * `opponentDeckType` to its generic type) where the cards
- * shown match one. A Bo3 match is judged on every card its games showed, so
- * its games agree. Games that don't match keep their label and their object.
+ * Games with the opponent's deck labelled from the cards shown: where they
+ * match an archetype, `opponentArchetype` is its name and `opponentDeckType`
+ * its generic type; where they don't (and the game has no label yet),
+ * `opponentDeckType` alone is the colors plus the style the cards point to
+ * (`inferStyle`, needs `cardOf`). A Bo3 match is judged on every card its
+ * games showed, so its games agree. Other games (no cards kept, too few to
+ * say, Limited) keep their label and their object.
  */
-export function labelOpponents(games: MatchResult[], index: ArchetypeIndex | undefined, formatOf: (g: MatchResult) => Format | undefined): MatchResult[] {
+export function labelOpponents(games: MatchResult[], index: ArchetypeIndex | undefined, formatOf: (g: MatchResult) => Format | undefined, cardOf?: (name: string) => CardFacts | undefined): MatchResult[] {
   if (!index) return games
   const seenByMatch = new Map<string, string[]>()
   const colorsByMatch = new Map<string, Set<ManaColor>>()
@@ -69,13 +94,19 @@ export function labelOpponents(games: MatchResult[], index: ArchetypeIndex | und
     colorsByMatch.set(k, new Set([...(colorsByMatch.get(k) ?? []), ...g.opponentColors]))
   }
   if (!seenByMatch.size) return games
-  const byMatch = new Map<string, Archetype | null>()
+  const byMatch = new Map<string, Pick<MatchResult, 'opponentArchetype' | 'opponentDeckType'> | null>()
   return games.map((g) => {
     const k = g.matchId ?? g.id
     const seen = seenByMatch.get(k)
     if (!seen) return g
-    if (!byMatch.has(k)) byMatch.set(k, classifyOpponent(seen, formatOf(g), index, [...(colorsByMatch.get(k) ?? [])]))
-    const a = byMatch.get(k)
-    return a ? { ...g, opponentArchetype: a.name, opponentDeckType: deckTypeName(a.colors, a.style) } : g
+    if (!byMatch.has(k)) {
+      const format = formatOf(g)
+      const colors = MANA_ORDER.filter((c) => colorsByMatch.get(k)?.has(c))
+      const a = classifyOpponent(seen, format, index, colors, cardOf)
+      const style = !a && cardOf && format !== 'Limited' && colors.length ? inferStyle(seen, cardOf) : null
+      byMatch.set(k, a ? { opponentArchetype: a.name, opponentDeckType: deckTypeName(a.colors, a.style) } : style ? { opponentDeckType: deckTypeName(colors, style) } : null)
+    }
+    const label = byMatch.get(k)
+    return label && (label.opponentArchetype || !g.opponentArchetype) ? { ...g, ...label } : g
   })
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Deck, MatchResult } from '../../../core/models'
+import { OpponentName } from '../../../components/OpponentName'
+import { opponentLabel } from '../../../core/analysis/formatProfile'
 import { letter } from '../../../core/analysis/util'
 import { Section, Table } from '../parts'
 
@@ -19,12 +21,12 @@ export function Games({ games, decks }: { games: MatchResult[]; decks: Deck[] })
         rows={shown.map((g) => {
           const day = DAY.format(new Date(g.playedAt))
           const l = letter(g)
-          const opp = g.opponentArchetype ?? g.opponentName?.split('#')[0]
+          const opp = opponentLabel(g)
           return [
             <Link to={`/app/matches/${g.matchId ?? g.id}?game=${g.gameNo ?? 1}`} className="a-rowlink__a num"
-              aria-label={`${day}: ${RESULT[l]}${opp ? ` vs ${opp}` : ''}${g.bo === 'Bo3' ? `, game ${g.gameNo ?? 1}` : ''}`}>{day}</Link>,
+              aria-label={`${day}: ${RESULT[l]} vs ${opp}${g.bo === 'Bo3' ? `, game ${g.gameNo ?? 1}` : ''}`}>{day}</Link>,
             name(g.deckId),
-            g.opponentArchetype ?? '—',
+            <OpponentName name={opp} type={g.opponentDeckType} />,
             g.bo === 'Bo3' ? `Bo3 · game ${g.gameNo}` : 'Bo1',
             <span className={`res res--${l.toLowerCase()}`}>{RESULT[l]}</span>,
             <span className="num">{g.turns || '—'}</span>,

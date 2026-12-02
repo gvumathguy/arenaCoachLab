@@ -25,8 +25,9 @@ export function Matchups({ games }: { games: MatchResult[] }) {
         <Table label="Matchups" head={['Deck type', 'Games', 'Win %', 'Match win %', 'After sideboard']}
           rows={m.map((x) => [<OpponentName name={x.archetype} type={x.deckType} />, <span className="num">{x.games}</span>, <Rate r={x.winRate} />, <Rate r={x.matchWinRate} />, <span className="num">{pct(x.postBoard)}</span>])} />
         {named && archetypes && (
-          <p className="matchups-credit">Archetype names from <a href={archetypes.url} target="_blank" rel="noreferrer noopener">MTGTop8</a><span className="muted"> · decks named when they show two of an archetype's signature cards · updated {archetypes.builtAt}</span></p>
+          <p className="matchups-credit">Archetype names from <a href={archetypes.url} target="_blank" rel="noreferrer noopener">MTGTop8</a><span className="muted"> · decks named when they show two of an archetype's signature cards, or the card it is named after · updated {archetypes.builtAt}</span></p>
         )}
+        {m.some((x) => !x.deckType) && <p className="muted matchups-credit">Other decks go by their colors and the play style their cards point to; colors alone when too few of their cards were seen.</p>}
       </Section>
     </>
   )

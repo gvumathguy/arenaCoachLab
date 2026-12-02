@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MatchResult } from '../models'
 import { classifyOpponent, labelOpponents, type ArchetypeIndex } from './archetypes'
-import { opponentLabel } from './formatProfile'
+import { archetypeName, opponentLabel, opponentType } from './formatProfile'
+import type { CardFacts } from './playStyle'
 
 const INDEX: ArchetypeIndex = {
   source: 'MTGTop8',
@@ -12,6 +13,9 @@ const INDEX: ArchetypeIndex = {
       { name: 'The Rock (Golgari Control)', colors: ['B', 'G'], style: 'Midrange', cards: ['Badgermole Cub', 'Graveyard Trespasser', 'Fatal Push', 'Thoughtseize', 'Abrupt Decay', 'Unholy Annex // Ritual Chamber'] },
       { name: 'Mono Black Control', colors: ['B'], style: 'Control', cards: ['Fatal Push', 'Thoughtseize', 'Sheoldred, the Apocalypse', 'Invoke Despair'] },
       { name: 'Izzet Control', colors: ['U', 'R'], style: 'Control', cards: ['Stormchaser\'s Talent', 'Fire // Ice', 'Consider', 'Galvanic Discharge'] },
+      { name: 'Arclight Phoenix', colors: ['U', 'R'], style: 'Aggro', cards: ['Arclight Phoenix', 'Consider', 'Fiery Impulse'] },
+      { name: 'Greasefang Parhelion', colors: ['W', 'B'], style: 'Combo', cards: ['Greasefang, Okiba Boss', 'Parhelion II', 'Fatal Push'] },
+      { name: 'Creativity', colors: ['U', 'R'], style: 'Combo', cards: ['Indomitable Creativity', 'Fire // Ice', 'Fiery Impulse'] },
     ],
     Standard: [
       { name: 'Golgari Midrange', colors: ['B', 'G'], style: 'Midrange', cards: ['Badgermole Cub', 'Graveyard Trespasser', 'Llanowar Elves', 'Cut Down'] },
@@ -48,6 +52,35 @@ describe('classifyOpponent', () => {
     expect(classifyOpponent(['Fatal Push', 'Thoughtseize', 'Sheoldred, the Apocalypse'], 'Pioneer', INDEX, ['B', 'R'])).toBeNull()
   })
 
+  it('breaks a tie by the archetype that is exactly the colors shown', () => {
+    // Only black cards seen: of the two black decks, the mono-black one.
+    expect(classifyOpponent(['Fatal Push', 'Thoughtseize'], 'Pioneer', INDEX, ['B'])?.name).toBe('Mono Black Control')
+  })
+
+  it('lets one off-color card through (a splash, a hybrid, a stolen card) when three signature cards were seen', () => {
+    const mono = ['Fatal Push', 'Thoughtseize', 'Sheoldred, the Apocalypse']
+    // One red card among them: still Mono Black Control.
+    expect(classifyOpponent([...mono, 'Shock'], 'Pioneer', INDEX, ['B', 'R'], cardOf)?.name).toBe('Mono Black Control')
+    // Two red cards: a red-black deck, which the list doesn't have.
+    expect(classifyOpponent([...mono, 'Shock', 'Lightning Strike'], 'Pioneer', INDEX, ['B', 'R'], cardOf)).toBeNull()
+    // Two signature cards aren't enough to overlook a color.
+    expect(classifyOpponent(['Sheoldred, the Apocalypse', 'Invoke Despair', 'Shock'], 'Pioneer', INDEX, ['B', 'R'], cardOf)).toBeNull()
+  })
+
+  it('prefers an archetype that holds every color over one that needs a color overlooked', () => {
+    // Three of The Rock's cards and three of Mono Black's, with green shown: The Rock.
+    expect(classifyOpponent(['Fatal Push', 'Thoughtseize', 'Abrupt Decay', 'Sheoldred, the Apocalypse'], 'Pioneer', INDEX, ['B', 'G'], cardOf)?.name).toBe('The Rock (Golgari Control)')
+  })
+
+  it("names a deck from the one card it is named after", () => {
+    expect(classifyOpponent(['Arclight Phoenix'], 'Pioneer', INDEX)?.name).toBe('Arclight Phoenix')
+    expect(classifyOpponent(['Greasefang, Okiba Boss'], 'Pioneer', INDEX)?.name).toBe('Greasefang Parhelion')
+    expect(classifyOpponent(['Indomitable Creativity'], 'Pioneer', INDEX)?.name).toBe('Creativity')
+    // Any other single card of theirs still isn't enough.
+    expect(classifyOpponent(['Fiery Impulse'], 'Pioneer', INDEX)).toBeNull()
+    expect(classifyOpponent(['Parhelion II'], 'Pioneer', INDEX)).toBeNull()
+  })
+
   it("ignores other formats' archetypes", () => {
     // These two cards are a Standard signature too, but this game is Pioneer: only Pioneer names count.
     expect(classifyOpponent(['Llanowar Elves', 'Cut Down'], 'Pioneer', INDEX)).toBeNull()
@@ -61,6 +94,22 @@ describe('classifyOpponent', () => {
     expect(classifyOpponent(['Badgermole Cub', 'Abrupt Decay'], 'Pioneer', undefined)).toBeNull()
   })
 })
+
+// Card facts as the bundled list has them.
+const FACTS: Record<string, CardFacts> = {
+  'shock': { typeLine: 'Instant', manaValue: 1, colors: ['R'] },
+  'lightning strike': { typeLine: 'Instant', manaValue: 2, colors: ['R'] },
+  'fatal push': { typeLine: 'Instant', manaValue: 1, colors: ['B'] },
+  'thoughtseize': { typeLine: 'Sorcery', manaValue: 1, colors: ['B'] },
+  'abrupt decay': { typeLine: 'Instant', manaValue: 2, colors: ['B', 'G'] },
+  'sheoldred, the apocalypse': { typeLine: 'Legendary Creature - Phyrexian Praetor', manaValue: 4, colors: ['B'] },
+  'invoke despair': { typeLine: 'Sorcery', manaValue: 4, colors: ['B'] },
+  'glissa sunslayer': { typeLine: 'Legendary Creature - Phyrexian Zombie Elf', manaValue: 3, colors: ['B', 'G'] },
+  'mosswood dreadknight': { typeLine: 'Creature - Human Knight', manaValue: 2, colors: ['G'] },
+  'tear asunder': { typeLine: 'Instant', manaValue: 2, colors: ['G'] },
+  'llanowar elves': { typeLine: 'Creature - Elf Druid', manaValue: 1, colors: ['G'] },
+}
+const cardOf = (name: string) => FACTS[name.toLowerCase()]
 
 describe('labelOpponents', () => {
   const game = (p: Partial<MatchResult>): MatchResult => ({ id: 'g', deckId: 'd', playedAt: '2026-11-20T10:00:00Z', won: true, opponentColors: ['B', 'G'], turns: 7, ...p })
@@ -85,6 +134,38 @@ describe('labelOpponents', () => {
     expect(a.opponentArchetype).toBe('Black-Green Midrange')
   })
 
+  it('gives an opponent no archetype matches a generic type: colors and the style their cards point to', () => {
+    // No signature cards among these: bigger creatures with removal.
+    const shown = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder', 'Llanowar Elves']
+    const [g] = labelOpponents([game({ opponentCards: shown })], INDEX, () => 'Pioneer', cardOf)
+    expect(g.opponentArchetype).toBeUndefined() // never an invented archetype name
+    expect(g.opponentDeckType).toBe('Green-Black Midrange')
+    expect(opponentLabel(g)).toBe('Green-Black Midrange')
+  })
+
+  it('judges the style of a Bo3 opponent on every game, and a format with no list (Historic) too', () => {
+    const games = [
+      game({ id: 'm-g1', matchId: 'm', opponentCards: ['Glissa Sunslayer', 'Mosswood Dreadknight'] }),
+      game({ id: 'm-g2', matchId: 'm', opponentCards: ['Sheoldred, the Apocalypse', 'Tear Asunder'] }),
+    ]
+    expect(labelOpponents(games, INDEX, () => 'Historic', cardOf).map((g) => g.opponentDeckType)).toEqual(['Green-Black Midrange', 'Green-Black Midrange'])
+  })
+
+  it('stays colors only when too few cards were seen to say, in Limited, and without card facts', () => {
+    const few = game({ id: 'f', opponentCards: ['Glissa Sunslayer', 'Tear Asunder'] })
+    const limited = game({ id: 'l', opponentCards: ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder'] })
+    const out = labelOpponents([few, limited], INDEX, (g) => (g.id === 'l' ? 'Limited' : 'Pioneer'), cardOf)
+    expect(out.map((g) => g.opponentDeckType)).toEqual([undefined, undefined])
+    expect(out.map(opponentLabel)).toEqual(['Green-Black', 'Green-Black'])
+    expect(labelOpponents([limited], INDEX, () => 'Pioneer')[0]).toBe(limited)
+  })
+
+  it('names from the cards and overlooks one off-color card with the card facts', () => {
+    const [g] = labelOpponents([game({ opponentColors: ['B', 'R'], opponentCards: ['Fatal Push', 'Thoughtseize', 'Sheoldred, the Apocalypse', 'Shock'] })], INDEX, () => 'Pioneer', cardOf)
+    expect(g.opponentArchetype).toBe('Mono Black Control')
+    expect(g.opponentDeckType).toBe('Mono-Black Control')
+  })
+
   it('returns the games unchanged without an index', () => {
     const games = [game({ opponentCards: ['Badgermole Cub', 'Abrupt Decay'] })]
     expect(labelOpponents(games, undefined, () => 'Pioneer')).toBe(games)
@@ -98,5 +179,25 @@ describe('opponentLabel', () => {
     expect(opponentLabel(g({ opponentColors: ['B', 'R', 'G'] }))).toBe('Jund')
     expect(opponentLabel(g({}))).toBe('Unknown deck')
     expect(opponentLabel(g({ opponentArchetype: 'Lotus Field' }))).toBe('Lotus Field')
+  })
+
+  it('is the archetype name when there is one, else the generic type', () => {
+    expect(opponentLabel(g({ opponentColors: ['B', 'G'], opponentDeckType: 'Green-Black Midrange' }))).toBe('Green-Black Midrange')
+    expect(opponentLabel(g({ opponentColors: ['B', 'G'], opponentArchetype: 'The Rock (Golgari Control)', opponentDeckType: 'Green-Black Midrange' }))).toBe('The Rock (Golgari Control)')
+  })
+
+  it('opponentType is the generic type whatever the label: under a name, as the label, or the colors', () => {
+    expect(opponentType(g({ opponentColors: ['B', 'G'], opponentArchetype: 'The Rock (Golgari Control)', opponentDeckType: 'Green-Black Midrange' }))).toBe('Green-Black Midrange')
+    expect(opponentType(g({ opponentColors: ['B', 'G'], opponentDeckType: 'Green-Black Midrange' }))).toBe('Green-Black Midrange')
+    // Demo games carry a generic label and no archetype name.
+    expect(opponentType(g({ opponentColors: ['B', 'G'], opponentArchetype: 'Green-Black Control' }))).toBe('Green-Black Control')
+    expect(opponentType(g({ opponentColors: ['B', 'G'] }))).toBe('Green-Black')
+    expect(opponentType(g({}))).toBe('')
+  })
+
+  it('archetypeName is only ever a name from the list', () => {
+    expect(archetypeName(g({ opponentArchetype: 'The Rock (Golgari Control)', opponentDeckType: 'Green-Black Midrange' }))).toBe('The Rock (Golgari Control)')
+    expect(archetypeName(g({ opponentArchetype: 'Green-Black Control' }))).toBeUndefined()
+    expect(archetypeName(g({ opponentDeckType: 'Green-Black Midrange' }))).toBeUndefined()
   })
 })

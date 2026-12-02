@@ -44,10 +44,23 @@ export interface FormatProfile {
 
 const split = (gs: readonly MatchResult[]): Split => ({ games: gs.length, winRate: rate(gs, won) })
 
-/** What to call an opponent: their archetype, or the colors of the cards they showed ("Green-Black"). */
+/**
+ * What to call an opponent's deck, and the one key they are grouped by: the
+ * archetype name, else the generic type ("Green-Black Midrange"), else the
+ * colors of the cards they showed ("Green-Black").
+ */
 export function opponentLabel(g: MatchResult): string {
   if (g.opponentArchetype) return g.opponentArchetype
+  if (g.opponentDeckType) return g.opponentDeckType
   return g.opponentColors.length ? colorWords(g.opponentColors) : 'Unknown deck'
+}
+
+/** The archetype name from the list (MTGTop8), or undefined. A label with no type under it is itself a generic type (demo data), not a name. */
+export const archetypeName = (g: MatchResult): string | undefined => (g.opponentDeckType ? g.opponentArchetype : undefined)
+
+/** The generic deck type ("Green-Black Midrange"; the colors alone when the style is unknown; '' when nothing was seen). */
+export function opponentType(g: MatchResult): string {
+  return g.opponentDeckType ?? g.opponentArchetype ?? (g.opponentColors.length ? colorWords(g.opponentColors) : '')
 }
 
 export function formatProfile(games: readonly MatchResult[], decks: readonly Deck[]): FormatProfile {
@@ -75,7 +88,7 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
   const byOpp = new Map<string, MatchResult[]>()
   for (const g of games) byOpp.set(opponentLabel(g), [...(byOpp.get(opponentLabel(g)) ?? []), g])
   const opponents = [...byOpp.entries()]
-    .map(([label, gs]) => ({ label, ...(gs.find((g) => g.opponentDeckType) ? { deckType: gs.find((g) => g.opponentDeckType)!.opponentDeckType } : {}), colors: sortColors([...new Set(gs.flatMap((g) => g.opponentColors))]), games: gs.length, winRate: rate(gs, won) }))
+    .map(([label, gs]) => ({ label, ...(gs.find(archetypeName) ? { deckType: gs.find(archetypeName)!.opponentDeckType } : {}), colors: sortColors([...new Set(gs.flatMap((g) => g.opponentColors))]), games: gs.length, winRate: rate(gs, won) }))
     .sort((a, b) => Number(a.label === 'Unknown deck') - Number(b.label === 'Unknown deck') || b.games - a.games || a.label.localeCompare(b.label))
 
   return {

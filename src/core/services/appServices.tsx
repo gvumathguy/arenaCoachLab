@@ -175,13 +175,17 @@ export function useArchetypes() {
 
 /**
  * Names opponents' decks by archetype (MTGTop8 names) where the cards they
- * showed match one; other games keep their label. For games read straight
- * from the repository (`useMatches` already does this).
+ * showed match one, else by colors and play style (from the card list's types
+ * and costs); other games keep their label. For games read straight from the
+ * repository (`useMatches` already does this).
  */
 export function useOpponentLabels(): (games: MatchResult[]) => MatchResult[] {
-  const { decks } = useServices()
+  const { decks, cards } = useServices()
   const index = useArchetypes()
-  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format), [index, decks])
+  // The card list loads on first use; label again when it arrives.
+  const loaded = useSyncExternalStore(cards.subscribe, cards.version)
+  useEffect(() => { void cards.ready() }, [cards])
+  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format, cards.byName), [index, decks, cards, loaded])
 }
 
 /** Re-renders when deck data changes; returns all matches (a new array per change), opponents named by archetype. */

@@ -1,6 +1,7 @@
+import { archetypeName, opponentType } from './analysis/formatProfile'
 import type { Deck, MatchResult } from './models'
 
-const COLUMNS = ['date', 'deck', 'format', 'event', 'bo', 'game', 'result', 'score', 'play', 'opponent', 'turns', 'minutes'] as const
+const COLUMNS = ['date', 'deck', 'format', 'event', 'bo', 'game', 'result', 'score', 'play', 'opponent', 'opponent_archetype', 'opponent_deck_type', 'turns', 'minutes'] as const
 
 function row(g: MatchResult, decks: readonly Deck[]) {
   const d = decks.find((x) => x.id === g.deckId)
@@ -14,7 +15,10 @@ function row(g: MatchResult, decks: readonly Deck[]) {
     result: g.draw ? 'draw' : g.won ? 'win' : 'loss',
     score: g.gameWins != null ? `${g.gameWins}-${g.gameLosses ?? 0}` : '',
     play: g.onPlay == null ? '' : g.onPlay ? 'play' : 'draw',
-    opponent: g.opponentArchetype ?? g.opponentName ?? '',
+    // Who it was, the archetype name (MTGTop8's, when their cards matched one) and the generic type, apart.
+    opponent: g.opponentName ?? '',
+    opponent_archetype: archetypeName(g) ?? '',
+    opponent_deck_type: opponentType(g),
     turns: g.turns || '',
     minutes: g.minutes ?? '',
   }
