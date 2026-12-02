@@ -20,6 +20,7 @@ Don't edit by hand. Open a lesson file for the details.
 - [Keep the iOS minimum version (15.0) identical in the Podfile, project.pbxproj and AppFrameworkInfo.plist.](ios-build-minimum-version-everywhere.md) (tankMason, smashStack)
 
 ## other
+- [When a log parser handles one kind of data in a message and returns, check the same message can't also carry another kind; Arena's login message holds the rank and the deck list.](other-log-parser-combined-messages.md) (arenaCoachLab)
 - [When porting an app's stats, check the new numbers against the old app's own data export, and when a shared stat helper changes unit, update every caller and the label beside it.](other-porting-stats-check-old-export.md) (arenaCoachLab)
 
 ## store-release
