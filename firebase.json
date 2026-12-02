@@ -7,7 +7,21 @@
         "firebase.json",
         "**/.*"
       ],
-      "cleanUrls": false,
+      "cleanUrls": true,
+      "rewrites": [
+        {
+          "source": "/app/**",
+          "destination": "/link.html"
+        },
+        {
+          "source": "/p/**",
+          "destination": "/link.html"
+        },
+        {
+          "source": "/l/**",
+          "destination": "/link.html"
+        }
+      ],
       "headers": [
         {
           "source": "**",
@@ -51,6 +65,28 @@
             {
               "key": "Cache-Control",
               "value": "public, max-age=3600"
+            }
+          ]
+        },
+        {
+          "source": "/manifest.json",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/manifest+json"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/@(app|p|l)/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
             }
           ]
         }

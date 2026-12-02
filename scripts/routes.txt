@@ -1,5 +1,20 @@
 # Routes for the tester's web check (test-gate: release pass). Add new pages here.
 index.html
+about.html
+contact.html
+support.html
+privacy.html
+terms.html
+privacy-choices.html
+404.html
+guides/index.html
+guides/win-rate.html
+guides/mulligans.html
+guides/screw-and-flood.html
+guides/draft-picks.html
+guides/limited-deck.html
+guides/bo1-vs-bo3.html
+guides/matchups.html
 app.html#/app
 app.html#/app/decks/ember-rush
 app.html#/app/decks/prism-court?fmt=Historic
