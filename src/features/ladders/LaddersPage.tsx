@@ -4,9 +4,11 @@ import { RungsArt } from '../../components/HeaderArt'
 import { Link } from 'react-router'
 import { useLadders } from '../../core/services/appServices'
 import '../formats.css'
+import './ladders.css'
 import '../../components/sheet.css'
 import { useState } from 'react'
 import { NewLadderSheet } from './LadderSheets'
+import { ReadyToPlay } from '../social/ReadyToPlay'
 
 export function LaddersPage() {
   const ladders = useLadders()
@@ -18,7 +20,8 @@ export function LaddersPage() {
         lede="Private leagues with friends: standings, each player's record and notes on your matches."
         art={<RungsArt />}
       >
-        <div><button type="button" className="chip chip--sm connect__primary" onClick={() => setOpen(true)}>+ New ladder</button></div>
+        {/* Ready to play lives with the friends you'd play: here, not on the Dashboard. */}
+        <div className="ladders__actions"><ReadyToPlay /><button type="button" className="chip chip--sm connect__primary" onClick={() => setOpen(true)}>+ New ladder</button></div>
       </PageHeader>
       <NewLadderSheet open={open} onClose={() => setOpen(false)} />
       <ul className="cards3" aria-label="Ladders">

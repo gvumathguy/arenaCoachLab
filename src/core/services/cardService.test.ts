@@ -30,6 +30,44 @@ describe('BundledCardService', () => {
     expect(fetch.mock.calls.filter(([u]) => u.endsWith('/8'))).toHaveLength(1)
   })
 
+  it('remembers what Scryfall had no card (a day) or no cost (a week) for across visits, so a fresh visit’s first Sync stays fast', async () => {
+    localStorage.clear()
+    const fetch = vi.fn(async (u: string) => {
+      if (u.endsWith('cards.json')) return res(200, { '5': ['Odd Card', 'Sorcery', 0, ''] })
+      if (u.endsWith('.json')) return res(200, {})
+      if (u.endsWith('/5')) return res(200, { name: 'Odd Card', type_line: 'Sorcery', cmc: 0 }) // no mana_cost anywhere
+      return res(404, {})
+    })
+    let now = Date.parse('2026-12-02T12:00:00Z')
+    const visit = () => new BundledCardService({ fetch, minGapMs: 0, now: () => now })
+    await visit().resolve([5, 9])
+    const asked = () => fetch.mock.calls.filter(([u]) => u.includes('api.scryfall.com')).length
+    expect(asked()).toBe(2)
+    await visit().resolve([5, 9]) // next visit: nothing asked again
+    expect(asked()).toBe(2)
+    now += 2 * 86_400_000 // two days later: asks about the missing card again (new sets arrive), not the cost
+    await visit().resolve([5, 9])
+    expect(asked()).toBe(3)
+    now += 6 * 86_400_000 // over a week: asks about the cost again too
+    await visit().resolve([5, 9])
+    expect(asked()).toBe(5)
+    localStorage.clear()
+  })
+
+  it('a network error is not remembered as missing', async () => {
+    localStorage.clear()
+    let online = false
+    const fetch = vi.fn(async (u: string) => {
+      if (u.endsWith('.json')) return res(200, {})
+      if (!online) throw new Error('offline')
+      return res(200, { name: 'Back Online', type_line: 'Instant', cmc: 1, mana_cost: '{U}', colors: ['U'] })
+    })
+    await new BundledCardService({ fetch, minGapMs: 0 }).resolve([11])
+    online = true
+    expect((await new BundledCardService({ fetch, minGapMs: 0 }).resolve([11])).get(11)?.name).toBe('Back Online')
+    localStorage.clear()
+  })
+
   it('knows which cards have flash, from flash.json', async () => {
     const fetch = vi.fn(async (u: string) => (u.endsWith('flash.json') ? res(200, { ids: [79464] }) : u.endsWith('cards.json') ? res(200, { '79464': ['The Wandering Emperor', 'Legendary Planeswalker — Kaito', 4, 'W'] }) : res(200, {})))
     const s = new BundledCardService({ fetch, minGapMs: 0 })
