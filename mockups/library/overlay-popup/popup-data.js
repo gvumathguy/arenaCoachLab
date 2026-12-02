@@ -51,7 +51,7 @@ window.POP = {
     // Red-white; one pick set aside by the player, two late picks not counted.
     p2p5: {
       label: 'Mid-draft', pack: 2, pick: 5,
-      yours: ['R', 'W'], counted: { R: 8, W: 5 }, notCounted: 3, aside: 1, late: 2, pickedCount: 18,
+      yours: ['R', 'W'], counted: { R: 8, W: 5 }, notCounted: 3, aside: 1, lateN: 2, pickedCount: 18,
       picks: [
         { n: 'Kindle the Ranks', c: ['R', 'W'], p: 'P2 p4' },
         { n: 'Stormcall Adept', c: ['U'], p: 'P2 p3', aside: true },
