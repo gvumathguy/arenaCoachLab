@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First run A · Three steps</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/firstrun-data.js"></script>
+<style>
+  .states { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 0; font-size: 13px; }
+  .states span { color: var(--ink-muted); margin-right: 4px; align-self: center; }
+  .states button { border: 1px dashed var(--line-strong); background: transparent; border-radius: 999px; padding: 3px 12px; cursor: pointer; color: var(--ink-muted); font-size: 13px; }
+  .states button.is-on { border-style: solid; border-color: var(--petrol-text); color: var(--ink); }
+  .head { padding: 18px 0 6px; } .head h1 { margin: 0; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -.02em; }
+  .moved { margin: 14px 0 0; padding: 12px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--petrol) 55%, transparent); background: color-mix(in srgb, var(--petrol) 10%, transparent); font-size: 15px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; margin-top: 20px; align-items: start; }
+  .steps { padding: 6px 0; }
+  .steps h2 { margin: 0; padding: 16px 20px 4px; font-size: 19px; }
+  .steps > p { margin: 0; padding: 0 20px 10px; color: var(--ink-muted); font-size: 15px; }
+  .step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; padding: 16px 20px; border-top: 1px solid var(--line); }
+  .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 13px var(--font-mono); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--ink-muted); }
+  .step.done .num { background: var(--petrol); color: var(--bg); box-shadow: none; }
+  .step.now .num { box-shadow: inset 0 0 0 1.5px var(--petrol-text); color: var(--ink); }
+  .step h3 { margin: 2px 0 2px; font-size: 16px; font-weight: 650; }
+  .step.done h3::after { content: ' · done'; font: 12px var(--font-mono); color: var(--ink-muted); font-weight: 400; }
+  .step p { margin: 0; color: var(--ink-muted); font-size: 15px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { border: 1px solid var(--line-strong); background: transparent; border-radius: 10px; padding: 8px 14px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .btn.primary { background: var(--brass); color: var(--on-brass); border-color: transparent; font-weight: 600; }
+  details { margin-top: 12px; font-size: 14px; }
+  summary { cursor: pointer; color: var(--petrol-text); }
+  .path { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; margin-top: 10px; }
+  .path b { font-size: 13px; font-weight: 600; } .path code { font: 12px var(--font-mono); background: var(--bg-raise); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; overflow-wrap: anywhere; }
+  .path button { border: 1px solid var(--line-strong); background: none; border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; color: var(--ink-muted); }
+  .path small { grid-column: 2 / -1; color: var(--ink-muted); font-size: 12px; }
+  .watch { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--petrol-text); flex: none; }
+  .side { display: grid; gap: 14px; }
+  .side .card { padding: 16px 18px; }
+  .side h2 { margin: 0 0 4px; font-size: 16px; } .side p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+  .priv { display: flex; gap: 10px; align-items: start; }
+  .priv svg { flex: none; color: var(--petrol-text); margin-top: 2px; }
+  .phone-note { display: none; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { .desk-only { display: none !important; } .phone-note { display: block; } .path { grid-template-columns: minmax(0, 1fr) auto; } .path b { grid-column: 1 / -1; } .path small { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">First run · option A</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap">
+  <div class="states" role="group" aria-label="Mockup state"><span>State:</span><button data-s="new" class="is-on">Nothing connected</button><button data-s="watch">Watching</button><button data-s="moved">After the move</button></div>
+  <div class="head"><p class="eyebrow">Dashboard</p><h1>Welcome to Arena Coach</h1></div>
+  <div id="moved"></div>
+  <div class="grid">
+    <section class="card steps" aria-label="Get your games in">
+      <h2 id="title"></h2><p id="lede"></p>
+      <div class="phone-note step"><span class="num">i</span><div><h3>On a phone?</h3><p id="phone"></p></div></div>
+      <div id="steps"></div>
+    </section>
+    <aside class="side">
+      <div class="card"><h2>Look around first</h2><p>Open the dashboard with demo games. Your own games never mix with it; switch back any time.</p><div class="acts"><button class="btn">Use demo data</button></div></div>
+      <div class="card priv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><div><h2>Stays on your computer</h2><p id="priv"></p></div></div>
+      <div class="card"><h2>Coming from the old app?</h2><p>Bring your history: Settings › Arena log › import the old app’s export.</p></div>
+    </aside>
+  </div>
+  <p class="fan">Mockup. Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</main>
+<script>
+const F = window.FIRST; let state = 'new'
+document.getElementById('phone').textContent = F.phone
+document.getElementById('priv').textContent = F.privacy
+const paths = F.paths.map((p) => `<div class="path"><b>${p.os}</b><code>${p.path}</code><button>Copy</button><small>${p.hint}</small></div>`).join('')
+function draw() {
+  document.querySelectorAll('.states button').forEach((b) => b.classList.toggle('is-on', b.dataset.s === state))
+  document.getElementById('moved').innerHTML = state === 'moved' ? `<p class="moved">${F.moved}</p>` : ''
+  document.getElementById('title').textContent = F.title
+  document.getElementById('lede').textContent = state === 'watch' ? F.watching : 'Three steps, about two minutes. Your stats start with your first game.'
+  const connected = state === 'watch'
+  const s = F.steps
+  document.getElementById('steps').innerHTML = `
+  <div class="step ${connected ? 'done' : ''} desk-only"><span class="num">1</span><div><h3>${s[0].t}</h3><p>${s[0].d}</p><p style="margin-top:6px">${F.detailed}</p></div></div>
+  <div class="step ${connected ? 'done' : 'now'} desk-only"><span class="num">2</span><div><h3>${s[1].t}</h3><p>${connected ? 'Connected to “MTGA”. Auto-sync is on.' : s[1].d}</p>
+    ${connected ? '' : `<div class="acts"><button class="btn primary">Connect the MTGA folder</button><button class="btn">Upload Player.log</button></div><details><summary>Where is the folder?</summary>${paths}</details><p style="margin-top:10px;font-size:13px">Or drop Player.log anywhere on this page.</p>`}</div></div>
+  <div class="step ${connected ? 'now' : ''} desk-only"><span class="num">3</span><div><h3>${s[2].t}</h3><p>${s[2].d}</p>
+    ${connected ? `<p class="watch"><span class="dot" aria-hidden="true"></span>Watching for new games · last checked 9:41 PM</p>` : ''}</div></div>`
+}
+document.querySelectorAll('.states button').forEach((b) => b.onclick = () => { state = b.dataset.s; draw() })
+draw()
+</script>
+</body>
+</html>
