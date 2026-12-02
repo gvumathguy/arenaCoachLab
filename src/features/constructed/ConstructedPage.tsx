@@ -12,7 +12,8 @@ import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
 import { RankHistory } from '../ranks/RankHistory'
 
-const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer']
+/** Other: Alchemy, Pauper, Gladiator and the like share a page, offered only once one was played (as the live app does). */
+const FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless', 'Other']
 
 export function ConstructedPage() {
   const { format: raw } = useParams()
@@ -21,7 +22,9 @@ export function ConstructedPage() {
   if (raw && !FORMATS.includes(raw as Format)) return <Navigate to="/app/constructed" replace />
   const format = (raw as Format) ?? 'Standard'
   // Each game counts in the format it was played in; a deck shows under every format it was played in.
-  const games = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === format)
+  const formatOf = (m: (typeof matches)[number]) => gameFormat(m, (id) => decks.getDeck(id))
+  const games = matches.filter((m) => formatOf(m) === format)
+  const tabs = FORMATS.filter((f) => f !== 'Other' || f === format || matches.some((m) => formatOf(m) === 'Other'))
   const fDecks = decks.listDecks().filter((d) => d.format === format || games.some((m) => m.deckId === d.id))
   const p = formatProfile(games, fDecks)
   return (
@@ -32,7 +35,7 @@ export function ConstructedPage() {
         sub={<>Constructed · <span className="num">{p.games}</span> {p.games === 1 ? 'game' : 'games'} with <span className="num">{fDecks.length}</span> {fDecks.length === 1 ? 'deck' : 'decks'}</>}
         nav={
           <nav className="fmt-chips" aria-label="Formats">
-            {FORMATS.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
+            {tabs.map((f) => <Link key={f} to={`/app/constructed/${f}`} replace className={`fmt-chip ${f === format ? 'is-on' : ''}`} aria-current={f === format ? 'page' : undefined}>{f}</Link>)}
           </nav>
         }
       />

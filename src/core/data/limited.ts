@@ -5,7 +5,9 @@ import { mulberry32 } from '../rand'
 // Invented set names.
 const SETS = ['Shards of Ember', 'Tidewrack Isles', 'Hollowmere', 'Gearfall Expanse']
 
-const GEMS: Record<LimitedRun['kind'], number[]> = {
+type DemoKind = 'Premier Draft' | 'Quick Draft' | 'Sealed'
+
+const GEMS: Record<DemoKind, number[]> = {
   'Premier Draft': [50, 100, 250, 1000, 1400, 1600, 1800, 2200],
   'Quick Draft': [50, 100, 200, 300, 450, 650, 850, 950],
   Sealed: [200, 400, 600, 1200, 1400, 1600, 2000, 2200],
@@ -39,7 +41,7 @@ function picks(colors: ManaColor[], seed: number): LimitedRun['picks'] {
   }))
 }
 
-interface RunSpec { id: string; kind: LimitedRun['kind']; set: number; wins: number; losses: number; active: boolean; deck: Deck; startedAt: string }
+interface RunSpec { id: string; kind: DemoKind; set: number; wins: number; losses: number; active: boolean; deck: Deck; startedAt: string }
 
 export function makeRun(s: RunSpec, seed: number): LimitedRun {
   return {

@@ -1,17 +1,22 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import type { Deck } from '../../core/models'
+import type { Deck, MatchResult } from '../../core/models'
+import { gameFormat } from '../../core/stats'
 import { useMatchEnded, useServices } from '../../core/services/appServices'
 import '../../components/chip.css'
 import './sync.css'
 
-/** The page for a deck's format: Constructed › Pioneer, Limited, Brawl. */
-export function formatRoute(deck: Deck | undefined): string {
-  if (!deck) return '/app'
-  if (deck.format === 'Limited') return '/app/limited'
-  if (deck.format === 'Brawl') return '/app/brawl'
-  return `/app/constructed/${deck.format}`
+/**
+ * The page for the format just played: Constructed › Pioneer, Limited, Brawl. The game's own
+ * format when it has one (a deck can be played in several), else its deck's.
+ */
+export function formatRoute(deck: Pick<Deck, 'format'> | undefined, game?: Pick<MatchResult, 'format' | 'deckId'>): string {
+  const format = game ? gameFormat(game, () => deck) : deck?.format
+  if (!format) return '/app'
+  if (format === 'Limited') return '/app/limited'
+  if (format === 'Brawl') return '/app/brawl'
+  return `/app/constructed/${format}`
 }
 
 /** Pages a finished match may move you from: the dashboard and the format pages (never mid-read elsewhere). */
@@ -33,7 +38,7 @@ export function MatchEndNotice() {
     if (!ended || handled.current === ended.at) return
     handled.current = ended.at
     const g = ended.games[ended.games.length - 1]
-    const route = formatRoute(decks.getDeck(g.deckId))
+    const route = formatRoute(decks.getDeck(g.deckId), g)
     if (MOVABLE.test(pathname) && pathname !== route) navigate(route)
     setShown(ended.at)
     const t = setTimeout(() => setShown((s) => (s === ended.at ? null : s)), 12_000)

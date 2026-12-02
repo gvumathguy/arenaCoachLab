@@ -49,6 +49,25 @@ const cards = new InMemoryCardService([
   { grpId: 80, name: 'Lightning Strike', colors: ['R'], typeLine: 'Instant', manaValue: 2 },
 ])
 
+describe('the old app’s formats the Lab used to fold together', () => {
+  const row = (id: string, format: string, extra: object = {}) => ({ match_id: id, game_number: 1, ended_at: '2026-10-01T18:12:00Z', deck_id: `deck-${id}`, won: true, format, ...extra })
+  const { matches, decks: ds } = fromOldAppExport({ games: [
+    row('t', 'Timeless', { event: 'Timeless_Ladder' }), row('a', 'Alchemy'), row('o', 'Other constructed', { event: 'Historic_Pauper_Event' }), row('h', 'Historic'),
+    row('sb', 'Standard Brawl', { event: 'Play_Brawl', commander: 'Kellan, the Kid' }), row('hb', 'Historic Brawl', { event: 'Play_Brawl_Historic', commander: 'Atraxa, Grand Unifier' }), row('cb', 'Competitive Brawl', { event: 'Brawl_Ladder' }),
+  ] }, cards)
+  const of = (id: string) => matches.find((m) => m.id === id)!
+  it('Timeless is Timeless; Alchemy and the other constructed formats are Other', () => {
+    expect(['t', 'a', 'o', 'h'].map((id) => of(id).format)).toEqual(['Timeless', 'Other', 'Other', 'Historic'])
+    expect(ds.find((d) => d.id === 'deck-t')?.format).toBe('Timeless')
+  })
+  it('Brawl games keep their variant and commander', () => {
+    expect(['sb', 'hb', 'cb'].map((id) => [of(id).format, of(id).brawlVariant])).toEqual([['Brawl', 'Standard Brawl'], ['Brawl', 'Historic Brawl'], ['Brawl', 'Competitive Brawl']])
+    expect(of('hb').commander).toBe('Atraxa, Grand Unifier')
+    expect(of('cb').commander).toBeUndefined()
+    expect(of('t').brawlVariant).toBeUndefined()
+  })
+})
+
 describe('importing the old app’s export', () => {
   it('reads stored and deflated zip entries', async () => {
     for (const deflate of [false, true]) {

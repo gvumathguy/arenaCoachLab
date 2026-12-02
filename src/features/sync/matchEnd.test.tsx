@@ -38,6 +38,10 @@ describe('match-end watch', () => {
     expect(formatRoute({ ...FIXTURE_DECKS[0], format: 'Pioneer' })).toBe('/app/constructed/Pioneer')
     expect(formatRoute({ ...FIXTURE_DECKS[0], format: 'Limited' })).toBe('/app/limited')
     expect(formatRoute({ ...FIXTURE_DECKS[0], format: 'Brawl' })).toBe('/app/brawl')
+    // The game's own format wins over its deck's (a deck saved as Historic, played in Timeless).
+    expect(formatRoute({ ...FIXTURE_DECKS[0], format: 'Historic' }, { format: 'Timeless', deckId: FIXTURE_DECKS[0].id })).toBe('/app/constructed/Timeless')
+    expect(formatRoute({ ...FIXTURE_DECKS[0], format: 'Standard' }, { format: 'Limited', deckId: FIXTURE_DECKS[0].id })).toBe('/app/limited')
+    expect(formatRoute(undefined, { format: 'Brawl', deckId: 'gone' })).toBe('/app/brawl')
   })
 
   it('from the dashboard, opens the format just played and says what was synced', async () => {

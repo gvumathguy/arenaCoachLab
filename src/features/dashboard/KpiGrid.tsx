@@ -14,7 +14,7 @@ export function KpiGrid({ games, decks }: { games: MatchResult[]; decks: Deck[] 
     { lbl: 'Matches', val: `${s.matches}`, sub: `${s.games} games` },
     { lbl: 'Match win rate', val: formatPercent(s.matchWinRate), sub: 'Bo3 counted once' },
     { lbl: 'Best deck', val: best ? best.d.name : '—', sub: best ? `${formatPercent(winRate(best.gs))} · ${groupMatches(best.gs).length} matches` : 'needs 10 matches' },
-    { lbl: 'Streak', val: s.streak ? `${s.streak.kind}${s.streak.n}` : '—', sub: s.streak ? (s.streak.kind === 'W' ? 'wins in a row' : 'losses in a row') : undefined },
+    { lbl: 'Streak', val: s.streak ? `${s.streak.kind}${s.streak.n}` : '—', sub: s.streak ? (s.streak.kind === 'W' ? 'matches won in a row' : 'matches lost in a row') : undefined },
     {
       lbl: 'Last 10',
       val: lastTally(s.last10),
