@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery'
 import { useTheme } from '../../hooks/useTheme'
@@ -19,7 +19,8 @@ import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import '../../components/sheet.css'
 import { Link } from 'react-router'
-import { useUser } from '../../core/services/appServices'
+import { useSettings, useUser } from '../../core/services/appServices'
+import { useApplyUiScale, useUiScale } from '../../hooks/useUiScale'
 import '../account/account.css'
 import './shell.css'
 
@@ -29,6 +30,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const group = groupOf(sectionOf(useLocation().pathname))
   usePointerGlow()
   const mobile = useIsMobile()
+  // Settings › Appearance, applied to the whole page: Display size and Highlight clickable items.
+  const { displaySize, highlightClickable } = useSettings()
+  useApplyUiScale(useUiScale(displaySize))
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-highlight-clickable', highlightClickable)
+  }, [highlightClickable])
   return (
     // reducedMotion="user": under prefers-reduced-motion, Motion drops movement and keeps opacity.
     <MotionConfig reducedMotion="user">

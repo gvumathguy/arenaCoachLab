@@ -29,3 +29,9 @@
   left: calc(var(--space-4) + 15px); top: calc(var(--space-4) + 38px); bottom: calc(-1 * (var(--space-3) + var(--space-4)) + 4px);
   background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
 }
+.settings__discord { display: grid; gap: var(--space-3); width: min(100%, 560px); }
+.settings__discord .settings__row { align-items: end; }
+.settings__discord-field { flex: 1; min-width: 200px; }
+.settings__discord-save { min-height: 44px; }
+.settings__error { margin: 0; font-size: 13px; color: var(--warn); }
+.settings .sel select { min-height: 44px; font-size: 16px; }
