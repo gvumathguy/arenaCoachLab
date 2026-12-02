@@ -61,6 +61,10 @@ Project-specific rules:
   what tests run on; the player's own data never mixes with it.
 
 ## Notes for Claude
+- Until 2026-12-09, record every pull request in `docs/PR_METRICS.md` (user's request,
+  2026-12-02): run `date -u` when a request arrives, and fill in the row as the PR moves
+  (review and tester findings, rounds, live time). When the user reports a problem in
+  something already live, add it to that PR's "After live" column.
 - Don't regenerate the `docs/compare/` screenshots as part of a change; the
   user compares the Lab and the live app side by side in a browser.
 - Brain edits made here (`.sss-brain/` lessons, standards, templates, brain

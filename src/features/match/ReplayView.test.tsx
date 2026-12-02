@@ -19,6 +19,30 @@ const cards = new InMemoryCardService([
 const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
 
 describe('replay on the match page', () => {
+  it('opens with the opening hand: the mulligan, the lands and the cards kept, and their mulligan', async () => {
+    const g = games[0]
+    const r = { ...g.replay, mulligans: 1, oppMulligans: 2, openingHand: [66515, 66515, 66531, 67440, 67440, 67440] }
+    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: r }) })
+    const open = await screen.findByTestId('opening-hand')
+    expect(open).toHaveTextContent('Opening hand')
+    expect(open).toHaveTextContent('Mulliganed to 6 (1 mulligan) · they mulliganed to 5 · 3 lands: Forest ×2, Swamp, Test Bear ×3')
+    // Said once, in the opening hand, not again in the line under the heading.
+    expect(screen.getByTestId('replay').querySelector('.replay__lede')).not.toHaveTextContent(/mulligan/)
+  })
+
+  it('a hand kept at seven says so', async () => {
+    const g = games[0]
+    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: { ...g.replay, mulligans: 0, oppMulligans: 0 } }) })
+    expect(await screen.findByTestId('opening-hand')).toHaveTextContent(/Kept 7/)
+  })
+
+  it('says nothing about the opening hand when the log didn’t record it', async () => {
+    const g = games[0]
+    renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: { ...g.replay, mulligans: 0, oppMulligans: 0, openingHand: [] } }) })
+    await screen.findByTestId('replay')
+    expect(screen.queryByTestId('opening-hand')).not.toBeInTheDocument()
+  })
+
   it('tells the game one line per turn: what each side played, the damage, life after the turn', async () => {
     const g = games[0]
     renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: g.replay }) })

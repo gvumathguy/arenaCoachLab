@@ -10,6 +10,7 @@
   --line: rgb(255 255 255 / 0.10);
   --card-edge: rgb(255 255 255 / 0.14);
   --line-strong: rgb(255 255 255 / 0.16);
+  --field-edge: 0.22;       /* the mosaic's empty squares (BrandField) */
   --ink: #ebe7e1;
   --ink-muted: #9aa1aa;
   --ink-faint: #6b727c;
@@ -35,11 +36,14 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f1eee9;
+  /* A slightly deeper page, darker card edges and squares: cards and the mosaic
+     read as clearly as they do in dark (text stays ≥ 4.6:1 on --bg). */
+  --bg: #ebe7e0;
   --bg-raise: #ebe7e1;
   --surface: #fcfcfb;
   --surface-2: #e8e9eb;
-  --card-edge: rgb(20 28 38 / 0.14);
+  --card-edge: rgb(20 28 38 / 0.22);
+  --field-edge: 0.42;
   --line: rgb(26 23 20 / 0.09);
   --line-strong: rgb(26 23 20 / 0.18);
   --ink: #1b1815;
@@ -54,7 +58,7 @@
   --on-brass: #fcfcfb;
   --win: #356b47;
   --loss: #a5463c;
-  --shadow: 0 1px 2px rgb(26 23 20 / 0.06), 0 16px 32px -20px rgb(26 23 20 / 0.25);
+  --shadow: 0 1px 2px rgb(26 23 20 / 0.08), 0 16px 32px -20px rgb(26 23 20 / 0.32);
   --series-1: #3a74b0;
   --series-2: #b06b2b;
   --grp-games: #46698c;

@@ -1,0 +1,24 @@
+# PR metrics (2026-12-02 to 2026-12-09)
+
+A week of numbers to see what the SSS process (lessons, code review, tester
+agent) catches and what it costs. One row per pull request, filled in by the
+session that opens it (see CLAUDE.md). Times are UTC.
+
+- **Asked:** when the request arrived (`date -u` when it arrives; earlier rows are estimates, marked ~).
+- **Live:** when the deploy finished (or merged, for changes that don't deploy).
+- **Minutes:** Asked to Live.
+- **Review / Tester:** problems the code-review skill and the tester's passes found before merge (count, then a few words each). "0" when they ran and found nothing.
+- **After live:** problems the user found after it went live, added when they report one, with the PR that fixed it.
+- **Rounds:** tester passes run (a failed pass plus the rerun is 2).
+
+| PR | What | Asked | Live | Minutes | Review | Tester | After live | Rounds |
+|---|---|---|---|---|---|---|---|---|
+| [#54](https://github.com/gvumathguy/arenaCoachLab/pull/54) | Coach without a deck; clearer light theme; ladder notes dropped; Coach icon; opening hand in the play by play | ~01:55 | | | 1: "Kept 7" shown when the log had no hand | Pass 1 FAIL: light-theme text over the mosaic and tinted surfaces fell below 4.5:1 (sub line, legend, Connect link, deck names, Coach plan line at ~3:1); --bg-raise matched --bg. Fix in progress | | 1 (so far) |
+
+## Totals (filled in at the end of the week)
+
+- PRs:
+- Problems caught before merge (review / tester):
+- Problems found after live:
+- Median minutes from asked to live:
+- Tester passes per PR:

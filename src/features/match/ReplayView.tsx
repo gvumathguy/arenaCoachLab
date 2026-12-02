@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { CardName } from '../../components/CardName'
 import { playFlags, type PlayFlag } from '../../core/analysis/playFlags'
+import { openingHandText } from '../../core/analysis/matchReport'
 import { cardType } from '../../core/cards/cardInfo'
 import type { GameReplay, ReplayEvent, ReplayTurn } from '../../core/log/gameLog'
 import { useCards } from '../../core/services/appServices'
@@ -36,6 +37,8 @@ export function ReplayView({ replay, flagLimit = Infinity, role, limited }: { re
   const shown = allFlags.slice(0, flagLimit)
   const hidden = allFlags.length - shown.length
   const turns = replay.turns
+  const keepFlags = shown.filter((f) => f.kind === 'risky-keep')
+  const keptLands = replay.openingHand.filter((id) => names.isLand(id)).length
   if (!turns.length) return null
   const r = replay.result
   const lastTurn = turns[turns.length - 1].turn
@@ -45,21 +48,26 @@ export function ReplayView({ replay, flagLimit = Infinity, role, limited }: { re
       <h2 className="panel-card__h">Play by play</h2>
       <p className="muted replay__lede">
         {replay.onPlay == null ? 'Turn by turn' : replay.onPlay ? 'You were on the play' : 'You were on the draw'}
-        {replay.mulligans ? ` · you mulliganed to ${7 - replay.mulligans}` : ''}
-        {replay.oppMulligans ? ` · they mulliganed to ${7 - replay.oppMulligans}` : ''}
         {allFlags.length ? <> · <strong>{allFlags.length}</strong> {allFlags.length === 1 ? 'thing' : 'things'} worth a look</> : ' · nothing flagged'}
       </p>
       {hidden > 0 && <ProLock compact title={`${hidden} more ${hidden === 1 ? 'flag' : 'flags'} in this game`}>Every play flag, on every game, is part of Pro.</ProLock>}
 
+      {/* Before turn 1: the mulligans and the hand you kept (a risky keep is flagged here). */}
+      {/* Only when the log has it: no hand and no mulligan recorded shouldn't read as "Kept 7". */}
+      {(replay.openingHand.length > 0 || replay.mulligans > 0 || replay.oppMulligans > 0) && (
+      <div className={`pbp__turn is-mine pbp__open ${keepFlags.length ? 'is-flagged' : ''}`} data-testid="opening-hand">
+        <span className="pbp__t">Opening hand</span>
+        <div className="pbp__body">
+          <p className="pbp__what">
+            {openingHandText(replay.mulligans ?? 0, replay.oppMulligans ?? 0)}
+            {replay.openingHand.length > 0 && <> · {keptLands} {keptLands === 1 ? 'land' : 'lands'}: <Cards ids={replay.openingHand} names={names} /></>}
+          </p>
+          {keepFlags.map((f, k) => <Flag key={k} f={f} hand={[]} names={names} />)}
+        </div>
+        <span />
+      </div>
+      )}
       <ol className="pbp" aria-label="Play by play">
-        {/* A flagged keep belongs before turn 1. */}
-        {shown.filter((f) => f.kind === 'risky-keep').map((f, k) => (
-          <li key={`keep-${k}`} className="pbp__turn is-flagged">
-            <span className="pbp__t">Keep</span>
-            <div className="pbp__body"><Flag f={f} hand={replay.openingHand} names={names} /></div>
-            <span />
-          </li>
-        ))}
         {turns.map((t) => {
           const flags = shown.filter((f) => f.turn === t.turn && f.kind !== 'risky-keep')
           const ending = t.turn === lastTurn && r ? endingText(r) : null

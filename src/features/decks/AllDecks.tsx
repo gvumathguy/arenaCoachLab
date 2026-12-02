@@ -13,13 +13,17 @@ const CLOSE = { duration: 0.12, ease: 'easeIn' as const }
  * button on desktop, or on phones by a switcher that shows the open deck.
  * Rendered in a portal so page transitions can't offset it.
  */
-export function AllDecks({ decks, currentId, onPick, trigger, record }: {
+export function AllDecks({ decks, currentId, onPick, trigger, record, label = 'All decks', title = 'All decks' }: {
   decks: Deck[]
   currentId: string
   onPick: (d: Deck) => void
   trigger: 'button' | 'switcher'
   /** The open deck's record, shown on the phone switcher. */
   record?: string
+  /** The button's text (default "All decks"; the Coach says which deck it's on). */
+  label?: string
+  /** The list's heading. */
+  title?: string
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -50,7 +54,7 @@ export function AllDecks({ decks, currentId, onPick, trigger, record }: {
       {trigger === 'button' ? (
         <button ref={triggerRef} type="button" className="all-decks-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          All decks
+          {label}
         </button>
       ) : (
         current && (
@@ -77,7 +81,7 @@ export function AllDecks({ decks, currentId, onPick, trigger, record }: {
                 exit={{ opacity: 0, scale: 0.98, transition: CLOSE }}
               >
                 <div className="all-decks__head">
-                  <h2 id={titleId} className="all-decks__title">All decks</h2>
+                  <h2 id={titleId} className="all-decks__title">{title}</h2>
                   <button type="button" className="all-decks__close" aria-label="Close" onClick={close}>
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                   </button>

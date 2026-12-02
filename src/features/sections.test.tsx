@@ -22,13 +22,11 @@ describe('Ladders', () => {
     expect(screen.getByText(`${p.wins}–${p.losses}`)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: /match log/i })).toBeInTheDocument()
   })
-  it('saves a match note', async () => {
-    const services = createFakeServices({ stepMs: 0, delayMs: 0 })
-    renderApp(`/app/ladders/${L.id}`, services)
-    const box = (await screen.findAllByRole('textbox', { name: /note/i }))[0]
-    await userEvent.type(box, 'Mulled to six twice')
-    await userEvent.click(screen.getAllByRole('button', { name: /save note/i })[0])
-    expect(services.ladders.get(L.id)!.matches.some((m) => m.note === 'Mulled to six twice')).toBe(true)
+  it('lists your matches with no notes (dropped)', async () => {
+    renderApp(`/app/ladders/${L.id}`)
+    expect(await screen.findByRole('heading', { name: 'Your matches' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /note/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /save note/i })).not.toBeInTheDocument()
   })
 })
 
@@ -53,16 +51,14 @@ describe('Settings', () => {
     await userEvent.click(await screen.findByRole('radio', { name: before === 'dark' ? /light/i : /dark/i }))
     expect(document.documentElement.dataset.theme).not.toBe(before)
   })
-  it('reset restores Lab data after a note and a Sync', async () => {
+  it('reset restores Lab data after a Sync', async () => {
     const services = createFakeServices({ stepMs: 0, delayMs: 0 })
-    services.ladders.setNote(L.id, L.matches[0].id, 'temp')
     await services.sync.sync()
     expect(services.decks.allMatches().length).toBe(FIXTURE_MATCHES.length + 6)
     renderApp('/app/settings', services)
     await userEvent.click(await screen.findByRole('button', { name: /reset lab data/i }))
     await userEvent.click(screen.getByRole('button', { name: /yes, reset/i }))
     await waitFor(() => expect(services.decks.allMatches().length).toBe(FIXTURE_MATCHES.length))
-    expect(services.ladders.get(L.id)!.matches[0].note).toBeUndefined()
     expect(services.sync.phase).toBe('idle')
   })
   it('outward actions say they are not in the Lab', async () => {

@@ -53,6 +53,11 @@ describe('FakeSyncService', () => {
 
 describe('FakeCoachService', () => {
   const coach = new FakeCoachService(repo(), { delayMs: 0 })
+  it('answers without a deck, starting with a capital', async () => {
+    const a = await coach.ask('How many lands should I run?', null)
+    expect(a.length).toBeGreaterThan(10)
+    expect(a[0]).toBe(a[0].toUpperCase())
+  })
   it('answers mulligan questions about mulligans', async () => {
     expect((await coach.ask('When should I mulligan?', null)).toLowerCase()).toContain('mulligan')
   })

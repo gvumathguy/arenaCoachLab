@@ -93,7 +93,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 
 | Live app | Lab | Notes |
 |---|---|---|
-| Ladders: standings, notes | **Real** (in memory) | |
+| Ladders: standings, notes | **Real** (in memory), notes dropped | Per-match notes removed on purpose (2026-12-02) |
 | Create a ladder, add players, record results (Elo), end | **Real** (in memory) | Live: invite links, Discord results posting |
 | Ready to play | Fake | Friends ready are made up |
 | Share my profile (public page, views, new link) | **Real** (this browser) | Live: `publicProfiles` in Firestore + link previews (`shareMeta`) |
