@@ -46,7 +46,6 @@ a.lresults__link { text-decoration: none; }
 .ldeck__mine { margin-bottom: var(--space-2); }
 .ldeck__who { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
 .ldeck__missing { color: var(--warn); }
-.ldeck__enter { align-items: center; justify-content: space-between; }
 .ldeck__lede { margin: 0; line-height: 1.5; }
 .field textarea.ldeck__text { min-height: 200px; }
 .ldeck__bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; }

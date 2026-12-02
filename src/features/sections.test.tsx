@@ -24,7 +24,7 @@ describe('Ladders', () => {
   })
   it('only the organizer and mods manage a ladder; players record results', async () => {
     const first = renderApp(`/app/ladders/${L.id}`)
-    expect(await screen.findByRole('button', { name: 'Record result' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Add a match result' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Add a player')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'End season' })).not.toBeInTheDocument()
     first.unmount()
@@ -50,11 +50,11 @@ describe('Ladders', () => {
     await act(() => player.services.ladders.deleteLadder('office'))
     expect(screen.getByRole('heading', { level: 1, name: 'Ladder not found' })).toBeInTheDocument()
   })
-  it('lists your matches with no notes (dropped)', async () => {
+  it('lists the ladder\'s matches with why each counts, and no typed notes (dropped)', async () => {
     renderApp(`/app/ladders/${L.id}`)
-    expect(await screen.findByRole('heading', { name: 'Your matches' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Matches' })).toBeInTheDocument()
     // Results that don't count yet say so.
-    expect(screen.getByText(/^Waiting for you · /)).toBeInTheDocument()
+    expect(screen.getByText(/^Waiting for LabPlayer#20481: not counted yet · /)).toBeInTheDocument()
     expect(screen.getByText(/^Disputed: not counted · /)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /note/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /save note/i })).not.toBeInTheDocument()

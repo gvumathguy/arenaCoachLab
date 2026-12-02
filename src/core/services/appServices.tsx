@@ -5,7 +5,7 @@ import { setRealClock } from '../clock'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
-import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
+import { BrowserLogSource, InMemoryLogSource, type FolderState, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
 import { IdbReplayStore, MemoryReplayStore, type ReplayStore } from './replayStore'
@@ -48,7 +48,7 @@ export interface AppServices {
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
   draftMarks: DraftMarksStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
-  autoSync?: AutoSyncState & { start(): void; stop(): void }
+  autoSync?: AutoSyncState & { start(): void; stop(): void; syncNow?(): void; syncOnOpen?(should: boolean): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
   matchEndWatch?: MatchEndWatch
   /** Notices a draft starting (the app only; tests pass one when they need it). */
@@ -175,14 +175,28 @@ export function useArchetypes() {
 
 /**
  * Names opponents' decks by archetype (MTGTop8 names) where the cards they
- * showed match one; other games keep their label. For games read straight
- * from the repository (`useMatches` already does this).
+ * showed match one, else by colors and play style (from the card list's types
+ * and costs); other games keep their label. For games read straight from the
+ * repository (`useMatches` already does this).
  */
 export function useOpponentLabels(): (games: MatchResult[]) => MatchResult[] {
-  const { decks } = useServices()
+  const { decks, cards } = useServices()
   const index = useArchetypes()
-  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format), [index, decks])
+  // The card list is big: ask for it once the page is idle, and label with it from the moment it has loaded
+  // (not again for every later batch of looked-up cards). Pages opened afterwards have it from the start.
+  const [loaded, setLoaded] = useState(() => CARDS_LOADED.has(cards))
+  useEffect(() => {
+    if (CARDS_LOADED.has(cards)) return
+    let on = true
+    const start = () => void cards.ready().then(() => { CARDS_LOADED.add(cards); if (on) setLoaded(true) })
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(start, { timeout: 2000 }) : undefined
+    const timer = idle === undefined ? setTimeout(start, 0) : undefined
+    return () => { on = false; if (idle !== undefined) cancelIdleCallback(idle); clearTimeout(timer) }
+  }, [cards])
+  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format, loaded ? cards.byName : undefined), [index, decks, cards, loaded])
 }
+/** Card services whose list has loaded. */
+const CARDS_LOADED = new WeakSet<object>()
 
 /** Re-renders when deck data changes; returns all matches (a new array per change), opponents named by archetype. */
 export function useMatches() {
@@ -225,6 +239,18 @@ export function useDataSource() {
 export function useLogSource() {
   const { logs } = useServices()
   return useSyncExternalStore(logs.subscribe, logs.kind)
+}
+
+/**
+ * The remembered folder: its state ('no-log' when it holds no Player.log,
+ * 'stuck' when the browser won't answer about it; null without a folder) and
+ * its name. Re-renders when either changes.
+ */
+export function useLogFolder(): { state: FolderState | null; name: string } {
+  const { logs } = useServices()
+  const snap = useSyncExternalStore(logs.subscribe, () => `${logs.kind() === 'folder' ? (logs.folderState?.() ?? 'ok') : ''}|${logs.folderName?.() ?? ''}`)
+  const at = snap.indexOf('|')
+  return { state: (snap.slice(0, at) || null) as FolderState | null, name: snap.slice(at + 1) }
 }
 
 /** Re-renders when the card list loads. */
@@ -289,7 +315,7 @@ export function useLadders() {
 export function useAutoSync(): AutoSyncState | undefined {
   const { autoSync } = useServices()
   const noop = (fn: () => void) => { void fn; return () => {} }
-  useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}` : ''))
+  useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}|${autoSync.lastError ?? ''}` : ''))
   return autoSync
 }
 

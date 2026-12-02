@@ -300,7 +300,7 @@ describe('decklists', () => {
     const services = withLadders([lists()])
     renderApp('/app/ladders/friday', services)
     expect(await screen.findByText('Players send their decklist when they join.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Send decklist and join' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Join ladder' }))
     const dlg = screen.getByRole('dialog', { name: 'Your Standard decklist' })
     expect(dlg).toHaveTextContent('Friday Night League needs a decklist to enter. In Arena, open the deck, press Export (it copies the list), then paste it here.')
     expect(dlg).toHaveTextContent('Only the organizer and the ladder’s mods see your list.')
@@ -327,7 +327,7 @@ describe('decklists', () => {
   it('an approve-entry ladder asks to join with the list', async () => {
     const services = withLadders([lists({ access: 'approve' })])
     renderApp('/app/ladders/friday', services)
-    await userEvent.click(await screen.findByRole('button', { name: 'Send decklist and ask to join' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask to join' }))
     const dlg = screen.getByRole('dialog', { name: 'Your Standard decklist' })
     await userEvent.click(within(dlg).getByLabelText('Decklist'))
     await userEvent.paste(LIST)

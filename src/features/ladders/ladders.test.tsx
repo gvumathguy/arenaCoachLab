@@ -5,7 +5,6 @@ import { createFakeServices } from '../../core/services/appServices'
 import { InMemoryLadderService } from '../../core/services/ladderService'
 import { FIXTURE_LADDERS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
-import { matchLabel } from './parts/matchLabel'
 
 afterEach(() => localStorage.clear())
 
@@ -79,19 +78,5 @@ describe('create ladder', () => {
     renderApp('/app/ladders', services)
     expect(await screen.findByRole('list', { name: 'Ladders' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create ladder' })).not.toBeInTheDocument()
-  })
-})
-
-describe('your matches labels', () => {
-  const base = { id: 'm', reporterId: 'you', opponentId: 'sam', winnerId: 'you', score: '1-0', reportedAt: '2026-11-01T00:00:00Z' } as const
-  const name = (id: string) => (id === 'sam' ? 'Sam' : id)
-  it('says why a match counts or not', () => {
-    expect(matchLabel({ ...base, status: 'pending' }, new Set(), name)).toBe('Waiting for Sam')
-    expect(matchLabel({ ...base, reporterId: 'sam', opponentId: 'you', status: 'pending' }, new Set(), name)).toBe('Waiting for you')
-    expect(matchLabel({ ...base, status: 'pending', arenaMatchId: 'a1' }, new Set(), name)).toBe('From the Arena log')
-    expect(matchLabel({ ...base, status: 'disputed' }, new Set(), name)).toBe('Disputed: not counted')
-    expect(matchLabel({ ...base, status: 'confirmed' }, new Set(['m']), name)).toBe('Over the weekly limit: not counted')
-    expect(matchLabel({ ...base, status: 'confirmed', editedBy: 'mod' }, new Set(), name)).toBe('Corrected by a mod')
-    expect(matchLabel({ ...base, status: 'confirmed' }, new Set(), name)).toBe('')
   })
 })

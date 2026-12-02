@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { InMemoryCardService } from './cardService'
+import { InMemoryCardService, type CardService } from './cardService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository } from './deckRepository'
-import { InMemoryLogSource } from './logSource'
+import { InMemoryLogSource, type ReadResult } from './logSource'
 import { AutoSync, LogSyncService } from './logSyncService'
+import { runAutoSync } from './autoSync'
 import { setRealClock } from '../clock'
 
 const log = (name: string) => readFileSync(join(__dirname, '../log/fixtures', name), 'utf8')
@@ -260,5 +261,266 @@ describe('repairing games an older build saved empty', () => {
     const repo = new InMemoryDeckRepository([], [full])
     repo.importData({ decks: [], matches: [{ ...base, id: 'm2', turns: 0 }] })
     expect(repo.allMatches()[0].turns).toBe(3)
+  })
+})
+
+describe('a Sync that cannot read the log', () => {
+  /** A source whose every read answers `result`. */
+  const sourceThat = (result: () => ReadResult | Promise<ReadResult>) => {
+    const source = new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }])
+    source.read = async () => result()
+    return source
+  }
+  const syncOn = (source: InMemoryLogSource, c: CardService = cards) => {
+    const repo = new InMemoryDeckRepository([], [])
+    return { repo, sync: new LogSyncService(source, c, repo, { minStepMs: 0 }) }
+  }
+
+  it('a failed read ends the Sync with the reason and saves nothing', async () => {
+    const { repo, sync } = syncOn(sourceThat(() => ({ kind: 'failed', message: 'The file is locked.' })))
+    const phases: string[] = []
+    sync.subscribe(() => phases.push(sync.phase))
+    expect(await sync.sync()).toEqual({ added: 0 })
+    expect(sync.problem).toBe('failed')
+    expect(sync.problemDetail).toBe('The file is locked.')
+    expect(phases).toEqual(['reading', 'idle']) // never left on "Reading Player.log"
+    expect(sync.lastSyncedAt).toBeNull()
+    expect(repo.allMatches()).toEqual([])
+  })
+
+  it('an error while parsing or saving is a failed Sync, not a rejected one', async () => {
+    const broken = new InMemoryCardService()
+    const resolve = broken.resolve.bind(broken)
+    broken.resolve = async () => {
+      throw new Error('card list unreadable')
+    }
+    const { sync } = syncOn(new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }]), broken)
+    await expect(sync.sync()).resolves.toEqual({ added: 0 })
+    expect(sync.problem).toBe('failed')
+    expect(sync.problemDetail).toBe('card list unreadable')
+    expect(sync.phase).toBe('idle')
+    // The next Sync starts fresh.
+    broken.resolve = resolve
+    expect((await sync.sync()).added).toBe(3)
+    expect(sync.problem).toBeNull()
+  })
+
+  it('a stuck folder and a folder without Player.log are named, on a quiet Sync too', async () => {
+    for (const kind of ['stuck', 'no-log'] as const) {
+      const { sync } = syncOn(sourceThat(() => ({ kind })))
+      const seen = vi.fn()
+      sync.subscribe(seen)
+      await sync.syncQuietly()
+      expect(sync.problem).toBe(kind)
+      expect(seen).toHaveBeenCalled()
+      await sync.sync()
+      expect(sync.problem).toBe(kind)
+      expect(sync.phase).toBe('idle')
+    }
+  })
+
+  it('a press of Sync during a quiet sync waits for it, then runs a real one', async () => {
+    const source = new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }])
+    const reads: (boolean | undefined)[] = []
+    let release = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    const read = source.read.bind(source)
+    source.read = async (opts = {}) => {
+      reads.push(opts.quiet)
+      if (reads.length === 1) await gate
+      return read(opts)
+    }
+    const { sync } = syncOn(source)
+    const quiet = sync.syncQuietly()
+    const pressed = sync.sync()
+    expect(sync.phase).toBe('reading') // the press shows at once
+    expect(sync.sync()).toBe(pressed) // a second press joins the first
+    release()
+    await quiet
+    await pressed
+    expect(reads).toEqual([true, false])
+    expect(sync.phase).toBe('saved')
+  })
+
+  it('after a Sync that broke while saving, the next quiet Sync reads the same log again', async () => {
+    const broken = new InMemoryCardService()
+    const resolve = broken.resolve.bind(broken)
+    broken.resolve = async () => {
+      throw new Error('card list unreadable')
+    }
+    const { repo, sync } = syncOn(new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }]), broken)
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+    // Still broken: the warning stays.
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+    broken.resolve = resolve
+    expect((await sync.syncQuietly()).added).toBe(3)
+    expect(sync.problem).toBeNull()
+    expect(repo.allMatches()).toHaveLength(3)
+  })
+
+  it('an unchanged log does not clear a failed Sync', async () => {
+    let result: ReadResult = { kind: 'failed', message: 'locked' }
+    const { sync } = syncOn(sourceThat(() => result))
+    await sync.syncQuietly()
+    result = { kind: 'unchanged' }
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+  })
+
+  it('a folder that answers again clears the problem, even when the log has not changed', async () => {
+    let result: ReadResult = { kind: 'stuck' }
+    const { sync } = syncOn(sourceThat(() => result))
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('stuck')
+    result = { kind: 'unchanged' }
+    const seen = vi.fn()
+    sync.subscribe(seen)
+    await sync.syncQuietly()
+    expect(sync.problem).toBeNull()
+    expect(seen).toHaveBeenCalled()
+  })
+})
+
+describe('auto-sync: on opening the site, and its errors', () => {
+  const wired = (opts: { on?: boolean; kind?: 'folder' | 'none' | 'files'; ready?: boolean } = {}) => {
+    let on = opts.on ?? true
+    let kind = opts.kind ?? 'folder'
+    let ready = opts.ready ?? true
+    const subs = { settings: new Set<() => void>(), logs: new Set<() => void>() }
+    const sub = (set: Set<() => void>) => (fn: () => void) => {
+      set.add(fn)
+      return () => {
+        set.delete(fn)
+      }
+    }
+    const sync = { problem: null as string | null, syncQuietly: vi.fn(async () => {}) }
+    const autoSync = new AutoSync(sync, 60_000)
+    const matchEndWatch = { start: vi.fn(), stop: vi.fn() }
+    const stop = runAutoSync({
+      autoSync,
+      matchEndWatch,
+      settings: { get: () => ({ autoSync: on }), subscribe: sub(subs.settings) },
+      logs: { kind: () => kind, ready: () => ready, subscribe: sub(subs.logs) },
+    })
+    return {
+      sync,
+      autoSync,
+      matchEndWatch,
+      stop,
+      setOn: (v: boolean) => {
+        on = v
+        subs.settings.forEach((f) => f())
+      },
+      folderLoaded: (k: 'folder' | 'none') => {
+        kind = k
+        ready = true
+        subs.logs.forEach((f) => f())
+      },
+    }
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('syncs once, quietly, as soon as the site opens with a folder connected and auto-sync on', async () => {
+    vi.useFakeTimers()
+    const w = wired()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).toHaveBeenCalledTimes(1)
+    expect(w.matchEndWatch.start).toHaveBeenCalled()
+    // Then the usual wait.
+    expect(w.autoSync.cycleStart).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(w.sync.syncQuietly).toHaveBeenCalledTimes(2)
+    w.stop()
+    expect(w.autoSync.running).toBe(false)
+  })
+
+  it('waits for the remembered folder to be looked up, then syncs', async () => {
+    vi.useFakeTimers()
+    const w = wired({ kind: 'none', ready: false })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).not.toHaveBeenCalled()
+    w.folderLoaded('folder')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).toHaveBeenCalledTimes(1)
+    // Later changes to the source are not "opening the site".
+    w.folderLoaded('folder')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).toHaveBeenCalledTimes(1)
+    w.stop()
+  })
+
+  it('wired a second time (a remount), does not sync on open again', async () => {
+    vi.useFakeTimers()
+    const sync = { problem: null as string | null, syncQuietly: vi.fn(async () => {}) }
+    const autoSync = new AutoSync(sync, 60_000)
+    const wiring = {
+      autoSync,
+      settings: { get: () => ({ autoSync: true }), subscribe: () => () => {} },
+      logs: { kind: () => 'folder', ready: () => true, subscribe: () => () => {} },
+    }
+    runAutoSync(wiring)()
+    const stop = runAutoSync(wiring)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sync.syncQuietly).toHaveBeenCalledTimes(1)
+    expect(autoSync.running).toBe(true)
+    stop()
+  })
+
+  it('does not sync on open with auto-sync off, or with no folder', async () => {
+    vi.useFakeTimers()
+    const off = wired({ on: false })
+    const none = wired({ kind: 'none' })
+    const uploaded = wired({ kind: 'files' })
+    await vi.advanceTimersByTimeAsync(0)
+    for (const w of [off, none, uploaded]) expect(w.sync.syncQuietly).not.toHaveBeenCalled()
+    // Turning it on later starts the wait, not a sync.
+    off.setOn(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(off.autoSync.running).toBe(true)
+    expect(off.sync.syncQuietly).not.toHaveBeenCalled()
+    for (const w of [off, none, uploaded]) w.stop()
+  })
+
+  it('opened in a background tab, syncs when the tab is first shown', async () => {
+    vi.useFakeTimers()
+    const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    const w = wired()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).not.toHaveBeenCalled()
+    expect(w.autoSync.paused).toBe('hidden')
+    vis.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.sync.syncQuietly).toHaveBeenCalledTimes(1)
+    w.stop()
+    vis.mockRestore()
+  })
+
+  it('keeps the error of an automatic sync that threw, until one works', async () => {
+    vi.useFakeTimers()
+    let broken = true
+    const sync = {
+      problem: null as string | null,
+      syncQuietly: vi.fn(async () => {
+        if (broken) throw new Error('disk on fire')
+      }),
+    }
+    const auto = new AutoSync(sync, 1000)
+    const seen = vi.fn()
+    auto.subscribe(seen)
+    auto.start()
+    expect(auto.lastError).toBeNull()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(auto.lastError).toBe('disk on fire')
+    expect(seen).toHaveBeenCalled()
+    expect(auto.cycleStart).not.toBeNull() // still waiting for the next try
+    broken = false
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(auto.lastError).toBeNull()
+    auto.stop()
   })
 })

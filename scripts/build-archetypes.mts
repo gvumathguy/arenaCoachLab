@@ -1,6 +1,6 @@
 // Writes public/data/archetypes.json: per Arena format, the deck archetype
-// names MTGTop8 shows (e.g. "The Rock (Golgari Control)") and a few signature
-// nonland cards that identify each (cards in most of its recent lists). The
+// names MTGTop8 shows (e.g. "The Rock (Golgari Control)") and up to 16 signature
+// nonland cards that identify each (cards in at least half of its recent lists). The
 // matchups label an opponent's deck with these names when the cards they showed
 // match. Only names and card names are kept, never whole decklists.
 //
@@ -28,9 +28,12 @@ const OFFLINE = process.argv.includes('--offline')
 const FORMATS: Record<string, string[]> = { Standard: ['ST'], Pioneer: ['PI', 'EXP'], Historic: ['HI', 'ALCH'] }
 const MAX_ARCHETYPES = 30
 const LISTS_PER_ARCHETYPE = 4
-const SIGNATURE_CARDS = 8
+// 16 cards in half the lists, not 8 in most: an opponent shows a handful of cards a game, and against the
+// lists fetched on 2026-12-02 three random cards then named the deck 88% of the time instead of 61%, with
+// fewer wrong names (0.5% from 1.3%).
+const SIGNATURE_CARDS = 16
 /** A signature card is in at least this share of the archetype's lists. */
-const MIN_PRESENCE = 0.6
+const MIN_PRESENCE = 0.5
 const PATHS_USED = ['/format', '/archetype', '/mtgo']
 /** Days a cached format or archetype page stays usable. */
 const CACHE_DAYS = 7

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { useLogSource, useServices, useSyncState } from '../../core/services/appServices'
-import { LOG_LOCATIONS } from '../../core/services/logSource'
+import { useLogFolder, useLogSource, useServices, useSyncState } from '../../core/services/appServices'
+import { LOG_LOCATIONS, detectOs } from '../../core/services/logSource'
 import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
+import { GAMES_SAFE, syncProblemText } from '../../core/syncProblems'
 import { DetailedLogsStatus } from './DetailedLogs'
-import { FolderGuide } from './FolderGuide'
+import { FolderGuide, useConnectFolder } from './FolderGuide'
 import '../../components/chip.css'
 import './sync.css'
 
@@ -73,18 +74,80 @@ const PROBLEM_TEXT: Record<string, string> = {
   'needs-permission': 'Your browser needs one click to read the MTGA folder again. Press Sync.',
   'no-detailed-logs': `That log has no game data: Detailed Logs is off. ${DETAILED_LOGS.how} Play a game, then Sync.`,
   empty: FIRST_GAMES.noMatches,
-  failed: 'The log couldn’t be read.',
 }
 
-/** Why the last Sync saved nothing, in plain words; empty when it worked. */
+const isFolderProblem = (p: string): p is 'stuck' | 'no-log' | 'failed' => p === 'stuck' || p === 'no-log' || p === 'failed'
+
+/**
+ * The fixes for a folder Sync couldn't read (live app: the Sync problem
+ * dialog): pick the folder again (the picker straight away, no "Allow" first:
+ * a stuck folder would hang on it), upload the log instead, or the steps.
+ */
+function FolderFixes({ problem }: { problem: 'stuck' | 'no-log' | 'failed' }) {
+  const { logs, sync } = useServices()
+  const connect = useConnectFolder()
+  const input = useRef<HTMLInputElement>(null)
+  const [guide, setGuide] = useState(false)
+  const [msg, setMsg] = useState('')
+  const mac = detectOs() === 'mac'
+  return (
+    <>
+      <p className="muted sync-problem__safe">{GAMES_SAFE}</p>
+      <div className="connect__actions">
+        {logs.canPickFolder() && (
+          <button
+            type="button"
+            className="chip chip--sm connect__primary"
+            onClick={async () => {
+              const r = await connect(mac ? 'documents' : undefined)
+              // A folder with no log is explained by the Sync that follows (this note), not twice.
+              setMsg(r.result === 'no-log' ? '' : r.msg)
+            }}
+          >
+            {problem === 'no-log' ? 'Pick another folder' : 'Pick the folder again'}
+          </button>
+        )}
+        <button type="button" className="chip chip--sm" onClick={() => input.current?.click()}>Upload log instead</button>
+        <button type="button" className="connect__link" aria-expanded={guide} onClick={() => setGuide((g) => !g)}>Show me how</button>
+        <input
+          ref={input}
+          type="file"
+          accept=".log,.txt,text/plain"
+          multiple
+          hidden
+          data-testid="log-upload-fix"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])]
+            e.target.value = ''
+            if (files.length && sync.syncFiles) void sync.syncFiles(files)
+          }}
+        />
+      </div>
+      {msg && <p className="connect__msg" role="status">{msg}</p>}
+      {guide && <FolderGuide onDone={() => setGuide(false)} onCancel={() => setGuide(false)} onUpload={() => input.current?.click()} />}
+    </>
+  )
+}
+
+/** Why the last Sync saved nothing, in plain words, with the fixes; empty when it worked. */
 export function SyncProblemNote({ hide = [] }: { hide?: string[] } = {}) {
   const sync = useSyncState()
+  const folder = useLogFolder()
   const p = sync.problem
   if (!p || hide.includes(p)) return null
+  if (isFolderProblem(p)) {
+    const t = syncProblemText(p, { folder: folder.name, mac: detectOs() === 'mac', detail: sync.problemDetail })
+    return (
+      <div className="sync-problem" role="alert">
+        <p><strong>{t.title}.</strong> {t.body}</p>
+        <FolderFixes problem={p} />
+      </div>
+    )
+  }
   return (
     <div className="sync-problem" role="alert">
-      <p>{PROBLEM_TEXT[p]}{p === 'failed' && sync.problemDetail ? ` ${sync.problemDetail}` : ''}</p>
-      {(p === 'no-source' || p === 'failed') && <ConnectLog compact />}
+      <p>{PROBLEM_TEXT[p]}</p>
+      {p === 'no-source' && <ConnectLog compact />}
     </div>
   )
 }

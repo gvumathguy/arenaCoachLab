@@ -20,6 +20,9 @@ import { ReadyToPlay } from './parts/ReadyToPlay'
 import { Overview } from './parts/Overview'
 import { Decklists } from './parts/Decklists'
 import { SeasonOver } from './parts/SeasonOver'
+import { JoinLeave } from './parts/JoinLeave'
+import { ResultsInbox } from './parts/ResultsInbox'
+import { ModDisputes } from './parts/ModDisputes'
 
 /** A ladder: standings, the Manage panel (requests, results, the organizer's controls) and your matches. */
 export function LadderPage() {
@@ -39,17 +42,21 @@ export function LadderPage() {
           <h2 className="panel-card__h">Manage</h2>
           {ended ? <div className="ladder-admin"><p className="muted">This ladder has ended; the standings are final.</p><SeasonOver ladder={ladder} /><StatusLine /></div> : (
             <div className="ladder-admin" key={ladder.players.length}>
+              <ResultsInbox ladder={ladder} />
               <Membership ladder={ladder} />
               <Results ladder={ladder} />
+              <ModDisputes ladder={ladder} />
               <Manage ladder={ladder} />
               <ReadyToPlay ladder={ladder} />
+              <JoinLeave ladder={ladder} />
               <StatusLine />
             </div>
           )}
         </div>
         <Decklists ladder={ladder} />
+        {/* Inside the provider: a mod's correction reports through the status line. */}
+        <YourMatches ladder={ladder} />
       </LadderStatusProvider>
-      <YourMatches ladder={ladder} />
     </section>
   )
 }

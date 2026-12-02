@@ -6,14 +6,14 @@ import {
   commanderCount, decklistFormatAt, decklistProblems, decklistSizeRule, decklistSummary, isBrawlFormat, mainCount, MAX_DECKLIST_TEXT, mayChangeDecklist,
   mayReadDecklists, parseArenaDecklist, sectionCount, sideCount, type DecklistCard,
 } from '../../../core/ladders/decklist'
-import { started, takesEntries } from '../../../core/ladders/rules'
+import { started } from '../../../core/ladders/rules'
 import type { Ladder, LadderDecklist } from '../../../core/models'
 import { useServices, useUser } from '../../../core/services/appServices'
 import { YOU_ID } from '../../../core/services/ladderService'
 import { problem, useLadderStatus } from './ladderStatus'
 
 /** The Lab reads no card data for this: the live app's own words for when legality can't be looked up. */
-const UNCHECKED = 'Card legality couldn’t be checked here; the organizer can review it.'
+export const DECKLIST_UNCHECKED = 'Card legality couldn’t be checked here; the organizer can review it.'
 const SENT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 /**
@@ -140,8 +140,8 @@ export function DecklistView({ decklist, player, onClose }: { decklist: LadderDe
 /**
  * The ladder page's Decklists section (ladders that require one): your own
  * list (send, view, replace while allowed) and, for whoever runs the ladder
- * (everyone when lists are public), each player's list. Someone not on the
- * ladder enters here, with their list.
+ * (everyone when lists are public), each player's list. Joining with a list
+ * is the Join button's job (parts/JoinLeave opens DecklistSheet).
  */
 export function Decklists({ ladder }: { ladder: Ladder }) {
   const { ladders } = useServices()
@@ -160,18 +160,10 @@ export function Decklists({ ladder }: { ladder: Ladder }) {
   const canChange = !!me && mayChangeDecklist(ladder, mine, now)
   const others = ladder.players.filter((p) => p.id !== YOU_ID)
   const sent = ladder.players.filter((p) => lists.has(p.id)).length
-  const full = ladder.players.filter((p) => p.status === 'active').length >= ladder.maxPlayers
-  const canEnter = !me && takesEntries(ladder, now) && !full
-  const asks = ladder.access === 'approve' && ladder.ownerId !== YOU_ID
 
   async function send(text: string) {
-    if (me) {
-      await ladders.submitDecklist(ladder.id, text)
-      say(`Decklist saved. ${UNCHECKED}`)
-    } else {
-      await ladders.join(ladder.id, { decklist: text })
-      say(`${asks ? 'Request sent to the organizer.' : 'You’re on the ladder.'} ${UNCHECKED}`)
-    }
+    await ladders.submitDecklist(ladder.id, text)
+    say(`Decklist saved. ${DECKLIST_UNCHECKED}`)
     setSending(false)
   }
 
@@ -214,16 +206,8 @@ export function Decklists({ ladder }: { ladder: Ladder }) {
           })}
         </ul>
       )}
-      {!me && (
-        <div className="settings__row ldeck__enter">
-          <span>Players send their decklist when they join.</span>
-          {canEnter && <button type="button" className="chip chip--sm connect__primary" onClick={() => setSending(true)}>{asks ? 'Send decklist and ask to join' : 'Send decklist and join'}</button>}
-        </div>
-      )}
-      <DecklistSheet
-        open={sending} onClose={() => setSending(false)} ladder={ladder} format={format} current={me ? mine : undefined}
-        action={me ? 'Check and save' : asks ? 'Check and ask to join' : 'Check and join'} onSend={send}
-      />
+      {!me && <p className="muted ldeck__sub">Players send their decklist when they join.</p>}
+      <DecklistSheet open={sending} onClose={() => setSending(false)} ladder={ladder} format={format} current={mine} action="Check and save" onSend={send} />
       <DecklistView decklist={viewing?.decklist ?? null} player={viewing?.player ?? ''} onClose={() => setViewing(null)} />
     </div>
   )
