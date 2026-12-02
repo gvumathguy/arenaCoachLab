@@ -1,0 +1,107 @@
+/* Arena Coach Lab design tokens.
+   Base: muted blues, blacks, grays; petrol (teal) and brass (gold) as the two accents. WUBRG: standard shades (src/core/mana.ts). */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0f12;
+  --bg-raise: #12151a;
+  --surface: #161b21;
+  --surface-2: #1f262e;
+  --line: rgb(255 255 255 / 0.10);
+  --card-edge: rgb(255 255 255 / 0.14);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --field-edge: 0.22;       /* the mosaic's empty squares (BrandField) */
+  --ink: #ebe7e1;
+  --ink-muted: #9aa1aa;
+  --ink-faint: #6b727c;
+  --accent: #7b98b6;        /* muted steel blue */
+  --accent-strong: #a3bdd6;
+  --accent-ink: #0d1520;
+  --petrol: #4f8f9a;
+  --petrol-text: #6fb0bb;  /* petrol lifted for text on dark surfaces */
+  --brass: #d4b06a;
+  --on-brass: #1b1408;     /* text on a brass fill */
+  --win: #8fc0a0;
+  --loss: #d98c82;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
+  /* chart series (dataviz validator: all checks pass on --surface) */
+  --grp-games: #a3bdd6;
+  --grp-formats: var(--brass);
+  --grp-ai: #ebe7e1;
+  --grp-account: #9aa1aa;
+  --grp-lab: var(--petrol);
+  --series-1: #4f97de;
+  --series-2: #c9843f;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  /* A slightly deeper page, darker card edges and squares: cards and the mosaic
+     read as clearly as they do in dark (text stays ≥ 4.6:1 on --bg). */
+  --bg: #ebe7e0;
+  --bg-raise: #ebe7e1;
+  --surface: #fcfcfb;
+  --surface-2: #e8e9eb;
+  --card-edge: rgb(20 28 38 / 0.22);
+  --field-edge: 0.42;
+  --line: rgb(26 23 20 / 0.09);
+  --line-strong: rgb(26 23 20 / 0.18);
+  --ink: #1b1815;
+  --ink-muted: #5d5852;
+  --ink-faint: #8a847d;
+  --accent: #46698c;
+  --accent-strong: #2f5172;
+  --accent-ink: #f4f7fa;
+  --petrol: #2f6b75;
+  --petrol-text: #2f6b75;
+  --brass: #7d5f22;
+  --on-brass: #fcfcfb;
+  --win: #356b47;
+  --loss: #a5463c;
+  --shadow: 0 1px 2px rgb(26 23 20 / 0.08), 0 16px 32px -20px rgb(26 23 20 / 0.32);
+  --series-1: #3a74b0;
+  --series-2: #b06b2b;
+  --grp-games: #46698c;
+  --grp-formats: var(--brass);
+  --grp-ai: #3d4652;
+  --grp-account: #5d6670;
+  --grp-lab: var(--petrol);
+}
+
+:root {
+  --mana-w: #f4ecd0;
+  --mana-u: #4b9fe0;
+  --mana-b: #8a7b8e;
+  --mana-r: #b3261e;
+  --mana-g: #3fa862;
+  --mana-c: #b9b4aa;
+
+  --font-display: 'Urbanist', system-ui, sans-serif;
+  --font-text: 'Urbanist', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+
+  --page-max: 1200px;
+  --gutter: clamp(16px, 4vw, 40px);
+
+  /* Motion (emil animate skill) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-fast: 180ms;
+  --dur-ui: 260ms;
+}
