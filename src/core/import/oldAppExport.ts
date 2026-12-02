@@ -229,12 +229,12 @@ export async function importOldApp(
   for (const r of [...(t.deckLists ?? []), ...(t.cardsPerGame ?? [])]) if (typeof r.card_id === 'number') ids.add(r.card_id)
   await cards.resolve([...ids])
   const data = fromOldAppExport(t, cards)
-  // Games the Lab lacks, and games an earlier import saved without the opponent's cards (synced games, which
-  // have a turn-by-turn record, are never replaced).
+  // Games the Lab lacks; a game it has without the opponent's cards keeps everything it knew and gains only those.
   const have = new Map(repo.allMatches().map((m) => [m.id, m]))
-  const matches = data.matches.filter((m) => {
+  const matches = data.matches.flatMap((m) => {
     const old = have.get(m.id)
-    return !old || (!old.timeline && !old.opponentCards && !!m.opponentCards)
+    if (!old) return [m]
+    return !old.opponentCards && m.opponentCards ? [{ ...old, opponentCards: m.opponentCards }] : []
   })
   const decks = data.decks.filter((d) => !repo.getDeck(d.id) && matches.some((m) => m.deckId === d.id))
   const added = repo.importData?.({ decks, matches }) ?? 0

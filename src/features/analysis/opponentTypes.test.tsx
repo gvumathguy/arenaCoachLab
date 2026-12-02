@@ -27,10 +27,14 @@ const CARDS = [
   card(9, 'Supreme Verdict', 'Sorcery', 4, 'WU'),
   card(10, 'The Wandering Emperor', 'Legendary Planeswalker', 4, 'W'),
   card(11, 'Shock', 'Instant', 1, 'R'),
+  card(12, 'Llanowar Elves', 'Creature - Elf Druid', 1, 'G'),
+  card(13, 'Invoke Despair', 'Sorcery', 4, 'B'),
+  card(14, 'Absorb', 'Instant', 3, 'WU'),
+  card(15, 'March of Otherworldly Light', 'Instant', 1, 'W'),
 ]
 const DECK: Deck = { id: 'mine', name: 'My Pioneer deck', format: 'Pioneer', colors: ['R'], cards: [], source: 'arena' }
-const MIDRANGE = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder']
-const CONTROL = ['No More Lies', 'Memory Deluge', 'Supreme Verdict', 'The Wandering Emperor']
+const MIDRANGE = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder', 'Llanowar Elves', 'Invoke Despair']
+const CONTROL = ['No More Lies', 'Memory Deluge', 'Supreme Verdict', 'The Wandering Emperor', 'Absorb', 'March of Otherworldly Light']
 let day = 1
 const game = (p: Partial<MatchResult>): MatchResult => ({ id: `g${day}`, matchId: p.id ?? `g${day}`, deckId: 'mine', playedAt: `2026-11-${String(day++).padStart(2, '0')}T10:00:00Z`, won: true, opponentColors: [], onPlay: true, turns: 7, bo: 'Bo1', gameNo: 1, opponentName: 'Rival#12345', ...p })
 const GAMES: MatchResult[] = [
@@ -40,8 +44,8 @@ const GAMES: MatchResult[] = [
   game({ id: 'old', opponentColors: ['U'] }), // saved before the cards shown were kept
   game({ id: 'none' }),
   // A Bo3 against a control deck no archetype names: lost game 1, won game 2 after sideboarding.
-  game({ id: 'bo3', matchId: 'bo3', bo: 'Bo3', won: false, opponentColors: ['W', 'U'], opponentCards: CONTROL.slice(0, 2) }),
-  game({ id: 'bo3-g2', matchId: 'bo3', bo: 'Bo3', gameNo: 2, postBoard: true, opponentColors: ['W', 'U'], opponentCards: CONTROL.slice(2), sideboard: { in: ['Duress'], out: ['Shock'] } }),
+  game({ id: 'bo3', matchId: 'bo3', bo: 'Bo3', won: false, opponentColors: ['W', 'U'], opponentCards: CONTROL.slice(0, 3) }),
+  game({ id: 'bo3-g2', matchId: 'bo3', bo: 'Bo3', gameNo: 2, postBoard: true, opponentColors: ['W', 'U'], opponentCards: CONTROL.slice(3), sideboard: { in: ['Duress'], out: ['Shock'] } }),
 ]
 const cards = new InMemoryCardService(CARDS)
 const services = () => ({ ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), decks: new InMemoryDeckRepository([DECK], GAMES), cards })
@@ -52,13 +56,14 @@ describe('opponent decks on synced games', () => {
   it('Games tab: the archetype name with the type under it, else the type, else the colors', async () => {
     renderApp('/app/analysis/games', services())
     const t = await screen.findByRole('table', { name: /every game/i })
+    await within(t).findAllByText('White-Blue Control') // the card list has loaded
     const cells = within(t).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2])
-    // Newest first.
-    expect(cells.map((c) => c.textContent)).toEqual(['White-Blue Control', 'White-Blue Control', 'Unknown deck', 'Mono-Blue', 'Mono-Red', 'Green-Black Midrange', 'The Rock (Golgari Control)Green-Black Midrange'])
+    // Newest first; the deck, then who it was (without Arena's #number), small.
+    expect(cells.map((c) => c.querySelector('.a-opp__deck')!.textContent)).toEqual(['White-Blue Control', 'White-Blue Control', 'Unknown deck', 'Mono-Blue', 'Mono-Red', 'Green-Black Midrange', 'The Rock (Golgari Control)Green-Black Midrange'])
     expect(cells.at(-1)!.querySelector('.opp-name__type')).toHaveTextContent('Green-Black Midrange')
-    // A row's link names the deck, never the opponent's screen name.
+    for (const c of cells) expect(c.querySelector('.a-opp__who')).toHaveTextContent(/^Rival$/)
+    // A row's link names the deck.
     expect(within(t).getAllByRole('link').at(-2)).toHaveAccessibleName(/vs Green-Black Midrange/)
-    expect(t).not.toHaveTextContent('Rival')
   })
 
   it('Matchups tab: says how decks without an archetype name are labelled', async () => {

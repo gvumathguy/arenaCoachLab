@@ -7,18 +7,26 @@ import type { ManaColor } from '../models'
 /** What labelling an opponent needs to know about a card (the bundled list has it). */
 export interface CardFacts { typeLine?: string; manaValue?: number; colors?: readonly ManaColor[] }
 
-/** Distinct known nonland cards needed before a style is named; below this the deck stays colors only. */
-export const MIN_STYLE_CARDS = 4
+/**
+ * Distinct known nonland cards needed before a style is named; below this the
+ * deck stays colors only. What an opponent shows is a skewed sample (cheap
+ * cards and answers come out first), so a handful isn't enough.
+ */
+export const MIN_STYLE_CARDS = 6
 
 const front = (c: CardFacts) => (c.typeLine ?? '').split(' // ')[0]
 const avg = (cs: CardFacts[]) => (cs.length ? cs.reduce((s, c) => s + Math.min(c.manaValue ?? 0, 8), 0) / cs.length : 0)
 
 /**
- * The style the cards point to, or null when fewer than MIN_STYLE_CARDS are known:
+ * The style the cards point to, or null when fewer than MIN_STYLE_CARDS are
+ * known or they don't say:
  * - half or more are creatures: Aggro when they average under 2.5 mana, else Midrange;
  * - 30–50% creatures: Midrange, unless everything averages 2 mana or less: then
  *   Tempo when most of the other cards are instants, else Aggro;
- * - fewer creatures: Control, or Aggro (burn) when everything averages under 2 mana.
+ * - fewer creatures: Control when the cards average 2 mana or more and at least
+ *   half the others are instants, sorceries or planeswalkers. Cheaper than that
+ *   could be burn or a bigger deck's removal, and a pile of artifacts and
+ *   enchantments isn't a control deck: no style.
  */
 export function inferStyle(seen: readonly string[], cardOf: (name: string) => CardFacts | undefined): DeckStyle | null {
   const known = [...new Set(seen.map((n) => n.trim().toLowerCase()))]
@@ -34,5 +42,6 @@ export function inferStyle(seen: readonly string[], cardOf: (name: string) => Ca
     if (cheap > 2) return 'Midrange'
     return others.filter((c) => /\bInstant\b/.test(front(c))).length * 2 >= others.length ? 'Tempo' : 'Aggro'
   }
-  return cheap < 2 ? 'Aggro' : 'Control'
+  const spells = others.filter((c) => /\b(Instant|Sorcery|Planeswalker)\b/.test(front(c))).length
+  return cheap >= 2 && spells * 2 >= others.length ? 'Control' : null
 }

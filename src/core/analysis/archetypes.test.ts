@@ -52,9 +52,21 @@ describe('classifyOpponent', () => {
     expect(classifyOpponent(['Fatal Push', 'Thoughtseize', 'Sheoldred, the Apocalypse'], 'Pioneer', INDEX, ['B', 'R'])).toBeNull()
   })
 
-  it('breaks a tie by the archetype that is exactly the colors shown', () => {
-    // Only black cards seen: of the two black decks, the mono-black one.
-    expect(classifyOpponent(['Fatal Push', 'Thoughtseize'], 'Pioneer', INDEX, ['B'])?.name).toBe('Mono Black Control')
+  it('never names a deck from two staples several archetypes share, whatever the colors', () => {
+    // Only black cards seen, and one of the two black decks is mono-black: still not enough.
+    expect(classifyOpponent(['Fatal Push', 'Thoughtseize'], 'Pioneer', INDEX, ['B'])).toBeNull()
+  })
+
+  it('breaks a tie of three or more cards by the archetype that is exactly the colors shown', () => {
+    const shared = ['Fatal Push', 'Thoughtseize', 'Bitter Triumph']
+    const index: ArchetypeIndex = { ...INDEX, formats: { Pioneer: [
+      { name: 'Mono Black Aggro', colors: ['B'], style: 'Aggro', cards: [...shared, 'Knight of the Ebon Legion'] },
+      { name: 'Rakdos Aggro', colors: ['B', 'R'], style: 'Aggro', cards: [...shared, 'Bloodtithe Harvester'] },
+    ] } }
+    expect(classifyOpponent(shared, 'Pioneer', index, ['B'])?.name).toBe('Mono Black Aggro')
+    expect(classifyOpponent(shared.slice(0, 2), 'Pioneer', index, ['B'])).toBeNull()
+    // No colors known: nothing to break the tie with.
+    expect(classifyOpponent(shared, 'Pioneer', index)).toBeNull()
   })
 
   it('lets one off-color card through (a splash, a hybrid, a stolen card) when three signature cards were seen', () => {
@@ -63,6 +75,10 @@ describe('classifyOpponent', () => {
     expect(classifyOpponent([...mono, 'Shock'], 'Pioneer', INDEX, ['B', 'R'], cardOf)?.name).toBe('Mono Black Control')
     // Two red cards: a red-black deck, which the list doesn't have.
     expect(classifyOpponent([...mono, 'Shock', 'Lightning Strike'], 'Pioneer', INDEX, ['B', 'R'], cardOf)).toBeNull()
+    // One gold card that adds two colors is not a splash.
+    expect(classifyOpponent([...mono, 'Lightning Helix'], 'Pioneer', INDEX, ['W', 'B', 'R'], cardOf)).toBeNull()
+    // A card the list doesn't know might be off-color too: with the red one, that's two.
+    expect(classifyOpponent([...mono, 'Shock', 'Card #99999'], 'Pioneer', INDEX, ['B', 'R'], cardOf)).toBeNull()
     // Two signature cards aren't enough to overlook a color.
     expect(classifyOpponent(['Sheoldred, the Apocalypse', 'Invoke Despair', 'Shock'], 'Pioneer', INDEX, ['B', 'R'], cardOf)).toBeNull()
   })
@@ -74,8 +90,13 @@ describe('classifyOpponent', () => {
 
   it("names a deck from the one card it is named after", () => {
     expect(classifyOpponent(['Arclight Phoenix'], 'Pioneer', INDEX)?.name).toBe('Arclight Phoenix')
-    expect(classifyOpponent(['Greasefang, Okiba Boss'], 'Pioneer', INDEX)?.name).toBe('Greasefang Parhelion')
     expect(classifyOpponent(['Indomitable Creativity'], 'Pioneer', INDEX)?.name).toBe('Creativity')
+    // Part of a card's name isn't enough: a sibling card ("Niv-Mizzet, Supreme" for "Niv-Mizzet Reborn") would name the deck.
+    expect(classifyOpponent(['Greasefang, Okiba Boss'], 'Pioneer', INDEX)).toBeNull()
+    expect(classifyOpponent(['Greasefang, Okiba Boss', 'Parhelion II'], 'Pioneer', INDEX)?.name).toBe('Greasefang Parhelion')
+    const niv: ArchetypeIndex = { ...INDEX, formats: { Pioneer: [{ name: 'Niv-Mizzet Reborn', colors: [], style: 'Midrange', cards: ['Niv-Mizzet Reborn', 'Niv-Mizzet, Supreme', 'Bring to Light'] }] } }
+    expect(classifyOpponent(['Niv-Mizzet, Supreme'], 'Pioneer', niv)).toBeNull()
+    expect(classifyOpponent(['Niv-Mizzet Reborn'], 'Pioneer', niv)?.name).toBe('Niv-Mizzet Reborn')
     // Any other single card of theirs still isn't enough.
     expect(classifyOpponent(['Fiery Impulse'], 'Pioneer', INDEX)).toBeNull()
     expect(classifyOpponent(['Parhelion II'], 'Pioneer', INDEX)).toBeNull()
@@ -97,6 +118,8 @@ describe('classifyOpponent', () => {
 
 // Card facts as the bundled list has them.
 const FACTS: Record<string, CardFacts> = {
+  'lightning helix': { typeLine: 'Instant', manaValue: 2, colors: ['R', 'W'] },
+  'graveyard trespasser': { typeLine: 'Creature - Human Werewolf', manaValue: 3, colors: ['B'] },
   'shock': { typeLine: 'Instant', manaValue: 1, colors: ['R'] },
   'lightning strike': { typeLine: 'Instant', manaValue: 2, colors: ['R'] },
   'fatal push': { typeLine: 'Instant', manaValue: 1, colors: ['B'] },
@@ -136,7 +159,7 @@ describe('labelOpponents', () => {
 
   it('gives an opponent no archetype matches a generic type: colors and the style their cards point to', () => {
     // No signature cards among these: bigger creatures with removal.
-    const shown = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder', 'Llanowar Elves']
+    const shown = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder', 'Llanowar Elves', 'Invoke Despair']
     const [g] = labelOpponents([game({ opponentCards: shown })], INDEX, () => 'Pioneer', cardOf)
     expect(g.opponentArchetype).toBeUndefined() // never an invented archetype name
     expect(g.opponentDeckType).toBe('Green-Black Midrange')
@@ -145,18 +168,20 @@ describe('labelOpponents', () => {
 
   it('judges the style of a Bo3 opponent on every game, and a format with no list (Historic) too', () => {
     const games = [
-      game({ id: 'm-g1', matchId: 'm', opponentCards: ['Glissa Sunslayer', 'Mosswood Dreadknight'] }),
-      game({ id: 'm-g2', matchId: 'm', opponentCards: ['Sheoldred, the Apocalypse', 'Tear Asunder'] }),
+      game({ id: 'm-g1', matchId: 'm', opponentCards: ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Llanowar Elves'] }),
+      game({ id: 'm-g2', matchId: 'm', opponentCards: ['Sheoldred, the Apocalypse', 'Tear Asunder', 'Invoke Despair'] }),
     ]
     expect(labelOpponents(games, INDEX, () => 'Historic', cardOf).map((g) => g.opponentDeckType)).toEqual(['Green-Black Midrange', 'Green-Black Midrange'])
   })
 
-  it('stays colors only when too few cards were seen to say, in Limited, and without card facts', () => {
-    const few = game({ id: 'f', opponentCards: ['Glissa Sunslayer', 'Tear Asunder'] })
-    const limited = game({ id: 'l', opponentCards: ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder'] })
-    const out = labelOpponents([few, limited], INDEX, (g) => (g.id === 'l' ? 'Limited' : 'Pioneer'), cardOf)
-    expect(out.map((g) => g.opponentDeckType)).toEqual([undefined, undefined])
-    expect(out.map(opponentLabel)).toEqual(['Green-Black', 'Green-Black'])
+  it('stays colors only when too few cards were seen to say, in Limited and Brawl, and without card facts', () => {
+    const six = ['Glissa Sunslayer', 'Mosswood Dreadknight', 'Sheoldred, the Apocalypse', 'Tear Asunder', 'Llanowar Elves', 'Invoke Despair']
+    const few = game({ id: 'f', opponentCards: six.slice(0, 5) })
+    const limited = game({ id: 'l', opponentCards: six })
+    const brawl = game({ id: 'b', opponentCards: six })
+    const out = labelOpponents([few, limited, brawl], INDEX, (g) => (g.id === 'l' ? 'Limited' : g.id === 'b' ? 'Brawl' : 'Pioneer'), cardOf)
+    expect(out.map((g) => g.opponentDeckType)).toEqual([undefined, undefined, undefined])
+    expect(out.map(opponentLabel)).toEqual(['Green-Black', 'Green-Black', 'Green-Black'])
     expect(labelOpponents([limited], INDEX, () => 'Pioneer')[0]).toBe(limited)
   })
 

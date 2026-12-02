@@ -13,6 +13,13 @@ describe('export', () => {
     // A label with no type under it is the generic type (demo data): not an archetype name.
     expect(row).toBe('2026-11-20,Ember Rush,Standard,,Bo3,2,win,,play,,,"Red, ""fast"" decks",8,11.5')
   })
+  it('keeps a spreadsheet from running a cell as a formula (screen names come from the log)', () => {
+    const evil = (opponentName: string) => toCsv([{ ...g, opponentName, opponentArchetype: undefined }], FIXTURE_DECKS).trim().split('\n')[1]
+    expect(evil('=HYPERLINK("http://x","y")#1234')).toContain(',"\'=HYPERLINK(""http://x"",""y"")#1234",')
+    for (const start of ['+', '-', '@', '\t', '\r']) expect(evil(`${start}cmd`)).toContain(`,'${start}cmd,`)
+    // Numbers stay numbers, ordinary names stay as they are.
+    expect(evil('Rival#1')).toContain(',Rival#1,,Mono-Red,8,11.5')
+  })
   it('writes JSON that parses back', () => {
     const parsed = JSON.parse(toJson([g], FIXTURE_DECKS))
     expect(parsed).toHaveLength(1)

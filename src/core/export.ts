@@ -24,8 +24,9 @@ function row(g: MatchResult, decks: readonly Deck[]) {
   }
 }
 
+/** A CSV cell. Text that a spreadsheet would run as a formula (screen names come from the log) gets a leading apostrophe. */
 const cell = (v: string | number) => {
-  const s = String(v)
+  const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v)
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
