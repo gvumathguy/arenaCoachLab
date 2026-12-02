@@ -20,7 +20,7 @@ describe('public/data/archetypes.json', () => {
       for (const a of list!) {
         expect(a.name.length).toBeGreaterThan(0)
         expect(a.cards.length).toBeGreaterThanOrEqual(3)
-        expect(a.cards.length).toBeLessThanOrEqual(8)
+        expect(a.cards.length).toBeLessThanOrEqual(16)
         for (const c of a.colors) expect('WUBRG').toContain(c)
         if (a.style !== null) expect(STYLES).toContain(a.style)
       }

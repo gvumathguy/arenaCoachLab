@@ -4,7 +4,10 @@
 .sheet__panel--wide { width: min(760px, 100%); }
 .sheet__panel:focus { outline: none; }
 .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.sheet__head h2 { margin: 0; font-size: 22px; }
+.sheet__head h2 { margin: 0; font-size: 22px; min-width: 0; overflow-wrap: anywhere; }
+/* One column that never grows past the panel (a long name, a wide select). */
+.sheet__panel { grid-template-columns: minmax(0, 1fr); }
+.sheet__panel .field select { min-width: 0; max-width: 100%; }
 .sheet__x { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; border-radius: 999px; color: var(--ink-muted); }
 .sheet__x:focus-visible { outline: 2px solid var(--petrol); }
 @media (hover: hover) { .sheet__x:hover { background: var(--surface-2); color: var(--ink); } }

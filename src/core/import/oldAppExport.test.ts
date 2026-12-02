@@ -85,11 +85,36 @@ describe('importing the old app’s export', () => {
     const [g1, g2] = repo.getMatch('old-1')
     expect(g1).toMatchObject({ id: 'old-1', gameNo: 1, bo: 'Bo3', won: true, onPlay: true, turns: 7, gameTurns: 14, keptCards: 7, landsInOpener: 3, opponentName: 'Rival', opponentColors: ['R'], drawn: ['Jace Beleren'], minutes: 12 })
     expect(g2).toMatchObject({ id: 'old-1-g2', postBoard: true, keptCards: 6, onPlay: false })
+    // The cards the opponent showed come along, so these games get a deck name or type too.
+    expect(g1.opponentCards).toEqual(['Lightning Strike'])
+    expect(g2.opponentCards).toBeUndefined()
     expect(repo.getDeck('deck-theorist')).toMatchObject({ name: 'The Theorist', format: 'Pioneer', colors: ['U'] })
     expect(repo.getDeck('deck-theorist')!.cards[0]).toMatchObject({ name: 'Jace Beleren', count: 4 })
     expect(repo.allMatches().find((m) => m.id === 'synced-1')!.timeline).toBeDefined()
     // Importing again adds nothing.
     expect((await importOldApp(t, cards, repo)).added).toBe(0)
+  })
+  it('gives games imported before the opponent’s cards were kept their cards on a second import', async () => {
+    const z = await zip({ 'x/json/games.json': JSON.stringify(games), 'x/json/decks.json': JSON.stringify(decks), 'x/json/deck_lists.json': JSON.stringify(deckLists), 'x/json/cards_per_game.json': JSON.stringify(cardsPerGame) })
+    const t = await readOldAppExport([{ name: 'arena-coach-export-2026-12-01.zip', bytes: z }])
+    const repo = new InMemoryDeckRepository([], [])
+    await importOldApp(t, cards, repo)
+    // As an earlier build saved them: no cards.
+    const before = repo.allMatches().map((m) => ({ ...m, opponentCards: undefined }))
+    const older = new InMemoryDeckRepository(repo.listDecks(), before)
+    expect(older.getMatch('old-1')[0].opponentCards).toBeUndefined()
+    expect((await importOldApp(t, cards, older)).added).toBe(0)
+    expect(older.getMatch('old-1')[0].opponentCards).toEqual(['Lightning Strike'])
+    expect(older.allMatches()).toHaveLength(before.length)
+  })
+  it('adds the cards to a synced game that ended before turn 1 without losing what the Sync knew', async () => {
+    const z = await zip({ 'x/json/games.json': JSON.stringify(games), 'x/json/decks.json': JSON.stringify(decks), 'x/json/deck_lists.json': JSON.stringify(deckLists), 'x/json/cards_per_game.json': JSON.stringify(cardsPerGame) })
+    const t = await readOldAppExport([{ name: 'arena-coach-export-2026-12-01.zip', bytes: z }])
+    // A concession at the mulligan prompt: no turns, no timeline.
+    const synced = { id: 'old-1', matchId: 'old-1', deckId: 'deck-theorist', playedAt: '2026-11-30T20:12:00Z', won: true, opponentColors: ['R' as const], onPlay: true, turns: 0, endReason: 'Concede', eventId: 'Traditional_Ladder', sideboard: { in: ['Duress'], out: ['Shock'] } }
+    const repo = new InMemoryDeckRepository([], [synced])
+    await importOldApp(t, cards, repo)
+    expect(repo.getMatch('old-1')[0]).toEqual({ ...synced, opponentCards: ['Lightning Strike'] })
   })
   it('says what to choose when the file isn’t the export', async () => {
     await expect(readOldAppExport([{ name: 'notes.json', bytes: new TextEncoder().encode('[]') }])).rejects.toThrow(/Export my data/)

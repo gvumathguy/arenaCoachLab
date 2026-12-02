@@ -1,6 +1,6 @@
 # Where things stand (handoff, 2026-12-02)
 
-Read this, `CLAUDE.md`, `docs/PARITY.md`, `docs/PLAY_RULES.md` and `docs/SWAP_PLAN.md` first.
+Read this, `CLAUDE.md`, `docs/PARITY_AUDIT.md` (the full live-vs-Lab audit, 712 behaviours), `docs/PLAY_RULES.md` and `docs/SWAP_PLAN.md` first.
 Work delegation-first (`.claude/skills/sss-team/SKILL.md`): ship each change as soon as it
 passes, small changes skip the agents, clean up branches and copies after every merge.
 
@@ -16,21 +16,55 @@ passes, small changes skip the agents, clean up branches and copies after every 
 6. Branch deletion on GitHub is blocked from cloud sessions; the Lab repo now deletes merged
    branches itself. Delete local worktrees and scratch clones yourself.
 
-## Queue
-- **Ladders** (task in progress): steps 1–2 shipped (#60: rules, service, saving, permissions).
-  Step 3 (page split into `src/features/ladders/parts/`, join-request approve/decline, Create
-  ladder) — see the latest ladder PR. Step 4: 3–4 builders in parallel on full settings and
-  phases; results, disputes, edit/delete, raise to mods; organizer tools (mods, pause, lock,
-  late penalty, weekly limit, removal); results page with winners and a Discord recap preview.
-  Discord posting and any backend wait for the user's go-ahead.
-- **Ads** (next big project after ladders and Discord): best places for banner ads.
-- **Swap**: decisions listed at the end of `docs/SWAP_PLAN.md` are open with the user.
-- **Testing checklist** the user is working down: 1 numbers ✔, 2 real sessions ✔, 3 every game
-  type (fixes shipped; some cases need real log lines), 4 a real draft (also confirms the draft
-  pop-up stays on top over Arena), 5 everyday use, 6 a Mac.
-- Not started, needs the user's explicit go-ahead (writes to the live Firebase project): the
-  backend (sign-in, Firestore, RevenueCat, Coach, social, admin).
+## Decisions from the owner (2026-12-02, second session)
+- Mana screw on the format chart stays brass.
+- Backend: build the real services (sign-in, Firestore in the live shape, RevenueCat, Coach) and
+  test them against the Firebase **emulator only**. The setting that uses them stays off; no reads,
+  writes or deploys against the live project. (SWAP_PLAN 3.1, 3.2)
+- Phone stores: order is backend, then the swap, then store apps as their own project. Assume the
+  app will be on both stores; unpublish nothing meanwhile. Which listings are live is unknown.
+- Ads: reference research and 2-3 placement mockups only; build nothing until the owner picks.
+- Deck tracker during games and card ideas: build now (the swap itself is not imminent).
+- The real-game tests (checklist items 3-6) wait; the owner comes back to them.
+- Opponent decks: always the MTGTop8 archetype name when the cards fit, and always the deck type
+  as colors + style (aggro, control, midrange, tempo...) too.
+- Measure whether agents and the brain pay off: `docs/PR_METRICS.md` now has a Tokens column
+  (each agent's token count from its completion notice). Keep filling it in.
 
-## Open questions with the user
-- Mana screw on the format chart stays brass (recommended) or goes red?
-- Which phone store listings are live (swap plan)?
+## Queue (from `docs/PARITY_AUDIT.md`; nothing here needs the owner)
+In progress when this was written (one branch each, builders in worktrees):
+- `claude/archetype-names`: opponent names and types everywhere; Sideboard tab bug.
+- `claude/sync-gaps`: sync on open, stuck folder, folder with no log yet, visible auto-sync
+  errors, tests for `BrowserLogSource`.
+- `claude/ladders-member`: Join/Ask/Leave/Cancel, Bo3 always 2-0 bug, confirm/dispute and mod
+  rulings, results from the Arena log.
+- `claude/real-runs-commanders`: Limited runs and Brawl commanders from real games, Brawl decks
+  reachable, Timeless/Other tabs, Brawl variants, streak by matches.
+
+Next, in this order:
+1. Ladders organizer side: all 16 settings and Edit ladder (live defaults: Bo3), start/pause/lock,
+   mods, remove, delete, decklists, results page with a Discord recap preview (no posting).
+2. First-run tutorial (live's six steps, shown automatically) and the first-sync checklist; the
+   Sync button in every section header.
+3. Filters on the dashboard, deck and format pages (period, Bo1/Bo3, queue, deck, set), and the
+   missing Analysis periods (this month, seasons, custom range).
+4. Deck tracker during games; card ideas and the deck page gaps (suggested list with swaps, key
+   cards, per-card win rate, mana curve, version history, deck Matchups).
+5. The missing analysis cards (audit part 2, gap 5), next-steps rules, export as live's 7 tables
+   with the CSV formula guard.
+6. Settings gaps (System theme, display size, season day, Discord name, version label); site pages
+   (about, contact, support, privacy, terms, privacy choices, guides, 404, manifest, og tags);
+   routes so `/app`, `/p/<id>`, `/l/<id>` keep working.
+7. Draft overlay: ratings for sets not bundled, fuller ranking, up to three builds, Choose your set.
+8. Backend against the emulator (decision above): auth, repository in the live shape, Coach with
+   server quota and safety, support tickets, blocking, admin tools, ladders and sharing for real.
+9. Ads: mockups only. Swap plan: update section 6 item 7 with the phone-store decision.
+
+## Open questions with the owner
+- **Paywall:** the Lab locks Analysis tabs (Matchups, Mana & hands, Cards, Sideboard) and older
+  replays behind Pro; the live app says every stat and analysis is free. Keep the Lab's paywall or
+  make them free as live? Left as is until answered.
+- Sign-in: live requires a login; the Lab is open signed-out with a guest mode. Which at the swap?
+- New plan ids (`mtgac_pro_*`, `mtgac_procoach_*`) are unknown to the live purchase handling, and
+  ad-free can't be bought on the Lab's Plans page: confirm the plan line-up.
+- Other swap decisions: end of `docs/SWAP_PLAN.md`.

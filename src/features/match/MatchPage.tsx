@@ -8,6 +8,8 @@ import { ProLock } from '../account/ProLock'
 import { ReplayView } from './ReplayView'
 import { PageHeader } from '../../components/PageHeader'
 import { ManaPips } from '../../components/ManaPips'
+import { OpponentName } from '../../components/OpponentName'
+import { opponentLabel } from '../../core/analysis/formatProfile'
 import './match.css'
 
 const DAY = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -33,6 +35,10 @@ export function MatchPage() {
   const left = outcome === 'win' && wins <= losses ? 'opponent left' : outcome === 'loss' && wins >= losses && wins + losses > 0 ? 'you left' : undefined
   const tl = g.timeline
   const oppColors = [...new Set(games.flatMap((x) => x.opponentColors))]
+  // The title names their deck; when nothing of it was seen, who they were.
+  const opp = { ...games[0], opponentColors: oppColors }
+  const deckKnown = !!opp.opponentArchetype || !!opp.opponentDeckType || oppColors.length > 0
+  const who = games[0].opponentName?.split('#')[0]
   const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
   const { replay, loading } = useReplay(g.id)
   const own = useDataSource() === 'player'
@@ -46,12 +52,13 @@ export function MatchPage() {
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
       <PageHeader
         tint={won ? 'win' : outcome === 'draw' ? 'petrol' : 'loss'}
-        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{outcome === 'draw' && !wins && !losses ? '' : ` ${wins}–${losses}${draws ? `–${draws}` : ''}`}{left ? ` (${left})` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
+        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{outcome === 'draw' && !wins && !losses ? '' : ` ${wins}–${losses}${draws ? `–${draws}` : ''}`}{left ? ` (${left})` : ''} vs {deckKnown ? <OpponentName name={opponentLabel(opp)} type={opp.opponentDeckType} /> : who ?? 'opponent'}</>}
       >
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>
           <span className="pill">{DAY.format(new Date(games[0].playedAt))}</span>
           <span className="pill">{deck.name}</span>
+          {deckKnown && who && <span className="pill">Opponent {who}</span>}
           {oppColors.length > 0 && <span className="pill matchp__opp">They showed <ManaPips colors={oppColors} size={14} /></span>}
         </div>
       </PageHeader>

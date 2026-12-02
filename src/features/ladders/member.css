@@ -1,0 +1,80 @@
+/* --- Player side (JoinLeave, Results, ResultsInbox, ModDisputes, Matches) --- */
+
+/* Text inside a ladder sheet. */
+.ladder-sheet__p { margin: 0; line-height: 1.5; }
+.ladder-sheet__note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.ladder-sheet__link { color: var(--petrol-text); font-size: 15px; justify-self: start; }
+
+/* An either-or choice: radios drawn as one segmented control. */
+.ladder-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--space-2); }
+.ladder-choice legend, .ladder-picks legend { padding: 0; font-size: 14px; color: var(--ink-muted); margin-bottom: var(--space-2); }
+.ladder-choice__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line-strong); border-radius: var(--radius-s); overflow: hidden; }
+.ladder-choice__opt { position: relative; display: grid; min-width: 0; cursor: pointer; }
+.ladder-choice__opt + .ladder-choice__opt { border-left: 1px solid var(--line-strong); }
+.ladder-choice__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ladder-choice__opt span { display: grid; place-items: center; min-height: 44px; padding: 0 var(--space-3); text-align: center; background: var(--bg-raise); color: var(--ink); overflow-wrap: anywhere; transition: background-color var(--dur-fast) ease; }
+.ladder-choice__opt input:checked + span { background: color-mix(in srgb, var(--petrol) 26%, var(--surface)); font-weight: 600; }
+.ladder-choice__opt input:focus-visible + span { outline: 2px solid var(--petrol); outline-offset: -2px; }
+
+/* Matches from your log to pick from, and "by hand". */
+.ladder-picks { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--space-2); }
+.ladder-pick { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); cursor: pointer; min-height: 44px; }
+.ladder-pick input { margin: 3px 0 0; width: 18px; height: 18px; flex: none; accent-color: var(--petrol); }
+.ladder-pick__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ladder-pick__sub { font-size: 14px; color: var(--ink-muted); }
+.ladder-pick.is-off { cursor: default; }
+.ladder-pick.is-off .ladder-pick__text > span:first-child { color: var(--ink-muted); }
+
+/* Lists that need you: found in your log, to sort out, to confirm, disputed. */
+.ladder-inbox { display: grid; gap: var(--space-2); }
+.ladder-inbox__sub { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.ladder-item { grid-template-columns: minmax(0, 1fr); }
+.ladder-item__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.ladder-item__sub { font-size: 14px; color: var(--ink-muted); }
+.ladder-item__pick { margin-top: var(--space-2); max-width: 320px; }
+.ladder-item__pick select { min-width: 0; max-width: 100%; }
+.ladder-item__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; min-width: 0; }
+/* A long name wraps inside its button instead of pushing it out of the card. */
+.ladder-item__actions .chip { max-width: 100%; min-width: 0; padding-block: 6px; text-align: left; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  .ladder-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ladder-item__actions { max-width: 440px; }
+}
+
+/* A row of the Matches panel: the whole row opens the match. */
+.ladder-row { display: flex; align-items: stretch; gap: var(--space-1); border-radius: var(--radius-s); background: var(--surface-2); min-width: 0; }
+.ladder-row.is-mine { background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.ladder-row--skipped { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ladder-row__main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); min-height: 44px; cursor: pointer; border-radius: var(--radius-s); }
+.ladder-row__main:focus-visible, .ladder-row__edit:focus-visible { outline: 2px solid var(--petrol); outline-offset: -2px; }
+.ladder-row__text { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; }
+.ladder-row__line { font-size: 15px; overflow-wrap: anywhere; }
+.ladder-row__beat, .ladder-row__sub { color: var(--ink-muted); }
+.ladder-row__sub { font-size: 14px; overflow-wrap: anywhere; }
+.ladder-row__score { flex: none; font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink-muted) 14%, transparent); color: var(--ink); }
+.ladder-row__edit { all: unset; box-sizing: border-box; flex: none; width: 44px; display: grid; place-items: center; cursor: pointer; color: var(--ink-muted); border-radius: var(--radius-s); }
+@media (hover: hover) {
+  .ladder-row__main:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .ladder-row__edit:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+}
+.ladder-skipped__h { margin-top: var(--space-4); margin-bottom: var(--space-2); }
+
+/* Whether a match counts: its mark, and the box at the top of its popout. */
+.ladder-mark { --mark: var(--ink-muted); flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px; color: var(--mark); background: color-mix(in srgb, var(--mark) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark) 55%, transparent); }
+.ladder-mark--counts { --mark: var(--win); }
+.ladder-mark--waiting { --mark: var(--accent-strong); }
+.ladder-mark--disputed { --mark: var(--warn); }
+.ladder-why { --mark: var(--ink-muted); display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-s); border-left: 3px solid var(--mark); background: color-mix(in srgb, var(--mark) 8%, var(--surface)); }
+.ladder-why--counts { --mark: var(--win); }
+.ladder-why--waiting { --mark: var(--accent-strong); }
+.ladder-why--disputed { --mark: var(--warn); }
+.ladder-why__h { margin: 0 0 2px; font-size: 16px; }
+.ladder-why__p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+/* A match's games, one line each. */
+.ladder-games { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.ladder-games li { padding: var(--space-3); border-radius: var(--radius-s); background: var(--surface-2); line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ladder-choice__opt span { transition: none; }
+}
