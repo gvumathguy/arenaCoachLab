@@ -1,0 +1,1165 @@
+rules_version = '2';
+
+// Arena Coach
+// - A signed-in user can read/write only under users/{uid}.
+// - users/{uid}/coachUsage/** is server-only (Cloud Functions / Admin SDK bypass rules).
+// - Entitlement fields on users/{uid} are server-only (mirrored from the RevenueCat webhook),
+//   and so are granted export credits. The owner may only: start the one-time trial
+//   (users/{uid}.trial, once), and spend one export credit while creating its
+//   users/{uid}/exports/{id} record (append-only). See docs/REVENUECAT_SETUP.md.
+// - "Free Users" (testers who check out in the RevenueCat sandbox): a verified user may
+//   query only the docs whose Names array holds their own email; nobody lists or writes.
+// - coachThreads are written by the askCoach function; the client may read and delete them.
+// - Admin dashboard (docs/ADMIN.md): admins/{uid} is the allow list (console-only); an admin is
+//   a signed-in user with a verified email equal to their admins doc's email. adminStats is
+//   readable by admins only; the pipeline's own collections are server-only. Clients write
+//   presence/{uid}, analyticsDays/{day}_{uid} and errorReports (size-capped); only admins
+//   read or count them. Support tickets: see supportTickets below (admins may also start a
+//   thread with any user; their admin-only notes live in adminTicketNotes/**). Admins may list (count)
+//   users, arenaMatches and coachUsage, and set users/{uid}.supportUnread. crashIssues
+//   (crash groups' state and note) are read and written by admins only.
+// - Blocked accounts (Admin › Trouble makers › Block): blocked/{uid}, written by admins only
+//   (never their own uid); the user may get their own doc. A blocked user can't create
+//   support tickets or messages, write a shared profile, or write decks, matches, syncs or
+//   anything else under users/{uid} (deletes still work), and their shared profile isn't
+//   readable. Reads of their own data and signing out are unaffected.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admin › Operations › Message everyone: shown to everyone signed in.
+    match /broadcast/current {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['id', 'message', 'sentAt'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 280
+        && request.resource.data.sentAt == request.time;
+    }
+
+    // Ladders (the Ladders section): admins and Organizers (organizers/{uid},
+    // set by admins) create them; everyone signed in reads them. The owner
+    // (or an admin) may only change the status. Players join themselves
+    // (open: active; invite-only: pending until the owner approves). A member
+    // reports a match against another active member; only the opponent
+    // confirms or disputes it, and the owner (or an admin) can count a
+    // disputed one or throw it out. Standings are worked out in the app from
+    // the confirmed matches, so nobody writes a rating.
+    match /organizers/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'grantedBy', 'grantedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 254
+        && request.resource.data.grantedBy == request.auth.uid
+        && request.resource.data.grantedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    function isOrganizer() {
+      return signedIn() && exists(/databases/$(database)/documents/organizers/$(request.auth.uid));
+    }
+
+    function ladderOf(lid) {
+      return get(/databases/$(database)/documents/ladders/$(lid)).data;
+    }
+
+    // The creator, an admin, or one of the ladder's mods.
+    function runsLadder(lid) {
+      return isAdmin() || ladderOf(lid).ownerUid == request.auth.uid
+        || request.auth.uid in ladderOf(lid).get('mods', []);
+    }
+
+    // The creator or an admin: deletes the ladder and picks its mods.
+    function ownsLadder(lid) {
+      return isAdmin() || ladderOf(lid).ownerUid == request.auth.uid;
+    }
+
+    function activeLadderPlayer(lid, uid) {
+      return exists(/databases/$(database)/documents/ladders/$(lid)/players/$(uid))
+        && get(/databases/$(database)/documents/ladders/$(lid)/players/$(uid)).data.status == 'active';
+    }
+
+    function validLadderSettings(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && (!('description' in d) || (d.description is string && d.description.size() <= 500))
+        && d.format in ['Standard', 'Pioneer', 'Historic', 'Timeless', 'Explorer', 'Alchemy', 'Brawl', 'Competitive Brawl', 'Limited']
+        && d.bestOf in [1, 3]
+        && d.access in ['open', 'invite']
+        && d.scoring in ['elo', 'points', 'wager']
+        && d.maxPlayers is int && d.maxPlayers >= 2 && d.maxPlayers <= 256
+        && d.endsAt is timestamp && d.endsAt > d.startsAt
+        && d.endsAt < d.startsAt + duration.value(400, 'd')
+        && (!('minRank' in d) || d.minRank == null
+            || d.minRank in ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic'])
+        && (!('maxPerOpponentWeek' in d) || (d.maxPerOpponentWeek is int
+            && d.maxPerOpponentWeek >= 0 && d.maxPerOpponentWeek <= 50))
+        && (!('latePenaltyPct' in d) || (d.latePenaltyPct is int
+            && d.latePenaltyPct >= 0 && d.latePenaltyPct <= 50))
+        && (!('requireLog' in d) || d.requireLog is bool)
+        && (!('requireDecklist' in d) || d.requireDecklist is bool)
+        && (!('decklistsPublic' in d) || d.decklistsPublic is bool)
+        && (!('joinBy' in d) || d.joinBy == null || d.joinBy is timestamp)
+        && (!('phases' in d) || (d.phases is list && d.phases.size() <= 6));
+    }
+
+    function validLadder(d) {
+      return d.keys().hasOnly(['name', 'description', 'format', 'bestOf', 'access', 'scoring', 'maxPlayers',
+                               'startsAt', 'endsAt', 'status', 'ownerUid', 'ownerName', 'createdAt',
+                               'minRank', 'maxPerOpponentWeek', 'latePenaltyPct', 'requireLog', 'requireDecklist',
+                               'decklistsPublic', 'locked', 'mods', 'joinBy', 'phases'])
+        && (!('locked' in d) || d.locked is bool)
+        && (!('mods' in d) || (d.mods is list && d.mods.size() == 0))
+        && validLadderSettings(d)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && (!('description' in d) || (d.description is string && d.description.size() <= 500))
+        && d.format in ['Standard', 'Pioneer', 'Historic', 'Timeless', 'Explorer', 'Alchemy', 'Brawl', 'Competitive Brawl', 'Limited']
+        && d.bestOf in [1, 3]
+        && d.access in ['open', 'invite']
+        && d.scoring in ['elo', 'points', 'wager']
+        && d.maxPlayers is int && d.maxPlayers >= 2 && d.maxPlayers <= 256
+        && d.startsAt is timestamp && d.endsAt is timestamp
+        && d.endsAt > d.startsAt
+        && d.endsAt < d.startsAt + duration.value(400, 'd')
+        && d.status == 'active'
+        && d.ownerUid == request.auth.uid
+        && d.ownerName is string && d.ownerName.size() <= 60
+        && d.createdAt == request.time;
+    }
+
+    // A result one of a ladder match's two players enters: one of them won,
+    // with a score that fits the ladder's best-of.
+    function validLadderResult(lid, winner, score) {
+      return winner in [resource.data.reporterUid, resource.data.opponentUid]
+        && score in (ladderOf(lid).bestOf == 3 ? ['2-0', '2-1'] : ['1-0']);
+    }
+
+    // A ladder decklist: Arena's export text and its counts.
+    function validDecklist(d) {
+      return d.keys().hasOnly(['text', 'format', 'main', 'side', 'commander', 'deckName', 'submittedAt'])
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 12000
+        && d.format in ['Standard', 'Pioneer', 'Historic', 'Timeless', 'Brawl', 'Competitive Brawl']
+        && d.main is int && d.main >= 0 && d.main <= 250
+        && d.side is int && d.side >= 0 && d.side <= 15
+        && (!('commander' in d) || (d.commander is string && d.commander.size() <= 200))
+        && (!('deckName' in d) || (d.deckName is string && d.deckName.size() <= 100))
+        && d.submittedAt == request.time;
+    }
+
+    // A ladder match's game-by-game rundown from the reporter's Arena log.
+    // One player's side of a rundown: what they did, what went wrong, advice.
+    function validPlayerNotes(p) {
+      return p is map
+        && p.keys().hasOnly(['name', 'won', 'deck', 'did', 'wrong', 'advice'])
+        && p.name is string && p.name.size() <= 60
+        && (!('won' in p) || p.won is bool)
+        && (!('deck' in p) || (p.deck is string && p.deck.size() <= 80))
+        && p.did is list && p.did.size() <= 3
+        && p.wrong is list && p.wrong.size() <= 4
+        && p.advice is list && p.advice.size() <= 4;
+    }
+
+    function validRundown(r) {
+      return r is map
+        && r.keys().hasOnly(['headline', 'games', 'context', 'deck', 'playedAt', 'arenaMatchId', 'players'])
+        && (!('players' in r) || (r.players is list && r.players.size() <= 2
+          && (r.players.size() < 1 || validPlayerNotes(r.players[0]))
+          && (r.players.size() < 2 || validPlayerNotes(r.players[1]))))
+        && r.headline is string && r.headline.size() <= 200
+        && r.games is list && r.games.size() <= 5
+        && r.context is string && r.context.size() <= 800
+        && (!('deck' in r) || (r.deck is string && r.deck.size() <= 80))
+        && (!('playedAt' in r) || r.playedAt is timestamp)
+        && (!('arenaMatchId' in r) || (r.arenaMatchId is string && r.arenaMatchId.size() <= 80));
+    }
+
+    match /ladders/{lid} {
+      allow read: if signedIn();
+      allow create: if (isAdmin() || isOrganizer()) && !isBlocked() && validLadder(request.resource.data);
+      // The owner (or an admin): the status, or the settings and constraints
+      // (Edit ladder); never the owner, the start or when it was made.
+      allow update: if signedIn() && runsLadder(lid)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['active', 'paused', 'ended'])
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locked'])
+            && request.resource.data.locked is bool)
+          || (ownsLadder(lid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mods'])
+            && request.resource.data.mods is list && request.resource.data.mods.size() <= 20)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'format',
+                'bestOf', 'access', 'scoring', 'maxPlayers', 'endsAt', 'minRank', 'maxPerOpponentWeek', 'latePenaltyPct', 'requireLog',
+                'requireDecklist', 'decklistsPublic', 'joinBy', 'phases'])
+            && validLadderSettings(request.resource.data))
+        );
+      // The creator (after removing its matches and players) or an admin.
+      allow delete: if signedIn() && ownsLadder(lid);
+
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow create: if isOwner(uid) && !isBlocked()
+          && request.resource.data.keys().hasOnly(['name', 'arenaName', 'status', 'joinedAt'])
+          && (!('arenaName' in request.resource.data)
+              || (request.resource.data.arenaName is string && request.resource.data.arenaName.size() <= 60))
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.joinedAt == request.time
+          && ladderOf(lid).status != 'ended'
+          && ladderOf(lid).get('locked', false) != true
+          // Invite-only: entries close when play starts. Open: all season.
+          && (ladderOf(lid).access == 'open' || ladderOf(lid).get('joinBy', null) == null
+              || request.time < ladderOf(lid).joinBy)
+          && request.time < ladderOf(lid).endsAt
+          && request.resource.data.status == (ladderOf(lid).access == 'open' ? 'active' : 'pending')
+          // Decklist required: the entry comes with its decklist (same batch).
+          && (ladderOf(lid).get('requireDecklist', false) != true
+              || existsAfter(/databases/$(database)/documents/ladders/$(lid)/decklists/$(uid)));
+        allow update: if signedIn() && runsLadder(lid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'active';
+        // A player's own card: their public profile's id and Discord name,
+        // and nothing else (so other players can open their profile).
+        allow update: if isOwner(uid) && !isBlocked()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shareId', 'discord'])
+          && (!('shareId' in request.resource.data)
+              || (request.resource.data.shareId is string && request.resource.data.shareId.size() <= 64))
+          && (!('discord' in request.resource.data)
+              || (request.resource.data.discord is string && request.resource.data.discord.size() <= 40));
+        // "Ready to play": an active player's own flag, at most ~an hour
+        // ahead (or switched off). Setting it needs a ladder that isn't over.
+        allow update: if isOwner(uid) && !isBlocked()
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readyUntil'])
+          && (!('readyUntil' in request.resource.data)
+              || (request.resource.data.readyUntil is timestamp
+                  && request.resource.data.readyUntil <= request.time + duration.value(65, 'm')
+                  && ladderOf(lid).status != 'ended'));
+        allow delete: if isOwner(uid) || (signedIn() && runsLadder(lid));
+      }
+
+      // A player's decklist (Arena export text). The player, the creator,
+      // mods and admins read it; everyone signed in when the ladder shows
+      // decklists to all players. The player replaces it until play starts,
+      // and again for a new phase's format.
+      match /decklists/{uid} {
+        allow read: if isOwner(uid) || (signedIn() && (runsLadder(lid)
+          || ladderOf(lid).get('decklistsPublic', false) == true));
+        allow create: if isOwner(uid) && !isBlocked() && validDecklist(request.resource.data)
+          && ladderOf(lid).status != 'ended' && request.time < ladderOf(lid).endsAt;
+        allow update: if isOwner(uid) && !isBlocked() && validDecklist(request.resource.data)
+          && ladderOf(lid).status != 'ended' && request.time < ladderOf(lid).endsAt
+          && ((ladderOf(lid).get('joinBy', null) != null && request.time < ladderOf(lid).joinBy)
+              || request.resource.data.format != resource.data.format);
+        allow delete: if isOwner(uid) || (signedIn() && runsLadder(lid));
+      }
+
+      match /matches/{mid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && !isBlocked()
+          && request.resource.data.keys().hasOnly(['reporterUid', 'opponentUid', 'winnerUid', 'score', 'status', 'reportedAt', 'rundown'])
+          && (!('rundown' in request.resource.data) || validRundown(request.resource.data.rundown))
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.opponentUid is string
+          && request.resource.data.opponentUid != request.auth.uid
+          && request.resource.data.winnerUid in [request.auth.uid, request.resource.data.opponentUid]
+          && request.resource.data.status == 'pending'
+          && request.resource.data.reportedAt == request.time
+          && request.resource.data.score in (ladderOf(lid).bestOf == 3 ? ['2-0', '2-1'] : ['1-0'])
+          && ladderOf(lid).status == 'active'
+          && request.time >= ladderOf(lid).startsAt
+          && request.time < ladderOf(lid).endsAt
+          && activeLadderPlayer(lid, request.auth.uid)
+          && activeLadderPlayer(lid, request.resource.data.opponentUid);
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt'])
+          && request.resource.data.decidedAt == request.time
+          && (
+            (resource.data.opponentUid == request.auth.uid
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['confirmed', 'disputed'])
+            || (runsLadder(lid) && request.resource.data.status == 'confirmed')
+          );
+        // A player enters the result as they saw it: the reporter changes
+        // theirs (once disputed), the opponent enters a claim. It counts
+        // (confirmed) only when both entries agree; otherwise disputed.
+        allow update: if signedIn() && !isBlocked()
+          && resource.data.status in ['pending', 'disputed']
+          && request.resource.data.decidedAt == request.time
+          && (
+            (resource.data.reporterUid == request.auth.uid
+              && resource.data.status == 'disputed'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['winnerUid', 'score', 'status', 'decidedAt'])
+              && validLadderResult(lid, request.resource.data.winnerUid, request.resource.data.score)
+              && (request.resource.data.status == 'disputed'
+                  || (request.resource.data.status == 'confirmed'
+                      && request.resource.data.winnerUid == resource.data.get('claimWinnerUid', '')
+                      && request.resource.data.score == resource.data.get('claimScore', ''))))
+            || (resource.data.opponentUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimWinnerUid', 'claimScore', 'status', 'decidedAt'])
+              && validLadderResult(lid, request.resource.data.claimWinnerUid, request.resource.data.claimScore)
+              && (request.resource.data.status == 'disputed'
+                  || (request.resource.data.status == 'confirmed'
+                      && request.resource.data.claimWinnerUid == resource.data.winnerUid
+                      && request.resource.data.claimScore == resource.data.score)))
+          );
+        // Either player raises a disputed match to the ladder's mods.
+        allow update: if signedIn() && !isBlocked()
+          && resource.data.status == 'disputed'
+          && request.auth.uid in [resource.data.reporterUid, resource.data.opponentUid]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['escalatedBy', 'escalatedAt'])
+          && request.resource.data.escalatedBy == request.auth.uid
+          && request.resource.data.escalatedAt == request.time;
+        // The creator, a mod or an admin corrects a result: who won (one of
+        // its two players) and the score; the corrected match counts.
+        allow update: if signedIn() && runsLadder(lid) && !isBlocked()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['winnerUid', 'score', 'status', 'decidedAt', 'editedBy'])
+          && request.resource.data.winnerUid in [resource.data.reporterUid, resource.data.opponentUid]
+          && request.resource.data.score in (ladderOf(lid).bestOf == 3 ? ['2-0', '2-1'] : ['1-0'])
+          && request.resource.data.status == 'confirmed'
+          && request.resource.data.decidedAt == request.time
+          && request.resource.data.editedBy == request.auth.uid;
+        allow delete: if signedIn() && (runsLadder(lid) || resource.data.reporterUid == request.auth.uid);
+      }
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function serverOnlyUserFields() {
+      return ['isPro', 'proExpiresAt', 'proWillRenew', 'proBillingIssue', 'proProductId',
+              'proStore', 'proLastEventType', 'proLastEventAtMs', 'proUpdatedAt',
+              'isCoach', 'coachExpiresAt', 'coachWillRenew', 'coachBillingIssue', 'coachProductId',
+              'coachStore', 'coachLastEventType', 'coachLastEventAtMs', 'coachUpdatedAt',
+              'isAdFree', 'adFreeExpiresAt', 'adFreeWillRenew', 'adFreeBillingIssue', 'adFreeProductId',
+              'adFreeStore', 'adFreeLastEventType', 'adFreeLastEventAtMs', 'adFreeUpdatedAt',
+              'isLimitedOverlay', 'limitedOverlayExpiresAt', 'limitedOverlayWillRenew',
+              'limitedOverlayBillingIssue', 'limitedOverlayProductId', 'limitedOverlayStore',
+              'limitedOverlayLastEventType', 'limitedOverlayLastEventAtMs', 'limitedOverlayUpdatedAt',
+              'isExportPack', 'exportPackExpiresAt', 'exportPackWillRenew', 'exportPackBillingIssue',
+              'exportPackProductId', 'exportPackStore', 'exportPackLastEventType', 'exportPackLastEventAtMs',
+              'exportPackUpdatedAt', 'billingEventIds'];
+    }
+
+    // Billing fields the owner changes only through the clauses below (startsTrial,
+    // spendsExportCredit), never with an ordinary profile write. exportCredits and
+    // yearlyExportCredits are granted by the webhook.
+    function guardedUserFields() {
+      return ['trial', 'trialExportAt', 'lastExportId', 'exportCredits', 'yearlyExportCredits', 'forceSignOutAt',
+              'referredBy'];
+    }
+
+    function protectedUserFields() {
+      return serverOnlyUserFields().concat(guardedUserFields());
+    }
+
+    // The one-time 3-day trial: startedAt is the server time; endsAt (the client's
+    // clock) at most 3 days (+10 minutes of clock skew) later. The app also caps it
+    // at startedAt + 3 days.
+    function validNewTrial(d) {
+      return d.trial is map
+        && d.trial.keys().hasOnly(['startedAt', 'endsAt'])
+        && d.trial.keys().hasAll(['startedAt', 'endsAt'])
+        && d.trial.startedAt == request.time
+        && d.trial.endsAt is timestamp
+        && d.trial.endsAt > request.time
+        && d.trial.endsAt <= request.time + duration.value(3, 'd') + duration.value(10, 'm');
+    }
+
+    function trialActive(d) {
+      return 'trial' in d
+        && request.time < d.trial.endsAt
+        && request.time < d.trial.startedAt + duration.value(3, 'd');
+    }
+
+    // export_pack (All access yearly) mirrored by the webhook and not expired.
+    function exportPackActive(d) {
+      return d.get('isExportPack', false) == true
+        && (d.get('exportPackExpiresAt', null) == null || d.exportPackExpiresAt > request.time);
+    }
+
+    // Spending one export: exactly one source goes down by one (purchased credits,
+    // the yearly allowance while export_pack is active, or the trial's single export
+    // while the trial runs), and lastExportId names the users/{uid}/exports/{id} record
+    // created in the same transaction.
+    function spendsExportCredit(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let keys = after.diff(before).affectedKeys();
+      return after.lastExportId is string
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/exports/$(after.lastExportId))
+        && !exists(/databases/$(database)/documents/users/$(uid)/exports/$(after.lastExportId))
+        && (
+          (keys.hasOnly(['exportCredits', 'lastExportId'])
+            && before.get('exportCredits', 0) >= 1
+            && after.exportCredits == before.exportCredits - 1)
+          || (keys.hasOnly(['yearlyExportCredits', 'lastExportId'])
+            && exportPackActive(before)
+            && before.get('yearlyExportCredits', 0) >= 1
+            && after.yearlyExportCredits == before.yearlyExportCredits - 1)
+          || (keys.hasOnly(['trialExportAt', 'lastExportId'])
+            && !('trialExportAt' in before)
+            && trialActive(before)
+            && after.trialExportAt == request.time)
+        );
+    }
+
+    function validDeck(d) {
+      return d.name is string
+        && d.name.size() > 0
+        && d.name.size() <= 60
+        && (!('colors' in d) || (d.colors is list
+                                  && d.colors.size() <= 5
+                                  && d.colors.hasOnly(['W', 'U', 'B', 'R', 'G'])));
+    }
+
+    // A shared profile (Settings > Sharing): anyone with the link can read
+    // it; only its owner can write it, and only the public sections.
+    // The same record, monthly, matchups and top cards for Bo1 and Bo3 only.
+    function validTypeSection(t) {
+      return t is map
+        && t.keys().hasOnly(['record', 'monthly', 'matchups', 'topCards'])
+        && (!('record' in t) || t.record is map)
+        && (!('monthly' in t) || (t.monthly is list && t.monthly.size() <= 12))
+        && (!('matchups' in t) || (t.matchups is list && t.matchups.size() <= 15))
+        && (!('topCards' in t) || (t.topCards is list && t.topCards.size() <= 10));
+    }
+
+    function validByType(b) {
+      return b is map && b.keys().hasOnly(['Bo1', 'Bo3'])
+        && (!('Bo1' in b) || validTypeSection(b.Bo1))
+        && (!('Bo3' in b) || validTypeSection(b.Bo3));
+    }
+
+    // The format tabs (byFormat): a compact summary per shared format.
+    // Same check as "absent, or a list of at most n", in fewer steps: a full
+    // profile (every format tab and both match types) has to stay under the
+    // rules' per-request evaluation limit.
+    function maxList(m, k, n) {
+      return m.get(k, []) is list && m.get(k, []).size() <= n;
+    }
+
+    function validConstructedFormat(f) {
+      return f is map
+        && f.keys().hasOnly(['overview', 'decks', 'matchups', 'monthly'])
+        && f.get('overview', {}) is map
+        && maxList(f, 'decks', 6)
+        && maxList(f, 'matchups', 10)
+        && maxList(f, 'monthly', 12);
+    }
+
+    function validLimitedFormat(f) {
+      return f is map
+        && f.keys().hasOnly(['overview', 'sets', 'colors', 'bestRuns'])
+        && f.get('overview', {}) is map
+        && maxList(f, 'sets', 12)
+        && maxList(f, 'colors', 10)
+        && maxList(f, 'bestRuns', 5);
+    }
+
+    function validBrawlFormat(f) {
+      return f is map
+        && f.keys().hasOnly(['overview', 'favorites', 'commanders', 'swings', 'decks'])
+        && f.get('overview', {}) is map
+        && maxList(f, 'favorites', 3)
+        && maxList(f, 'commanders', 10)
+        && maxList(f, 'swings', 5)
+        && maxList(f, 'decks', 4);
+    }
+
+    function validByFormat(b) {
+      return b is map
+        && b.keys().hasOnly(['standard', 'pioneer', 'timeless', 'historic', 'limited', 'brawl'])
+        && (!('standard' in b) || validConstructedFormat(b.standard))
+        && (!('pioneer' in b) || validConstructedFormat(b.pioneer))
+        && (!('timeless' in b) || validConstructedFormat(b.timeless))
+        && (!('historic' in b) || validConstructedFormat(b.historic))
+        && (!('limited' in b) || validLimitedFormat(b.limited))
+        && (!('brawl' in b) || validBrawlFormat(b.brawl));
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['ownerUid', 'displayName', 'updatedAt', 'lastSyncedAt', 'record', 'monthly',
+                               'decks', 'matchups', 'topCards', 'recent', 'rank', 'byType', 'byFormat',
+                               'avatar'])
+        && (!('avatar' in d) || (d.avatar is map && d.avatar.keys().hasOnly(['type', 'id', 'color'])))
+        && (!('rank' in d) || d.rank is map)
+        && (!('byType' in d) || validByType(d.byType))
+        && (!('byFormat' in d) || validByFormat(d.byFormat))
+        && d.ownerUid is string
+        && d.displayName is string && d.displayName.size() > 0 && d.displayName.size() <= 40
+        && (!('updatedAt' in d) || d.updatedAt is timestamp)
+        && (!('lastSyncedAt' in d) || d.lastSyncedAt is timestamp)
+        && (!('record' in d) || d.record is map)
+        && (!('monthly' in d) || (d.monthly is list && d.monthly.size() <= 12))
+        && (!('decks' in d) || (d.decks is list && d.decks.size() <= 20))
+        && (!('matchups' in d) || (d.matchups is list && d.matchups.size() <= 15))
+        && (!('topCards' in d) || (d.topCards is list && d.topCards.size() <= 10))
+        && (!('recent' in d) || (d.recent is list && d.recent.size() <= 10));
+    }
+
+    // ---- Admin dashboard ---------------------------------------------------
+
+    // An admin: a verified sign-in whose email is either
+    //  - in the Names field of Admins/UROaVjVFusA60yPL0jQA (a list of emails, or one email), or
+    //  - the email of an admins/{uid} doc (the original form, still supported).
+    // Names entries are compared as written and lowercased; store emails in lowercase to be safe.
+    function namesHas(names, email) {
+      return (names is list && (email in names || email.lower() in names))
+        || (names is string && names.lower() == email.lower());
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && (
+          (exists(/databases/$(database)/documents/Admins/UROaVjVFusA60yPL0jQA)
+            && 'Names' in get(/databases/$(database)/documents/Admins/UROaVjVFusA60yPL0jQA).data
+            && namesHas(get(/databases/$(database)/documents/Admins/UROaVjVFusA60yPL0jQA).data.Names, request.auth.token.email))
+          || (exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+            && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email.lower()
+                 == request.auth.token.email.lower())
+        );
+    }
+
+    // Blocked by an admin: blocked/{uid} exists. One extra doc read in the rules that use it.
+    function isBlocked() {
+      return signedIn() && exists(/databases/$(database)/documents/blocked/$(request.auth.uid));
+    }
+
+    // Each user may check their own entry (the app does, once per sign-in); nobody lists or writes.
+    // The Admin list (John's form): only someone on it may read it; nobody lists or writes.
+    match /Admins/{doc} {
+      allow get: if signedIn()
+        && request.auth.token.email_verified == true
+        && 'Names' in resource.data
+        && namesHas(resource.data.Names, request.auth.token.email);
+      allow list, write: if false;
+    }
+
+    // "Free Users" (with a space; a wildcard segment compared by name, as a
+    // literal path can't hold the space): docs with a Names array of lowercase
+    // emails, written in the console. A verified user may run only the query
+    // that finds the doc naming them (Names array-contains their lowercased
+    // email, limit 1): checkout then uses the RevenueCat sandbox. It unlocks
+    // nothing by itself.
+    match /{freeUsers}/{doc} {
+      allow list: if freeUsers == 'Free Users'
+        && signedIn()
+        && request.auth.token.email_verified == true
+        && request.query.limit <= 1
+        && (request.auth.token.email.lower() in resource.data.Names
+            || request.auth.token.email in resource.data.Names);
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Blocked accounts: admins block (never themselves) and unblock; the user may read
+    // their own doc (the app does, once per sign-in, to show the blocked page).
+    function validBlock(d) {
+      return d.keys().hasOnly(['blockedAt', 'blockedBy', 'reason'])
+        && d.blockedAt == request.time
+        && d.blockedBy == request.auth.uid
+        && (!('reason' in d) || (d.reason is string && d.reason.size() <= 500));
+    }
+
+    match /blocked/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && uid != request.auth.uid && validBlock(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Aggregates written by the adminRollup function.
+    match /adminStats/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // The pipeline's own counters and event logs: server-only.
+    match /adminDaily/{id} {
+      allow read, write: if false;
+    }
+    match /adminCounters/{id} {
+      allow read, write: if false;
+    }
+    match /abuseEvents/{id} {
+      allow read, write: if false;
+    }
+    match /subscriptionEvents/{id} {
+      allow read, write: if false;
+    }
+
+    // Heartbeat: lastActiveAt every 5 minutes while the app is visible,
+    // lastSeenAt on a session's or day's first beat. Server times only.
+    function validPresence(d) {
+      return d.keys().hasOnly(['lastActiveAt', 'lastSeenAt', 'platform'])
+        && d.lastActiveAt == request.time
+        && d.lastSeenAt is timestamp
+        && (!('platform' in d) || (d.platform is string && d.platform.size() <= 20));
+    }
+
+    match /presence/{uid} {
+      allow get, delete: if isOwner(uid);
+      // Admins count these (online now, today, this month).
+      allow list: if isAdmin();
+      allow create: if isOwner(uid)
+        && validPresence(request.resource.data)
+        && request.resource.data.lastSeenAt == request.time;
+      allow update: if isOwner(uid)
+        && validPresence(request.resource.data)
+        && (request.resource.data.lastSeenAt == request.time
+            || request.resource.data.lastSeenAt == resource.data.lastSeenAt);
+    }
+
+    // A user's usage counts for one day (section views, clicks, events).
+    function validAnalytics(d) {
+      return d.keys().hasOnly(['uid', 'day', 'platform', 'sessions', 'views', 'clicks', 'events', 'updatedAt'])
+        && d.uid == request.auth.uid
+        && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.updatedAt == request.time
+        && (!('platform' in d) || (d.platform is string && d.platform.size() <= 20))
+        && (!('sessions' in d) || (d.sessions is int && d.sessions >= 0 && d.sessions <= 500))
+        && (!('views' in d) || (d.views is map && d.views.size() <= 40))
+        && (!('clicks' in d) || (d.clicks is map && d.clicks.size() <= 40))
+        && (!('events' in d) || (d.events is map && d.events.size() <= 40));
+    }
+
+    match /analyticsDays/{id} {
+      // Admins count visitor-days per window.
+      allow list: if isAdmin();
+      allow get, delete: if false;
+      allow create: if signedIn()
+        && id == request.resource.data.day + '_' + request.auth.uid
+        && validAnalytics(request.resource.data);
+      allow update: if signedIn()
+        && id == request.resource.data.day + '_' + request.auth.uid
+        && resource.data.uid == request.auth.uid
+        && validAnalytics(request.resource.data);
+    }
+
+    // Crash reports (the web has no Crashlytics): create-only, size-capped, no PII beyond the uid.
+    function validErrorReport(d) {
+      return d.keys().hasOnly(['uid', 'createdAt', 'message', 'stack', 'source', 'platform', 'appVersion',
+                               'section', 'count', 'fp'])
+        && d.uid == request.auth.uid
+        && d.createdAt == request.time
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 500
+        && (!('stack' in d) || (d.stack is string && d.stack.size() <= 4000))
+        && d.source in ['flutter', 'zone', 'platform']
+        && (!('platform' in d) || (d.platform is string && d.platform.size() <= 40))
+        && (!('appVersion' in d) || (d.appVersion is string && d.appVersion.size() <= 40))
+        && (!('section' in d) || (d.section is string && d.section.size() <= 40))
+        && (!('count' in d) || (d.count is int && d.count >= 1 && d.count <= 100))
+        && (!('fp' in d) || (d.fp is string && d.fp.matches('^[0-9a-f]{16}$')));
+    }
+
+    match /errorReports/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && validErrorReport(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Admin › Health crash issues: one doc per crash fingerprint (16 hex digits) with the
+    // state an admin set (open / in_works / closed), a note, the build it was closed on and
+    // whether it regressed. Admins only; crash reports above stay create-only for clients.
+    function validCrashIssue(d) {
+      return d.keys().hasOnly(['state', 'note', 'closedBuild', 'regressed', 'updatedAt', 'updatedBy'])
+        && d.state in ['open', 'in_works', 'closed']
+        && (!('note' in d) || (d.note is string && d.note.size() <= 1000))
+        && (!('closedBuild' in d) || (d.closedBuild is string && d.closedBuild.size() <= 40))
+        && (!('regressed' in d) || d.regressed is bool)
+        && d.updatedBy == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    match /crashIssues/{fp} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && fp.matches('^[0-9a-f]{16}$') && validCrashIssue(request.resource.data);
+    }
+
+    // Admin › Health › Error monitoring (error_monitoring.dart): capture on/off, the sampled
+    // share of sessions and which alerts are on. Everyone signed in reads it (the app checks it
+    // on a crash); admins write it. Where alerts go (a Discord webhook, an email) is admins only.
+    // errorTypes (new-crash alert bookkeeping) is server-only.
+    match /appSettings/errorMonitoring {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['enabled', 'sampleRate', 'alertDiscord', 'alertEmail',
+                                                 'updatedAt', 'updatedBy'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.sampleRate is int
+        && request.resource.data.sampleRate >= 1 && request.resource.data.sampleRate <= 100
+        && request.resource.data.alertDiscord is bool
+        && request.resource.data.alertEmail is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /adminSettings/errorAlerts {
+      allow read: if isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['discordWebhook', 'email', 'updatedAt', 'updatedBy'])
+        && request.resource.data.discordWebhook is string
+        && (request.resource.data.discordWebhook == ''
+            || request.resource.data.discordWebhook.matches('^https://(discord[.]com|discordapp[.]com|ptb[.]discord[.]com|canary[.]discord[.]com)/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$'))
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /errorTypes/{id} {
+      allow read, write: if false;
+    }
+
+    // Admin › Operations › Ladder results: the Discord webhooks a finished
+    // ladder's results (discordWebhook) and each new ladder (newLaddersWebhook)
+    // post to (ladderResults.ts). ladderResultsPosted (one
+    // doc per ladder already posted) is server-only.
+    match /adminSettings/ladderResults {
+      allow read: if isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['discordWebhook', 'newLaddersWebhook', 'updatedAt', 'updatedBy'])
+        && request.resource.data.discordWebhook is string
+        && (request.resource.data.discordWebhook == ''
+            || request.resource.data.discordWebhook.matches('^https://(discord[.]com|discordapp[.]com|ptb[.]discord[.]com|canary[.]discord[.]com)/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$'))
+        && (!('newLaddersWebhook' in request.resource.data) || (request.resource.data.newLaddersWebhook is string
+            && (request.resource.data.newLaddersWebhook == ''
+                || request.resource.data.newLaddersWebhook.matches('^https://(discord[.]com|discordapp[.]com|ptb[.]discord[.]com|canary[.]discord[.]com)/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$'))))
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /ladderResultsPosted/{id} {
+      allow read, write: if false;
+    }
+
+    // Where each ladder's Discord posts are, so closing or deleting the
+    // ladder edits or removes them (ladderResults.ts). Server only.
+    match /ladderDiscordPosts/{id} {
+      allow read, write: if false;
+    }
+
+    // Support tickets ("Submit an issue"), answered in the Admin dashboard. No function:
+    // - the id is {uid}_{day}_{slot}, slot 1-5, day = today (UTC): at most 5 a user a day;
+    // - the owner creates it open, reads their own, marks it seen and reopens it once closed;
+    // - admins read all, move it open -> in_progress -> closed (and back), stamp replies;
+    // - messages: the owner adds user messages while it isn't closed; admins add admin messages.
+    function todayIs(day) {
+      return day is string && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2]))
+             == request.time.date();
+    }
+
+    function validTicket(d) {
+      return d.keys().hasOnly(['uid', 'createdAt', 'day', 'slot', 'category', 'subject', 'body', 'contactMethod',
+                               'email', 'status', 'device', 'appVersion', 'plan'])
+        && d.uid == request.auth.uid
+        && d.createdAt == request.time
+        && todayIs(d.day)
+        && d.slot is int && d.slot >= 1 && d.slot <= 5
+        && d.category in ['bug', 'sync', 'account_billing', 'feature', 'other']
+        && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 120
+        && d.body is string && d.body.size() > 0 && d.body.size() <= 4000
+        && d.contactMethod in ['chat', 'email']
+        // The email only when the user chose "Email me".
+        && (d.contactMethod == 'email'
+              ? (d.email is string && d.email.size() <= 254 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
+              : !('email' in d))
+        && d.status == 'open'
+        && (!('device' in d) || (d.device is string && d.device.size() <= 80))
+        && (!('appVersion' in d) || (d.appVersion is string && d.appVersion.size() <= 40))
+        && (!('plan' in d) || (d.plan is string && d.plan.size() <= 20));
+    }
+
+    // A thread an admin starts with a user (Admin › Online now): no
+    // description, the admin's first message goes in messages. The id is
+    // {uid}_admin_{ms}, so it never takes one of the user's daily slots.
+    function validAdminTicket(id, d) {
+      return d.keys().hasOnly(['uid', 'initiatedBy', 'createdBy', 'createdAt', 'lastAdminReplyAt', 'category',
+                               'subject', 'contactMethod', 'status'])
+        && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+        && id == d.uid + '_admin_' + id.split('_admin_')[1]
+        && id.matches('^.+_admin_[0-9]{1,16}$')
+        && d.initiatedBy == 'admin'
+        && d.createdBy == request.auth.uid
+        && d.createdAt == request.time
+        && d.lastAdminReplyAt == request.time
+        && d.category == 'other'
+        && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 120
+        && d.contactMethod == 'chat'
+        && d.status == 'in_progress';
+    }
+
+    function ticketOwner(ticket) {
+      return signedIn() && ticket.data.uid == request.auth.uid;
+    }
+
+    // Owner: lastSeenAt (server time) and reopening a closed ticket, nothing else.
+    function ownerTicketUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['lastSeenAt', 'status'])
+        && (!('lastSeenAt' in changed) || request.resource.data.lastSeenAt == request.time)
+        && (!('status' in changed) || (resource.data.status == 'closed' && request.resource.data.status == 'open'));
+    }
+
+    // Admins: the status flow and reply stamps, nothing the user wrote.
+    function adminTicketUpdate() {
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['status', 'closedAt', 'closedBy', 'closedByEmail', 'closedMonth', 'lastAdminReplyAt'])
+        && d.status in ['open', 'in_progress', 'closed']
+        && (!('lastAdminReplyAt' in changed) || d.lastAdminReplyAt == request.time)
+        && (d.status == 'closed'
+              // Closing records who did it: the caller's own uid and email (no spoofing).
+              ? (!('status' in changed)
+                   || (d.closedAt == request.time && d.closedBy == request.auth.uid
+                       // (older apps don't send it: then it's simply missing)
+                       && (!('closedByEmail' in changed) || d.closedByEmail == request.auth.token.email)
+                       && d.closedMonth is string && d.closedMonth.size() == 7))
+              : (!('closedAt' in changed) || d.closedAt == null)
+                  && (!('closedBy' in changed) || d.closedBy == null)
+                  && (!('closedByEmail' in changed) || d.closedByEmail == null)
+                  && (!('closedMonth' in changed) || d.closedMonth == null));
+    }
+
+    // Admin › Technical support › Remove (hidden from the list) / Restore: the
+    // remover is the caller's own email; nothing else changes.
+    function adminTicketRemove() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['removed', 'removedBy', 'removedAt'])
+        && d.removed is bool
+        && (d.removed
+              ? d.removedBy == request.auth.token.email && d.removedAt == request.time
+              : d.removedBy == null && d.removedAt == null);
+    }
+
+    function validMessage(m) {
+      return m.keys().hasOnly(['from', 'text', 'at'])
+        && m.text is string && m.text.size() > 0 && m.text.size() <= 2000
+        && m.at == request.time;
+    }
+
+    match /supportTickets/{id} {
+      allow get, list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && !isBlocked()
+        && validTicket(request.resource.data)
+        && id == request.auth.uid + '_' + request.resource.data.day + '_' + string(request.resource.data.slot);
+      // Admins start a thread with any user (initiatedBy 'admin'; validAdminTicket).
+      allow create: if isAdmin() && validAdminTicket(id, request.resource.data);
+      allow update: if (ticketOwner(resource) && ownerTicketUpdate() && !isBlocked())
+        || (isAdmin() && (adminTicketUpdate() || adminTicketRemove()));
+      // Delete permanently: admins only (never the ticket's owner).
+      allow delete: if isAdmin();
+
+      match /messages/{mid} {
+        allow read: if isAdmin() || ticketOwner(get(/databases/$(database)/documents/supportTickets/$(id)));
+        allow create: if validMessage(request.resource.data)
+          && ((request.resource.data.from == 'admin' && isAdmin())
+              || (request.resource.data.from == 'user'
+                  && !isBlocked()
+                  && ticketOwner(get(/databases/$(database)/documents/supportTickets/$(id)))
+                  && get(/databases/$(database)/documents/supportTickets/$(id)).data.status != 'closed'));
+        allow update: if false;
+        // With the ticket, when an admin deletes it permanently.
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Admin-only notes on a ticket (Admin › Technical support › a ticket). A
+    // top-level collection, not under supportTickets/{id}, so the ticket owner's
+    // access there can never reach them: admins read, add and delete their own;
+    // nobody else reads or writes. The parent doc is never written.
+    function validAdminNote(n) {
+      return n.keys().hasOnly(['text', 'authorUid', 'authorEmail', 'createdAt'])
+        && n.keys().hasAll(['text', 'authorUid', 'authorEmail', 'createdAt'])
+        && n.text is string && n.text.size() > 0 && n.text.size() <= 2000
+        && n.authorUid == request.auth.uid
+        && n.authorEmail is string && n.authorEmail.size() <= 254
+        && n.authorEmail == request.auth.token.email
+        && n.createdAt == request.time;
+    }
+
+    match /adminTicketNotes/{ticketId} {
+      allow read, write: if false;
+
+      match /notes/{noteId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() && validAdminNote(request.resource.data);
+        // An admin deletes their own notes; once the ticket itself is deleted
+        // (Delete permanently), any admin clears the rest.
+        allow delete: if isAdmin()
+          && (resource.data.authorUid == request.auth.uid
+              || !exists(/databases/$(database)/documents/supportTickets/$(ticketId)));
+        allow update: if false;
+      }
+    }
+
+    // Admin › Trouble makers: tries at something an account may not do
+    // (admin-only functions, restricted actions while blocked), counted by the
+    // functions only. Admins read them; nobody writes from a client.
+    match /accessAttempts/{uid} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Admin counts across users (count() aggregation queries; admins only):
+    // matches synced (savedAt) and the Coach safety docs (lastFlagAt).
+    match /{path=**}/arenaMatches/{matchId} {
+      allow list: if isAdmin();
+    }
+    match /{path=**}/coachUsage/{docId} {
+      allow list: if isAdmin();
+    }
+
+    // ---- Players' stats summaries (Admin › All players) ---------------------
+    // users/{uid}/stats/summary: one small doc per player (see
+    // app/lib/core/analysis/player_summary.dart), written by their app once per
+    // sync that saved games. Only its owner writes it (known keys, capped map
+    // sizes); admins list them all with one collection-group query.
+    function validStatsSummary(d) {
+      return d.keys().hasOnly(['v', 'asOf', 'updatedAt', 'd', 'mo', 't'])
+        && d.v is int && d.v >= 1 && d.v <= 99
+        && d.updatedAt == request.time
+        && (!('asOf' in d) || (d.asOf is string && d.asOf.size() == 10))
+        && d.d is map && d.d.size() <= 92
+        && d.mo is map && d.mo.size() <= 60
+        && d.t is map && d.t.keys().hasOnly(['all', '30d'])
+        && (!('all' in d.t) || (d.t['all'] is map && d.t['all'].size() <= 30))
+        && (!('30d' in d.t) || (d.t['30d'] is map && d.t['30d'].size() <= 30));
+    }
+
+    match /users/{uid}/stats/{docId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && !isBlocked() && docId == 'summary'
+        && validStatsSummary(request.resource.data);
+    }
+
+    match /{path=**}/stats/{docId} {
+      allow list: if isAdmin();
+    }
+
+    // ---- Draft overlay -------------------------------------------------------
+    // users/{uid}/overlayDrafts/{id}: one summary per draft completed with the
+    // overlay (its only write; nothing per pick or on opening). Owner-written,
+    // known keys, small counts; never changed after. Admins list them all
+    // (Admin › Overlay usage).
+    function validOverlayDraft(d) {
+      return d.keys().hasOnly(['v', 'event', 'set', 'opens', 'packs', 'picks', 'top', 'strong', 'completedAt', 'at', 'deck', 'deckColors'])
+        && d.keys().hasAll(['v', 'event', 'opens', 'packs', 'picks', 'top', 'strong', 'completedAt', 'at'])
+        && d.v == 1
+        && d.at == request.time
+        && d.event is string && d.event.size() <= 80
+        && d.get('set', '') is string && d.get('set', '').size() <= 12
+        && d.completedAt is string && d.completedAt.size() <= 32
+        && d.opens is int && d.opens >= 0 && d.opens <= 1000
+        && d.packs is int && d.packs >= 0 && d.packs <= 60
+        && d.picks is int && d.picks >= 0 && d.picks <= 60
+        && d.top is int && d.top >= 0 && d.top <= d.picks
+        && d.strong is int && d.strong >= 0 && d.strong <= d.picks
+        // The suggested deck (card names) and its colors.
+        && d.get('deck', []) is list && d.get('deck', []).size() <= 40
+        && d.get('deckColors', '') is string && d.get('deckColors', '').size() <= 5;
+    }
+
+    match /users/{uid}/overlayDrafts/{id} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && !isBlocked() && id.size() <= 120 && validOverlayDraft(request.resource.data);
+      allow update: if false;
+    }
+
+    match /{path=**}/overlayDrafts/{id} {
+      allow list: if isAdmin();
+    }
+
+    // draftRatings/{SET}: the overlay's ratings cache, built by the server
+    // from free sources only (17Lands public data, Arena Coach players pooled
+    // with no personal data, Scryfall card data). Signed-in players read it.
+    match /draftRatings/{set} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---- Referrals (app/lib/core/billing/referrals.dart) -------------------
+    // referralCodes/{code} {uid, createdAt}: a player's invite code, made once.
+    // users/{uid}.referredBy: set only on the doc's first write (see users).
+    // referrals/{uid}: written by the invited player once they've synced games,
+    // with referralArena/{arenaPlayerId} in the same batch, so one Arena
+    // account earns an inviter a reward only once, ever. The inviter lists
+    // their own referrals; nobody edits them.
+
+    function referralCodeOk(code) {
+      return code is string && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$');
+    }
+
+    function validReferredBy(code) {
+      return referralCodeOk(code)
+        && exists(/databases/$(database)/documents/referralCodes/$(code))
+        && get(/databases/$(database)/documents/referralCodes/$(code)).data.uid != request.auth.uid;
+    }
+
+    function validReferral(uid, d) {
+      let user = get(/databases/$(database)/documents/users/$(uid)).data;
+      return d.keys().hasOnly(['code', 'referrerUid', 'arenaPlayerId', 'at'])
+        && d.keys().hasAll(['code', 'referrerUid', 'arenaPlayerId', 'at'])
+        && d.at == request.time
+        && referralCodeOk(d.code)
+        && user.get('referredBy', '') == d.code
+        && d.referrerUid is string
+        && d.referrerUid != uid
+        && get(/databases/$(database)/documents/referralCodes/$(d.code)).data.uid == d.referrerUid
+        && d.arenaPlayerId is string
+        && d.arenaPlayerId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && user.get('arenaPlayerId', '') == d.arenaPlayerId
+        && user.get('archiveMatchCount', 0) is int
+        && user.get('archiveMatchCount', 0) >= 1
+        && !exists(/databases/$(database)/documents/referralArena/$(d.arenaPlayerId))
+        && existsAfter(/databases/$(database)/documents/referralArena/$(d.arenaPlayerId));
+    }
+
+    match /referralCodes/{code} {
+      allow get: if signedIn();
+      allow list, update, delete: if false;
+      allow create: if signedIn()
+        && !isBlocked()
+        && referralCodeOk(code)
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /referrals/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if (signedIn() && resource.data.referrerUid == request.auth.uid) || isAdmin();
+      allow create: if isOwner(uid) && !isBlocked() && validReferral(uid, request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /referralArena/{arenaId} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/referrals/$(request.auth.uid)).data.arenaPlayerId == arenaId;
+      allow update, delete: if false;
+    }
+
+    // ---- Shared profiles ---------------------------------------------------
+
+    match /publicProfiles/{shareId} {
+      // Anyone may read one, unless its owner is blocked (missing ids still read as missing).
+      allow get: if resource == null
+        || !exists(/databases/$(database)/documents/blocked/$(resource.data.ownerUid));
+      allow list: if false;
+      allow create: if signedIn()
+        && !isBlocked()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validProfile(request.resource.data);
+      allow update: if signedIn()
+        && !isBlocked()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && validProfile(request.resource.data);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      // Admins count accounts (registered, new, subscribers) with count() queries.
+      allow list: if isAdmin();
+      // Admins flag a support reply (the user clears it); nothing else.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportUnread'])
+        && request.resource.data.supportUnread == true;
+      // Admin › Online now › Sign out: the time, and nothing else (the
+      // player's app signs out when it's newer than its sign-in).
+      allow update: if isAdmin()
+        && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['forceSignOutAt'])
+        && request.resource.data.forceSignOutAt == request.time;
+      allow delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && !request.resource.data.keys().hasAny(protectedUserFields());
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedUserFields());
+      // The one-time trial: started once (also on a brand-new doc), never changed.
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['trial'])
+        && validNewTrial(request.resource.data);
+      allow update: if isOwner(uid)
+        && !('trial' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trial'])
+        && validNewTrial(request.resource.data);
+      // Settings › Your data › Export my data: one credit per export.
+      allow update: if isOwner(uid) && !isBlocked() && spendsExportCredit(uid);
+      // A brand-new account's first write may say who invited it (an invite
+      // code that isn't the player's own); never set or changed afterwards.
+      allow create: if isOwner(uid)
+        && !isBlocked()
+        && !request.resource.data.keys().removeAll(['referredBy']).hasAny(protectedUserFields())
+        && validReferredBy(request.resource.data.get('referredBy', null));
+
+      match /decks/{deckId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && !isBlocked() && validDeck(request.resource.data);
+
+        // matches/** and any other deck subcollections (at least one segment below the deck).
+        match /{subcollection}/{rest=**} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && !isBlocked();
+        }
+      }
+
+      match /coachUsage/{day} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      // Export records: created only with the credit they spend (spendsExportCredit
+      // names this id in lastExportId); append-only.
+      match /exports/{exportId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && !isBlocked()
+          && request.resource.data.keys().hasAll(['at', 'source'])
+          && request.resource.data.keys().hasOnly(['at', 'source', 'games', 'bytes'])
+          && request.resource.data.at == request.time
+          && request.resource.data.source in ['trial', 'yearly', 'credit']
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.lastExportId == exportId;
+        allow update, delete: if false;
+      }
+
+      match /coachThreads/{threadId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+
+        match /messages/{msgId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if false;
+        }
+      }
+
+      // Anything else the app stores under the user (settings, etc.).
+      // Syncs and settings: a blocked user may read and delete, not write.
+      match /{other}/{rest=**} {
+        allow read, delete: if isOwner(uid)
+          && !(other in ['decks', 'coachUsage', 'coachThreads', 'stats', 'exports', 'overlayDrafts']);
+        allow create, update: if isOwner(uid)
+          && !isBlocked()
+          && !(other in ['decks', 'coachUsage', 'coachThreads', 'stats', 'exports', 'overlayDrafts']);
+      }
+    }
+  }
+}
