@@ -167,7 +167,7 @@ const listed = (xs: string[]) => (xs.length <= 6 ? xs.join(', ') : `${xs.slice(0
 
 /**
  * What's wrong with `d` for a ladder playing `format`, in plain words (empty:
- * it's a legal shape). Card legality is a separate check the Lab doesn't make.
+ * it's a legal shape). Card legality is not checked (owner's decision, 2026-12-02): Arena only lets a player play a legal deck.
  */
 export function decklistProblems(d: ParsedDecklist, format: string, rules: Record<string, string> = {}): string[] {
   if (isEmpty(d)) return ['Paste your decklist: in Arena, open the deck, then Export (it copies the list).']
