@@ -50,7 +50,19 @@ Read it with this; the taste below adds to it.
 - Light mode differs from dark "ever so slightly": subtle contrast lifts,
   never a dramatic change.
 - Motion is purposeful and honours reduced motion.
+- Negatives and warnings (watch out for, flags to check, problems) use the red
+  `--warn` colour, never brass; brass has one job: highlights and the primary
+  action (user, 2026-12-02).
+- Opponent decks go by their MTGTop8 archetype name ("The Rock (Golgari)"),
+  with the generic type ("Green-Black Midrange") in smaller text under it on
+  prominent cards (user, 2026-12-02).
 - The Coach mark is a head in profile with a question mark, drawn in the app's
   line-icon style.
 - The user prefers decisions made and stated over long option lists, and wants
   work delegated so conversations stay on direction.
+- Ship each change to the test site as soon as it passes; the user demos as
+  changes land (user, 2026-12-02).
+- Work as close to the real product as possible without touching the live
+  app: every commit, push, pull request, merge and deploy is finished and
+  cleaned up (obsolete branches and copies deleted), so the swap to the new
+  app is quick when the user calls it (user, 2026-12-02).
