@@ -6,7 +6,8 @@ const PATHS: Record<IconName, string> = {
   dash: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   decks: 'M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM9 3v18M20 6v14',
   analysis: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  coach: 'M4 5h16v11H9l-5 4z',
+  // A head in profile with a question inside, like the live app's Coach icon, drawn in the Lab's line style.
+  coach: 'M9 21v-3H8a2 2 0 0 1-2-2v-2.5H4.3L6 10a7 7 0 1 1 10 6.3V21M11.2 8.6a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.2v.4M13 14.2h.01',
   constructed: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   limited: 'M5 4h9l5 5v11H5zM14 4v5h5M8 13h8M8 17h5',
   brawl: 'M12 3l3 6 6 .9-4.5 4.3 1 6.3L12 17.5 6.5 20.5l1-6.3L3 9.9 9 9z',

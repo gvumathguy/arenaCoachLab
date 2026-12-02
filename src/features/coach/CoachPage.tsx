@@ -11,6 +11,7 @@ import '../decks/decks.css'
 import { CoachUsage, coachAllowance, safetyCheck, sanitize } from '../../core/coachQuota'
 import { AdSlot } from '../account/AdSlot'
 import { Message, type ChatMessage } from './Message'
+import { Icon } from '../shell/Icon'
 import '../../components/button.css'
 import '../../components/chip.css'
 import './coach.css'
@@ -166,7 +167,7 @@ function Conversation({ deck, picker }: { deck?: Deck; picker: ReactNode }) {
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.2 }}
               >
-                <span className="msg__av" aria-hidden="true" />
+                <span className="msg__av" aria-hidden="true"><Icon name="coach" size={18} /></span>
                 <span className="msg__text">
                   <span className="dots" aria-hidden="true"><i /><i /><i /></span>
                   <span className="visually-hidden">Coach is typing</span>

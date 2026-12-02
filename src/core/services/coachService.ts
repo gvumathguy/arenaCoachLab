@@ -67,9 +67,12 @@ export class FakeCoachService implements CoachService {
       return `Reading the cards you named. ${facts.join('; ')}. ${deck ? `In ${name}, judge each by how often it's live on curve: if a card sits in hand past turn four in most games, trim one copy for interaction.` : 'Pick a deck and I can say how they fit.'}`
     }
     const topic = TOPICS.find((t) => t.keys.test(question))
-    if (topic) return topic.answer(name)
+    // Answers can open with the deck's name; without a deck that's "your deck", capitalized.
+    if (topic) return upperFirst(topic.answer(name))
     if (!deck) return 'Pick a deck and I can be specific. In general: track why you lose, not just how often, and change one thing at a time.'
     const rate = formatPercent(winRate(this.repo.matchesFor(deck.id)))
     return `${deck.name} (${colorLabel(deck.colors)}, ${deck.format}) is winning ${rate} of its matches. The biggest lever is usually your opening hands, so ask me about mulligans next.`
   }
 }
+
+const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)

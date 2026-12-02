@@ -1,3 +1,4 @@
+import { Icon } from '../shell/Icon'
 import { motion } from 'motion/react'
 
 export interface ChatMessage {
@@ -17,7 +18,7 @@ export function Message({ message }: { message: ChatMessage }) {
       transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
       style={{ transformOrigin: mine ? 'bottom right' : 'bottom left' }}
     >
-      {!mine && <span className="msg__av" aria-hidden="true" />}
+      {!mine && <span className="msg__av" aria-hidden="true"><Icon name="coach" size={18} /></span>}
       <span className="msg__text">
         <span className="visually-hidden">{mine ? 'You: ' : 'Coach: '}</span>
         {message.text}
