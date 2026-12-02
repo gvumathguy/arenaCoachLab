@@ -182,8 +182,8 @@ export function PopoutPanel() {
         <PopLists model={model} enter={!!fresh} allRef={allBtn} onAll={() => openView('all')} />
         {s.pickNumber >= LATE_FROM_PICK && (
           <p className="pop-hint">
-            <span className="pop-reg">Late pick: what you take now won’t count toward your colours unless you count it.</span>
-            <span className="pop-cmp">Late pick: it won’t count toward your colours.</span>
+            <span className="pop-reg">Late pick: it won’t count toward your colours unless you count it. Sideboard throwaways in Arena.</span>
+            <span className="pop-cmp">Late pick: it won’t count. Sideboard throwaways.</span>
           </p>
         )}
       </>
@@ -306,7 +306,7 @@ function PopPicksView({ model, where, live, backRef, onBack }: { model: DraftMod
         ))}
       </ul>
       <p className="pop-hint">
-        Throwaway picks? Set them aside so they don’t steer your colours.
+        Throwaway picks? Put them in your sideboard in Arena, and set them aside here so they don’t steer your colours.
         <span className="pop-reg"> Late picks graded C or lower start uncounted; Count it brings one back.</span>
       </p>
     </>

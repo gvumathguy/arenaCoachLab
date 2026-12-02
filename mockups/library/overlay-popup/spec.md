@@ -296,16 +296,17 @@ Opened by `Your picks ›`. Replaces `.pop-main` content (footer stays):
     pressing counts it again;
   - late default → `Count it` (plain button); pressing counts it; a counted late pick then shows
     `Set aside` like any other.
-- Hint under the list: "Throwaway picks? Set them aside so they don't steer your colours."
-  Regular adds: " Late picks graded C or lower start uncounted; Count it brings one back."
+- Hint under the list: "Throwaway picks? Put them in your sideboard in Arena, and set them aside
+  here so they don't steer your colours." (Reviewer, 2026-12-02: the user's rule says to tell the
+  player to sideboard throwaways.) Regular adds: " Late picks graded C or lower start uncounted; Count it brings one back."
 - Escape or the back button returns to the pack view and focuses `Your picks ›`.
 - Shot: `shots/a-p2p5-picks-360.png`.
 
 ### 3.4 Late picks (uncounted by default)
 Rule (4.5): from pick 10 of a pack, a pick graded C or lower starts uncounted. While the current
-pick is 10 or later, the pack view adds the hint under the lists: regular "Late pick: what you take
-now won't count toward your colours unless you count it." compact "Late pick: it won't count toward
-your colours." (Only when the pack's best card is itself C or lower would the taken card be late,
+pick is 10 or later, the pack view adds the hint under the lists: regular "Late pick: it won't count
+toward your colours unless you count it. Sideboard throwaways in Arena." compact "Late pick: it
+won't count. Sideboard throwaways." (Only when the pack's best card is itself C or lower would the taken card be late,
 but the hint is shown from pick 10 regardless: it's cheap and the rule is easy to remember.)
 Shot: `shots/a-late-360.png`.
 

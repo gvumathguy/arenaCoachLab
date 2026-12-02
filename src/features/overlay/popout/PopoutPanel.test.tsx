@@ -66,10 +66,12 @@ describe('draft pop-up states', () => {
     // Picks 1–9 red, pick 10 the C-or-lower black card, pick 11 red; now pack 1 pick 12.
     const picked = [1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 1]
     renderWithDraft(popServices([packLine([3, 4, 5], 1, 12, picked)]), <PopoutPanel />)
-    expect(await screen.findByText(/Late pick: what you take now won/)).toBeInTheDocument()
+    expect(await screen.findByText('Late pick: it won’t count toward your colours unless you count it. Sideboard throwaways in Arena.')).toBeInTheDocument()
+    expect(screen.getByText('Late pick: it won’t count. Sideboard throwaways.')).toBeInTheDocument()
     expect(screen.getByText(/Your colours:/)).toHaveTextContent('R 10 · not counted 1')
     await user.click(screen.getByRole('button', { name: /Your picks/ }))
     expect(screen.getByText(/Late · not counted/)).toBeInTheDocument()
+    expect(screen.getByText(/^Throwaway picks\? Put them in your sideboard in Arena, and set them aside here so they don’t steer your colours\./)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Count it: Gloomvault Thief' }))
     expect(screen.getByText(/Your colours:/)).toHaveTextContent('R 10 · B 1')
     expect(screen.getByText(/Your colours:/)).not.toHaveTextContent('not counted')
