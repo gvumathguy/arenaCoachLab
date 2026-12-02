@@ -49,6 +49,8 @@ it('finds the cards a question names', () => {
 it('sanitize also strips text-direction marks and zero-width characters, so text can’t reorder or hide', () => {
   expect(sanitize('Ro‮ok⁦wa⁩ter')).toBe('Rookwater')
   expect(sanitize('a‎b‏c‪d‬e')).toBe('abcde')
-  expect(sanitize('z​e‌r‍o⁠w﻿!')).toBe('zerow!')
+  expect(sanitize('z​e‌r‍o⁠w﻿!')).toBe('ze\u200cr\u200dow!')
+  // The joiners (U+200C, U+200D) stay: family and flag emoji and Arabic, Persian and Indic text need them.
+  expect(sanitize('👨‍👩‍👧')).toBe('👨‍👩‍👧')
   expect(sanitize('line\none\ttab')).toBe('line\none\ttab')
 })
