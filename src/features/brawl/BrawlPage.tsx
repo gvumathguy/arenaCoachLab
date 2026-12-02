@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
-import { formatPercent, record, winRate } from '../../core/stats'
+import { formatPercent, formatRecord, matchCount, record, winRate } from '../../core/stats'
 import { formatProfile } from '../../core/analysis/formatProfile'
 import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
@@ -26,8 +26,8 @@ export function BrawlPage() {
             <li key={c.id}>
               <Link to={`/app/brawl/${c.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}><CardArrow />
                 <span className="fcard__top"><span className="fcard__name">{c.name}</span><ManaPips colors={c.colors} size={16} /></span>
-                <span className="fcard__meta">{r.wins + r.losses} {r.wins + r.losses === 1 ? 'match' : 'matches'}</span>
-                <span className="fcard__stats"><span className="num">{r.wins}–{r.losses}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
+                <span className="fcard__meta">{matchCount(r)} {matchCount(r) === 1 ? 'match' : 'matches'}</span>
+                <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
               </Link>
             </li>
           )

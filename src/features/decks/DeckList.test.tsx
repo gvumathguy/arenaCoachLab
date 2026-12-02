@@ -23,6 +23,11 @@ it('splits spells by type, shows only groups with cards, and keeps the sideboard
   expect(renderList(deck)).toEqual(['Creatures 4', 'Instants 4', 'Sorceries 2', 'Other 1', 'Lands 20', 'Sideboard 3'])
 })
 
+it('a Brawl deck shows its commander first, apart from the other creatures', () => {
+  const deck: Deck = { id: 'b', name: 'B', format: 'Brawl', colors: [], cards: [{ ...card('The Commander', 1, 'creature'), commander: true }, card('Bear', 30, 'creature'), card('Forest', 39, 'land')] }
+  expect(renderList(deck)).toEqual(['Commander', 'Creatures 30', 'Lands 39'])
+})
+
 it('groups a saved card with no kind by its type line from the card list', () => {
   const deck: Deck = { id: 'd', name: 'D', format: 'Standard', colors: [], cards: [card('The Wandering Rescuer', 1, 'spell'), card('Jace, Visionary', 2, 'spell')] }
   const cards = new InMemoryCardService([

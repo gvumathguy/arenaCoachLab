@@ -8,7 +8,8 @@ import '../../components/chip.css'
 
 /** Export: Arena's import format, to copy or download. */
 export function ExportDeckSheet({ deck, open, onClose }: { deck: Deck; open: boolean; onClose: () => void }) {
-  const commander = deck.format === 'Brawl' ? deck.cards.find((c) => c.type === 'creature' && c.count === 1)?.name : undefined
+  // The commander Arena logged; else (demo decks, older saves) the first single creature.
+  const commander = deck.cards.find((c) => c.commander)?.name ?? (deck.format === 'Brawl' ? deck.cards.find((c) => c.type === 'creature' && c.count === 1)?.name : undefined)
   const text = arenaDeckText(deck, commander)
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   return (

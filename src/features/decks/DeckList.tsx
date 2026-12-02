@@ -87,8 +87,18 @@ export function DeckList({ deck }: { deck: Deck }) {
   const cards = useCards()
   return (
     <div className="decklist">
+      {deck.cards.some((c) => c.commander) && (
+        <div className="decklist__group">
+          <h3 className="decklist__h">Commander</h3>
+          <ul>
+            {deck.cards.filter((c) => c.commander).map((c) => (
+              <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} grpId={c.grpId} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
+            ))}
+          </ul>
+        </div>
+      )}
       {GROUP_ORDER.map((g) => {
-        const inGroup = deck.cards.filter((c) => groupOf(c, cards) === g)
+        const inGroup = deck.cards.filter((c) => !c.commander && groupOf(c, cards) === g)
         if (inGroup.length === 0) return null
         const count = inGroup.reduce((n, c) => n + c.count, 0)
         return (

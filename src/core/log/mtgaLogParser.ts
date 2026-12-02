@@ -53,6 +53,8 @@ class DeckBuilder {
   format?: string
   main?: ArenaCard[]
   side?: ArenaCard[]
+  commander?: ArenaCard[]
+  companions?: ArenaCard[]
   lastUpdated?: Date
   arenaProvided = false
   limitedEvent?: string
@@ -81,6 +83,8 @@ class DeckBuilder {
       format: this.format ?? (this.limitedEvent ? 'Limited' : undefined),
       mainboard: this.main ?? [],
       sideboard: this.side ?? [],
+      ...(this.commander?.length ? { commander: this.commander } : {}),
+      ...(this.companions?.length ? { companions: this.companions } : {}),
       lastUpdated: iso(this.lastUpdated),
       arenaProvided: this.arenaProvided && !this.limitedEvent,
       limitedEvent: this.limitedEvent,
@@ -259,6 +263,12 @@ export class MtgaLogState {
       if (cur && cur.needsGre) this.gre(j.greToClientEvent, cur)
       return
     }
+    if (text.includes('ClientMessageType_SubmitDeckResp')) {
+      // The client's answer between games of a Bo3: the 60 it chose for the next game.
+      const j = decode(text)
+      if (isMap(j)) this.games.client(j)
+      return
+    }
     if (!KEYWORDS.some((k) => text.includes(k))) return
     const j = decode(text)
     if (isMap(j)) this.walk(j, 0)
@@ -420,6 +430,9 @@ export class MtgaLogState {
     if (main) {
       b.main = main
       b.side = cards(body.Sideboard ?? body.sideboard ?? body.SideBoard) ?? []
+      // Brawl keeps its commander apart from the main deck.
+      b.commander = cards(body.CommandZone ?? body.commandZone) ?? []
+      b.companions = cards(body.Companions ?? body.companions) ?? []
       b.lastUpdated ??= this.lastTs
     }
   }
@@ -660,7 +673,7 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
       const old = out.decks[d.id]
       out.decks[d.id] =
         old && !d.mainboard.length && old.mainboard.length
-          ? { ...d, format: d.format ?? old.format, mainboard: old.mainboard, sideboard: old.sideboard, lastUpdated: d.lastUpdated ?? old.lastUpdated, arenaProvided: d.arenaProvided || old.arenaProvided }
+          ? { ...d, format: d.format ?? old.format, mainboard: old.mainboard, sideboard: old.sideboard, commander: old.commander, companions: old.companions, lastUpdated: d.lastUpdated ?? old.lastUpdated, arenaProvided: d.arenaProvided || old.arenaProvided }
           : d
     }
     for (const m of log.matches) matches.set(m.matchId, m)

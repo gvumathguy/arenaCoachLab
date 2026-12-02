@@ -13,6 +13,10 @@ export interface ArenaDeck {
   format?: string
   mainboard: ArenaCard[]
   sideboard: ArenaCard[]
+  /** Brawl: the commander (the deck JSON's CommandZone), apart from the main deck. */
+  commander?: ArenaCard[]
+  /** The deck JSON's Companions. */
+  companions?: ArenaCard[]
   /** ISO 8601 */
   lastUpdated?: string
   /** A deck Arena handed out (precon, starter, Color Challenge) rather than one the player built. */

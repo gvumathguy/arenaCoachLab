@@ -1,5 +1,6 @@
 import type { MatchResult } from '../models'
-import { avg, byDate, groupMatches, matchWon, rate, won } from './util'
+import { avg, byDate, groupMatches, rate, won } from './util'
+import { winRate } from '../stats'
 
 export interface Summary {
   games: number
@@ -34,7 +35,8 @@ export function summary(games: readonly MatchResult[]): Summary {
     games: games.length,
     matches: matches.length,
     gameWinRate: rate(games, won),
-    matchWinRate: rate(matches, matchWon),
+    // Over decided matches: a draw is neither a win nor a loss.
+    matchWinRate: winRate(games),
     onPlay: rate(games.filter((g) => g.onPlay), won),
     onDraw: rate(games.filter((g) => !g.onPlay), won),
     game1: rate(games.filter((g) => g.bo === 'Bo3' && g.gameNo === 1), won),

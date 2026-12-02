@@ -1,17 +1,38 @@
-import { groupMatches, matchWon } from './analysis/util'
+import { groupMatches, matchOutcome } from './analysis/util'
 import type { Deck, Format, MatchResult } from './models'
 
-/**
- * Wins and losses in matches, as Arena and the old app count them: a Bo3 won
- * 2–1 is one win (its games stay in `summary` as game win rate).
- */
-export function record(games: readonly MatchResult[]): { wins: number; losses: number } {
-  const ms = groupMatches(games)
-  const wins = ms.filter(matchWon).length
-  return { wins, losses: ms.length - wins }
+export interface WinLoss {
+  wins: number
+  losses: number
+  /** Drawn matches: neither a win nor a loss. */
+  draws: number
 }
 
-/** Match win rate from 0 to 1, or null when there are no games. */
+/**
+ * Wins, losses and draws in matches, as Arena and the old app count them: a Bo3 won
+ * 2–1 is one win (its games stay in `summary` as game win rate). A drawn match is
+ * a draw, never a loss. The match count is `wins + losses + draws`.
+ */
+export function record(games: readonly MatchResult[]): WinLoss {
+  const r: WinLoss = { wins: 0, losses: 0, draws: 0 }
+  for (const m of groupMatches(games)) {
+    const o = matchOutcome(m)
+    if (o === 'win') r.wins++
+    else if (o === 'draw') r.draws++
+    else r.losses++
+  }
+  return r
+}
+
+/** "32–22", or "32–22–1" when there are draws. */
+export function formatRecord(r: WinLoss): string {
+  return `${r.wins}–${r.losses}${r.draws ? `–${r.draws}` : ''}`
+}
+
+/** Matches in a record (draws included). */
+export const matchCount = (r: WinLoss) => r.wins + r.losses + r.draws
+
+/** Match win rate from 0 to 1 over decided matches (draws left out), or null when none is decided. */
 export function winRate(games: readonly MatchResult[]): number | null {
   const r = record(games)
   return r.wins + r.losses ? r.wins / (r.wins + r.losses) : null

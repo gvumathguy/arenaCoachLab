@@ -17,4 +17,17 @@ export function groupMatches(games: readonly MatchResult[]): MatchResult[][] {
   }
   return [...map.values()]
 }
-export const matchWon = (gs: readonly MatchResult[]) => gs.filter(won).length > gs.length / 2
+/**
+ * How a match went: Arena's own match result when its games carry it (a game can be missing
+ * from the log, or the opponent left between games), else worked out from the games.
+ */
+export function matchOutcome(gs: readonly MatchResult[]): 'win' | 'loss' | 'draw' {
+  const arena = gs.find((g) => g.matchOutcome)?.matchOutcome
+  if (arena) return arena
+  const wins = gs.filter(won).length
+  const losses = gs.filter((g) => !g.won && !g.draw).length
+  if (wins > losses) return 'win'
+  if (wins === losses && gs.some((g) => g.draw)) return 'draw'
+  return 'loss'
+}
+export const matchWon = (gs: readonly MatchResult[]) => matchOutcome(gs) === 'win'

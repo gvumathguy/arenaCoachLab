@@ -37,11 +37,23 @@ export function formatFromDeckFormat(deckFormat?: string | null): Format | null 
   return null
 }
 
-export function classifyEvent(eventId?: string | null, opts: { deckFormat?: string | null; gamesInMatch?: number } = {}): EventInfo {
+/** Bo from the GRE's `gameInfo.matchWinCondition`; undefined when it's missing or unknown. */
+export function boFromWinCondition(winCondition?: string | null): Bo | undefined {
+  if (!winCondition) return undefined
+  if (/Best\d+of\d+/i.test(winCondition)) return /Best1of1/i.test(winCondition) ? 'Bo1' : 'Bo3'
+  if (/SingleElimination/i.test(winCondition)) return 'Bo1'
+  return undefined
+}
+
+/**
+ * `bo`, when given (from the GRE's matchWinCondition), decides Bo; else the event id
+ * and the number of games played say.
+ */
+export function classifyEvent(eventId?: string | null, opts: { deckFormat?: string | null; gamesInMatch?: number; bo?: Bo } = {}): EventInfo {
   const id = (eventId ?? '').trim()
   const lower = id.toLowerCase()
   const fromDeck = formatFromDeckFormat(opts.deckFormat)
-  const bo3 = /traditional|^trad|_trad|bo3|bestof3/.test(lower) || (opts.gamesInMatch ?? 1) > 1
+  const bo3 = opts.bo ? opts.bo === 'Bo3' : /traditional|^trad|_trad|bo3|bestof3/.test(lower) || (opts.gamesInMatch ?? 1) > 1
   const bo: Bo = bo3 ? 'Bo3' : 'Bo1'
   const ranked = lower.includes('ladder') || (lower.includes('ranked') && !lower.includes('unranked'))
   const suffix = bo3 ? ' · Bo3' : ''

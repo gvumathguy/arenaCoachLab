@@ -6,7 +6,7 @@ import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import { colorLabel, deckAccent } from '../../core/mana'
 import type { Format } from '../../core/models'
 import { useMatches, useServices } from '../../core/services/appServices'
-import { formatPercent, gameFormat, record } from '../../core/stats'
+import { formatPercent, formatRecord, gameFormat, record } from '../../core/stats'
 import '../../components/chip.css'
 import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
@@ -50,7 +50,7 @@ export function ConstructedPage() {
                 <Link to={`/app/decks/${d.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: a.gradient }}><CardArrow />
                   <span className="fcard__top"><span className="fcard__name">{d.name}</span><ManaPips colors={d.colors} size={16} /></span>
                   <span className="fcard__meta">{colorLabel(d.colors)}</span>
-                  <span className="fcard__stats"><span className="num">{r.wins}–{r.losses}</span><span className="fcard__big num">{formatPercent(r.wins + r.losses ? r.wins / (r.wins + r.losses) : null)}</span></span>
+                  <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num">{formatPercent(r.wins + r.losses ? r.wins / (r.wins + r.losses) : null)}</span></span>
                 </Link>
               </li>
             )

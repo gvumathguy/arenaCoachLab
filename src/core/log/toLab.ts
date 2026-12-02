@@ -2,7 +2,7 @@ import { cardType, isLand, spellKind } from '../cards/cardInfo'
 import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankLadder } from '../models'
 import { TIERS } from '../ranks'
 import type { CardService } from '../services/cardService'
-import { classifyEvent, formatFromDeckFormat } from './eventFormat'
+import { boFromWinCondition, classifyEvent, formatFromDeckFormat } from './eventFormat'
 import { isPlayerCreated } from './mtgaLogParser'
 import type { ArenaCard, ArenaDeck, ArenaMatch, ParsedLog, PlayerRank } from './types'
 import { dedupeGames, type ArenaGame, type GameReplay } from './gameLog'
@@ -78,15 +78,19 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
   for (const d of Object.values(log.decks)) {
     const played = usedIds.has(d.id)
     if (!played && (!isPlayerCreated(d) || !d.mainboard.length)) continue
-    const main = entries(d.mainboard, cards)
+    // Brawl: the commander leads the list, marked, and counts in the deck's size and colors.
+    const main = [...entries(d.commander ?? [], cards).map((c) => ({ ...c, commander: true })), ...entries(d.mainboard, cards)]
     const size = main.reduce((n, c) => n + c.count, 0)
+    // A companion waits outside the game: with the sideboard (once, if Arena lists it there too).
+    const inSide = new Set(d.sideboard.map((c) => c.grpId))
+    const side = [...d.sideboard, ...(d.companions ?? []).filter((c) => !inSide.has(c.grpId))]
     decks.push({
       id: d.id,
       name: d.name,
       format: deckFormat(d, size),
       colors: deckColors(main),
       cards: main,
-      sideboard: entries(d.sideboard, cards),
+      sideboard: entries(side, cards),
       source: 'arena',
       updatedAt: d.lastUpdated,
       hidden: !isPlayerCreated(d) || undefined,
@@ -104,20 +108,51 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       continue
     }
     const deck = decks.find((d) => d.id === m.deckId)!
-    const ev = classifyEvent(m.eventId, { gamesInMatch: m.gameWins + m.gameLosses, deckFormat: deck.format })
-    const started = m.startedAt ? Date.parse(m.startedAt) : NaN
-    const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
     // Turn by turn when the log has the games: one record per game, each with its replay.
     // A game without a game-over state (often a concession) takes its result from the match's per-game results.
     const games = (gamesByMatch.get(m.matchId) ?? [])
       .map((g) => withResult(g, m))
       .filter((g): g is ArenaGame => g != null)
       .sort((a, b) => a.gameNumber - b.gameNumber)
+    // Bo: the GRE's matchWinCondition when it says, else the event id and the games played (draws too).
+    const bo = boFromWinCondition((gamesByMatch.get(m.matchId) ?? []).find((g) => g.matchWinCondition)?.matchWinCondition)
+    const ev = classifyEvent(m.eventId, { gamesInMatch: Math.max(m.gameResults?.length ?? 0, m.gameWins + m.gameLosses), deckFormat: deck.format, bo })
+    const started = m.startedAt ? Date.parse(m.startedAt) : NaN
+    const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
+    // Every record carries Arena's match result, so the match counts as Arena says even when a game is missing.
+    const shared = { deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, matchOutcome: m.outcome }
     if (games.length) {
-      for (const g of games) {
-        const r = gameResult(g, m, games[0], cards)
-        matches.push({ ...r, deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses })
-        replays[r.id] = g.replay
+      const byNumber = new Map(games.map((g) => [g.gameNumber, g]))
+      const count = Math.max(games[games.length - 1].gameNumber, m.gameResults?.length ?? 0)
+      let prevPlayedAt: string | undefined
+      for (let n = 1; n <= count; n++) {
+        const g = byNumber.get(n)
+        if (g) {
+          const r = gameResult(g, m, games[0], cards)
+          matches.push({ ...r, ...shared })
+          replays[r.id] = g.replay
+          prevPlayedAt = r.playedAt
+          continue
+        }
+        // A game the room's results have and the GRE stream lacks (conceded before turn 1): a record from the room.
+        const res = m.gameResults?.[n - 1]
+        if (!res) continue
+        const playedAt = prevPlayedAt ?? games.find((x) => x.gameNumber > n)?.startedAt ?? m.endedAt ?? m.startedAt ?? new Date(0).toISOString()
+        matches.push({
+          ...shared,
+          id: gameId(m.matchId, n),
+          matchId: m.matchId,
+          gameNo: Math.min(3, n) as 1 | 2 | 3,
+          postBoard: n > 1 || undefined,
+          playedAt,
+          won: res.outcome === 'win',
+          draw: res.outcome === 'draw' || undefined,
+          opponentColors: [],
+          onPlay: (n === 1 ? m.onPlay : undefined) ?? false,
+          turns: 0,
+          ...(res.reason ? { endReason: res.reason } : {}),
+        })
+        prevPlayedAt = playedAt
       }
       if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
       continue
@@ -140,6 +175,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       eventName: ev.displayName,
       gameWins: m.gameWins,
       gameLosses: m.gameLosses,
+      matchOutcome: m.outcome,
     })
     // A Limited event's deck takes its event's format.
     if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
@@ -205,8 +241,8 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
     gameTurns: g.turns,
     ...(g.endReason ? { endReason: g.endReason } : {}),
     minutes: Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.max(1, Math.round((end - start) / 60000)) : undefined,
-    keptCards: Math.max(5, 7 - g.mulligans) as 7 | 6 | 5,
-    landsInOpener: g.openingLands,
+    // No kept hand when the game ended before turn 1 (a concession at the mulligan prompt).
+    ...(g.turns > 0 || g.openingHand.length ? { keptCards: Math.max(0, 7 - g.mulligans), landsInOpener: g.openingLands } : {}),
     landsByTurn,
     drawn,
     timeline: {
@@ -222,7 +258,7 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
 /** Every card id a parsed log mentions (to resolve before importing). */
 export function cardIds(log: ParsedLog): number[] {
   const ids = new Set<number>()
-  for (const d of Object.values(log.decks)) for (const c of [...d.mainboard, ...d.sideboard]) ids.add(c.grpId)
+  for (const d of Object.values(log.decks)) for (const c of [...d.mainboard, ...d.sideboard, ...(d.commander ?? []), ...(d.companions ?? [])]) ids.add(c.grpId)
   // Games: what was drawn, cast and seen, so names, lands and colors are known.
   for (const g of log.games ?? []) {
     for (const id of [...g.openingHand, ...g.oppCards, ...g.deckCards]) ids.add(id)

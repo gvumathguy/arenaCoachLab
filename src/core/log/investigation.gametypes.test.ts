@@ -6,8 +6,10 @@
  * finalMatchResult/resultList, GRE game state messages, EventSetDeckV2), through the real
  * parser (parseLog) and importer (importParsed).
  *
- * `it(...)`: the Lab already gets it right (regression coverage).
- * `it.fails(...)`: a confirmed problem; the comment says what Arena does and what the Lab does.
+ * `it(...)`: the Lab gets it right (regression coverage; "Was/Fixed" comments mark the cases fixed on
+ *   fix/game-types).
+ * `it.fails(...)`: a confirmed problem still open (it needs a real log line to settle); the comment says
+ *   what Arena does and what the Lab does.
  * Notebook with root causes and fixes: docs/agents/investigator.md.
  */
 import { describe, expect, it } from 'vitest'
@@ -15,7 +17,7 @@ import { InMemoryCardService } from '../services/cardService'
 import { record } from '../stats'
 import { classifyEvent } from './eventFormat'
 import { parseLog } from './mtgaLogParser'
-import { importParsed } from './toLab'
+import { cardIds, importParsed } from './toLab'
 
 // ---------- log builders ----------
 
@@ -156,7 +158,7 @@ describe('Bo1 and Bo3 per format', () => {
       expect(imported.unassigned).toBe(0)
       expect(imported.matches).toHaveLength(bo3 ? 2 : 1)
       for (const m of imported.matches) expect({ deckId: m.deckId, format: m.format, bo: m.bo, eventName: m.eventName }).toEqual({ deckId: 'd1', format, bo, eventName: name })
-      expect(record(imported.matches)).toEqual({ wins: 1, losses: 0 })
+      expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
       if (format === 'Limited') expect(imported.decks.find((d) => d.id === 'd1')?.format).toBe('Limited')
     })
   }
@@ -179,7 +181,7 @@ describe('Bo1 and Bo3 per format', () => {
       ['m1-g3', 3, true, true, false],
     ])
     expect(ms.every((m) => m.gameWins === 2 && m.gameLosses === 1 && m.matchId === 'm1')).toBe(true)
-    expect(record(ms)).toEqual({ wins: 1, losses: 0 })
+    expect(record(ms)).toEqual({ wins: 1, losses: 0, draws: 0 })
   })
 
   it('a match with no GRE detail (Detailed Logs cut) still records one result from the room', () => {
@@ -211,9 +213,10 @@ describe('Bo3 sideboard swaps', () => {
   // Arena: between games of a Bo3 the GRE asks for the deck (GREMessageType_SubmitDeckReq, carrying the
   // previous list) and the client answers with the 60 it chose (ClientMessageType_SubmitDeckResp, a
   // client-to-GRE message). ConnectResp is sent once per match connection, so it holds game 1's list.
-  // Lab: only ConnectResp sets a game's deck (gameLog.ts:196-200, :228) and client-to-GRE messages are never
-  // read, so game 2 inherits game 1's list and no sideboard swap is recorded.
-  it.fails('the sideboard swap Arena logs as SubmitDeckResp between games is recorded', () => {
+  // Was (investigation): only ConnectResp set a game's deck, so game 2 kept game 1's list.
+  // Fixed: GameLogReader.client reads the SubmitDeckResp list as the next game's deck. The message shape
+  // is unconfirmed (no real log line yet); the test below shows it does no harm when absent or empty.
+  it('the sideboard swap Arena logs as SubmitDeckResp between games is recorded', () => {
     const submitReq = gre({ type: 'GREMessageType_SubmitDeckReq', systemSeatIds: [1], submitDeckReq: { deck: { deckCards: expand(MAIN_60), sideboardCards: [SIDE, SIDE, SIDE] } } })
     const submitResp = `${T}: Me to Match: ClientToGremessage\n${JSON.stringify({
       requestId: 9,
@@ -233,6 +236,24 @@ describe('Bo3 sideboard swaps', () => {
     )
     expect(imported.matches.find((m) => m.gameNo === 2)?.sideboard).toEqual({ in: [`Card #${SIDE}`], out: [`Card #${SPELL}`] })
   })
+
+  it('a SubmitDeckResp with no cards, or before any game, changes nothing', () => {
+    const empty = `${T}: Me to Match: ClientToGremessage\n${JSON.stringify({ clientToMatchServiceMessageType: 'ClientToMatchServiceMessageType_ClientToGREMessage', payload: { type: 'ClientMessageType_SubmitDeckResp', submitDeckResp: { deck: {} } } })}`
+    const { imported } = run(
+      auth,
+      empty,
+      setDeck('Traditional_Ladder', 'd1', 'Standard'),
+      playing('m1', 'Traditional_Ladder'),
+      connect(expand(MAIN_60)),
+      game({ matchId: 'm1', bo3: true, end: end(gameRes(2)) }),
+      empty,
+      game({ matchId: 'm1', gameNumber: 2, bo3: true, end: end(gameRes(1)) }),
+      completed('m1', 'Traditional_Ladder', [gameRes(2), gameRes(1), gameRes(2), matchRes(2)]),
+    )
+    // Game 3 is in the room's results only: a record without detail.
+    expect(imported.matches.map((m) => m.sideboard)).toEqual([undefined, undefined, undefined])
+    expect(imported.decks.find((d) => d.id === 'd1')?.cards.reduce((n, c) => n + c.count, 0)).toBe(60)
+  })
 })
 
 // ---------- Brawl ----------
@@ -240,9 +261,9 @@ describe('Bo3 sideboard swaps', () => {
 describe('Brawl and Historic Brawl', () => {
   // Arena: a Brawl deck's commander is in the deck JSON's CommandZone ([{cardId, quantity: 1}]), apart
   // from the 99 (Historic Brawl) or 59 (Standard Brawl) in MainDeck.
-  // Lab: applyCards (mtgaLogParser.ts:418-425) reads MainDeck and Sideboard only, so the commander is lost:
-  // the deck page, its colors and its exports show no commander.
-  it.fails('the commander is kept with the deck', () => {
+  // Was: applyCards read MainDeck and Sideboard only, so the commander was lost.
+  // Fixed: CommandZone becomes ArenaDeck.commander, listed first in the deck's cards (commander: true).
+  it('the commander is kept with the deck', () => {
     const { imported } = run(
       auth,
       setDeck('Play_Brawl_Historic', 'b1', 'HistoricBrawl', [[LAND, 40], [SPELL, 59]], { CommandZone: [{ cardId: 5000, quantity: 1 }] }),
@@ -252,6 +273,25 @@ describe('Brawl and Historic Brawl', () => {
     )
     const deck = imported.decks.find((d) => d.id === 'b1')!
     expect([...deck.cards, ...(deck.sideboard ?? [])].some((c) => c.grpId === 5000)).toBe(true)
+  })
+
+  it('the commander is marked, counts in the deck’s colors and leads the Arena export', () => {
+    const withCmd = new InMemoryCardService([{ grpId: 5000, name: 'The Commander', colors: ['B', 'G'], typeLine: 'Legendary Creature — Elf' }])
+    const parsed = parseLog([
+      auth,
+      setDeck('Play_Brawl', 'b1', 'StandardBrawl', [[LAND, 25], [SPELL, 34]], { CommandZone: [{ cardId: 5000, quantity: 1 }], Companions: [{ cardId: 6000, quantity: 1 }] }),
+      playing('m1', 'Play_Brawl'),
+      ...game({ matchId: 'm1', end: end(gameRes(1)) }),
+      completed('m1', 'Play_Brawl', [gameRes(1), matchRes(1)]),
+    ].join('\n'))
+    expect(parsed.decks.b1.commander).toEqual([{ grpId: 5000, count: 1 }])
+    const deck = importParsed(parsed, withCmd).decks.find((d) => d.id === 'b1')!
+    expect(deck.cards[0]).toMatchObject({ name: 'The Commander', commander: true, count: 1 })
+    expect(deck.colors).toEqual(['B', 'G'])
+    expect(deck.format).toBe('Brawl')
+    // A companion is kept with the sideboard (once, even if Arena also lists it there).
+    expect(deck.sideboard?.filter((c) => c.grpId === 6000)).toHaveLength(1)
+    expect(cardIds(parsed)).toEqual(expect.arrayContaining([5000, 6000]))
   })
 
   // Arena: Brawl (both kinds) gives one free mulligan: after one mulligan you still keep 7.
@@ -294,9 +334,9 @@ describe('events', () => {
   // Arena: the GRE says the match is Bo3 in every game state (gameInfo.matchWinCondition =
   // MatchWinCondition_Best2of3). A Bo3 Direct Challenge (event id DirectGame, no Bo in it) that ends after
   // one game (the opponent leaves between games) is still a Bo3.
-  // Lab: Bo comes from the event id or from wins+losses > 1 (eventFormat.ts:44, toLab.ts:107); the GRE's
-  // matchWinCondition is never read, so this match is filed as Bo1.
-  it.fails('a Bo3 Direct Challenge that ends after one game stays Bo3', () => {
+  // Was: Bo came from the event id or wins+losses > 1, so this match was filed Bo1.
+  // Fixed: the GRE's matchWinCondition (kept on ArenaGame) decides Bo when present.
+  it('a Bo3 Direct Challenge that ends after one game stays Bo3', () => {
     const { imported } = run(
       auth,
       setDeck('DirectGame', 'd1', 'Standard'),
@@ -315,7 +355,7 @@ describe('conceding', () => {
     it(`Bo1, ${who} mid-game: result, Concede, turns`, () => {
       const { imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', turns: 5, end: end(gameRes(winner, 'Concede')) }), completed('m1', 'Ladder', [gameRes(winner, 'Concede'), matchRes(winner, 'Concede')]))
       expect(imported.matches[0]).toMatchObject({ won, endReason: 'Concede', gameTurns: 5, turns: 3 })
-      expect(record(imported.matches)).toEqual({ wins: won ? 1 : 0, losses: won ? 0 : 1 })
+      expect(record(imported.matches)).toEqual({ wins: won ? 1 : 0, losses: won ? 0 : 1, draws: 0 })
     })
   }
 
@@ -336,7 +376,7 @@ describe('conceding', () => {
       completed('m1', 'Traditional_Ladder', [gameRes(1), gameRes(2, 'Concede'), gameRes(1), matchRes(1)]),
     )
     expect(imported.matches.map((m) => [m.gameNo, m.won, m.endReason])).toEqual([[1, true, 'Game'], [2, false, 'Concede'], [3, true, 'Game']])
-    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0 })
+    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
   })
 
   it('Bo1 conceded during mulligans with no game-over state: one record from the room, no hand detail', () => {
@@ -347,10 +387,9 @@ describe('conceding', () => {
   })
 
   // Arena: the game ended before anyone kept a hand; there is no opening hand.
-  // Lab: the game-over state at turn 0 makes a full game record (gameLog.ts:331-340) and gameResult fills
-  // keptCards = 7 - mulligans and landsInOpener = 0 (toLab.ts:208-209), so it counts as "kept seven with
-  // 0 lands" in the hands and mulligan stats.
-  it.fails('a game conceded during mulligans (game-over state at turn 0) has no kept hand', () => {
+  // Was: gameResult filled keptCards = 7 - mulligans and landsInOpener = 0 ("kept seven with 0 lands").
+  // Fixed: no keptCards/landsInOpener when the game never reached turn 1 and has no opening hand.
+  it('a game conceded during mulligans (game-over state at turn 0) has no kept hand', () => {
     const { imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', turns: 0, end: end(gameRes(2, 'Concede')) }), completed('m1', 'Ladder', [gameRes(2, 'Concede'), matchRes(2, 'Concede')]))
     expect(imported.matches[0]).toMatchObject({ won: false, endReason: 'Concede', turns: 0 })
     expect(imported.matches[0].keptCards).toBeUndefined()
@@ -358,11 +397,10 @@ describe('conceding', () => {
 
   // Arena: Bo3, you lose game 1, the opponent concedes game 2 during mulligans (no game-over state in the
   // GRE stream; the room's resultList has it), you win game 3: a 2-1 match win.
-  // Lab: game 2 never reached turn 1, so GameLogReader drops it (gameLog.ts:189 and :225 keep only games
-  // with turn > 0); importParsed makes records only for GRE games (toLab.ts:112-115), and the match result
-  // is re-derived from those records (util.ts:20 matchWon: 1 win of 2 is not > half), so the match is a LOSS
-  // and game 2 is missing.
-  it.fails('Bo3: a game conceded during mulligans still counts, and the match is the win Arena says', () => {
+  // Was: game 2 never reached turn 1, so GameLogReader dropped it and the match was re-derived from the
+  // two GRE records (1 win of 2): a LOSS. Fixed: importParsed adds a record from the room's per-game result
+  // for any game the GRE stream lacks, and every record carries Arena's matchOutcome, which record() uses.
+  it('Bo3: a game conceded during mulligans still counts, and the match is the win Arena says', () => {
     const { imported } = run(
       auth,
       setDeck('Traditional_Ladder', 'd1', 'Standard'),
@@ -372,14 +410,17 @@ describe('conceding', () => {
       game({ matchId: 'm1', gameNumber: 3, bo3: true, end: end(gameRes(1)) }),
       completed('m1', 'Traditional_Ladder', [gameRes(2), gameRes(1, 'Concede'), gameRes(1), matchRes(1)]),
     )
-    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0 })
+    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
     expect(imported.matches.map((m) => m.gameNo)).toEqual([1, 2, 3])
+    expect(imported.matches[1]).toMatchObject({ id: 'm1-g2', matchId: 'm1', won: true, endReason: 'Concede', postBoard: true, turns: 0, bo: 'Bo3', matchOutcome: 'win' })
+    expect(imported.matches[1].keptCards).toBeUndefined()
+    expect(imported.matches.every((m) => m.matchOutcome === 'win')).toBe(true)
   })
 
   // Arena: you lose game 1 and the opponent leaves the match before game 2: you win the match (the
   // resultList's MatchScope_Match names you; there may be no second game result).
-  // Lab: the one game record (a loss) decides the match (toLab.ts:116-123 ignores m.outcome; util.ts:20).
-  it.fails('Bo3: the opponent leaving after game 1 is a match win', () => {
+  // Was: the one game record (a loss) decided the match. Fixed: matchOutcome (Arena's) decides it.
+  it('Bo3: the opponent leaving after game 1 is a match win', () => {
     const { imported } = run(
       auth,
       setDeck('Traditional_Ladder', 'd1', 'Standard'),
@@ -387,7 +428,7 @@ describe('conceding', () => {
       game({ matchId: 'm1', bo3: true, end: end(gameRes(2)) }),
       completed('m1', 'Traditional_Ladder', [gameRes(2), matchRes(1, 'Concede')]),
     )
-    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0 })
+    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
   })
 })
 
@@ -396,10 +437,9 @@ describe('conceding', () => {
 describe('draws', () => {
   // Arena: a drawn game. The live app's own test log writes a draw as result ResultType_Draw with
   // winningTeamId 0 (player_full.log, match-0003-draw); the GRE game-over state carries the same result.
-  // Lab: GameLogReader.build reads only winningTeamId (gameLog.ts:492, :505, :511): 0 is a number and not
-  // the player's seat, so the game is a LOSS (won false, draw unset). buildMatch checks ResultType_Draw
-  // (mtgaLogParser.ts:551) but the game record wins over it.
-  it.fails('a drawn game (winningTeamId 0) is a draw, not a loss', () => {
+  // Was: GameLogReader.build read only winningTeamId; 0 isn't the player's seat, so the game was a LOSS.
+  // Fixed: ResultType_Draw or winningTeamId 0 is a draw (won null).
+  it('a drawn game (winningTeamId 0) is a draw, not a loss', () => {
     const { parsed, imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', end: end(drawRes('Game')) }), completed('m1', 'Ladder', [drawRes('Game'), drawRes('Match')]))
     expect(parsed.matches[0].outcome).toBe('draw')
     expect(imported.matches[0]).toMatchObject({ won: false, draw: true })
@@ -412,12 +452,11 @@ describe('draws', () => {
   })
 
   // Arena: a drawn match is neither a win nor a loss (ranked: no rank change).
-  // Lab: record() counts every match that isn't won as a loss (stats.ts:9-11, losses = matches - wins),
-  // so even a record marked draw: true shows as a loss on the dashboard and deck records.
-  it.fails('a drawn match is not counted as a loss', () => {
+  // Was: record() counted every match that wasn't won as a loss. Fixed: record() returns draws apart.
+  it('a drawn match is not counted as a loss', () => {
     const { imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), completed('m1', 'Ladder', [drawRes('Game'), drawRes('Match')]))
     expect(imported.matches[0].draw).toBe(true)
-    expect(record(imported.matches)).toEqual({ wins: 0, losses: 0 })
+    expect(record(imported.matches)).toEqual({ wins: 0, losses: 0, draws: 1 })
   })
 })
 
@@ -444,9 +483,8 @@ describe('mulligans', () => {
   })
 
   // Arena: you can mulligan down to four cards or fewer (London mulligan, Arena allows up to 7 mulligans).
-  // Lab: keptCards = max(5, 7 - mulligans) (toLab.ts:208, type 7 | 6 | 5 in models.ts:44), so a keep of 4
-  // reads as 5.
-  it.fails('a mulligan to four reads as four', () => {
+  // Was: keptCards = max(5, 7 - mulligans), so a keep of 4 read as 5. Fixed: no floor (down to 0).
+  it('a mulligan to four reads as four', () => {
     const { imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', myMull: 3, end: end(gameRes(2)) }), completed('m1', 'Ladder', [gameRes(2), matchRes(2)]))
     expect(imported.matches[0].keptCards).toBe(4)
   })

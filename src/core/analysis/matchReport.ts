@@ -23,7 +23,10 @@ export function moments(g: MatchResult): Moment[] {
   }
   // The ending, on your last turn of the timeline (never a "turn 0" when there's no detail).
   const end = Math.max(g.turns, tl.life.length)
-  if (end > 0) out.push({ turn: end, text: g.endReason === 'Concede' ? (g.won ? 'They conceded' : 'You conceded') : g.won ? 'You won the game' : 'They won the game', tone: g.won ? 'good' : 'bad' })
+  if (end > 0) {
+    const text = g.draw ? 'The game was a draw' : g.endReason === 'Concede' ? (g.won ? 'They conceded' : 'You conceded') : g.won ? 'You won the game' : 'They won the game'
+    out.push({ turn: end, text, tone: g.won ? 'good' : 'bad' })
+  }
   return out.sort((a, b) => a.turn - b.turn)
 }
 
@@ -42,7 +45,7 @@ export function gameLine(g: MatchResult): string {
   const when = t > 0 ? ` on turn ${t}` : ''
   const how = g.endReason === 'Concede' ? (g.won ? ' (they conceded)' : ' (you conceded)') : g.endReason === 'Timeout' ? ' (on time)' : ''
   const detail = g.landsByTurn ? ` ${mana[0].toUpperCase() + mana.slice(1)}${lands != null ? `: ${lands} of your first ${Math.min(4, g.landsByTurn.length)} land drops` : ''}.` : g.turns ? '' : ' No turn-by-turn detail for this game.'
-  return `${g.won ? 'Won' : g.draw ? 'Drew' : 'Lost'} on the ${g.onPlay ? 'play' : 'draw'}${when}${how}${g.keptCards && g.keptCards < 7 ? `, after a mulligan to ${g.keptCards}` : ''}.${detail}`
+  return `${g.won ? 'Won' : g.draw ? 'Drew' : 'Lost'} on the ${g.onPlay ? 'play' : 'draw'}${when}${how}${g.keptCards != null && g.keptCards < 7 ? `, after a mulligan to ${g.keptCards}` : ''}.${detail}`
 }
 
 export function couldDoBetter(games: MatchResult[]): string[] {

@@ -1,5 +1,5 @@
 import type { Deck, ManaColor, MatchResult } from '../models'
-import { record, visibleDecks, winRate } from '../stats'
+import { matchCount, record, visibleDecks, winRate } from '../stats'
 import { Listeners } from './listeners'
 
 // ---- Ready to play -----------------------------------------------------------
@@ -78,8 +78,8 @@ export interface PublicProfile {
   shareId: string
   displayName: string
   updatedAt: string
-  record?: { wins: number; losses: number; winRate: number | null; games: number }
-  decks?: { name: string; format: string; colors: ManaColor[]; wins: number; losses: number }[]
+  record?: { wins: number; losses: number; draws?: number; winRate: number | null; games: number }
+  decks?: { name: string; format: string; colors: ManaColor[]; wins: number; losses: number; draws?: number }[]
 }
 
 export interface ShareService {
@@ -160,7 +160,7 @@ export class LocalShareService implements ShareService {
         ? visibleDecks(decks).map((d) => {
             const r = record(matches.filter((m) => m.deckId === d.id))
             return { name: d.name, format: d.format, colors: d.colors, ...r }
-          }).filter((d) => d.wins + d.losses > 0).sort((a, b) => b.wins + b.losses - (a.wins + a.losses)).slice(0, 12)
+          }).filter((d) => matchCount(d) > 0).sort((a, b) => matchCount(b) - matchCount(a)).slice(0, 12)
         : undefined,
     }
     write(PUBLIC_KEY(s.shareId), p)

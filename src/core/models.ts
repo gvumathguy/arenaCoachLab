@@ -17,6 +17,8 @@ export interface CardEntry {
   grpId?: number
   manaValue?: number
   manaCost?: string
+  /** A Brawl deck's commander (Arena's command zone): listed with the deck's cards, apart in the list and export. */
+  commander?: boolean
 }
 
 export interface MatchResult {
@@ -41,7 +43,8 @@ export interface MatchResult {
   /** Game 2 or 3 of a Bo3, after sideboarding. */
   postBoard?: boolean
   minutes?: number
-  keptCards?: 7 | 6 | 5
+  /** Cards in the hand you kept (7 minus mulligans, down to 0); unset when the game ended before a hand was kept. */
+  keptCards?: number
   landsInOpener?: number
   /** Lands on the battlefield at the end of each of your turns. */
   landsByTurn?: number[]
@@ -55,8 +58,10 @@ export interface MatchResult {
   /** The Limited run this game belongs to. */
   runId?: string
   // From a real Player.log (the log gives a match, not each game's detail)
-  /** A drawn match: neither won nor lost. */
+  /** A drawn game: neither won nor lost. */
   draw?: boolean
+  /** Arena's result for the whole match (the room's final result), on every game of it; decides the match over its game records. */
+  matchOutcome?: 'win' | 'loss' | 'draw'
   opponentName?: string
   /** Arena's event id, e.g. `Traditional_Ladder`. */
   eventId?: string
