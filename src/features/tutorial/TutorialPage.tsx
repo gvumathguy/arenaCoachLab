@@ -289,7 +289,7 @@ function StartStep({ onFinish, done }: { onFinish: () => void; done: string }) {
           ? (CONFIG.accountSync ? 'Connect Arena’s game log on the computer where you play, then check back here.' : STAYS_IN_BROWSER)
           : ready
             ? 'Play a game in Arena. It shows up on your dashboard when the match ends.'
-            : 'Play a game, then press Sync on the dashboard to connect or upload Arena’s game log.'}
+            : 'Play a game, then press Sync in the top bar to connect or upload Arena’s game log.'}
       />
       {/* Where each setup step stands, live. */}
       {!mobile && <FirstSyncChecklist showTitle={false} />}
