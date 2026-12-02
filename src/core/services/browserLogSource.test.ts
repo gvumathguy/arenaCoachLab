@@ -81,10 +81,14 @@ class FakeDir {
     if (!f) return Promise.reject(notFound())
     return Promise.resolve({ kind: 'file' as const, name, getFile: async () => f as unknown as File })
   }
-  getDirectoryHandle = (name: string) => {
+  /** How long looking into a subfolder takes. */
+  delayMs = 0
+  getDirectoryHandle = async (name: string) => {
     if (this.hangFiles) return never<never>()
+    if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs))
     const d = this.dirs.get(name)
-    return d ? Promise.resolve(d) : Promise.reject(notFound())
+    if (!d) throw notFound()
+    return d
   }
 }
 
@@ -282,6 +286,14 @@ describe('BrowserLogSource: reading', () => {
     expect((await src.read()).kind).toBe('ok')
   })
 
+  it('forgetting a read makes the next quiet read take the same log again', async () => {
+    const { src } = await connected()
+    expect((await src.read({ quiet: true })).kind).toBe('ok')
+    src.forget()
+    expect((await src.read({ quiet: true })).kind).toBe('ok')
+    expect((await src.read({ quiet: true })).kind).toBe('unchanged')
+  })
+
   it('never asks for permission on a quiet read; a click asks once', async () => {
     const dir = mtga()
     dir.perm = 'prompt'
@@ -357,7 +369,7 @@ describe('BrowserLogSource: reading', () => {
 })
 
 describe('BrowserLogSource: a folder Chrome will not answer about', () => {
-  it('Sync stops waiting and says the folder is stuck; the next press says so at once', async () => {
+  it('Sync stops waiting and says the folder is stuck; a press asks Chrome again, never for permission', async () => {
     const dir = mtga()
     dir.hangPermission = true
     db.data.set('folder', dir)
@@ -365,14 +377,64 @@ describe('BrowserLogSource: a folder Chrome will not answer about', () => {
     expect(await src.read({ quiet: true })).toEqual({ kind: 'stuck' })
     expect(src.folderState()).toBe('stuck')
     const asked = dir.queries
-    const t0 = Date.now()
     expect(await src.read()).toEqual({ kind: 'stuck' })
-    expect(dir.queries).toBe(asked) // no second wait
-    expect(Date.now() - t0).toBeLessThan(15)
+    expect(dir.queries).toBe(asked + 1)
     expect(dir.asks).toBe(0) // asking would hang too
     // The match-end watch leaves it alone.
     expect(await src.peek('match-end')).toBeNull()
-    expect(dir.queries).toBe(asked)
+    expect(dir.queries).toBe(asked + 1)
+  })
+
+  it('when Chrome answers again but wants "Allow", the folder is no longer stuck and a press of Sync asks', async () => {
+    const dir = mtga()
+    dir.hangPermission = true
+    db.data.set('folder', dir)
+    const src = await open()
+    expect((await src.read()).kind).toBe('stuck')
+    dir.hangPermission = false
+    dir.perm = 'prompt'
+    // A quiet look: answered, so not stuck (it just needs the click).
+    await src.check()
+    expect(src.folderState()).toBe('ok')
+    expect(await src.read({ quiet: true })).toEqual({ kind: 'needs-permission' })
+    expect(dir.asks).toBe(0)
+    expect((await src.read()).kind).toBe('ok')
+    expect(dir.asks).toBe(1)
+  })
+
+  it('a press of Sync on a stuck folder that now wants "Allow" prompts straight away', async () => {
+    const dir = mtga()
+    dir.hangPermission = true
+    db.data.set('folder', dir)
+    const src = await open()
+    expect((await src.read()).kind).toBe('stuck')
+    dir.hangPermission = false
+    dir.perm = 'prompt'
+    expect((await src.read()).kind).toBe('ok')
+    expect(dir.asks).toBe(1)
+    expect(src.folderState()).toBe('ok')
+  })
+
+  it('an answer that arrives after the wait was given up changes nothing', async () => {
+    const docs = new FakeDir('Documents')
+    docs.dir('MTGA Logs').file('Player.log', 'game\n')
+    docs.delayMs = 15 // five subfolder looks before "MTGA Logs": slower than the 30 ms the files get
+    db.data.set('folder', docs)
+    const src = await open({ stuckMs: 20, filesMs: 30 })
+    expect((await src.read()).kind).toBe('stuck')
+    await new Promise((r) => setTimeout(r, 200))
+    expect(src.folderState()).toBe('stuck')
+    expect(src.folderName()).toBe('Documents')
+    expect(db.data.get('folder')).toBe(docs)
+  })
+
+  it('two looks at once share one', async () => {
+    const dir = mtga()
+    db.data.set('folder', dir)
+    const src = await open()
+    const before = dir.queries
+    await Promise.all([src.check(), src.check()])
+    expect(dir.queries).toBe(before + 1)
   })
 
   it('also when it answers about permission but never opens the files', async () => {

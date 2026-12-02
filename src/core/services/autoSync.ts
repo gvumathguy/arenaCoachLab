@@ -75,6 +75,18 @@ export class AutoSync implements AutoSyncState {
     void this.fire()
   }
 
+  private opened = false
+  /**
+   * The site was just opened: sync now when `should` (a folder is connected
+   * and auto-sync is on). Counts once per page load, however often it's
+   * called (the wiring may run again on a remount).
+   */
+  syncOnOpen(should: boolean) {
+    if (this.opened) return
+    this.opened = true
+    if (should) this.syncNow()
+  }
+
   stop() {
     this.on = false
     if (this.timer) clearTimeout(this.timer)
@@ -136,7 +148,7 @@ export class AutoSync implements AutoSyncState {
 
 /** What `runAutoSync` wires together (the app's services have all of it). */
 export interface AutoSyncWiring {
-  autoSync?: { start(): void; stop(): void; syncNow?(): void }
+  autoSync?: { start(): void; stop(): void; syncOnOpen?(should: boolean): void }
   matchEndWatch?: { start(): void; stop(): void }
   settings: { get(): { autoSync: boolean }; subscribe(fn: () => void): () => void }
   logs: { kind(): string; ready?(): boolean; subscribe(fn: () => void): () => void }
@@ -151,7 +163,6 @@ export interface AutoSyncWiring {
  */
 export function runAutoSync({ autoSync: auto, matchEndWatch: watch, settings, logs }: AutoSyncWiring): () => void {
   if (!auto) return () => {}
-  let opened = false
   const apply = () => {
     const on = settings.get().autoSync
     const folder = logs.kind() === 'folder'
@@ -160,10 +171,7 @@ export function runAutoSync({ autoSync: auto, matchEndWatch: watch, settings, lo
     if (on && folder) watch?.start()
     else watch?.stop()
     // Once, when the remembered folder has been looked up (a moment after the page loads).
-    if (!opened && (logs.ready?.() ?? true)) {
-      opened = true
-      if (on && folder) auto.syncNow?.()
-    }
+    if (logs.ready?.() ?? true) auto.syncOnOpen?.(on && folder)
   }
   apply()
   const off = settings.subscribe(apply)

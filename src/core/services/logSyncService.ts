@@ -12,8 +12,11 @@ import type { ReplayStore } from './replayStore'
 /** Why the last Sync didn't save anything. */
 export type SyncProblem = 'no-source' | 'needs-permission' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed'
 
-/** Problems with reading the folder itself: over as soon as a read gets through. */
-const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'stuck', 'no-log', 'failed']
+/**
+ * Problems with reaching the folder: over as soon as a read gets through, even
+ * one that finds the log unchanged. Not `failed`: that stays until a Sync works.
+ */
+const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'stuck', 'no-log']
 
 /** Arena's Detailed Logs setting as the newest log shows it. */
 export type DetailedLogs = 'on' | 'off' | null
@@ -100,11 +103,33 @@ export class LogSyncService implements SyncService {
     return this.start(false)
   }
 
-  private start(quiet: boolean) {
-    if (this.inFlight) return this.inFlight
+  private inFlightQuiet = false
+  /** A press of Sync waiting for a quiet run to end. */
+  private pressed: Promise<{ added: number }> | null = null
+
+  private start(quiet: boolean): Promise<{ added: number }> {
+    if (this.inFlight) {
+      if (quiet || !this.inFlightQuiet) return this.pressed ?? this.inFlight
+      // A press while an automatic sync runs (the one on opening the site, say):
+      // that one asks for nothing and shows nothing, so the press gets a real
+      // Sync of its own as soon as it ends.
+      if (!this.pressed) {
+        this.pressed = this.inFlight.then(() => {
+          this.pressed = null
+          return this.start(false)
+        })
+        this.set('reading')
+      }
+      return this.pressed
+    }
+    this.inFlightQuiet = quiet
     this.inFlight = this.run(quiet)
       // Errors are shown, never thrown: a Sync that broke while parsing or saving ends as "failed", not stuck on its last step.
-      .catch((e) => this.fail('failed', e instanceof Error ? e.message : String(e), quiet))
+      .catch((e) => {
+        // What was read was never saved: the next automatic sync must read the same log again.
+        this.source.forget?.()
+        return this.fail('failed', e instanceof Error ? e.message : String(e), quiet)
+      })
       .finally(() => {
         this.inFlight = null
       })

@@ -319,6 +319,56 @@ describe('a Sync that cannot read the log', () => {
     }
   })
 
+  it('a press of Sync during a quiet sync waits for it, then runs a real one', async () => {
+    const source = new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }])
+    const reads: (boolean | undefined)[] = []
+    let release = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    const read = source.read.bind(source)
+    source.read = async (opts = {}) => {
+      reads.push(opts.quiet)
+      if (reads.length === 1) await gate
+      return read(opts)
+    }
+    const { sync } = syncOn(source)
+    const quiet = sync.syncQuietly()
+    const pressed = sync.sync()
+    expect(sync.phase).toBe('reading') // the press shows at once
+    expect(sync.sync()).toBe(pressed) // a second press joins the first
+    release()
+    await quiet
+    await pressed
+    expect(reads).toEqual([true, false])
+    expect(sync.phase).toBe('saved')
+  })
+
+  it('after a Sync that broke while saving, the next quiet Sync reads the same log again', async () => {
+    const broken = new InMemoryCardService()
+    const resolve = broken.resolve.bind(broken)
+    broken.resolve = async () => {
+      throw new Error('card list unreadable')
+    }
+    const { repo, sync } = syncOn(new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }]), broken)
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+    // Still broken: the warning stays.
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+    broken.resolve = resolve
+    expect((await sync.syncQuietly()).added).toBe(3)
+    expect(sync.problem).toBeNull()
+    expect(repo.allMatches()).toHaveLength(3)
+  })
+
+  it('an unchanged log does not clear a failed Sync', async () => {
+    let result: ReadResult = { kind: 'failed', message: 'locked' }
+    const { sync } = syncOn(sourceThat(() => result))
+    await sync.syncQuietly()
+    result = { kind: 'unchanged' }
+    await sync.syncQuietly()
+    expect(sync.problem).toBe('failed')
+  })
+
   it('a folder that answers again clears the problem, even when the log has not changed', async () => {
     let result: ReadResult = { kind: 'stuck' }
     const { sync } = syncOn(sourceThat(() => result))
@@ -401,6 +451,23 @@ describe('auto-sync: on opening the site, and its errors', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(w.sync.syncQuietly).toHaveBeenCalledTimes(1)
     w.stop()
+  })
+
+  it('wired a second time (a remount), does not sync on open again', async () => {
+    vi.useFakeTimers()
+    const sync = { problem: null as string | null, syncQuietly: vi.fn(async () => {}) }
+    const autoSync = new AutoSync(sync, 60_000)
+    const wiring = {
+      autoSync,
+      settings: { get: () => ({ autoSync: true }), subscribe: () => () => {} },
+      logs: { kind: () => 'folder', ready: () => true, subscribe: () => () => {} },
+    }
+    runAutoSync(wiring)()
+    const stop = runAutoSync(wiring)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sync.syncQuietly).toHaveBeenCalledTimes(1)
+    expect(autoSync.running).toBe(true)
+    stop()
   })
 
   it('does not sync on open with auto-sync off, or with no folder', async () => {

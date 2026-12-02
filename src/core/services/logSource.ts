@@ -56,6 +56,11 @@ export interface LogSource {
    * keep their own mark).
    */
   read(opts?: { quiet?: boolean; reader?: string }): Promise<ReadResult>
+  /**
+   * Forgets that `reader` saw the log as it is now, so its next quiet read
+   * reads it again (what was read could not be used: the sync broke after reading).
+   */
+  forget?(reader?: string): void
   /** Forgets the source. */
   disconnect(): void
   /** False until a remembered folder has been looked up (a real browser only). */
@@ -103,6 +108,9 @@ export class InMemoryLogSource implements LogSource {
     this.lastRead.set(who, this.readCount)
     const files = await Promise.all(this.files.map(async (f) => ({ name: f.name, text: typeof f.text === 'function' ? await f.text() : f.text })))
     return { kind: 'ok', files }
+  }
+  forget(reader = 'sync') {
+    this.lastRead.delete(reader)
   }
   disconnect() {
     this.files = []
@@ -279,17 +287,28 @@ export class BrowserLogSource implements LogSource {
     this.listeners.notify()
   }
 
-  /** 'granted' | 'prompt' | 'denied', or STUCK when the browser never answers (then no prompt is tried: it would hang too). */
-  private permission(h: DirHandle) {
-    return within(h.queryPermission?.({ mode: 'read' }) ?? 'granted', this.stuckMs)
+  /**
+   * 'granted' | 'prompt' | 'denied', or STUCK when the browser never answers
+   * (then no prompt is tried: it would hang too). Any answer means the folder
+   * isn't stuck any more, whatever the answer is.
+   */
+  private async permission(h: DirHandle) {
+    const perm = await within(h.queryPermission?.({ mode: 'read' }) ?? 'granted', this.stuckMs)
+    if (this.folder !== h) return perm
+    if (perm === STUCK) this.setState('stuck')
+    else if (this.state === 'stuck') this.setState('ok')
+    return perm
   }
+
+  /** Goes up whenever a lookup is given up or the source changes: a lookup that answers late must change nothing. */
+  private gen = 0
 
   /**
    * The log files of the remembered folder. When Player.log isn't in it (it
    * was remembered before Arena wrote a log, or is the parent of the log
    * folder), looks below and remembers the folder that has it.
    */
-  private async logFiles(): Promise<File[] | null> {
+  private async logFiles(gen: number): Promise<File[] | null> {
     const dir = this.folder
     if (!dir) return null
     const here = await filesIn(dir)
@@ -297,8 +316,8 @@ export class BrowserLogSource implements LogSource {
     const below = await findLogFolder(dir)
     if (!below || below === dir) return null
     const files = await filesIn(below)
-    // Not if the player picked something else in the meantime.
-    if (!files || this.folder !== dir) return null
+    // Not when the wait was given up (the folder counts as stuck), or the player picked something else meanwhile.
+    if (!files || this.gen !== gen || this.folder !== dir) return null
     this.folder = below
     void idb((s) => s.put(below, 'folder'), 'readwrite')
     this.listeners.notify()
@@ -307,8 +326,12 @@ export class BrowserLogSource implements LogSource {
 
   /** Finds the files and sets the folder's state; 'stuck' or 'no-log' when it can't. */
   private async locate(): Promise<File[] | 'stuck' | 'no-log'> {
-    const found = await within(this.logFiles(), this.filesMs)
+    const gen = this.gen
+    const found = await within(this.logFiles(gen), this.filesMs)
+    // The source changed while looking (another folder, uploaded files): this answer is about the old one.
+    if (this.gen !== gen) return found === STUCK ? 'stuck' : (found ?? 'no-log')
     if (found === STUCK) {
+      this.gen++
       this.setState('stuck')
       return 'stuck'
     }
@@ -316,14 +339,21 @@ export class BrowserLogSource implements LogSource {
     return found ?? 'no-log'
   }
 
-  async check(): Promise<void> {
+  private checking: Promise<void> | null = null
+  /** Looks at the folder again (no read, never asks). Looks asked for while one is under way share it. */
+  check(): Promise<void> {
+    this.checking ??= this.look().finally(() => {
+      this.checking = null
+    })
+    return this.checking
+  }
+
+  private async look(): Promise<void> {
     const h = this.folder
     if (!h) return
     try {
-      const perm = await this.permission(h)
-      if (perm === STUCK) return this.setState('stuck')
-      // Not allowed to look yet: nothing to say until the player presses Sync.
-      if (perm !== 'granted') return
+      // Not allowed to look yet: nothing more to say until the player presses Sync.
+      if ((await this.permission(h)) !== 'granted') return
       await this.locate()
     } catch {
       /* the next look tries again */
@@ -335,12 +365,7 @@ export class BrowserLogSource implements LogSource {
     if (!this.folder || this.state === 'stuck') return null
     const h = this.folder
     try {
-      const perm = await this.permission(h)
-      if (perm === STUCK) {
-        this.setState('stuck')
-        return null
-      }
-      if (perm !== 'granted') return null
+      if ((await this.permission(h)) !== 'granted') return null
       const f = await within(h.getFileHandle('Player.log').then((fh) => fh.getFile()), this.filesMs)
       if (f === STUCK) {
         this.setState('stuck')
@@ -382,6 +407,7 @@ export class BrowserLogSource implements LogSource {
     this.folder = h
     this.files = []
     this.seen.clear()
+    this.gen++
     this.sizes.clear()
     this.state = found ? 'ok' : 'no-log'
     await idb((s) => s.put(h, 'folder'), 'readwrite')
@@ -396,6 +422,7 @@ export class BrowserLogSource implements LogSource {
     this.folder = null
     this.state = 'ok'
     this.seen.clear()
+    this.gen++
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()
   }
@@ -406,13 +433,10 @@ export class BrowserLogSource implements LogSource {
       let files: File[]
       if (this.folder) {
         const h = this.folder
-        // Already known to hang: a press of Sync says so at once, not after another wait.
-        if (!opts.quiet && this.state === 'stuck') return { kind: 'stuck' }
+        // Asked afresh on every read, a stuck folder included: Chrome may answer
+        // again (and want "Allow"), which only a press of Sync can give.
         let perm = await this.permission(h)
-        if (perm === STUCK) {
-          this.setState('stuck')
-          return { kind: 'stuck' }
-        }
+        if (perm === STUCK) return { kind: 'stuck' }
         if (perm !== 'granted') {
           if (opts.quiet) return { kind: 'needs-permission' }
           perm = (await h.requestPermission?.({ mode: 'read' })) ?? 'denied'
@@ -436,11 +460,16 @@ export class BrowserLogSource implements LogSource {
     }
   }
 
+  forget(reader = 'sync') {
+    this.seen.delete(reader)
+  }
+
   disconnect() {
     this.folder = null
     this.files = []
     this.state = 'ok'
     this.seen.clear()
+    this.gen++
     this.sizes.clear()
     void idb((s) => s.delete('folder'), 'readwrite')
     this.listeners.notify()

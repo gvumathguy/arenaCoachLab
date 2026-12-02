@@ -48,7 +48,7 @@ export interface AppServices {
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
   draftMarks: DraftMarksStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
-  autoSync?: AutoSyncState & { start(): void; stop(): void; syncNow?(): void }
+  autoSync?: AutoSyncState & { start(): void; stop(): void; syncNow?(): void; syncOnOpen?(should: boolean): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
   matchEndWatch?: MatchEndWatch
   /** Notices a draft starting (the app only; tests pass one when they need it). */
