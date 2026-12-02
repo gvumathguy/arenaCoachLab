@@ -3,6 +3,7 @@ import { useServices, useSyncPhase } from '../../core/services/appServices'
 import type { SyncPhase } from '../../core/services/syncService'
 import type { CSSProperties } from 'react'
 import { useSyncCountdown } from '../sync/useSyncCountdown'
+import { AutoSyncToggle } from '../sync/AutoSyncToggle'
 import '../sync/sync.css'
 
 const STEPS: { phase: SyncPhase; label: string }[] = [
@@ -82,7 +83,7 @@ export function SyncButton() {
           )}
         </AnimatePresence>
       </p>
-      {cd && !busy && <p className="sync__next" data-testid="sync-countdown">{cd.label}</p>}
+      <AutoSyncToggle cd={busy ? null : cd} />
     </div>
   )
 }

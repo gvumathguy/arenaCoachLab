@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ImportOldApp } from '../sync/ImportOldApp'
@@ -22,6 +23,11 @@ export function SettingsPage() {
   const settings = useSettings()
   const svc = useServices()
   const source = useDataSource()
+  // A link to a section (`/app/settings#arena-log`) opens at that section.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
   const billing = usePlan()
   const [outward, setOutward] = useState<string | null>(null)
   const [notif, setNotif] = useState('')

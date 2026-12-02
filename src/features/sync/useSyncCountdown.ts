@@ -12,6 +12,8 @@ export interface Countdown {
   glow: number
   secondsLeft: number
   label: string
+  /** Why it's paused: the folder needs a click to allow access again, or the tab is hidden. */
+  pausedFor?: 'permission' | 'hidden'
 }
 
 /**
@@ -45,7 +47,8 @@ export function useSyncCountdown(): Countdown | null {
   const busy = phase === 'reading' || phase === 'parsing' || phase === 'merging'
   if (busy || (auto.cycleStart == null && !auto.paused)) return { state: 'syncing', fraction: 0, glow: 1, secondsLeft: 0, label: 'Syncing…' }
   if (auto.paused) {
-    return { state: 'paused', fraction: 0, glow: 0, secondsLeft: 0, label: auto.paused === 'permission' ? 'Auto-sync paused: press Sync to allow access' : 'Auto-sync paused (tab hidden)' }
+    const pausedFor = auto.paused === 'permission' ? 'permission' : 'hidden'
+    return { state: 'paused', pausedFor, fraction: 0, glow: 0, secondsLeft: 0, label: pausedFor === 'permission' ? 'Auto-sync paused: press Sync to allow access' : 'Auto-sync paused (tab hidden)' }
   }
   const f = auto.progressAt(now) ?? 0
   const total = Math.round(auto.intervalMs / 1000)
