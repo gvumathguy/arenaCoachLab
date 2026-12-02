@@ -1,6 +1,6 @@
 // Same pack for both draft mockups. Demo numbers, invented cards and a made-up set code.
 window.DRAFT = {
-  set: 'DEMO', event: 'Premier Draft', pack: 1, pick: 4, games: 184230, updated: 'Nov 30',
+  set: 'DEMO', event: 'Premier Draft', packNo: 1, pick: 4, games: 184230, updated: 'Nov 30',
   baseline: 55.2,
   picked: [
     { n: 'Ashpath Scout', c: ['R'], mv: 1 }, { n: 'Cinder Volley', c: ['R'], mv: 2 }, { n: 'Brightfield Squire', c: ['W'], mv: 2 },

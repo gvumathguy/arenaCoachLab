@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft overlay B · Docked side panel</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<script src="../_shared/draft-data.js"></script>
+<style>
+  body { min-height: 100vh; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0; min-height: calc(100vh - 57px); }
+  .game { display: grid; place-items: center; border-right: 1px solid var(--line); background:
+      repeating-linear-gradient(45deg, transparent 0 14px, color-mix(in srgb, var(--ink) 3%, transparent) 14px 15px), var(--bg-raise); }
+  .game p { font: 13px var(--font-mono); color: var(--ink-muted); text-align: center; max-width: 34ch; }
+  .dock { background: var(--surface); padding: 16px 16px 20px; display: grid; gap: 14px; align-content: start; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .bar b { font: 500 13px var(--font-mono); letter-spacing: .06em; }
+  .bar .tools { display: flex; gap: 6px; }
+  .bar button { border: 1px solid var(--line-strong); background: transparent; border-radius: 7px; padding: 3px 8px; font-size: 12px; color: var(--ink-muted); cursor: pointer; }
+  .colors { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-muted); }
+  .colors .lane { flex: 1; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+  .colors .lane i { display: block; }
+
+  .best { display: grid; gap: 8px; }
+  .pickc { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid var(--card-edge); background: var(--bg-raise); }
+  .pickc.first { border-color: color-mix(in srgb, var(--brass) 60%, transparent); }
+  .score { display: grid; justify-items: center; line-height: 1; }
+  .score b { font: 700 26px var(--font-display); }
+  .first .score b { color: var(--brass); }
+  .score small { font: 12px var(--font-mono); color: var(--ink-muted); margin-top: 4px; }
+  .pickc h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .pickc h3 span { display: inline-flex; gap: 3px; }
+  .pickc p { margin: 2px 0 0; font-size: 13px; color: var(--ink-muted); }
+  .pickc p em { font-style: normal; color: var(--petrol-text); }
+  .rest summary { cursor: pointer; font-size: 13px; color: var(--ink-muted); list-style: none; padding: 4px 2px; }
+  .rest summary::-webkit-details-marker { display: none; }
+  .rest ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .rest li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; font-size: 14px; padding: 5px 4px; border-radius: 6px; align-items: center; }
+  .rest li.off { color: var(--ink-muted); }
+  .rest li b { font: 600 13px var(--font-display); text-align: center; }
+  .rest li span:last-child { font: 12px var(--font-mono); color: var(--ink-muted); }
+
+  .plan { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+  .plan h2 { margin: 0; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; }
+  .plan h2 span { font: 12px var(--font-mono); color: var(--ink-muted); font-weight: 400; }
+  .split { display: flex; height: 26px; border-radius: 8px; overflow: hidden; font: 500 12px var(--font-mono); }
+  .split div { display: grid; place-items: center; }
+  .spark { display: flex; gap: 4px; align-items: end; }
+  .spark div { flex: 1; display: grid; gap: 0; justify-items: center; align-content: end; }
+  .spark small { margin-top: 4px; }
+  .spark i { width: 100%; border-radius: 3px 3px 0 0; background: var(--accent); }
+  .spark i.gap { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .spark small { font: 11px var(--font-mono); color: var(--ink-muted); }
+  .credit { font-size: 12px; color: var(--ink-muted); margin: 0; }
+  .credit a { color: var(--petrol-text); }
+  .scale { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-muted); }
+  @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } .game { min-height: 120px; border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header class="topbar"><span class="brand">Arena Coach <em>LAB</em></span><span class="mocknote">Draft overlay · option B</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<div class="stage">
+  <div class="game"><p>Arena window<br>(placeholder: the panel docks beside the game, never on top of it)</p></div>
+  <aside class="dock" aria-label="Draft help">
+    <div class="bar"><b id="where"></b><div class="tools"><button>A−</button><button>A+</button><button>Hide</button></div></div>
+    <div class="colors"><span>Your lane</span><span class="lane" aria-label="Picks: 2 red, 1 white"><i style="width:66%;background:var(--mana-r)"></i><i style="width:34%;background:var(--mana-w)"></i></span><span>R 2 · W 1</span></div>
+    <div class="best" id="best"></div>
+    <details class="rest" open><summary id="restsum"></summary><ol id="rest"></ol></details>
+    <section class="plan">
+      <h2>Land plan <span>17 lands · 23 spells</span></h2>
+      <div class="split" aria-label="9 Mountain, 8 Plains"><div style="flex:9;background:var(--mana-r);color:#fff">9 Mountain</div><div style="flex:8;background:var(--mana-w);color:#1b1815">8 Plains</div></div>
+      <div class="spark" id="spark" aria-label="Curve so far against a typical 23"></div>
+      <p class="credit">Outline: what a typical 23 still needs at each mana value.</p>
+    </section>
+    <p class="credit" id="credit"></p>
+  </aside>
+</div>
+<script>
+const D = window.DRAFT
+const pips = (c) => (c.length ? c : ['C']).map((x) => `<i class="pip pip--${x}"></i>`).join('')
+document.getElementById('where').textContent = `${D.set} · P${D.packNo} p${D.pick}`
+document.getElementById('credit').innerHTML = `Ratings: <a href="#">17Lands</a> public data · ${D.games.toLocaleString()} games · ${D.updated}`
+const ranked = [...D.pack].sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || b.gih - a.gih)
+document.getElementById('best').innerHTML = ranked.slice(0, 3).map((c, i) => `<article class="pickc ${i === 0 ? 'first' : ''}"><div class="score"><b>${grade(c.gih, D.baseline)}</b><small>${c.gih.toFixed(1)}%</small></div><div><h3>${c.n} <span>${pips(c.c)}</span></h3><p>${c.off ? 'Off your colors' : `<em>Fits</em> · ${c.why}`} · ${c.mv} mana</p></div></article>`).join('')
+document.getElementById('restsum').textContent = `${ranked.length - 3} more in this pack ▾`
+document.getElementById('rest').innerHTML = ranked.slice(3).map((c) => `<li class="${c.off ? 'off' : ''}"><b>${grade(c.gih, D.baseline)}</b><span>${c.n}</span><span>${c.gih.toFixed(1)}%</span></li>`).join('')
+const have = [...D.curve.have]; have[ranked[0].mv - 1]++
+document.getElementById('spark').innerHTML = D.curve.target.map((t, i) => `<div><i class="gap" style="height:${Math.max(0, t - have[i]) * 5}px"></i>${have[i] ? `<i style="height:${have[i] * 5}px"></i>` : ''}<small>${i === 5 ? '6+' : i + 1}</small></div>`).join('')
+</script>
+</body>
+</html>
