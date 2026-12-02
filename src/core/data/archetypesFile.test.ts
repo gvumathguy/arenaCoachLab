@@ -32,7 +32,7 @@ describe('public/data/archetypes.json', () => {
     for (const [format, list] of Object.entries(DEMO_OPPONENTS) as [Format, NonNullable<(typeof DEMO_OPPONENTS)[Format]>][]) {
       for (const a of list) {
         // Any two of its cards are enough (the demo shows two to four).
-        for (let i = 0; i < a.cards.length - 1; i++) expect(classifyOpponent([a.cards[i], a.cards[i + 1]], format, file, a.colors)?.name, `${format}: ${a.name}`).toBe(a.name)
+        for (let i = 0; i < a.cards.length; i++) for (let j = i + 1; j < a.cards.length; j++) expect(classifyOpponent([a.cards[i], a.cards[j]], format, file, a.colors)?.name, `${format}: ${a.name} (${a.cards[i]} + ${a.cards[j]})`).toBe(a.name)
       }
     }
   })

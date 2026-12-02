@@ -8,6 +8,8 @@ import { useServices } from '../../../core/services/appServices'
 import { YOU_ID } from '../../../core/services/ladderService'
 import { useLadderStatus } from './ladderStatus'
 import { safe, whenZone } from './memberShared'
+import { decklistFormatAt } from '../../../core/ladders/decklist'
+import { DecklistSheet, DECKLIST_UNCHECKED } from './Decklists'
 
 /**
  * Your place on the ladder (the live app's Join button): join an open ladder
@@ -18,9 +20,12 @@ export function JoinLeave({ ladder }: { ladder: Ladder }) {
   const { ladders, decks } = useServices()
   const { run, say } = useLadderStatus()
   const [asking, setAsking] = useState<'late' | 'leave' | null>(null)
+  // Decklist required: joining asks for the list first (the organizer side's sheet).
+  const [listing, setListing] = useState(false)
   const now = nowMs()
   const me = ladder.players.find((p) => p.id === YOU_ID)
-  const open = ladder.access === 'open'
+  // The organizer needs nobody's approval on their own ladder.
+  const open = ladder.access === 'open' || ladder.ownerId === YOU_ID
 
   if (me) {
     const active = me.status === 'active'
@@ -55,6 +60,7 @@ export function JoinLeave({ ladder }: { ladder: Ladder }) {
 
   const join = () => {
     setAsking(null)
+    if (ladder.requireDecklist) return setListing(true)
     void run(() => ladders.join(ladder.id, { rank: myTier() }), open ? 'You’re on the ladder.' : 'Request sent to the organizer.')
   }
   const onJoin = () => {
@@ -83,6 +89,15 @@ export function JoinLeave({ ladder }: { ladder: Ladder }) {
           <button type="button" className="chip chip--sm connect__primary" onClick={join}>{wager ? `Join with ${pct}% fewer points` : `Join with ${pct}% less`}</button>
         </div>
       </Sheet>
+      <DecklistSheet
+        open={listing} onClose={() => setListing(false)} ladder={ladder} format={decklistFormatAt(ladder, now)}
+        action={open ? 'Check and join' : 'Check and ask to join'}
+        onSend={async (text) => {
+          await ladders.join(ladder.id, { rank: myTier(), decklist: text })
+          setListing(false)
+          say(`${open ? 'You’re on the ladder.' : 'Request sent to the organizer.'} ${DECKLIST_UNCHECKED}`)
+        }}
+      />
     </div>
   )
 }

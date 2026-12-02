@@ -4,6 +4,7 @@ import { started } from '../../../core/ladders/rules'
 import { useServices } from '../../../core/services/appServices'
 import { useLadderStatus } from './ladderStatus'
 import { useRunsLadder } from './useRunsLadder'
+import { RequestDecklist } from './Decklists'
 
 /**
  * Who's on the ladder: requests to join (the organizer, mods and admins
@@ -30,6 +31,7 @@ export function Membership({ ladder }: { ladder: Ladder }) {
             <div className="lmatch__top">
               <span>{p.name}</span>
               <span className="ladder-req__actions">
+                <RequestDecklist ladder={ladder} playerId={p.id} name={p.name} />
                 <button type="button" className="chip chip--sm" onClick={() => void run(() => ladders.removePlayer(ladder.id, p.id), 'Declined.')}>Decline</button>
                 <button type="button" className="chip chip--sm connect__primary" disabled={closed} onClick={() => void run(() => ladders.approve(ladder.id, p.id), 'Added to the ladder.')}>Approve</button>
               </span>

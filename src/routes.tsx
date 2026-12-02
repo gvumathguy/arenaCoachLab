@@ -20,6 +20,7 @@ import { ExportPage } from './features/export/ExportPage'
 import { LadderPage } from './features/ladders/LadderPage'
 import { LaddersPage } from './features/ladders/LaddersPage'
 import { PlayerPage } from './features/ladders/PlayerPage'
+import { SeasonResultsPage } from './features/ladders/SeasonResultsPage'
 import { OverlayPage } from './features/overlay/OverlayPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { TutorialPage } from './features/tutorial/TutorialPage'
@@ -40,6 +41,7 @@ export function depthOf(pathname: string): number {
   if (section === 'coach') return 3
   if (section === 'matches') return 3
   if (section === 'ladders' && parts[3] === 'players') return 3
+  if (section === 'ladders' && parts[3] === 'results') return 3
   if (section === 'analysis' || section === 'constructed') return 1
   return parts[2] ? 2 : 1
 }
@@ -86,6 +88,10 @@ function LadderRoute() {
   const { ladderId = '' } = useParams()
   return useServices().ladders.get(ladderId) ? <LadderPage /> : <Navigate to="/app/ladders" replace />
 }
+function ResultsRoute() {
+  const { ladderId = '' } = useParams()
+  return useServices().ladders.get(ladderId) ? <SeasonResultsPage /> : <Navigate to="/app/ladders" replace />
+}
 function PlayerRoute() {
   const { ladderId = '', playerId = '' } = useParams()
   const { ladders } = useServices()
@@ -120,6 +126,7 @@ export function AppRoutes() {
           <Route path="/app/ladders" element={page(<LaddersPage />)} />
           <Route path="/app/ladders/:ladderId" element={page(<LadderRoute />)} />
           <Route path="/app/ladders/:ladderId/players/:playerId" element={page(<PlayerRoute />)} />
+          <Route path="/app/ladders/:ladderId/results" element={page(<ResultsRoute />)} />
           <Route path="/app/export" element={page(<ExportPage />)} />
           <Route path="/app/overlay" element={page(<OverlayPage />)} />
           <Route path="/app/settings" element={page(<SettingsPage />)} />
