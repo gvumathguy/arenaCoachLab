@@ -12,9 +12,10 @@ export function downloadText(fileName: string, text: string, type = 'text/plain'
 }
 
 /** Copies text; resolves false when the browser refuses. */
-export async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string, clipboard: Pick<Clipboard, 'writeText'> | undefined = navigator.clipboard): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text)
+    if (!clipboard) return false
+    await clipboard.writeText(text)
     return true
   } catch {
     return false

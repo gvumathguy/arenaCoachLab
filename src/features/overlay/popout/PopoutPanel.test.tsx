@@ -1,0 +1,157 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { PopoutPanel } from './PopoutPanel'
+import { doneLine, packLine, pickLine, popServices, renderWithDraft } from './popTestKit'
+
+const credit = () => screen.getAllByRole('link', { name: '17Lands' })[0]
+
+describe('draft pop-up states', () => {
+  it('not connected: says so and offers the way back to the Lab', async () => {
+    renderWithDraft(popServices(null), <PopoutPanel />)
+    expect(await screen.findByText('Not reading the log')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to the Lab' })).toBeInTheDocument()
+    expect(screen.getByRole('main', { name: 'Draft pop-up' })).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(/ranking by colours and curve/i)
+  })
+
+  it('no draft yet: waits for one, with the Live dot', async () => {
+    renderWithDraft(popServices(['nothing about drafts']), <PopoutPanel />)
+    expect(await screen.findByText('Waiting for a draft')).toBeInTheDocument()
+    expect(screen.getByText('Live')).toBeInTheDocument()
+  })
+
+  it('pack 1 pick 1: one list, Best cards, on quality alone, no fit tags', async () => {
+    renderWithDraft(popServices([packLine([1, 2, 3, 8], 1, 1, [])]), <PopoutPanel />)
+    const list = await screen.findByRole('region', { name: /Best cards/ })
+    expect(within(list).getByRole('article', { name: 'Top pick: Deepwell Leviathan' })).toBeInTheDocument()
+    expect(within(list).getByText(/^Grade [A-F][+-]?, 66\.0% win rate when drawn$/)).toBeInTheDocument()
+    expect(screen.queryByText(/^(Yours|Any deck|Adds [WUBRG]+)$/)).toBeNull()
+    expect(screen.getByRole('button', { name: /All 4/ })).toBeInTheDocument()
+    expect(screen.getByText('No picks yet: every colour is open')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Your picks/ })).toBeNull()
+    expect(credit()).toHaveAttribute('href', 'https://www.17lands.com/public_datasets')
+  })
+
+  it('after a red first pick: Best overall (with fit) and Best in your colours R', async () => {
+    renderWithDraft(popServices([packLine([2, 3, 5, 6], 1, 2, [1])]), <PopoutPanel />)
+    const overall = await screen.findByRole('region', { name: /Best overall/ })
+    expect(within(overall).getByRole('article', { name: 'Top pick: Gravetide Hex' })).toHaveTextContent('Adds B')
+    const yours = screen.getByRole('region', { name: /Best in your colours/ })
+    expect(yours).toHaveTextContent(/R$|R\b/)
+    expect(within(yours).getByRole('article', { name: 'Top pick: Emberglass Wyrm' })).toBeInTheDocument()
+    expect(within(yours).getByText('Iron Golem')).toBeInTheDocument()
+    expect(screen.getByText(/Your colours:/)).toHaveTextContent('Your colours: R 1')
+  })
+
+  it('setting the red pick aside goes back to one list; Count it brings it back', async () => {
+    const user = userEvent.setup()
+    renderWithDraft(popServices([packLine([2, 3, 5, 6], 1, 2, [1])]), <PopoutPanel />)
+    await user.click(await screen.findByRole('button', { name: /Your picks/ }))
+    const back = screen.getByRole('button', { name: /Pack 1 · pick 2/ })
+    expect(back).toHaveFocus()
+    const tog = screen.getByRole('button', { name: 'Set aside: Ridgeline Charger' })
+    expect(tog).toHaveAttribute('aria-pressed', 'false')
+    await user.click(tog)
+    expect(tog).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Your colours:/)).toHaveTextContent('none counted yet · not counted 1')
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /Your picks/ })).toHaveFocus()
+    expect(screen.getByRole('region', { name: /Best cards/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /Best in your colours/ })).toBeNull()
+  })
+
+  it('a late low-value pick starts uncounted, and Count it adds it', async () => {
+    const user = userEvent.setup()
+    // Picks 1–9 red, pick 10 the C-or-lower black card, pick 11 red; now pack 1 pick 12.
+    const picked = [1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 1]
+    renderWithDraft(popServices([packLine([3, 4, 5], 1, 12, picked)]), <PopoutPanel />)
+    expect(await screen.findByText(/Late pick: what you take now won/)).toBeInTheDocument()
+    expect(screen.getByText(/Your colours:/)).toHaveTextContent('R 10 · not counted 1')
+    await user.click(screen.getByRole('button', { name: /Your picks/ }))
+    expect(screen.getByText(/Late · not counted/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Count it: Gloomvault Thief' }))
+    expect(screen.getByText(/Your colours:/)).toHaveTextContent('R 10 · B 1')
+    expect(screen.getByText(/Your colours:/)).not.toHaveTextContent('not counted')
+  })
+
+  it('opens the Pack view from All, and Escape returns focus to it', async () => {
+    const user = userEvent.setup()
+    renderWithDraft(popServices([packLine([2, 3, 5, 6], 1, 2, [1])]), <PopoutPanel />)
+    const all = await screen.findByRole('button', { name: /All 4/ })
+    await user.click(all)
+    const list = screen.getByRole('list', { name: 'Every card in the pack' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /All 4/ })).toHaveFocus()
+  })
+
+  it('waiting: names the card you took and the next pick', async () => {
+    renderWithDraft(popServices([packLine([1, 2], 1, 1, []), pickLine(1, 1, 1)]), <PopoutPanel />)
+    expect(await screen.findByText('Waiting for the next pack')).toBeInTheDocument()
+    expect(screen.getByText(/You took Ridgeline Charger\. Pick 2 shows here/)).toBeInTheDocument()
+  })
+
+  it('finished: the land plan, basics split and Copy for Arena; − and + change the shared setting', async () => {
+    const user = userEvent.setup()
+    const svc = popServices([packLine([1, 2], 1, 1, []), doneLine([1, 1, 5, 3, 4, 4, 7])])
+    renderWithDraft(svc, <PopoutPanel />)
+    expect(await screen.findByText('Draft complete: 7 cards')).toBeInTheDocument()
+    expect(screen.getByText('Done')).toBeInTheDocument()
+    const out = screen.getByText((_, el) => el?.tagName === 'OUTPUT')
+    expect(out).toHaveTextContent('17 lands · 23 spells')
+    await user.click(screen.getByRole('button', { name: 'More lands' }))
+    expect(svc.settings.get().limitedLands).toBe(18)
+    expect(screen.getByRole('img', { name: /Mountain|Plains/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy for Arena' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open the full build in the Lab' })).toBeInTheDocument()
+    expect(credit()).toBeInTheDocument()
+  })
+})
+
+describe('free plan', () => {
+  it('pick 5 shows the lock with the pack that is free again; pick 1 shows the lists', async () => {
+    renderWithDraft(popServices([packLine([2, 3, 5], 1, 5, [1, 1, 1, 1])], { pro: false }), <PopoutPanel />)
+    expect(await screen.findByText('Pick 5: live pick help is part of Pro')).toBeInTheDocument()
+    expect(screen.getAllByText(/Pack 2 pick 1 is free again/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'See Pro' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Your picks/ })).toBeInTheDocument()
+    expect(credit()).toBeInTheDocument()
+  })
+
+  it('the last pack says that was the last free pick', async () => {
+    renderWithDraft(popServices([packLine([2, 3], 3, 4, [1, 1, 1])], { pro: false }), <PopoutPanel />)
+    expect(await screen.findByText(/that was the last one this draft/)).toBeInTheDocument()
+  })
+
+  it('pick 1 of a pack is free: the lists show', async () => {
+    renderWithDraft(popServices([packLine([2, 3, 5, 6], 2, 1, [1])], { pro: false }), <PopoutPanel />)
+    expect(await screen.findByRole('region', { name: /Best overall/ })).toBeInTheDocument()
+  })
+
+  it('the finished build is part of Pro', async () => {
+    renderWithDraft(popServices([packLine([1], 1, 1, []), doneLine([1, 5, 3])], { pro: false }), <PopoutPanel />)
+    expect(await screen.findByText('Your suggested 40 is part of Pro')).toBeInTheDocument()
+  })
+})
+
+describe('signals', () => {
+  it('announces each new pick once, 400ms after it shows, and nothing on open', async () => {
+    const svc = popServices([packLine([2, 3, 5, 6], 1, 2, [1])])
+    renderWithDraft(svc, <PopoutPanel />)
+    await screen.findByRole('region', { name: /Best overall/ })
+    const live = document.querySelector('[aria-live="polite"][aria-atomic="true"]')!
+    expect(live.textContent).toBe('')
+    await act(async () => {
+      svc.logs.useFiles([{ name: 'Player.log', text: [packLine([2, 3, 5, 6], 1, 2, [1]), packLine([8, 4, 6], 1, 3, [1, 5])].join('\n') + '\n' }])
+    })
+    await waitFor(() => expect(live.textContent).toMatch(/^Pack 1, pick 3\. Best overall: Deepwell Leviathan, [A-F]( plus| minus)?\. Best in your colours: /), { timeout: 3000 })
+    expect(screen.getByText('New pack')).toBeInTheDocument()
+  })
+
+  it('without a ratings file the credit says how it ranks', async () => {
+    renderWithDraft(popServices([packLine([2, 3], 1, 1, [])], { ratings: false }), <PopoutPanel />)
+    expect(await screen.findByText('No card ratings for TST yet: ranking by colours and curve.')).toBeInTheDocument()
+  })
+
+})

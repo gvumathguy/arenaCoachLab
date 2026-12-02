@@ -1,0 +1,195 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { LiveDraft, type Scheduler } from '../../../core/services/liveDraft'
+import { useServices } from '../../../core/services/appServices'
+import { useTheme } from '../../../hooks/useTheme'
+import { copyStyles, mirrorStyles } from './copyStyles'
+import { PopoutPanel } from './PopoutPanel'
+import './popout.css'
+
+/** The pop-up window (Document Picture-in-Picture), as the page and the banner see it. */
+export interface Popout {
+  supported: boolean
+  open: boolean
+  /** Last open failure, shown under the button. */
+  error?: string
+  /** Must be called synchronously from a click handler (the browser needs the click). */
+  openWindow(): Promise<void>
+  close(): void
+}
+
+interface PipApi {
+  requestWindow(o: { width: number; height: number }): Promise<Window>
+}
+const pipApi = (): PipApi | undefined => (window as unknown as { documentPictureInPicture?: PipApi }).documentPictureInPicture
+
+export const POPOUT_SIZE_KEY = 'acl-popout-size'
+export const OPEN_FAILED = 'The browser didn’t open the pop-up. Try the button again.'
+const clamp = (n: unknown, lo: number, hi: number, d: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d)
+
+/** The saved size (written on close), default 360×560, clamped to 300–480 × 420–720. */
+function readSize(): { width: number; height: number } {
+  let saved: { w?: unknown; h?: unknown } = {}
+  try {
+    saved = JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY) ?? '{}') ?? {}
+  } catch {
+    /* no saved size */
+  }
+  return { width: clamp(saved.w, 300, 480, 360), height: clamp(saved.h, 420, 720, 560) }
+}
+function saveSize(w: number, h: number) {
+  try {
+    localStorage.setItem(POPOUT_SIZE_KEY, JSON.stringify({ w, h }))
+  } catch {
+    /* not remembered; fine */
+  }
+}
+
+/** Feature detection only: Chrome and Edge 116+ on desktop today; never on phones or Safari. */
+export function popoutSupported() {
+  return typeof window !== 'undefined' && 'documentPictureInPicture' in window && window.top === window
+}
+
+interface LiveDraftHandle {
+  live: LiveDraft
+  acquire(): void
+  release(): void
+}
+
+const PopoutContext = createContext<Popout | null>(null)
+const LiveDraftContext = createContext<LiveDraftHandle | null>(null)
+/** The window the pop-up's components render in (the pop-up's own, or the tab's on the page and in tests). */
+const HostWindowContext = createContext<Window | null>(null)
+
+export function usePopout(): Popout {
+  const p = useContext(PopoutContext)
+  if (!p) throw new Error('usePopout must be used inside <PopoutProvider>')
+  return p
+}
+
+/** The one shared LiveDraft (the page and the pop-up read the same state). */
+export function useLiveDraft(): LiveDraft {
+  const h = useContext(LiveDraftContext)
+  if (!h) throw new Error('useLiveDraft must be used inside <PopoutProvider>')
+  return h.live
+}
+
+/** Keeps the shared LiveDraft reading while the calling component is mounted. */
+export function useAcquireLiveDraft() {
+  const h = useContext(LiveDraftContext)
+  useEffect(() => {
+    if (!h) return
+    h.acquire()
+    return () => h.release()
+  }, [h])
+}
+
+export function useHostWindow(): Window {
+  return useContext(HostWindowContext) ?? window
+}
+
+const tabTimers = (): Scheduler => ({ setInterval: (fn, ms) => window.setInterval(fn, ms), clearInterval: (h) => window.clearInterval(h) })
+const windowTimers = (w: Window): Scheduler => ({ setInterval: (fn, ms) => w.setInterval(fn, ms), clearInterval: (h) => w.clearInterval(h) })
+
+/**
+ * Owns the pop-up window and the shared LiveDraft. Mounted in AppShell so the
+ * pop-up stays open while the player browses the Lab. The LiveDraft reads
+ * while the Overlay page is mounted or the pop-up is open (a ref count); while
+ * the pop-up is open its timer runs on the pop-up's window, which stays visible.
+ */
+export function PopoutProvider({ children }: { children: ReactNode }) {
+  const { logs } = useServices()
+  const { theme } = useTheme()
+  const live = useMemo(() => new LiveDraft(logs), [logs])
+  const users = useRef(0)
+  const [pip, setPip] = useState<Window | null>(null)
+  const [error, setError] = useState<string>()
+  const opening = useRef(false)
+  const cleanup = useRef<(() => void) | null>(null)
+  const winRef = useRef<Window | null>(null)
+  const supported = popoutSupported()
+
+  const handle = useMemo<LiveDraftHandle>(() => ({
+    live,
+    acquire() {
+      if (users.current++ === 0) live.start(tabTimers())
+    },
+    release() {
+      if (users.current > 0 && --users.current === 0) live.stop()
+    },
+  }), [live])
+
+  const openWindow = useCallback(async () => {
+    const api = pipApi()
+    if (!supported || !api || opening.current || cleanup.current) return
+    opening.current = true
+    let win: Window
+    try {
+      // The click's user activation is used here, before any other await.
+      win = await api.requestWindow(readSize())
+    } catch {
+      setError(OPEN_FAILED)
+      return
+    } finally {
+      opening.current = false
+    }
+    setError(undefined)
+    const doc = win.document
+    doc.documentElement.lang = 'en'
+    doc.documentElement.dataset.theme = theme
+    doc.title = 'Arena Coach · Draft'
+    copyStyles(document, doc)
+    const unmirror = mirrorStyles(document, doc)
+    doc.body.className = 'pop-body'
+    handle.acquire()
+    live.reschedule(windowTimers(win))
+    let done = false
+    const onClose = () => {
+      if (done) return
+      done = true
+      saveSize(win.innerWidth, win.innerHeight)
+      unmirror()
+      live.reschedule(tabTimers())
+      handle.release()
+      cleanup.current = null
+      winRef.current = null
+      setPip(null)
+    }
+    winRef.current = win
+    cleanup.current = onClose
+    win.addEventListener('pagehide', onClose, { once: true })
+    setPip(win)
+  }, [supported, handle, live, theme])
+
+  const close = useCallback(() => {
+    pip?.close()
+  }, [pip])
+
+  // The pop-up follows the Lab's theme while open.
+  useEffect(() => {
+    if (pip) pip.document.documentElement.dataset.theme = theme
+  }, [pip, theme])
+
+  // The Lab unmounting (sign-out to the landing, tests) closes the pop-up too.
+  useEffect(() => () => {
+    const w = winRef.current
+    cleanup.current?.()
+    w?.close()
+  }, [])
+
+  const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, openWindow, close }), [supported, pip, error, openWindow, close])
+
+  return (
+    <PopoutContext.Provider value={popout}>
+      <LiveDraftContext.Provider value={handle}>
+        {children}
+        {pip && createPortal(
+          <HostWindowContext.Provider value={pip}>
+            <PopoutPanel />
+          </HostWindowContext.Provider>,
+          pip.document.body,
+        )}
+      </LiveDraftContext.Provider>
+    </PopoutContext.Provider>
+  )
+}
