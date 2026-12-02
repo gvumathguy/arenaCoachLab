@@ -46,7 +46,12 @@ assets from approved mocks), `nimble:nimble-researcher` and
     branch with the suite green (confirmed bugs marked `it.fails` or skipped
     with a comment). A failing test reaches `main` only together with its
     fix, unmarked.
-  - The coordinator merges branches one at a time and removes the worktree after.
+  - The coordinator merges branches one at a time. After each merge it removes
+    the worktree, deletes the branch (local, and remote where allowed) and any
+    scratch clone, so only `main` and the working branch remain.
+- **Agents clean up before handing back:** stop every server, watcher and
+  background process they started (a leftover preview server keeps the
+  agent showing as running), and say in the report that they did.
 - Keep the queue in the session's task list: item, agent, base commit, status.
 
 ## UI work
@@ -64,10 +69,17 @@ checks the finished UI against the spec, when installed.
    `investigator`; its failing test goes to the builder.
 3. **Release checks in parallel:** `reviewer` on the diff and `tester` release
    pass. Fix what either finds (builder), rerun until APPROVE and PASS.
+   Forward the reviewer's Medium-and-up findings to the builder the moment
+   they arrive; the builder fixes them without waiting for more. **Small
+   changes** (one area, a few files, no new screen) skip the agents: the
+   coordinator runs the code-review skill and the test-gate release pass
+   itself and ships.
 4. **Merge:** the coordinator commits, pushes, opens the pull request and
    merges it pinned to the head sha (standards, Git), then checks every commit
    reached `main` (`git merge-base --is-ancestor`). Never asks the user to merge.
-5. **Deploy** if the project deploys.
+5. **Deploy** if the project deploys. Each change ships as soon as it passes:
+   never hold finished work back to batch it, so a user demoing the app sees
+   changes as they land.
 6. **brain-sync** if brain files changed (lessons, preferences, skills, agents).
 7. **Metrics:** record what the project keeps (agent runs, passes and fails,
    time to merge) in its brain log or metrics file.

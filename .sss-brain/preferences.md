@@ -60,3 +60,9 @@ Read it with this; the taste below adds to it.
   line-icon style.
 - The user prefers decisions made and stated over long option lists, and wants
   work delegated so conversations stay on direction.
+- Ship each change to the test site as soon as it passes; the user demos as
+  changes land (user, 2026-12-02).
+- Work as close to the real product as possible without touching the live
+  app: every commit, push, pull request, merge and deploy is finished and
+  cleaned up (obsolete branches and copies deleted), so the swap to the new
+  app is quick when the user calls it (user, 2026-12-02).
