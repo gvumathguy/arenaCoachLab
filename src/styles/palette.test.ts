@@ -52,6 +52,8 @@ describe('palette', () => {
       ['ink-muted', 'bg'], ['petrol-text', 'bg'], ['accent', 'bg'], ['brass', 'bg'], ['win', 'bg'], ['loss', 'bg'],
       // Inputs, export boxes and support messages sit on the raised page colour.
       ['ink', 'bg-raise'], ['ink-muted', 'bg-raise'],
+      // Warning text (Next steps "Watch", Brain "missing") sits on cards, inner cards and the page.
+      ['warn', 'surface'], ['warn', 'surface-2'], ['warn', 'bg'],
     ]
     for (const [fg, bg] of pairs) expect(ratio(hex(theme, fg), hex(theme, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
   })
@@ -72,9 +74,77 @@ describe('palette', () => {
   // page colour; the measured worst pixel was up to 1.5x darker (PR #54 tester pass), so
   // the light inks used on the page keep that headroom.
   it('light text inks keep headroom over the page for the mosaic and washes behind them', () => {
-    for (const [fg, min] of [['ink-muted', 6], ['petrol-text', 5.3], ['loss', 5.3], ['win', 5]] as const) {
+    for (const [fg, min] of [['ink-muted', 6], ['petrol-text', 5.3], ['loss', 5.3], ['warn', 5.3], ['win', 5]] as const) {
       expect(ratio(hex('light', fg), hex('light', 'bg')), `${fg} on bg`).toBeGreaterThanOrEqual(min)
     }
+  })
+
+  // Brass has one job: highlights and the primary action. Warnings, cautions and other
+  // negatives use the red --warn so they read as negative at a glance (user, 2026-12-02).
+  const mix = (a: string, b: string, p: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')
+  const hsl = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    const [M, m] = [Math.max(r, g, b), Math.min(r, g, b)]
+    const d = M - m
+    const hue = (((M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60) + 360) % 360
+    return { hue, sat: d / (1 - Math.abs(M + m - 1)) }
+  }
+
+  it.each(['dark', 'light'] as const)('the warning colour is a red, related to loss but not the same (%s)', (theme) => {
+    const [warn, loss, brass] = [hex(theme, 'warn'), hex(theme, 'loss'), hex(theme, 'brass')]
+    expect(hsl(warn).hue).toBeGreaterThanOrEqual(5)
+    expect(hsl(warn).hue).toBeLessThanOrEqual(20) // red-orange, nowhere near brass (~40deg)
+    expect(Math.abs(hsl(brass).hue - hsl(warn).hue)).toBeGreaterThan(20)
+    // Loss is the softer, pinker red; warn is warmer and more saturated, so a loss chip
+    // and a warning bar side by side don't read as the same thing.
+    expect(hsl(warn).hue - hsl(loss).hue).toBeGreaterThanOrEqual(5)
+    expect(hsl(warn).sat - hsl(loss).sat).toBeGreaterThanOrEqual(0.15)
+  })
+
+  it.each(['dark', 'light'] as const)('warning bars hit 3:1 and text on warning washes 4.5:1 (%s)', (theme) => {
+    const warn = hex(theme, 'warn')
+    for (const s of ['bg', 'surface', 'surface-2']) {
+      const surface = hex(theme, s)
+      expect(ratio(warn, surface), `warn bar on ${s}`).toBeGreaterThanOrEqual(3)
+      // Washes behind warning boxes: up to 12% warn over the surface.
+      for (const p of [0.07, 0.09, 0.12]) {
+        const wash = mix(warn, surface, p)
+        expect(ratio(warn, wash), `warn bar on ${p} wash over ${s}`).toBeGreaterThanOrEqual(3)
+        expect(ratio(hex(theme, 'ink'), wash), `ink on ${p} wash over ${s}`).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(hex(theme, 'ink-muted'), wash), `ink-muted on ${p} wash over ${s}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    // Brain "missing" verdict: warn text on a 20% warn chip over the card.
+    expect(ratio(warn, mix(warn, hex(theme, 'surface'), 0.2)), 'warn on its 20% chip').toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('warnings and cautions use --warn, never brass', () => {
+    const css = (f: string) => read(join(SRC, f))
+    const rule = (text: string, sel: string) => {
+      const m = text.match(new RegExp(`(^|\\n)\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`))
+      if (!m) throw new Error(`no rule for ${sel}`)
+      return m[0]
+    }
+    const places: [string, string][] = [
+      ['features/match/match.css', '.flag--check'],
+      ['features/match/match.css', '.pbp__flag--check'],
+      ['features/match/match.css', '.matchp__better li::marker'],
+      ['features/sync/sync.css', '.sync-problem'],
+      ['features/sync/sync.css', '.reconnect'],
+      ['features/sync/sync.css', '.reconnect__icon'],
+      ['features/sync/sync.css', '.detailed--unknown .detailed__dot'],
+      ['features/analysis/analysis.css', '.glance__item--watch'],
+      ['features/dashboard/dashboard.css', '.step--watch .step__tone'],
+      ['features/dashboard/dashboard.css', '.health__col--watch'],
+      ['features/brain/brain.css', '.verdict--missing'],
+    ]
+    for (const [f, sel] of places) {
+      const r = rule(css(f), sel)
+      expect(r, sel).toContain('var(--warn)')
+      expect(r, sel).not.toContain('--brass')
+    }
+    // The base play flag (no tone class) is no longer brass either.
+    expect(rule(css('features/match/match.css'), '.pbp__flag')).not.toContain('--brass')
   })
 
   // The faint ink is for decoration (dots, strokes, the card arrow, placeholders); text

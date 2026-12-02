@@ -1,0 +1,171 @@
+/* The landing's app previews: the app's own pages, redrawn as static HTML with the app's tokens and
+   the same visual details (decks.css, dashboard.css, sync.css, coach.css, button.css, chip.css).
+   Every class is prefixed lpv- so nothing here meets the kit's classes (lesson web-css-class-names-collide).
+   The tokens below are copies of src/styles/tokens.css; previews.test.ts keeps them equal. */
+
+/* App dark theme (tokens.css :root, [data-theme='dark']). */
+.lpv {
+  --bg: #0d0f12;
+  --bg-raise: #12151a;
+  --surface: #161b21;
+  --surface-2: #1f262e;
+  --line: rgb(255 255 255 / 0.10);
+  --card-edge: rgb(255 255 255 / 0.14);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --ink: #ebe7e1;
+  --ink-muted: #9aa1aa;
+  --ink-faint: #6b727c;
+  --accent: #7b98b6;
+  --accent-strong: #a3bdd6;
+  --accent-ink: #0d1520;
+  --petrol: #4f8f9a;
+  --petrol-text: #6fb0bb;
+  --brass: #d4b06a;
+  --win: #8fc0a0;
+  --loss: #d98c82;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.7);
+  --grp-formats: var(--brass);
+  --mana-w: #f4ecd0;
+  --mana-u: #4b9fe0;
+  --mana-b: #8a7b8e;
+  --mana-r: #b3261e;
+  --mana-g: #3fa862;
+  --mana-c: #b9b4aa;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+  color-scheme: dark;
+  background: var(--bg); color: var(--ink);
+  font: 400 16px/1.5 var(--font-text); letter-spacing: 0; text-align: left;
+}
+/* App light theme (tokens.css [data-theme='light']), for the Coach on the cream band. */
+.lpv--light {
+  --bg: #ece8e1;
+  --bg-raise: #e1ddd5;
+  --surface: #fcfcfb;
+  --surface-2: #e8e9eb;
+  --card-edge: rgb(20 28 38 / 0.22);
+  --line: rgb(26 23 20 / 0.09);
+  --line-strong: rgb(26 23 20 / 0.18);
+  --ink: #1b1815;
+  --ink-muted: #56514b;
+  --ink-faint: #8a847d;
+  --accent: #46698c;
+  --accent-strong: #2f5172;
+  --accent-ink: #f4f7fa;
+  --petrol: #2f6b75;
+  --petrol-text: #2a636c;
+  --brass: #7d5f22;
+  --win: #31643f;
+  --loss: #923b32;
+  --shadow: 0 1px 2px rgb(26 23 20 / 0.08), 0 16px 32px -20px rgb(26 23 20 / 0.32);
+  color-scheme: light;
+}
+.lpv svg { display: block; flex: none; }
+
+/* Scaled-down app: the inner block is laid out at the app's width and zoomed to the frame. */
+.lpv-scale { container-type: inline-size; overflow: hidden; }
+.lpv-zoom { --z: 1; zoom: var(--z); width: calc(100cqw / var(--z)); }
+
+/* Shared controls (button.css, chip.css, decks.css .all-decks-btn) */
+.lpv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font-weight: 550; font-size: 15px; letter-spacing: -0.005em; white-space: nowrap; }
+.lpv-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 14px; white-space: nowrap; }
+.lpv-alldecks { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--card-edge); color: var(--ink); font: 550 14px/1 var(--font-text); white-space: nowrap; }
+
+/* Decks page (decks.css) */
+/* The deck's wash (decks.css .deck-page__wash: its color at 26% in a soft glow from the top left), as the window's background. */
+.lpv-win { background: radial-gradient(70% 420px at 20% 0%, color-mix(in srgb, var(--deck) 26%, transparent), transparent 70%) no-repeat, var(--bg); }
+.lpv-deckpage { position: relative; display: grid; gap: var(--space-6); padding: var(--space-5) var(--space-6) var(--space-6); }
+.lpv-picker { display: grid; gap: var(--space-3); min-width: 0; }
+.lpv-picker__row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.lpv-fmts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: 2px; }
+.lpv-fmt { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--card-edge); background: var(--surface); color: var(--ink-muted); font: 550 14px/1 var(--font-text); }
+.lpv-fmt__n { font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.lpv-fmt.is-on { color: var(--ink); background: var(--surface-2); border-color: var(--grp-formats); }
+.lpv-fmt.is-on .lpv-fmt__n { color: var(--grp-formats); }
+.lpv-strip { position: relative; min-width: 0; }
+.lpv-tabs {
+  /* Only whole tabs show: the ones that don't fit wrap onto a hidden second row, and the arrow (as in
+     the app when decks are hidden) says there are more. */
+  display: flex; flex-wrap: wrap; gap: 0 var(--space-1); height: 49px; overflow: hidden; padding-right: 44px; border-bottom: 1px solid var(--line);
+}
+.lpv-tab { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4); color: var(--ink-muted); font-weight: 550; font-size: 15px; white-space: nowrap; }
+.lpv-tab.is-on { color: var(--ink); }
+.lpv-tab__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--deck-g); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3); }
+.lpv-tab__line { position: absolute; left: var(--space-3); right: var(--space-3); bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--deck-g); }
+.lpv-strip__arrow { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--card-edge); background: var(--surface-2); color: var(--ink); box-shadow: var(--shadow); }
+.lpv-deck { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
+.lpv-deck > div:first-child { min-width: 0; flex: 1 1 360px; }
+.lpv-deck__meta { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-muted); font-size: 14px; }
+.lpv-deck__name { margin-top: var(--space-3); font: 500 60px/1.1 var(--font-display); letter-spacing: -0.035em; color: var(--ink); }
+.lpv-deck__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: flex-end; }
+.lpv-pip { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11.4px/1 var(--font-text); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+.lpv-pip--r { background: var(--mana-r); color: #fff4f2; }
+.lpv-views { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lpv-view { min-height: 36px; display: inline-flex; align-items: center; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--line); color: var(--ink-muted); font-size: 14px; font-weight: 600; }
+.lpv-view.is-on { color: var(--ink); border-color: var(--deck); background: color-mix(in srgb, var(--deck) 14%, transparent); }
+.lpv-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--space-4); }
+.lpv-stat { background: var(--surface); background-image: linear-gradient(140deg, color-mix(in srgb, var(--deck) 18%, transparent) 0%, transparent 50%); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow); }
+.lpv-stat--ring { display: flex; align-items: center; gap: var(--space-5); }
+.lpv-stat__lbl { color: var(--ink-muted); font-size: 14px; }
+.lpv-stat__num { margin-top: var(--space-2); font: 500 44px/1.05 var(--font-display); letter-spacing: -0.03em; }
+.lpv-stat__num small { font-size: 16px; color: var(--ink-muted); letter-spacing: 0; }
+/* the arc starts at the top, as WinRing.tsx draws it (rotated inside the svg, not the svg itself) */
+.lpv-ring { width: 84px; height: 84px; }
+.lpv-ring circle { fill: none; stroke-width: 8; }
+.lpv-ring .lpv-ring__track { stroke: var(--line); }
+.lpv-ring .lpv-ring__arc { stroke: var(--deck); stroke-linecap: round; }
+
+/* Sync (SyncButton.tsx with dashboard.css, AutoSyncToggle.tsx with sync.css) */
+.lpv-sync { display: grid; gap: 6px; justify-items: end; min-width: 200px; }
+.lpv-sync__btn { display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; min-width: 200px; padding: 0 var(--space-5) 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; }
+.lpv-sync__btn.is-busy { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+.lpv-sync__btn svg { width: 16px; height: 16px; }
+/* The busy spinner stands still here: a preview never loops on its own. */
+.lpv-sync__spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; transform: rotate(-40deg); }
+.lpv-sync__label { white-space: nowrap; line-height: 22px; }
+.lpv-sync__bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; max-width: 200px; }
+.lpv-sync__seg { height: 3px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; }
+.lpv-sync__seg i { position: absolute; inset: 0; background: var(--accent-strong); }
+.lpv-sync__seg.is-done i { background: var(--win); }
+.lpv-sync__status { font-size: 13px; color: var(--win); }
+.lpv-auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px var(--space-2); font-size: 12px; line-height: 1.2; color: var(--ink-muted); }
+.lpv-auto__switch { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 2px; color: var(--ink); font-weight: 600; }
+.lpv-auto__track { position: relative; width: 26px; height: 15px; border-radius: 8px; border: 1px solid var(--petrol); background: var(--petrol); }
+.lpv-auto__knob { position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #fff; transform: translateX(11px); }
+.lpv-auto__state { font-variant-numeric: tabular-nums; }
+
+/* A Sync in a piece of the dashboard: the app page behind it, the button at its right as in the app. */
+.lpv-dash { position: relative; isolation: isolate; display: grid; align-content: center; justify-items: end; gap: var(--space-3); height: 100%; padding: var(--space-5); border-radius: var(--radius-m); border: 1px solid var(--card-edge); box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.6); }
+.lpv-dash__title { justify-self: start; font: 500 30px/1 var(--font-display); letter-spacing: -0.035em; }
+.lpv-dash__sub { justify-self: start; margin-top: calc(-1 * var(--space-2)); color: var(--ink-muted); font-size: 13px; }
+
+/* Coach page (coach.css, pageHeader.css) */
+/* The page header's petrol tint (pageHeader.css: 15% in the light theme). */
+.lpv-coach { position: relative; isolation: isolate; background: radial-gradient(55% 340px at 18% 0%, color-mix(in srgb, var(--petrol) 15%, transparent), transparent 70%) no-repeat; display: grid; gap: var(--space-6); padding: var(--space-6); }
+.lpv-coach__head { display: grid; gap: var(--space-3); justify-items: start; }
+.lpv-coach__title { font: 500 52px/1.02 var(--font-display); letter-spacing: -0.035em; }
+.lpv-coach__plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: 13px; color: var(--ink-muted); }
+.lpv-coach__plan u { color: var(--petrol-text); }
+.lpv-quota { display: inline-flex; gap: 3px; margin-right: var(--space-2); }
+.lpv-quota i { width: 8px; height: 8px; border-radius: 50%; background: var(--petrol); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+.lpv-quota i.is-used { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.lpv-chat { display: grid; gap: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); box-shadow: var(--shadow); }
+.lpv-chat__log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.lpv-msg { display: flex; align-items: flex-end; gap: var(--space-2); max-width: 82%; }
+.lpv-msg--me { align-self: flex-end; }
+.lpv-msg--coach { align-self: flex-start; }
+.lpv-msg__av { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--surface-2); color: var(--petrol-text); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.lpv-msg__text { padding: var(--space-3) var(--space-4); border-radius: 18px; line-height: 1.5; font-size: 15px; }
+.lpv-msg--me .lpv-msg__text { background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
+.lpv-msg--coach .lpv-msg__text { background: var(--surface-2); color: var(--ink); border-bottom-left-radius: 6px; }
+.lpv-form { display: flex; gap: var(--space-2); align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 6px 6px 6px var(--space-4); background: var(--bg-raise); }
+.lpv-form__ph { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; color: var(--ink-muted); font-size: 16px; }
+.lpv-form__send { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); opacity: 0.3; }

@@ -25,6 +25,19 @@ describe('MatchPage', () => {
     expect(within(turns).getAllByRole('listitem')).toHaveLength(bo3[1].turns)
   })
 
+  it('?game= picks that game, and picking a tab updates it', async () => {
+    renderApp(`/app/matches/${bo3[0].matchId}?game=3`)
+    expect(await screen.findByRole('tab', { name: /game 3/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /game 1/i })).toHaveAttribute('aria-selected', 'false')
+    await userEvent.click(screen.getByRole('tab', { name: /game 1/i }))
+    expect(screen.getByRole('tab', { name: /game 1/i })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('an unknown ?game= falls back to the first game', async () => {
+    renderApp(`/app/matches/${bo3[0].matchId}?game=9`)
+    expect(await screen.findByRole('tab', { name: /game 1/i })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('a Bo1 game has one tab', async () => {
     const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
     renderApp(`/app/matches/${bo1.matchId}`)

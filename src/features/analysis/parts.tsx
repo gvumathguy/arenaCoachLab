@@ -32,12 +32,13 @@ export function Rate({ r }: { r: number | null }) {
   )
 }
 
-export function Table({ label, head, rows }: { label: string; head: ReactNode[]; rows: ReactNode[][] }) {
+/** `rowClass` styles every body row (e.g. `a-rowlink`, a row whose first cell holds a link stretched over it). */
+export function Table({ label, head, rows, rowClass }: { label: string; head: ReactNode[]; rows: ReactNode[][]; rowClass?: string }) {
   return (
     <div className="a-table-wrap">
       <table className="a-table" aria-label={label}>
         <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i} className={rowClass}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )

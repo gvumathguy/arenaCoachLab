@@ -1,5 +1,6 @@
 [
   {"check": "row-lines", "target": "div.lp-formats > div.mo-mq > div.mo-mq__rail", "reason": "The kit's dealt marquee-row moment: its rail clips the moving track behind edge fades by design, has a pause button, and wraps to a still row under reduced motion and on phones."},
   {"check": "bleed-one-side", "target": "#questions ul.mo-mq__track \"StandardAlchemy", "reason": "Same marquee-row moment: the track is wider than the rail and is clipped by the rail's overflow and mask; nothing is visible past the .wrap."},
-  {"check": "bleed-one-side", "target": "#questions ul.mo-mq__track.mo-mq__clone", "reason": "The marquee's clone track for the seamless loop, clipped by the same rail; not visible past the .wrap."}
+  {"check": "bleed-one-side", "target": "#questions ul.mo-mq__track.mo-mq__clone", "reason": "The marquee's clone track for the seamless loop, clipped by the same rail; not visible past the .wrap."},
+  {"check": "one-heading", "target": "h2#sync-h \"One button syncs your games. Three thing", "reason": "The other 'heading' is \"Ember Rush\", the deck name inside the Decks page preview (a role=img mock of the app, set at the app's 60px and scaled to 45px), not a section heading; the two section h2s sit a full screen apart."}
 ]

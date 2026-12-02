@@ -33,15 +33,10 @@
   --display-tracking-xl: -0.04em;
 }
 </style>
-<link rel="stylesheet" href="/kit/layout/demo.css">
 <link rel="stylesheet" href="/kit/ui/base.css">
-<link rel="stylesheet" href="/kit/ui/window/fragment.css">
-<link rel="stylesheet" href="/kit/ui/checklist/fragment.css">
-<link rel="stylesheet" href="/kit/ui/notify/fragment.css">
-<link rel="stylesheet" href="/kit/ui/stat/fragment.css">
-<link rel="stylesheet" href="/kit/ui/chat/fragment.css">
 <link rel="stylesheet" href="/kit/moments/marquee-row/moment.css">
 <link rel="stylesheet" href="/src/landing/landing.css">
+<link rel="stylesheet" href="/src/landing/previews.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 </head>
 <body>
@@ -74,32 +69,57 @@
         <div class="btn-row"><a class="btn btn--primary" href="app.html#/app">Open the app</a><a class="btn btn--secondary" href="#decks">See the deck tabs</a></div>
         <p class="hero__proof">Runs on the web, Windows and macOS.</p>
       </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="Arena Coach's deck list with five decks and their records, and a Sync that found six new games">
-        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Arena Coach · Decks</span></div>
-          <div class="d-win__body">
-            <div class="d-side">
-              <span><i></i>Dashboard</span><span class="is-on"><i></i>Decks</span><span><i></i>Coach</span>
-              <span class="d-side__label">Formats</span><span><i></i>Standard</span><span><i></i>Explorer</span><span><i></i>Historic</span><span><i></i>Limited</span>
-            </div>
-            <div class="d-main">
-              <div class="d-main__head"><h4>Decks</h4><span class="d-btn">Sync</span></div>
-              <div class="d-tabs"><span class="is-on">All 14</span><span>Constructed 7</span><span>Limited 3</span></div>
-              <div class="d-rows">
-                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #B3261E, #B3261E)"></span><div><b>Ember Rush</b><small>Standard · mono-red</small></div><span class="num">10–6</span><span class="d-chip">63%</span></div>
-                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #F4ECD0, #4B9FE0)"></span><div><b>Tidal Ward Control</b><small>Explorer · white-blue</small></div><span class="num">6–8</span><span class="d-chip d-chip--low">43%</span></div>
-                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #8A7B8E, #3FA862)"></span><div><b>Rootrot Midrange</b><small>Standard · black-green</small></div><span class="num">6–6</span><span class="d-chip">50%</span></div>
-                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #F4ECD0, #4B9FE0, #B3261E, #3FA862)"></span><div><b>Prism Court</b><small>Historic · four-color</small></div><span class="num">2–8</span><span class="d-chip d-chip--out">20%</span></div>
-                <div class="d-row"><span class="d-thumb lp-swatch" style="--sw: linear-gradient(135deg, #B9B4AA, #B9B4AA)"></span><div><b>Clockwork Draft</b><small>Limited · colorless</small></div><span class="num">6–2</span><span class="d-chip">75%</span></div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Arena Coach's Decks page with Ember Rush open: format chips, one tab per deck in its colors, its record and win rate; beside it a Sync that found six new games">
+        <div class="ly-piece ly-piece--main ui ui-app lpv lpv-win lpv-scale" aria-hidden="true" style="--deck: #B3261E; --deck-g: linear-gradient(90deg, #B3261E, #B3261E)">
+          <div class="lpv-zoom lpv-deckpage">
+            <div class="lpv-picker">
+              <div class="lpv-picker__row">
+                <div class="lpv-fmts">
+                  <span class="lpv-fmt is-on">All <span class="lpv-fmt__n">10</span></span>
+                  <span class="lpv-fmt">Standard <span class="lpv-fmt__n">3</span></span>
+                  <span class="lpv-fmt">Historic <span class="lpv-fmt__n">2</span></span>
+                  <span class="lpv-fmt">Pioneer <span class="lpv-fmt__n">2</span></span>
+                  <span class="lpv-fmt">Limited <span class="lpv-fmt__n">3</span></span>
+                </div>
+                <span class="lpv-alldecks"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>All decks</span>
               </div>
+              <div class="lpv-strip">
+                <div class="lpv-tabs">
+                  <span class="lpv-tab is-on" style="--deck-g: linear-gradient(90deg, #B3261E, #B3261E)"><i class="lpv-tab__dot"></i>Ember Rush<i class="lpv-tab__line"></i></span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #4B9FE0)"><i class="lpv-tab__dot"></i>Tidal Ward Control</span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #8A7B8E, #3FA862)"><i class="lpv-tab__dot"></i>Rootrot Midrange</span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #4B9FE0, #B3261E, #3FA862)"><i class="lpv-tab__dot"></i>Prism Court</span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #B9B4AA, #B9B4AA)"><i class="lpv-tab__dot"></i>Clockwork Draft</span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #F4ECD0)"><i class="lpv-tab__dot"></i>Gilded Bastion</span>
+                  <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #4B9FE0, #8A7B8E)"><i class="lpv-tab__dot"></i>Mindsilt Tempo</span>
+                </div>
+                <span class="lpv-strip__arrow"><svg width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </div>
+            </div>
+            <div class="lpv-deck">
+              <div>
+                <div class="lpv-deck__meta"><span class="lpv-pip lpv-pip--r">R</span><span>Standard · Mono-Red · 60 cards</span></div>
+                <div class="lpv-deck__name">Ember Rush</div>
+              </div>
+              <div class="lpv-deck__actions"><span class="lpv-chip">Export</span><span class="lpv-btn">Ask the coach about this deck</span></div>
+            </div>
+            <div class="lpv-views"><span class="lpv-view is-on">Overview</span><span class="lpv-view">Suggestions</span><span class="lpv-view">Sideboard plans</span><span class="lpv-view">Deck list</span></div>
+            <div class="lpv-stats">
+              <div class="lpv-stat lpv-stat--ring"><svg class="lpv-ring" viewBox="0 0 80 80"><circle class="lpv-ring__track" cx="40" cy="40" r="34"/><circle class="lpv-ring__arc" cx="40" cy="40" r="34" stroke-dasharray="213.63" stroke-dashoffset="80.11" transform="rotate(-90 40 40)"/></svg><div><div class="lpv-stat__lbl">Win rate</div><div class="lpv-stat__num">63%</div></div></div>
+              <div class="lpv-stat"><div class="lpv-stat__lbl">Record</div><div class="lpv-stat__num">10–6</div></div>
+              <div class="lpv-stat"><div class="lpv-stat__lbl">Average game</div><div class="lpv-stat__num">9.1 <small>turns</small></div></div>
             </div>
           </div>
         </div>
-        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
-          <div class="d-card__row"><h5>Sync</h5><span class="d-chip" data-step data-step-at="4">Saved</span></div>
-          <div class="d-note__line" data-step><i>✓</i><span>Read <b>Player.log</b></span></div>
-          <div class="d-note__line" data-step><i>✓</i><span><b>6 new games</b> since yesterday</span></div>
-          <div class="d-note__line" data-step><i>✓</i><span>Ember Rush now <b>12–6</b></span></div>
+        <div class="ly-piece ly-piece--note ui ui-app lpv lpv-dash" aria-hidden="true" data-ly-steps="700">
+          <div class="lpv-dash__title">Dashboard</div>
+          <div class="lpv-dash__sub">All formats · September to November</div>
+          <div class="lpv-sync">
+            <span class="lpv-sync__btn"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 0 0-10.6-3M4 12a6 6 0 0 0 10.6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.5 1.8v3.4H9M14.5 18.2v-3.4H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lpv-sync__label">Sync again</span></span>
+            <span class="lpv-sync__bar"><span class="lpv-sync__seg is-done"><i data-step></i></span><span class="lpv-sync__seg is-done"><i data-step></i></span><span class="lpv-sync__seg is-done"><i data-step></i></span></span>
+            <div class="lpv-sync__status" data-step>Synced · 6 new games</div>
+            <div class="lpv-auto"><span class="lpv-auto__switch"><span class="lpv-auto__track"><span class="lpv-auto__knob"></span></span>Auto-sync</span><span class="lpv-auto__state">Last sync just now</span></div>
+          </div>
         </div>
       </div>
     </div></div>
@@ -110,82 +130,48 @@
       <div class="grid">
         <h2 id="decks-h" class="span-5">Deck tabs in each deck's colors</h2>
         <div class="span-6 start-7 stack-4">
-          <p class="muted">Pick a deck from the list and its tab opens in that deck's colors, with its record, win rate, recent games and full list.</p>
+          <p class="muted">Pick a format, then a deck's tab, and the deck opens in its own colors, with its record, win rate, recent games and full list.</p>
           <a class="link" href="app.html#/app/decks/ember-rush">Open Ember Rush in the app</a>
         </div>
       </div>
-      <div class="ui app fill" role="img" aria-label="The deck list beside the open Ember Rush tab: 10 wins, 6 losses, its last games and its list" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Playing" data-work="Syncing" data-done="Saved">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Decks <i>/</i> <b>All</b></span>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on">All<em>14</em></span>
-                <span class="ui-win__nav">Standard<em>3</em></span>
-                <span class="ui-win__nav">Explorer<em>2</em></span>
-                <span class="ui-win__nav">Historic<em>2</em></span>
-                <span class="ui-win__nav">Limited<em>3</em></span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Deck</span><span>Format</span><span>Win rate</span><span>Last</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Standard · 10–6</span><span class="ui-win__st is-you" data-st>63%</span><span class="ui-win__age">3d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#4B9FE0">WU</span><span class="ui-win__who">Tidal Ward Control</span><span class="ui-win__sub">Explorer · 6–8</span><span class="ui-win__st" data-st>43%</span><span class="ui-win__age">6d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#3FA862">BG</span><span class="ui-win__who">Rootrot Midrange</span><span class="ui-win__sub">Standard · 6–6</span><span class="ui-win__st" data-st>50%</span><span class="ui-win__age">7d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#D9B46A">M</span><span class="ui-win__who">Prism Court</span><span class="ui-win__sub">Historic · 2–8</span><span class="ui-win__st" data-st>20%</span><span class="ui-win__age">2d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#B9B4AA">C</span><span class="ui-win__who">Clockwork Draft</span><span class="ui-win__sub">Limited · 6–2</span><span class="ui-win__st is-done" data-st>75%</span><span class="ui-win__age">2d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Game · win vs UR, turn 11</span><span class="ui-win__st is-done" data-st>Win</span><span class="ui-win__age">3d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#B3261E">R</span><span class="ui-win__who">Ember Rush</span><span class="ui-win__sub">Game · loss vs UR, turn 12</span><span class="ui-win__st" data-st>Loss</span><span class="ui-win__age">3d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#D9B46A">M</span><span class="ui-win__who">Prism Court</span><span class="ui-win__sub">Game · loss vs WB, turn 9</span><span class="ui-win__st" data-st>Loss</span><span class="ui-win__age">2d</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar lp-av" style="--sw:#B9B4AA">C</span><span class="ui-win__who">Clockwork Draft</span><span class="ui-win__sub">Game · win vs G, turn 8</span><span class="ui-win__st is-done" data-st>Win</span><span class="ui-win__age">2d</span></li>
-                </ul>
+      <div class="ui ui-app lpv lpv-win lpv-scale lpv-decksframe" role="img" style="--deck: #B3261E; --deck-g: linear-gradient(90deg, #B3261E, #B3261E)" aria-label="The Decks page with Ember Rush open: format chips with their deck counts, the deck tabs with a colored dot each, All decks, then Ember Rush's record of 10 wins and 6 losses, 63% win rate and 9.1 turns a game">
+        <div class="lpv-zoom lpv-deckpage" aria-hidden="true">
+          <div class="lpv-picker">
+            <div class="lpv-picker__row">
+              <div class="lpv-fmts">
+                <span class="lpv-fmt is-on">All <span class="lpv-fmt__n">10</span></span>
+                <span class="lpv-fmt">Standard <span class="lpv-fmt__n">3</span></span>
+                <span class="lpv-fmt">Historic <span class="lpv-fmt__n">2</span></span>
+                <span class="lpv-fmt">Pioneer <span class="lpv-fmt__n">2</span></span>
+                <span class="lpv-fmt">Limited <span class="lpv-fmt__n">3</span></span>
               </div>
+              <span class="lpv-alldecks"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>All decks</span>
+            </div>
+            <div class="lpv-strip">
+              <div class="lpv-tabs">
+                <span class="lpv-tab is-on" style="--deck-g: linear-gradient(90deg, #B3261E, #B3261E)"><i class="lpv-tab__dot"></i>Ember Rush<i class="lpv-tab__line"></i></span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #4B9FE0)"><i class="lpv-tab__dot"></i>Tidal Ward Control</span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #8A7B8E, #3FA862)"><i class="lpv-tab__dot"></i>Rootrot Midrange</span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #4B9FE0, #B3261E, #3FA862)"><i class="lpv-tab__dot"></i>Prism Court</span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #B9B4AA, #B9B4AA)"><i class="lpv-tab__dot"></i>Clockwork Draft</span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #F4ECD0, #F4ECD0)"><i class="lpv-tab__dot"></i>Gilded Bastion</span>
+                <span class="lpv-tab" style="--deck-g: linear-gradient(90deg, #4B9FE0, #8A7B8E)"><i class="lpv-tab__dot"></i>Mindsilt Tempo</span>
+              </div>
+              <span class="lpv-strip__arrow"><svg width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </div>
           </div>
-        </div>
-        <div class="app__pane app__pane--open">
-          <div class="ui ui-panel lp-tab">
-            <div class="lp-tab__head">
-              <span class="lp-tab__edge" aria-hidden="true"></span>
-              <div>
-                <p class="lp-tab__name">Ember Rush</p>
-                <p class="lp-tab__meta">Standard · mono-red · 60 cards</p>
-              </div>
-              <span class="ui-spacer"></span>
-              <span class="lp-pip" aria-hidden="true">R</span>
+          <div class="lpv-deck">
+            <div>
+              <div class="lpv-deck__meta"><span class="lpv-pip lpv-pip--r">R</span><span>Standard · Mono-Red · 60 cards</span></div>
+              <div class="lpv-deck__name">Ember Rush</div>
             </div>
-            <div class="lp-tab__stats">
-              <div><span class="lp-tab__big num">10–6</span><span class="lp-tab__lbl">Record</span></div>
-              <div><span class="lp-tab__big num">63%</span><span class="lp-tab__lbl">Win rate</span></div>
-              <div><span class="lp-tab__big num">9.1</span><span class="lp-tab__lbl">Avg. turns</span></div>
-            </div>
-            <div class="lp-tab__cols">
-              <div>
-                <p class="lp-tab__h">Recent games</p>
-                <ul class="lp-games">
-                  <li><b class="w">W</b>vs UR · on the draw · turn 11</li>
-                  <li><b class="w">W</b>vs UR · on the draw · turn 8</li>
-                  <li><b class="l">L</b>vs UR · on the draw · turn 12</li>
-                  <li><b class="l">L</b>vs R · on the play · turn 7</li>
-                  <li><b class="w">W</b>vs UR · on the draw · turn 12</li>
-                  <li><b class="l">L</b>vs UR · on the draw · turn 10</li>
-                  <li><b class="w">W</b>vs WB · on the play · turn 6</li>
-                  <li><b class="w">W</b>vs G · on the play · turn 9</li>
-                </ul>
-              </div>
-              <div>
-                <p class="lp-tab__h">Creatures · 19</p>
-                <ul class="lp-list"><li><span>4</span>Cinder Whelp</li><li><span>4</span>Kiln Runner</li><li><span>4</span>Ashfoot Raider</li><li><span>3</span>Furnace Captain</li><li><span>4</span>Pyre Imp</li></ul>
-                <p class="lp-tab__h">Spells · 19</p>
-                <ul class="lp-list"><li><span>4</span>Spark Volley</li><li><span>4</span>Quick Ignition</li><li><span>3</span>Blaze the Trail</li><li><span>2</span>Molten Verdict</li><li><span>4</span>Searing Jab</li><li><span>2</span>Kindle the Forge</li></ul>
-                <p class="lp-tab__h">Lands · 22</p>
-                <ul class="lp-list"><li><span>22</span>Mountain</li></ul>
-              </div>
-            </div>
+            <div class="lpv-deck__actions"><span class="lpv-chip">Export</span><span class="lpv-btn">Ask the coach about this deck</span></div>
+          </div>
+          <div class="lpv-views"><span class="lpv-view is-on">Overview</span><span class="lpv-view">Suggestions</span><span class="lpv-view">Sideboard plans</span><span class="lpv-view">Deck list</span></div>
+          <div class="lpv-stats">
+            <div class="lpv-stat lpv-stat--ring"><svg class="lpv-ring" viewBox="0 0 80 80"><circle class="lpv-ring__track" cx="40" cy="40" r="34"/><circle class="lpv-ring__arc" cx="40" cy="40" r="34" stroke-dasharray="213.63" stroke-dashoffset="80.11" transform="rotate(-90 40 40)"/></svg><div><div class="lpv-stat__lbl">Win rate</div><div class="lpv-stat__num">63%</div></div></div>
+            <div class="lpv-stat"><div class="lpv-stat__lbl">Record</div><div class="lpv-stat__num">10–6</div></div>
+            <div class="lpv-stat"><div class="lpv-stat__lbl">Average game</div><div class="lpv-stat__num">9.1 <small>turns</small></div></div>
           </div>
         </div>
       </div>
@@ -201,48 +187,47 @@
         <article class="card card--row">
           <h3>Reads the Arena log</h3>
           <p>Arena writes every game to Player.log. Sync reads only the lines added since the last time.</p>
-          <div class="panel panel--flush lp-lit" role="img" aria-label="Sync's steps: find Player.log, read new lines, match games to decks, save">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px" data-ui-loop>
-              <div class="ui ui-panel ui-checks" data-ui="checklist">
-                <div class="ui-checks__head"><div class="ui-title">Sync</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>3 of 4</div></div>
-                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.75"></i></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Find Player.log</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Read 2,318 new lines</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"></span><span class="ui-check__label">Match 6 games to decks</span></li>
-                  <li class="ui-check"><span class="ui-check__box"></span><span class="ui-check__label">Save to your history</span></li>
-                </ul>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="The Sync button on the dashboard, ready, with Auto-sync on and the last sync 12 minutes ago">
+            <div class="ui ui-app lpv lpv-dash lpv-dash--card" aria-hidden="true">
+              <div class="lpv-dash__title">Dashboard</div>
+              <div class="lpv-dash__sub">All formats · September to November</div>
+              <div class="lpv-sync">
+                <span class="lpv-sync__btn"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 0 0-10.6-3M4 12a6 6 0 0 0 10.6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.5 1.8v3.4H9M14.5 18.2v-3.4H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lpv-sync__label">Sync</span></span>
+                <span class="lpv-sync__bar"><span class="lpv-sync__seg"></span><span class="lpv-sync__seg"></span><span class="lpv-sync__seg"></span></span>
+                <div class="lpv-auto"><span class="lpv-auto__switch"><span class="lpv-auto__track"><span class="lpv-auto__knob"></span></span>Auto-sync</span><span class="lpv-auto__state">Last sync 12 min ago</span></div>
               </div>
-            </div></div>
+            </div>
           </div>
         </article>
         <article class="card card--row">
           <h3>Adds new games to each deck</h3>
           <p>Each game lands on the deck you played, with the opponent's colors and the turn it ended.</p>
-          <div class="panel panel--flush lp-lit" role="img" aria-label="Notes for new games: two for Ember Rush, two for Tidal Ward Control">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
-              <div class="ui ui-notify" data-ui="notify">
-                <ul class="ui-notify__list" data-notify-list>
-                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#B3261E">R</span><span class="ui-note__text"><span class="ui-note__title">Ember Rush, 2 games<time>now</time></span><span class="ui-note__body">Two wins against blue-red</span></span></li>
-                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#4B9FE0">WU</span><span class="ui-note__text"><span class="ui-note__title">Tidal Ward, 2 games<time>now</time></span><span class="ui-note__body">One win, one loss on the play</span></span></li>
-                  <li class="ui-note"><span class="ui-avatar ui-note__av lp-av" style="--sw:#3FA862">BG</span><span class="ui-note__text"><span class="ui-note__title">Rootrot, 1 game<time>now</time></span><span class="ui-note__body">A win in nine turns</span></span></li>
-                </ul>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="The Sync button while it adds the new games to your decks, its three-part bar full">
+            <div class="ui ui-app lpv lpv-dash lpv-dash--card" aria-hidden="true">
+              <div class="lpv-dash__title">Dashboard</div>
+              <div class="lpv-dash__sub">All formats · September to November</div>
+              <div class="lpv-sync">
+                <span class="lpv-sync__btn is-busy"><span class="lpv-sync__spin"></span><span class="lpv-sync__label">Adding them to your decks</span></span>
+                <span class="lpv-sync__bar"><span class="lpv-sync__seg"><i></i></span><span class="lpv-sync__seg"><i></i></span><span class="lpv-sync__seg"><i></i></span></span>
+                <div class="lpv-auto"><span class="lpv-auto__switch"><span class="lpv-auto__track"><span class="lpv-auto__knob"></span></span>Auto-sync</span><span class="lpv-auto__state">Syncing…</span></div>
               </div>
-            </div></div>
+            </div>
           </div>
         </article>
         <article class="card card--row">
           <h3>Updates every record</h3>
           <p>Win rates move as soon as the games are saved, so each tab shows today's numbers.</p>
-          <div class="panel panel--flush lp-lit" role="img" aria-label="Ember Rush's win rate rising from 63 to 67 percent after Sync">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:40px;--ay-sm:16px">
-              <div class="ui ui-panel ui-stat" data-ui="stat" data-from="63" data-to="67" data-suffix="%">
-                <div class="ui-stat__head">
-                  <div class="ui-stat__top"><span class="ui-stat__label">Ember Rush win rate</span><span class="ui-stat__range">18 games</span></div>
-                  <div class="ui-stat__line"><span class="ui-stat__num" data-stat-num>67%</span><span class="ui-chip ui-chip--plain ui-stat__delta">4 pts</span><span class="ui-stat__sub">after Sync</span></div>
-                </div>
+          <div class="panel panel--flush lp-lit" role="img" aria-label="The Sync button after a sync: Sync again, the bar complete, Synced · 6 new games">
+            <div class="ui ui-app lpv lpv-dash lpv-dash--card" aria-hidden="true">
+              <div class="lpv-dash__title">Dashboard</div>
+              <div class="lpv-dash__sub">All formats · September to November</div>
+              <div class="lpv-sync">
+                <span class="lpv-sync__btn"><svg viewBox="0 0 20 20"><path d="M16 8a6 6 0 0 0-10.6-3M4 12a6 6 0 0 0 10.6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.5 1.8v3.4H9M14.5 18.2v-3.4H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lpv-sync__label">Sync again</span></span>
+                <span class="lpv-sync__bar"><span class="lpv-sync__seg is-done"><i></i></span><span class="lpv-sync__seg is-done"><i></i></span><span class="lpv-sync__seg is-done"><i></i></span></span>
+                <div class="lpv-sync__status">Synced · 6 new games</div>
+                <div class="lpv-auto"><span class="lpv-auto__switch"><span class="lpv-auto__track"><span class="lpv-auto__knob"></span></span>Auto-sync</span><span class="lpv-auto__state">Last sync just now</span></div>
               </div>
-            </div></div>
+            </div>
           </div>
         </article>
       </div>
@@ -254,7 +239,7 @@
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="coach-h">Answers questions about your deck</h2>
-          <p class="lp-lede">Open the coach from a deck tab and it already has the list and the record. Ask about the hand you kept or the matchup you keep losing.</p>
+          <p class="lp-lede">Ask about your games, a matchup or a card. Pick a deck, or open the coach from its tab, and it has the list and the record too.</p>
           <ul class="lp-facts">
             <li>Mulligans and opening hands</li>
             <li>Sideboard swaps for a matchup</li>
@@ -262,25 +247,24 @@
           </ul>
           <a class="link" href="app.html#/app/coach?deck=ember-rush">Ask about Ember Rush in the app</a>
         </div>
-        <div class="frame frame--split span-6 start-7 lp-lit" role="img" aria-label="A chat where the coach answers when to mulligan with Ember Rush">
-          <div class="stage stage--fade-br"><div class="at-rise to-edge" style="--w:420px;--ax:max(24px, 50% - 210px);--ay:56px" data-ui-loop>
-            <div class="ui ui-panel ui-chat" data-ui="chat">
-              <div class="ui-head">
-                <span class="ui-agent" aria-hidden="true"></span>
-                <div class="ui-title">Coach · Ember Rush</div>
-                <span class="ui-spacer"></span>
+        <div class="frame frame--split span-6 start-7 lpv-coachframe" role="img" aria-label="The Coach page without a deck: Ask the Coach, an Ask about a deck button, and a chat where the Coach answers when to mulligan">
+          <div class="ui ui-app lpv lpv--light lpv-scale lpv-fill" aria-hidden="true">
+            <div class="lpv-zoom lpv-coach">
+                            <div class="lpv-coach__head">
+                <div class="lpv-coach__title">Ask the Coach</div>
+                <span class="lpv-alldecks"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Ask about a deck</span>
+                <div class="lpv-coach__plan"><span class="lpv-quota"><i></i><i></i><i></i><i class="is-used"></i><i class="is-used"></i></span><span>Free: 5 questions a week · 3 left this week</span><span>· <u>Plans</u></span></div>
               </div>
-              <div class="ui-chat__body">
-                <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">When should I mulligan with this deck?</span></div>
-                <div class="ui-msg ui-msg--bot" data-chat-a>
-                  <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                  <span class="ui-msg__col"><span class="ui-chat__answer">Send back any seven with fewer than two lands or more than five. On the draw, keep a two-lander with cheap plays.</span></span>
-                </div>
-                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">And against blue-red?</span></div>
+              <div class="lpv-chat">
+                <ol class="lpv-chat__log">
+                  <li class="lpv-msg lpv-msg--me"><span class="lpv-msg__text">When should I mulligan?</span></li>
+                  <li class="lpv-msg lpv-msg--coach"><span class="lpv-msg__av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21v-3H8a2 2 0 0 1-2-2v-2.5H4.3L6 10a7 7 0 1 1 10 6.3V21M11.2 8.6a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.2v.4M13 14.2h.01"/></svg></span><span class="lpv-msg__text">Send back any seven with fewer than two lands or more than five. On the draw, keep a two-lander with cheap plays.</span></li>
+                  <li class="lpv-msg lpv-msg--me"><span class="lpv-msg__text">And against blue-red?</span></li>
+                </ol>
+                <div class="lpv-form"><span class="lpv-form__ph">Ask the Coach</span><span class="lpv-form__send"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
               </div>
-              <div class="ui-chat__input"><span class="ui-chat__ph">Ask about Ember Rush</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
             </div>
-          </div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -297,7 +281,7 @@
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Is Arena Coach made by Wizards of the Coast?</h3><p>No. It is unofficial Fan Content permitted under the Fan Content Policy, and not approved or endorsed by Wizards.</p></div>
           <div class="faq__item"><h3>Does it change my Arena client?</h3><p>No. It only reads Player.log, the file Arena writes on Windows and macOS. Turn on Detailed Logs in Arena's settings first.</p></div>
-          <div class="faq__item"><h3>What do the Arena Coach plans cost?</h3><p>The deck tabs and Sync are free. The AI coach is $19.99 a month, and every plan together is $149 a year.</p></div>
+          <div class="faq__item"><h3>What do the Arena Coach plans cost?</h3><p>Sync, the deck tabs and 5 coach questions a week are free. Pro is $7.99 a month or $69 a year; Pro + Coach is $19.99 a month or $179 a year.</p></div>
           <div class="faq__item"><h3>Is this the live app?</h3><p>No. This is the Lab build: the decks and games are made up and stay in your browser.</p></div>
         </div>
       </div>

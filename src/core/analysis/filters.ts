@@ -10,6 +10,34 @@ export interface GameFilter {
 
 export const DEFAULT_FILTER: GameFilter = { bo: 'all', period: 'all', deckId: 'all', format: 'all' }
 
+const BOS: readonly GameFilter['bo'][] = ['all', 'Bo1', 'Bo3']
+const PERIODS: readonly GameFilter['period'][] = ['all', '90d', '30d', '7d']
+const FORMATS: readonly GameFilter['format'][] = ['all', 'Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl']
+
+/** Reads a filter from a query string (?bo=&period=&deck=&format=); unknown values fall back to the default. */
+export function filterFromQuery(q: URLSearchParams): GameFilter {
+  const pick = <T extends string>(key: string, ok: readonly T[], dflt: T): T => {
+    const v = q.get(key) as T | null
+    return v !== null && ok.includes(v) ? v : dflt
+  }
+  return {
+    bo: pick('bo', BOS, DEFAULT_FILTER.bo),
+    period: pick('period', PERIODS, DEFAULT_FILTER.period),
+    deckId: q.get('deck') || DEFAULT_FILTER.deckId,
+    format: pick('format', FORMATS, DEFAULT_FILTER.format),
+  }
+}
+
+/** The query string for a filter, leaving out defaults ('' for the default filter). */
+export function filterToQuery(f: GameFilter): string {
+  const out = new URLSearchParams()
+  if (f.bo !== DEFAULT_FILTER.bo) out.set('bo', f.bo)
+  if (f.period !== DEFAULT_FILTER.period) out.set('period', f.period)
+  if (f.deckId !== DEFAULT_FILTER.deckId) out.set('deck', f.deckId)
+  if (f.format !== DEFAULT_FILTER.format) out.set('format', f.format)
+  return out.toString()
+}
+
 const DAYS: Record<GameFilter['period'], number> = { all: Infinity, '90d': 90, '30d': 30, '7d': 7 }
 
 export function applyFilter(games: readonly MatchResult[], f: GameFilter, decks: readonly Deck[]): MatchResult[] {

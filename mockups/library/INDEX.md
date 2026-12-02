@@ -16,6 +16,7 @@ art, mana symbol files or other brands' logos are stored here.
 | Coach page | `coach/a.html` Answer with receipts · `coach/b.html` Coach desk · `coach/c.html` Question first | **A · Answer with receipts** (C's grouped starters for the empty state, B's conversation list behind a button) | 2026-12-02 |
 | Phone layout and bottom bar | `phone/a.html` Labelled five · `phone/b.html` Ledger · `phone/c.html` Compact table (shots at 1440, 390 and 430) | **A · Labelled five** (C's bar-steps-aside-while-typing for the Coach, C's pinned-column table for Analysis) | 2026-12-02 |
 | Ways into the Coach (from a play flag, from a deck page) | `askcoach/a.html` Carry a chip · `askcoach/b.html` Answer in place · `askcoach/c.html` Side panel | **C · Side panel** at ≥1024px with **A · Carry a chip** on phones (B's "Started from" line and ask-cost label) | 2026-12-02 |
+| Draft pop-up (always-on-top window over the game) | `overlay-popup/a.html` Top pick large · `overlay-popup/b.html` Two columns · `overlay-popup/c.html` Pick first, with a tracker (all states side by side: `overlay-popup/index.html`; shots in `overlay-popup/shots/`) | **Chosen: A · Top pick large** with C’s “Your colours · Your picks ›” tracker line at the top. Build spec: `overlay-popup/spec.md` | 2026-12-02 |
 
 Why these two next (run 2, 2026-12-02):
 - **First run and the empty dashboard**: teammates start testing the Lab now and the swap to arenacoach.io makes every player connect the MTGA folder once more, so this is the screen everyone sees first.
@@ -26,6 +27,23 @@ Why these two next (run 3, 2026-12-02):
 - **Ways into the Coach**: the Coach now cites turns; the next step is asking from the turn or deck itself, and saying in the Coach what it is looking at.
 
 Run 3 also fixed two design-check findings from run 2: `firstrun/a.html` lost its kicker label above the heading (the heading now carries it), and `coach/c.html` got real size steps (headings ≥1.25× body). Both re-shot.
+
+### Draft pop-up (run 4, 2026-12-02)
+The overlay becomes a small always-on-top window opened from the Lab with the Document Picture-in-Picture API, so the picks sit on the same screen as the game. Each option shows seven states at 360×560 and 300×420 (P1 p1, P1 p2 after a red first pick, P2 p5 with a set-aside card, P2 p12 with late picks ignored, waiting, finished with the land plan, and the free-plan lock), the Your picks view, and two composites over a placeholder game scene at 1440 (grey rectangles, no game interface drawn).
+
+How the suggestions work (the user’s rule, 2026-12-02):
+- Pack 1 pick 1: one list, **Best cards**, on card quality alone (no colour logic).
+- From pick 2: two separate lists, **Best overall** (open to a new colour or a pivot; each card says “Yours” or “Adds U”) and **Best in your colours** (sticking with what you have).
+- Your colours come from the picks that count: set-aside picks don’t count, and late low-value picks don’t either. Proposed default: from pick 10 of a pack, a pick graded C or lower starts as “Late · not counted”; Count it brings one back.
+- The pop-up’s Your picks view has a Set aside toggle on every pick, with the hint “Throwaway picks? Set them aside so they don’t steer your colours.” Alternative wording the user suggested: “Move throwaways to the sideboard in Arena”. That only works **if Arena’s log supports it**: whether Player.log records sideboard moves during a draft is unverified, so the in-pop-up toggle is the dependable path.
+- “Your colours” is always written as letters with counts (“Your colours: R 8 · W 5 · not counted 3”), never colour alone.
+
+Browser limits the user should know (verified on Chrome for Developers and MDN, 2026-12-02):
+- **Chrome and Edge 116+ on desktop** (Opera too). MDN now also lists Firefox 151+; Safari and all mobile browsers have no support. The Lab should feature-detect (`'documentPictureInPicture' in window`) and keep today’s overlay page as the fallback.
+- It floats over other windows, including a game in windowed or borderless fullscreen, but **not over exclusive fullscreen** (operating-system behaviour, not stated on those pages; check in Arena’s own display settings before promising it).
+- **The page can’t place the window**: the player drags it; the browser remembers the last position and size (`preferInitialWindowPlacement` resets it). The page can ask for a starting width and height, and resize only on a click.
+- **It closes when the Lab tab closes** (it never outlives its opener) and can’t navigate; one per tab. Opening needs a click (a user gesture).
+- The thin title bar is the browser’s own (site origin, back-to-tab, close); `disallowReturnToOpener` hides back-to-tab.
 
 Next candidates, in order: deck page header and traced line art, replay motion, Limited and run pages, ladders and social, public profile.
 
@@ -114,3 +132,13 @@ Read with Firecrawl unless marked.
 - Gemini in Gmail, https://support.google.com/mail/answer/14355636 : a side panel next to the open mail, sources added with "Add sources" or "@", and a plain "may suggest inaccurate information" note. For us: the side panel option and "Answers can be wrong". Avoid: side panels that cover the thing being discussed on small screens.
 - Notion AI "Ask AI" (snippets: Notion help and Zapier's guide): highlight text or open a block's menu, choose Ask AI, and the AI works on that block. Avoid: an AI entry on every block; ours sits only on flags and the deck header.
 - chess.com Game Review (vetted in run 2): the coach line is tied to a move. The model for anchoring the answer to a turn.
+
+### Draft pop-up (always on top)
+
+Read with Firecrawl on 2026-12-02 unless marked.
+- Chrome for Developers, Document Picture-in-Picture, https://developer.chrome.com/docs/web-platform/document-picture-in-picture : any HTML in an always-on-top window; floats on top, never outlives the opener, can’t be navigated, position can’t be set by the site; `width`/`height` are requests the browser may reduce; `display-mode: picture-in-picture` for PiP-only CSS. Avoid: assuming the window opens where you want it; design for any corner.
+- MDN, Document Picture-in-Picture API, https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API : one window per tab, secure context only, `pagehide` when it closes (put the content back in the page); compatibility table: Chrome/Edge 116, Opera 102, Firefox 151, no Safari or mobile. Avoid: losing state when the window closes; the overlay page must pick up where the pop-up left off.
+- Google Meet picture-in-picture, https://support.google.com/meet/answer/13665919 : a small version of the real UI with only the controls that matter in it (mic, camera, hand, chat, leave); drag the top to move, drag an edge to resize; a setting for when it opens on its own. For us: only the picks, your colours and Your picks, with the full overlay a click away. Avoid: their note that maximising another window hides it; say plainly that it can’t sit over exclusive fullscreen.
+- Overwolf, In-game and overlay windows, https://dev.overwolf.com/ow-native/guides/product-guidelines/app-screen-behavior/in-game-overlays/ : “avoid semi-transparent widgets or overlays that reduce clarity”, don’t block critical game UI, remind people of the controls inside the widget. Why the pop-up is opaque and compact. Avoid: see-through panels over busy art.
+- untapped.gg Draftsmith, https://mtga.untapped.gg/draftsmith : ratings that adapt to the cards you have chosen, and a recommended deck after the draft or sealed opening. Our two lists make the adaptation visible (overall vs your colours). Avoid: a single number that silently mixes quality and colour fit, so the player can’t tell why a card moved.
+
