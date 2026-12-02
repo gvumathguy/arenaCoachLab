@@ -2,7 +2,7 @@
 .chart__plot { position: relative; }
 .chart svg { display: block; touch-action: pan-y; }
 .chart__grid { stroke: var(--line); stroke-width: 1; }
-.chart__tick { fill: var(--ink-faint); font: 11px var(--font-text); }
+.chart__tick { fill: var(--ink-muted); font: 11px var(--font-text); }
 .chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart__line--1 { stroke: var(--series-1); }
 .chart__line--2 { stroke: var(--series-2); }
@@ -32,6 +32,6 @@
 .bars__val { font-size: 12px; color: var(--ink-muted); margin-bottom: 4px; }
 .bars__tip { top: auto; bottom: calc(100% + 4px); }
 .bars__ref { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line-strong); pointer-events: none; }
-.bars__ref span { position: absolute; right: 0; top: -16px; font-size: 11px; color: var(--ink-faint); }
-.bars__axis { display: flex; gap: 2px; font-size: 12px; color: var(--ink-faint); }
+.bars__ref span { position: absolute; right: 0; top: -16px; font-size: 11px; color: var(--ink-muted); }
+.bars__axis { display: flex; gap: 2px; font-size: 12px; color: var(--ink-muted); }
 .bars__axis span { flex: 1; text-align: center; }
