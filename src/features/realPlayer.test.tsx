@@ -203,8 +203,8 @@ describe('Constructed, on the player’s own games', () => {
   it('the dashboard’s formats link to Timeless and Other', async () => {
     open('/app')
     const strip = await screen.findByRole('list', { name: 'Your formats' })
-    expect(within(strip).getByRole('link', { name: /Timeless/ })).toHaveAttribute('href', '/app/constructed/Timeless')
-    expect(within(strip).getByRole('link', { name: /Other/ })).toHaveAttribute('href', '/app/constructed/Other')
+    expect(within(strip).getByRole('link', { name: /Timeless/ })).toHaveAttribute('href', '/app/constructed/Timeless?period=all&bo=all')
+    expect(within(strip).getByRole('link', { name: /Other/ })).toHaveAttribute('href', '/app/constructed/Other?period=all&bo=all')
   })
 })
 

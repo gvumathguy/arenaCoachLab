@@ -12,7 +12,7 @@ const delays = [0, 0.05, 0.09, 0.12, 0.14]
 /** Above 50% reads as winning, below as losing; even stays neutral. */
 const tone = (r: number | null) => (r == null || r === 0.5 ? '' : r > 0.5 ? 'is-up' : 'is-down')
 
-export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResult[] }) {
+export function DeckGrid({ decks, matches, carry = '' }: { decks: Deck[]; matches: MatchResult[]; carry?: string }) {
   return (
     <ul className="deck-grid" aria-label="Decks">
       {decks.map((deck, i) => {
@@ -25,7 +25,7 @@ export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResu
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.36, delay: delays[i] ?? 0.14, ease: [0.23, 1, 0.32, 1] }}
           >
-            <Link to={`/app/decks/${deck.id}`} className="deck-card card-link" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}><CardArrow />
+            <Link to={`/app/decks/${deck.id}${carry}`} className="deck-card card-link" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}><CardArrow />
               <span className="deck-card__edge" aria-hidden="true" />
               <span className="deck-card__top">
                 <span className="deck-card__name">{deck.name}</span>

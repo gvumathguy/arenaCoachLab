@@ -8,7 +8,8 @@ import { formatPercent, formatRecord, gameFormat } from '../../core/stats'
 const ORDER: Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless', 'Other', 'Limited', 'Brawl']
 
 /** Each format you play, with its record and colors, linking to its page (where its detail lives). */
-export function FormatStrip({ games, decks }: { games: MatchResult[]; decks: Deck[] }) {
+/** `carry`: a query string (`?period=…`) for the links, so a format opens on the dashboard's period and match type. */
+export function FormatStrip({ games, decks, carry = '' }: { games: MatchResult[]; decks: Deck[]; carry?: string }) {
   const rows = ORDER.map((f) => {
     const deckOf = (id: string) => decks.find((d) => d.id === id)
     const gs = games.filter((g) => gameFormat(g, deckOf) === f)
@@ -20,7 +21,7 @@ export function FormatStrip({ games, decks }: { games: MatchResult[]; decks: Dec
     <ul className="fstrip" aria-label="Your formats">
       {rows.map(({ f, p }) => (
         <li key={f}>
-          <Link to={f === 'Limited' ? '/app/limited' : f === 'Brawl' ? '/app/brawl' : `/app/constructed/${f}`} className="fstrip__item card-link"><CardArrow />
+          <Link to={`${f === 'Limited' ? '/app/limited' : f === 'Brawl' ? '/app/brawl' : `/app/constructed/${f}`}${carry}`} className="fstrip__item card-link"><CardArrow />
             <span className="fstrip__name">{f}</span>
             <span className="fstrip__stats"><span className="fstrip__rate num">{formatPercent(p.winRate)}</span><span className="muted num">{formatRecord(p)}</span></span>
             <span className="fstrip__band" aria-hidden="true">

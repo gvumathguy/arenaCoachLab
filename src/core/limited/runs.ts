@@ -49,7 +49,57 @@ export function gamesOfRun(run: Pick<LimitedRun, 'id' | 'matchIds'>, games: read
   const ids = run.matchIds ? new Set(run.matchIds) : null
   return games
     .filter((g) => (ids ? ids.has(g.matchId ?? g.id) : g.runId === run.id))
-    .sort((a, b) => a.playedAt.localeCompare(b.playedAt) || (a.gameNo ?? 1) - (b.gameNo ?? 1))
+    .sort(inOrder)
+}
+
+const inOrder = (a: MatchResult, b: MatchResult) => a.playedAt.localeCompare(b.playedAt) || (a.gameNo ?? 1) - (b.gameNo ?? 1)
+
+/** Every run's games (oldest first) in one pass over `games`: what `gamesOfRun` gives per run. Runs with no game here have no entry. */
+export function gamesByRun(runs: readonly Pick<LimitedRun, 'id' | 'matchIds'>[], games: readonly MatchResult[]): Map<string, MatchResult[]> {
+  const byMatch = new Map<string, string[]>()
+  const byOwnId = new Set<string>()
+  for (const r of runs) {
+    if (!r.matchIds) byOwnId.add(r.id)
+    else for (const id of r.matchIds) byMatch.set(id, [...(byMatch.get(id) ?? []), r.id])
+  }
+  const out = new Map<string, MatchResult[]>()
+  const add = (id: string, g: MatchResult) => {
+    const gs = out.get(id)
+    if (gs) gs.push(g)
+    else out.set(id, [g])
+  }
+  for (const g of games) {
+    for (const id of byMatch.get(g.matchId ?? g.id) ?? []) add(id, g)
+    if (g.runId && byOwnId.has(g.runId)) add(g.runId, g)
+  }
+  for (const gs of out.values()) gs.sort(inOrder)
+  return out
+}
+
+/**
+ * The runs among `shown`, a filtered part of the Limited games `all` (a period, Bo1 only…). As the
+ * live app does (limited_page.dart `_runsOf(inPeriod)`), runs are regrouped from the games left, so
+ * a run the filter cuts counts only its games in the filter. A regrouped run keeps the id of the
+ * run it is part of, so it still opens. Demo runs (given, not worked out) are recounted the same
+ * way and keep their prize only when whole. With every game shown, `runs` itself.
+ */
+export function runsAmong(runs: readonly LimitedRun[], all: readonly MatchResult[], shown: readonly MatchResult[], deckOf: (id: string) => Pick<Deck, 'format'> | undefined): readonly LimitedRun[] {
+  if (shown.length === all.length) return runs
+  if (runs.some((r) => r.matchIds)) {
+    const owner = new Map(runs.flatMap((r) => (r.matchIds ?? []).map((id) => [id, r.id] as const)))
+    return buildRuns(shown, deckOf).map((r) => ({ ...r, id: owner.get(r.matchIds?.[0] ?? '') ?? r.id }))
+  }
+  const whole = gamesByRun(runs, all)
+  const left = gamesByRun(runs, shown)
+  return runs.flatMap((r) => {
+    const gs = left.get(r.id)
+    if (!gs) return []
+    if (gs.length === whole.get(r.id)?.length) return [r]
+    const outcomes = groupMatches(gs).map(matchOutcome)
+    const cut = { ...r, wins: outcomes.filter((o) => o === 'win').length, losses: outcomes.filter((o) => o === 'loss').length, gems: undefined }
+    const done = over(cut)
+    return [{ ...cut, active: !done, status: done ? ('finished' as const) : ('inProgress' as const) }]
+  })
 }
 
 /**

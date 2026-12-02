@@ -3,7 +3,7 @@ import { DeckSilhouettes } from './DeckLines'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
-import { useDecks, useMatches, useOpponentLabels, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
 import { deckSummary, formatPercent, formatRecord, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
@@ -16,7 +16,9 @@ import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
 import { HeaderSync } from '../sync/SyncButton'
 import { DeckChanges, ExportDeckSheet } from './DeckSheets'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
+import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
 import '../../components/button.css'
 import './decks.css'
 
@@ -25,17 +27,22 @@ const VIEWS = [
   { id: 'sideboard', label: 'Sideboard plans' }, { id: 'list', label: 'Deck list' },
 ] as const
 
+const NO_MENUS = [] as const
+
 export function DeckPage({ deckId }: { deckId: string }) {
   const { decks } = useServices()
   const navigate = useNavigate()
   const { tab: rawTab } = useParams()
   const tab = VIEWS.find((v) => v.id === rawTab)?.id ?? 'overview'
   const suffix = tab === 'overview' ? '' : `/${tab}`
-  useMatches() // re-render after a Sync
-  useDecks() // and after a deck is edited
+  const everyGame = useMatches() // re-render after a Sync
+  const everyDeck = useDecks() // and after a deck is edited
   const deck = decks.getDeck(deckId)!
-  const label = useOpponentLabels()
-  const matches = label(decks.matchesFor(deckId))
+  const played = useMemo(() => everyGame.filter((m) => m.deckId === deckId), [everyGame, deckId])
+  // The live app's Decks filters: period and match type, shared by every deck. Every number below reads `matches`.
+  const { filter, set, reset, search } = usePageFilter(FILTER_SCOPES.decks)
+  const { games: matches } = useFiltered(played, filter, everyDeck, NO_MENUS)
+  const hidden = played.length > 0 && matches.length === 0
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
@@ -43,7 +50,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const [params] = useSearchParams()
   const phone = useMediaQuery(PHONE_QUERY)
   const fmt = effectiveFormat(params.get('fmt'), deck)
-  const query = (f: FormatFilter) => (f === 'All' ? '' : `?fmt=${f}`)
+  /** The page's query for a format chip choice: `fmt`, plus the filter (it stays through deck and view switches). */
+  const query = (f: FormatFilter) => {
+    const q = new URLSearchParams(search())
+    if (f === 'All') q.delete('fmt')
+    else q.set('fmt', f)
+    return q.size ? `?${q}` : ''
+  }
   const openDeck = (id: string, f: FormatFilter = fmt) => navigate(`/app/decks/${id}${suffix}${query(f)}`, { replace: true })
   function chooseFormat(f: FormatFilter) {
     const shown = inFormat(pickable, f)
@@ -56,7 +69,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
   return (
     <section className="deck-page" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient, ['--deck-wash' as string]: deckWash(deck.colors) }}>
       <div className="deck-page__wash" aria-hidden="true" />
-      <DeckSilhouettes key={deck.id} deck={deck} games={matches} />
+      {/* The line art is the deck's own, whatever the filter. */}
+      <DeckSilhouettes key={deck.id} deck={deck} games={played} />
       <div className="container deck-page__inner">
         <div className="deck-picker">
           <div className="deck-picker__row">
@@ -107,8 +121,11 @@ export function DeckPage({ deckId }: { deckId: string }) {
               ))}
             </nav>
 
+            {tab !== 'list' && <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.decks.keys} count={matches.length} />}
+            {hidden && tab !== 'list' && <FilterEmpty />}
+
             {tab === 'overview' && (<>
-            <div className="deck-stats">
+            {!hidden && <div className="deck-stats">
                 <div className="deck-stat deck-stat--ring">
                   <WinRing rate={s.winRate} color={accent.solid} />
                   <div>
@@ -124,13 +141,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
                   <p className="deck-stat__lbl">Average game</p>
                   <p className="deck-stat__num num">{avgTurns ? <>{avgTurns.toFixed(1)} <small>turns</small></> : '—'}</p>
                 </div>
-              </div>
-  
+              </div>}
+
               <div className="deck-cols">
-                <div className="panel-card">
+                {!hidden && <div className="panel-card">
                   <h2 className="panel-card__h">Recent games</h2>
                   <RecentMatches matches={recent(matches, 8)} />
-                </div>
+                </div>}
                 <div className="panel-card">
                   <h2 className="panel-card__h">Decklist</h2>
                   <DeckList deck={deck} />
@@ -138,8 +155,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
               </div>
               <DeckChanges deck={deck} />
             </>)}
-            {tab === 'suggestions' && <Suggestions deck={deck} games={matches} />}
-            {tab === 'sideboard' && <SideboardPlans games={matches} />}
+            {tab === 'suggestions' && !hidden && <Suggestions deck={deck} games={matches} />}
+            {tab === 'sideboard' && !hidden && <SideboardPlans games={matches} />}
             {tab === 'list' && <FullList deck={deck} />}
           </motion.div>
         </AnimatePresence>
