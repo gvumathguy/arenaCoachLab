@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toLayout } from '../../core/settings/uiScale'
 import { useWidth } from './useSize'
 import './charts.css'
 
@@ -36,7 +37,8 @@ export function Lines({ label, series, height = 220, domain, format = (v) => Str
   function onMove(e: React.PointerEvent<SVGSVGElement>) {
     if (!n) return
     const box = e.currentTarget.getBoundingClientRect()
-    const px = e.clientX - box.left - PAD.l
+    // In the chart's own px: the page may be zoomed (Display size), so the drawn box isn't `width` wide.
+    const px = toLayout(e.clientX, box.left, box.width, width) - PAD.l
     setHover(Math.max(0, Math.min(n - 1, Math.round(n <= 1 ? 0 : (px / iw) * (n - 1)))))
   }
 

@@ -37,3 +37,17 @@ it('ignores touch and pen, and places outside cards', () => {
   expect(card.classList.contains('has-glow')).toBe(false)
   off()
 })
+
+it('puts the glow under the mouse when Display size has the page zoomed', () => {
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 1 })
+  document.documentElement.style.setProperty('--ui-scale', '1.5')
+  document.body.innerHTML = '<div class="panel-card"><p id="inner">x</p></div>'
+  const card = document.querySelector('.panel-card') as HTMLElement
+  vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 150, top: 75 } as DOMRect)
+  const off = attachPointerGlow(document)
+  move(document.getElementById('inner')!, 195, 135)
+  document.documentElement.style.removeProperty('--ui-scale')
+  off()
+  expect(card.style.getPropertyValue('--gx')).toBe('30px')
+  expect(card.style.getPropertyValue('--gy')).toBe('40px')
+})

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="tonal">
+<head>
+<!--site:head-->
+<!-- Ported from the live site (app/web/privacy.html) by scripts/import-site.mts: the text is live's, unchanged.
+     To change it, edit it there and run `npm run site`. The shared head, header and footer come from scripts/sitePages.ts. -->
+<title>Privacy Policy · Arena Coach</title>
+<meta name="description" content="Arena Coach Privacy Policy">
+<link rel="canonical" href="https://arenacoach.io/privacy">
+<meta property="og:image" content="https://arenacoach.io/og-image.png?v=6">
+</head>
+<body>
+<!--site:header-->
+<main id="top" class="sp-main"><div class="wrap sp-doc">
+<h1 id="arena-coach-privacy-policy">Arena Coach Privacy Policy</h1>
+<p><strong>Effective date:</strong> November 16, 2026  ·  <strong>Version 2.0</strong></p>
+<p>This policy explains what personal data the Arena Coach website at <strong>https://arenacoach.io</strong> ("Arena Coach", "the app") collects, why, who receives it, and what you can do about it. For Arena Coach, this policy replaces the general Schroeder's Software Solutions, LLC privacy policy; if the two differ, this one applies.</p>
+<h2 id="1-who-we-are">1. Who we are</h2>
+<p>Arena Coach is operated by <strong>Schroeder's Software Solutions, LLC</strong>, the controller of your personal data.</p>
+<ul>
+<li><strong>Address:</strong> 7533 S Center View Ct, West Jordan, UT 84084, United States</li>
+<li><strong>Email:</strong> Schroederssoftwaresolutions@gmail.com</li>
+<li><strong>Phone:</strong> (801) 738-8345</li>
+</ul>
+<h2 id="2-the-short-version">2. The short version</h2>
+<ul>
+<li>We collect what Arena Coach needs to work: your account, the deck and match data the app reads from the Arena game log on your computer, your AI Coach questions, your support requests and your purchases. We also collect usage and crash data that help us run and secure the service.</li>
+<li><strong>Free accounts see personalized ads from Google AdSense.</strong> In the EEA, the UK and Switzerland, we ask for your consent first. In the US, you can opt out at any time with <strong><a href="privacy-choices.html">Privacy choices</a></strong> or Global Privacy Control. Subscribers and free-trial users see no ads.</li>
+<li>We never sell your data for money. Personalized ads can still count as "selling" or "sharing" under some US state laws (see section 7).</li>
+<li>Neither we nor Anthropic, our AI provider, use your data to train AI models.</li>
+<li>You can get a free copy of your data, correct it, or delete your account at any time.</li>
+</ul>
+<h2 id="3-what-we-collect-and-why">3. What we collect and why</h2>
+<h3 id="31-your-account">3.1 Your account</h3>
+<ul>
+<li><strong>Account ID:</strong> a random ID created by Firebase Authentication.</li>
+<li><strong>Email address and display name:</strong> when you sign up with email and password or with Google. We use them for sign-in, account recovery, account notices and support.</li>
+<li><strong>Avatar and preferences:</strong> your avatar (initials or a built-in emblem), navigation order and similar settings.</li>
+</ul>
+<h3 id="32-data-read-from-your-arena-game-log">3.2 Data read from your Arena game log</h3>
+<p>Arena Coach works with the Arena game client by Wizards of the Coast. Arena writes a log file (<strong>Player.log</strong>, plus <strong>Player-prev.log</strong>) on your computer when its "Detailed Logs (Plugin Support)" option is on.</p>
+<ul>
+<li><strong>How the app reads it:</strong> in your browser, you pick the log folder (or a log file). Chromium browsers can remember the folder in that browser only, and ask your permission again when needed. While Arena Coach is open and you're signed in, <strong>auto-sync</strong> checks the log every 30 seconds and reads only what Arena has added since. You can turn auto-sync off in Settings and sync manually instead. While the draft overlay is open, it reads the log about once a second, on your device only.</li>
+<li><strong>What we keep:</strong> your Wizards account ID and in-game name and tag, your rank, your deck lists, and per-game data. Per-game data means the event and format, the result, play or draw, turns, start and end times, the cards you drew, and the cards your opponent revealed. Draft summaries and the suggested deck are also kept.</li>
+<li><strong>Opponents' in-game names:</strong> we keep your opponent's in-game display name with each match so you can review your matchups. Only you can see them, and they never appear on shared profiles. We process them on the basis of our legitimate interest in giving you an accurate match history (section 5).</li>
+<li><strong>What we don't keep:</strong> the full log file is never uploaded. Only the parsed results are.</li>
+</ul>
+<h3 id="33-ai-features">3.3 AI features</h3>
+<ul>
+<li><strong>AI Coach:</strong> when you ask a question, we send it to Anthropic's Claude models with the relevant deck, a summary of your stats and recent results, and your in-app name (never your email). We store your questions and the answers so you can see your coaching history. We also count questions and token usage per day to enforce plan limits and track costs.</li>
+<li><strong>Support chat:</strong> the in-app help assistant sends your message and the recent conversation to Claude. We don't store the text on our servers, only daily counts and usage.</li>
+<li><strong>Safety checks:</strong> a smaller Claude model screens Coach and support questions and answers for abusive or unsafe content. If a message is flagged, we record the category and time, never the text. After 5 flags in one day, the AI features pause for 24 hours. This is an automated decision. If you think a flag was wrong, email us and a person will review it.</li>
+<li>Anthropic processes this data as our service provider. Under its commercial terms, it doesn't train on it. It deletes inputs and outputs within 30 days unless they are needed to enforce its usage policy or to comply with the law.</li>
+<li>AI answers are generated automatically and can be wrong.</li>
+</ul>
+<h3 id="34-support">3.4 Support</h3>
+<p>When you submit an issue, we keep the category, subject, description and the message thread with our team. If you choose a reply by email, we also keep your email address on the ticket. Our team may add internal notes to a ticket. If a team member messages you first through in-app support, that thread is kept the same way.</p>
+<h3 id="35-usage-diagnostics-and-security">3.5 Usage, diagnostics and security</h3>
+<ul>
+<li><strong>Usage counts:</strong> sessions, which sections you open, click counts per section, a few named actions (such as opening the plans page or submitting an issue), and your platform (web). These are stored per day against your account ID.</li>
+<li><strong>Activity heartbeat:</strong> while the app is visible, it records when you were last active and your platform.</li>
+<li><strong>Online status:</strong> while you are signed in and active, a live entry lets our team see that you're online, which section you're in, and your email, display name, Wizards account ID and in-game name and tag. Our team uses this to offer in-app support. The entry disappears when you close the tab, sign out, or are idle for 5 minutes.</li>
+<li><strong>Crash reports:</strong> the error message, stack trace, app version and section. Emails, folder user names, tokens and long numbers are removed on your device before sending.</li>
+<li><strong>Security records:</strong> blocked accounts, attempts to use features your account isn't allowed to use, and safety flags (section 3.3).</li>
+</ul>
+<h3 id="36-shared-profiles-optional">3.6 Shared profiles (optional)</h3>
+<p>If you turn on <strong>Settings &gt; Sharing</strong>, anyone with your link can see your shared profile. It shows your in-game name (without the tag), avatar, rank, record, monthly totals, deck names and colors, matchups by deck type, and top cards, for the formats you choose. Link previews (for example in Discord or iMessage) show a summary card.</p>
+<p>To count how many different people viewed your profile, we use a random ID stored in the viewer's browser (or their account ID if signed in) and a one-way hash of their network address. Turn sharing off at any time and the page and its link are deleted.</p>
+<h3 id="37-purchases">3.7 Purchases</h3>
+<p>Checkout runs in your browser through <strong>RevenueCat Web Billing</strong>, and <strong>Stripe</strong> processes the payment. We never see your card or bank details. RevenueCat tells us which products you have, their renewal and expiry dates, and billing events. We store that with your export credits, free-trial dates and a record of each data export.</p>
+<h3 id="38-advertising-cookies-and-device-storage">3.8 Advertising, cookies and device storage</h3>
+<p>See section 7.</p>
+<h2 id="4-what-we-dont-collect">4. What we don't collect</h2>
+<p>We don't access your contacts, photos, camera, microphone or precise location. We don't collect government ID numbers or payment card numbers. We don't ask for sensitive information such as health, religion or ethnicity. Please don't include personal information in Coach questions or support messages; the Coach doesn't need it.</p>
+<h2 id="5-why-we-use-data-and-our-legal-bases-eea-uk-switzerland">5. Why we use data, and our legal bases (EEA, UK, Switzerland)</h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Data</th>
+<th>Legal basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Provide your account, sync, analysis, AI Coach, support chat, shared profiles and purchases</td>
+<td>Account, log data, Coach history, purchases</td>
+<td>Contract (Art. 6(1)(b))</td>
+</tr>
+<tr>
+<td>Show opponents' names in your match history</td>
+<td>Opponents' in-game names</td>
+<td>Legitimate interests (an accurate match history), limited to your own view</td>
+</tr>
+<tr>
+<td>Keep the service secure, prevent abuse, enforce limits, review flags, block accounts</td>
+<td>Safety flags, usage counters, security records, online status</td>
+<td>Legitimate interests (security and abuse prevention)</td>
+</tr>
+<tr>
+<td>Fix crashes and improve the app</td>
+<td>Crash reports, usage counts</td>
+<td>Legitimate interests (a working, improving service)</td>
+</tr>
+<tr>
+<td>Offer support, including contacting players who are online</td>
+<td>Support tickets, online status</td>
+<td>Contract and legitimate interests</td>
+</tr>
+<tr>
+<td>Personalized advertising</td>
+<td>Cookies, device and browser data, IP address</td>
+<td><strong>Consent</strong> (Art. 6(1)(a))</td>
+</tr>
+<tr>
+<td>Tax, accounting and legal requirements</td>
+<td>Purchase records</td>
+<td>Legal obligation (Art. 6(1)(c))</td>
+</tr>
+</tbody>
+</table>
+<p>You can object to processing based on legitimate interests at any time (section 10). We have assessed that these interests are not overridden by your rights, and we keep the data limited to what each purpose needs.</p>
+<h2 id="6-who-receives-your-data">6. Who receives your data</h2>
+<table>
+<thead>
+<tr>
+<th>Recipient</th>
+<th>Purpose</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google Firebase and Google Cloud (Authentication, Cloud Firestore, Realtime Database, Cloud Functions, Hosting, Cloud Scheduler, Secret Manager)</td>
+<td>Sign-in, storage, servers, the website</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>Google AdSense</td>
+<td>Personalized ads for free accounts (Google acts as an independent controller for ad data)</td>
+<td>United States and global</td>
+</tr>
+<tr>
+<td>Google (Gmail)</td>
+<td>Sending account notices from our email address</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>Anthropic</td>
+<td>AI Coach, support chat, safety checks</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>RevenueCat</td>
+<td>Subscription status and billing events</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>Stripe</td>
+<td>Payment processing (an independent controller for payment data)</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>Scryfall</td>
+<td>Card images and data. Your browser contacts Scryfall directly, so Scryfall sees your IP address</td>
+<td>United States</td>
+</tr>
+<tr>
+<td>jsDelivr</td>
+<td>Delivers the billing script when you open checkout</td>
+<td>Global CDN</td>
+</tr>
+<tr>
+<td>The public</td>
+<td>Your shared profile, only if you turn sharing on</td>
+<td>Worldwide</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Our team:</strong> our four authorized team members can access account and support data to run the service. That includes viewing accounts, emails, online status, support tickets, crash reports and safety records, and blocking accounts that break our Terms. Their access is limited to what that work needs.</p>
+<p><strong>Other disclosures:</strong> we may share data with our professional advisers under confidentiality, with authorities where the law requires it or to protect someone's safety, and with a successor if the business is sold or reorganized (we will tell you first).</p>
+<p>Our service providers process data only on our instructions, except where noted as independent controllers.</p>
+<h2 id="7-advertising-cookies-and-device-storage">7. Advertising, cookies and device storage</h2>
+<p><strong>Personalized ads.</strong> Free accounts see personalized ads from Google AdSense. Google and its partners use cookies and similar technologies, your IP address, and device and browser information to show you ads based on your visits to this and other websites, and to measure those ads. Google acts as an independent controller for that data under <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>. See also <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>. We never give Google your email, account ID, in-game name or deck names.</p>
+<ul>
+<li><strong>EEA, UK and Switzerland:</strong> we show personalized ads only if you consent through our consent message. You can accept, reject or choose by purpose, and change your choice at any time with <strong><a href="privacy-choices.html">Privacy choices</a></strong> at the bottom of every page of the site or in the app under Settings. Without consent, you may see non-personalized or limited ads.</li>
+<li><strong>United States:</strong> under California and other state laws, personalized ads may count as "selling" or "sharing" personal information, or as "targeted advertising". Opt out with <strong><a href="privacy-choices.html">Privacy choices</a></strong> (Do Not Sell or Share My Personal Information) at the bottom of every page of the site or in the app under Settings. If your browser sends a <strong>Global Privacy Control</strong> signal, we treat it as an opt-out. You can also opt out of personalized Google ads at <a href="https://adssettings.google.com">Google's Ad Settings</a> and <a href="https://optout.aboutads.info">aboutads.info</a>.</li>
+<li><strong>Users under 16:</strong> we don't ask your age, so we don't knowingly sell or share data from users under 16. If you are under 16, please use <strong><a href="privacy-choices.html">Privacy choices</a></strong> to turn off personalized ads, or ask a parent to email us and we will help.</li>
+<li><strong>No ads at all</strong> for paid subscribers and during the free trial.</li>
+</ul>
+<p><strong>Device storage that the app needs.</strong> Arena Coach stores some data in your browser: your sign-in session, theme and display settings, the remembered log folder, an offline copy of your synced data, sync bookkeeping, and the random ID used to count shared-profile viewers. These are needed for the app to work and are not used for advertising. Clearing your browser data removes them.</p>
+<p>We don't respond to "Do Not Track" signals, because there is no common standard for them; we do honor Global Privacy Control.</p>
+<h2 id="8-how-long-we-keep-data">8. How long we keep data</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>How long</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Account, log data, games, decks, Coach history, preferences</td>
+<td>Until you delete it or your account</td>
+</tr>
+<tr>
+<td>Usage counts, activity heartbeat, crash reports, safety and security records, support tickets</td>
+<td>Until your account is deleted</td>
+</tr>
+<tr>
+<td>Online status</td>
+<td>Only while you're active (removed when you leave or go idle)</td>
+</tr>
+<tr>
+<td>Shared profile and its view counts</td>
+<td>Until you stop sharing or delete your account</td>
+</tr>
+<tr>
+<td>Purchase and billing records</td>
+<td>As long as tax and accounting law requires, linked only to your account ID</td>
+</tr>
+<tr>
+<td>Ad data held by Google</td>
+<td>Under Google's own retention policy</td>
+</tr>
+</tbody>
+</table>
+<p>When you delete your account, we delete your data from our live systems within 30 days, and from backups within 30 days after that. Records we must keep by law are the exception. Anthropic, RevenueCat, Stripe and Google keep their own copies under their own retention rules (see sections 3.3 and 6).</p>
+<h2 id="9-deleting-your-data-and-your-account">9. Deleting your data and your account</h2>
+<ul>
+<li><strong>In the app:</strong> Settings &gt; Delete account. You can also delete a single deck or Coach thread, reset your synced data, or stop sharing your profile at any time.</li>
+<li><strong>By email:</strong> write to <strong>Schroederssoftwaresolutions@gmail.com</strong> from your account's email address, or include your account ID (shown in Settings). We'll confirm when it's done.</li>
+<li>Deleting your account doesn't cancel a subscription. Cancel it first in Settings &gt; Plan &gt; Manage subscription.</li>
+</ul>
+<h2 id="10-your-rights">10. Your rights</h2>
+<p><strong>Everyone.</strong> You can ask us to:</p>
+<ul>
+<li><strong>access</strong> your data and give you a copy of it;</li>
+<li><strong>correct</strong> inaccurate data;</li>
+<li><strong>delete</strong> it;</li>
+<li><strong>export</strong> it in a machine-readable format.</li>
+</ul>
+<p>A copy of your data is always <strong>free on request</strong>. The paid "Data export" in the app is an optional spreadsheet bundle.</p>
+<p><strong>EEA, UK and Switzerland.</strong> You can also restrict processing, object to processing based on legitimate interests, withdraw consent at any time (this doesn't affect earlier processing), and ask for human review of an automated decision (such as an AI-feature pause). You can complain to your data protection authority: in the UK, the ICO (ico.org.uk); for the EU, see edpb.europa.eu.</p>
+<p><strong>US state laws</strong> (including California, Virginia, Colorado, Connecticut, Texas, Oregon and others). You can know, access, correct, delete and get a portable copy of your data. You can opt out of selling, sharing and targeted advertising (section 7). You can appeal a decision we make on your request, and if we deny the appeal you can contact your state Attorney General. We won't treat you differently for using these rights.</p>
+<p><strong>How to make a request.</strong> Email <strong>Schroederssoftwaresolutions@gmail.com</strong> with the subject "Privacy Request". We'll verify the request through the email on your account. We answer within one month in the EEA/UK and within 45 days under US state laws, and we'll tell you if we need longer. Requests are free unless they are clearly unfounded or excessive. An authorized agent can make a request for you with written proof of authority.</p>
+<p><strong>California notice at collection (last 12 months).</strong> We collect these categories:</p>
+<ul>
+<li>identifiers (account ID, email, Wizards account ID, IP address);</li>
+<li>commercial information (purchases);</li>
+<li>internet and other network activity (usage, crash and ad data);</li>
+<li>gaming data you sync from your log (deck and match history);</li>
+<li>inferences about ad interests, made by Google.</li>
+</ul>
+<p>The sources, purposes and recipients are described in sections 3, 5 and 6. Identifiers and internet activity are <strong>shared</strong> with Google for cross-context behavioral advertising. We don't sell data for money. We don't use or disclose sensitive personal information to infer characteristics about you. Retention is described in section 8.</p>
+<h2 id="11-children">11. Children</h2>
+<p>Arena Coach is for people <strong>13 and older</strong>. If you're under 18, you need a parent or guardian's permission. We don't knowingly collect personal data from children under 13. If you think a child under 13 has used the app, email us and we'll delete their data. In the EEA and UK, where consent is our legal basis and you are under your country's age of digital consent (13 to 16), a parent or guardian must give or authorize it.</p>
+<h2 id="12-international-transfers">12. International transfers</h2>
+<p>We're based in the United States, and our providers process data in the United States and other countries. When personal data leaves the EEA, the UK or Switzerland, we rely on the EU–US Data Privacy Framework (and its UK and Swiss extensions) where the provider is certified. Otherwise we rely on the European Commission's Standard Contractual Clauses and the UK Addendum. Email us for a copy of the relevant safeguards.</p>
+<h2 id="13-security">13. Security</h2>
+<p>Data is encrypted in transit (HTTPS/TLS) and at rest by our providers. Database security rules limit each account to its own data, and only our authorized team members can access other accounts' data. Crash reports are cleaned of personal details on your device before they're sent. Our server keys are kept in Google Secret Manager. No system is perfectly secure. If a breach affects your data, we'll notify you and the authorities as the law requires.</p>
+<h2 id="14-changes">14. Changes</h2>
+<p>When we change this policy, we'll update the date above. For material changes (for example new data, new purposes or new recipients), we'll tell you in the app or by email before they take effect, and ask for your consent where the law requires it.</p>
+<h2 id="15-contact">15. Contact</h2>
+<p>Schroeder's Software Solutions, LLC, 7533 S Center View Ct, West Jordan, UT 84084, United States. <strong>Schroederssoftwaresolutions@gmail.com</strong> · (801) 738-8345</p>
+<hr />
+<p>Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</div></main>
+<!--site:footer-->
+</body>
+</html>

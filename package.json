@@ -17,6 +17,7 @@
     "ratings": "NODE_USE_ENV_PROXY=1 node scripts/build-ratings.mts",
     "deploy:lab": "npm test && npm run build && npx -y firebase-tools@latest deploy --only hosting:lab --project mtg-arena-coach",
     "flash": "NODE_USE_ENV_PROXY=1 node scripts/build-flash.mts",
+    "site": "node scripts/import-site.mts",
     "archetypes": "NODE_USE_ENV_PROXY=1 node scripts/build-archetypes.mts"
   },
   "dependencies": {

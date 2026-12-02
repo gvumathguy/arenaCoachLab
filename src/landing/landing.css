@@ -57,6 +57,8 @@
 @media (max-width: 639px) { #sync { --h: 2; } }
 .lp-formats .t-label { color: var(--muted); margin-bottom: var(--s-4); }
 
+.lp-legal { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
+.lp-legal a:hover { color: var(--action); }
 .lp-fan { flex-basis: 100%; font-size: 12px; color: var(--ink); }
 
 /* One look for the main action everywhere (gate: same-action). */

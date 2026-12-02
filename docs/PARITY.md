@@ -145,6 +145,22 @@ Then: hosting, store/legal pages, and a data check against the live app before a
   Every response carries `X-Robots-Tag: noindex, nofollow`; the launch target must not.
 - [ ] **The swap:** point the `arenacoach.io` domain (or the live site's deploy) at the Lab build without the noindex header,
   flip `CONFIG.siteMoved`, and keep the old Flutter build one deploy away for a rollback.
+- [ ] **Site pages before the swap** (About, Contact, Support, Privacy, Terms, Privacy choices, Guides, 404: the live
+  site's text, ported unchanged by `npm run site`):
+  - **Owner's review needed:** Privacy, Terms and the plans list on About describe the live service (AdSense ads,
+    the live plans and prices, Firebase accounts, the desktop apps). They must be rewritten by the owner for what
+    the Lab does (browser storage, the new plans) before it replaces the live app. Edit the text in the live repo
+    (`app/web`, `store/*.md`), then re-run `npm run site`; never reword it here.
+  - Build the launch site with `SITE_TARGET=production npm run build`: it drops the "Test site: these pages
+    describe the live Arena Coach service at arenacoach.io." line the lab build puts above every site page.
+  - Privacy choices: the opt-out buttons are switched off while the Lab has no ads; if ads come back, port
+    `ad-choices.js` and re-enable them in `scripts/import-site.mts`.
+  - Canonical, `og:url` and `og:image` addresses are fixed to `https://arenacoach.io/...` (as live has them), on
+    the test site too; change them in `scripts/import-site.mts`, `scripts/sitePages.ts` and `index.html` if the
+    domain ever differs.
+  - Old addresses (`/app/**`, `/p/<id>`, `/l/<id>`) are forwarded by `link.html` on the `lab` target; the launch
+    target needs the same rewrites, clean URLs and no-cache rules, and link previews for `/p` and `/l` still
+    need the `shareMeta` function.
 
 - [ ] **Scryfall must stay reachable.** Card hover images and costs for cards the bundled list
   lacks load from Scryfall at runtime. The live app's Firebase Hosting (`firebase.json`) sets

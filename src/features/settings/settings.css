@@ -17,3 +17,9 @@
 .support__msg--me { justify-self: end; background: var(--surface-2); }
 .support__msg--support { background: var(--bg-raise); border: 1px solid var(--line); }
 .support__input { flex: 1; min-width: 200px; }
+.settings__discord { display: grid; gap: var(--space-3); width: min(100%, 560px); }
+.settings__discord .settings__row { align-items: end; }
+.settings__discord-field { flex: 1; min-width: 200px; }
+.settings__discord-save { min-height: 44px; }
+.settings__error { margin: 0; font-size: 13px; color: var(--warn); }
+.settings .sel select { min-height: 44px; font-size: 16px; }
