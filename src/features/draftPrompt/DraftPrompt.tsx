@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { usePlan, useServices, useSettings } from '../../core/services/appServices'
 import type { DraftStart } from '../../core/services/draftWatch'
+import { usePopout } from '../overlay/popout/PopoutProvider'
 import '../../components/chip.css'
 import './draftPrompt.css'
 
@@ -30,6 +31,7 @@ export function DraftPrompt() {
   useSyncExternalStore(draftWatch?.subscribe ?? noopSubscribe, draftWatch?.snapshot ?? empty)
   const started = draftWatch?.started ?? null
   const subscribed = billing.has('limited_overlay')
+  const popout = usePopout()
 
   useEffect(() => {
     if (!draftWatch || !enabled) return
@@ -71,7 +73,11 @@ export function DraftPrompt() {
           : 'Open the overlay beside Arena: it ranks the first pick of each pack for free; Pro ranks every pick and suggests your 40.'}
       </div>
       <div className="draft-prompt__actions">
-        <button type="button" className="chip chip--sm connect__primary" onClick={() => navigate('/app/overlay')}>Open overlay</button>
+        {popout.supported && (
+          // Opens the pop-up from this click (the browser needs it) and clears the banner; no navigation.
+          <button type="button" className="chip chip--sm connect__primary" onClick={() => { void popout.openWindow(); draftWatch?.dismiss() }}>Pop out</button>
+        )}
+        <button type="button" className={`chip chip--sm ${popout.supported ? '' : 'connect__primary'}`} onClick={() => navigate('/app/overlay')}>Open overlay</button>
         {!subscribed && <Link className="chip chip--sm" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See Pro</Link>}
         <button type="button" className="chip chip--sm" onClick={() => draftWatch?.dismiss()}>Not now</button>
         <button type="button" className="connect__link" onClick={() => { settings.set({ draftPrompt: false }); draftWatch?.dismiss() }}>Don’t show again</button>
