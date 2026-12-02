@@ -31,6 +31,15 @@ describe('format profile', () => {
 
 describe('draws in the last 10', () => {
   const games = [g({ won: true, playedAt: '2026-11-01T00:00:00Z' }), g({ won: false, draw: true, playedAt: '2026-11-02T00:00:00Z' }), g({ won: false, playedAt: '2026-11-03T00:00:00Z' })]
+  it('credits MTGTop8 when an opponent carries an archetype name, not otherwise', () => {
+    const decks = [{ ...FIXTURE_DECKS[0], id: 'd' }] as never
+    const named = formatProfile([g({ opponentArchetype: 'The Rock (Golgari)', opponentDeckType: 'Green-Black Midrange', opponentColors: ['B', 'G'] })], decks)
+    const { unmount } = render(<FormatProfileView p={named} name="Standard" />)
+    expect(screen.getByRole('link', { name: 'MTGTop8' })).toHaveAttribute('href', 'https://www.mtgtop8.com/')
+    unmount()
+    render(<FormatProfileView p={formatProfile([g({ opponentColors: ["R"] })], decks)} name="Standard" />)
+    expect(screen.queryByRole('link', { name: 'MTGTop8' })).toBeNull()
+  })
   it('the format profile shows a draw as a neutral dot, not a loss', () => {
     const p = formatProfile(games, [])
     expect(p.last10).toEqual(['L', 'D', 'W'])

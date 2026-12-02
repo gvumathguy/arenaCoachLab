@@ -16,7 +16,7 @@ export function YourGames({ games }: { games: MatchResult[] }) {
   const card = bestCard(games)
   const seven = h.byKept.find((k) => k.kept === 7 && k.onPlay === null)
   const tiles = [
-    { tab: 'matchups', lbl: 'Matchups', val: m[0] ? <OpponentName name={m[0].archetype} type={m[0].deckType} /> : '—', sub: m[0] ? `most faced · ${formatPercent(m[0].winRate)}` : '' },
+    { tab: 'matchups', lbl: 'Matchups', val: m[0] ? <OpponentName name={m[0].archetype} type={m[0].deckType} /> : '—', sub: m[0] ? `most faced · ${formatPercent(m[0].winRate)}${m[0].deckType ? ' · name from MTGTop8' : ''}` : '' },
     { tab: 'hands', lbl: 'Mana & hands', val: formatPercent(seven?.winRate ?? null), sub: 'when you keep 7' },
     { tab: 'cards', lbl: 'Cards', val: card?.card ?? '—', sub: card ? `best card · ${formatPercent(card.winRateWhenDrawn)} when drawn` : 'needs 5 draws' },
     { tab: 'games', lbl: 'Games', val: s.avgTurns == null ? '—' : `${s.avgTurns.toFixed(1)} turns`, sub: 'average length' },

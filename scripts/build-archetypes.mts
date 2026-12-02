@@ -11,7 +11,7 @@
 // `--offline` builds from the cache alone.
 //
 // Run: npm run archetypes  (re-run after a new set or a meta shift)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { colorsFromName, styleFromName, type DeckStyle } from '../src/core/deckType.ts'
 import type { ManaColor } from '../src/core/models.ts'
@@ -20,7 +20,7 @@ const SITE = 'https://mtgtop8.com'
 const OUT = new URL('../public/data/archetypes.json', import.meta.url)
 const CACHE = new URL('../.cache/mtgtop8/', import.meta.url)
 const CARDS = new URL('../public/data/cards.json', import.meta.url)
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; ArchetypeIndexer/1.0)' }
+const HEADERS = { 'User-Agent': 'ArenaCoachLabArchetypeIndexer/1.0' }
 const FRESH = process.argv.includes('--fresh')
 /** `--offline`: cached pages only (no requests); pages not cached yet count as empty. */
 const OFFLINE = process.argv.includes('--offline')
@@ -32,6 +32,8 @@ const SIGNATURE_CARDS = 8
 /** A signature card is in at least this share of the archetype's lists. */
 const MIN_PRESENCE = 0.6
 const PATHS_USED = ['/format', '/archetype', '/mtgo']
+/** Days a cached format or archetype page stays usable. */
+const CACHE_DAYS = 7
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 let delayMs = 5000
@@ -42,7 +44,11 @@ let cached = 0
 async function get(path: string): Promise<string> {
   mkdirSync(CACHE, { recursive: true })
   const file = new URL(`${path.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 60)}-${createHash('sha1').update(path).digest('hex').slice(0, 8)}.txt`, CACHE)
-  if (!FRESH && existsSync(file)) { cached++; return readFileSync(file, 'utf8') }
+  // Format and archetype pages follow a rolling window (and the index names the current windows), so their
+  // cached copies expire after a week; a deck list never changes. --fresh refetches everything.
+  const rolling = /^\/(format|archetype)\?/.test(path)
+  const expired = rolling && !OFFLINE && existsSync(file) && Date.now() - statSync(file).mtimeMs > CACHE_DAYS * 86_400_000
+  if (!FRESH && !expired && existsSync(file)) { cached++; return readFileSync(file, 'utf8') }
   if (OFFLINE) return ''
   const since = Date.now() - lastFetch
   if (since < delayMs) await wait(delayMs - since)
