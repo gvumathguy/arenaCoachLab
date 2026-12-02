@@ -267,6 +267,8 @@ describe('saving', () => {
     expect(make({ store }).list()).toHaveLength(FIXTURE_LADDERS.length)
     store.setItem(LADDERS_KEY, JSON.stringify({ v: 0, ladders: [] }))
     expect(make({ store }).list()).toHaveLength(FIXTURE_LADDERS.length)
+    store.setItem(LADDERS_KEY, JSON.stringify({ v: 1, seq: 3, ladders: [{ id: 'x', name: 'Broken' }] }))
+    expect(make({ store }).list()).toHaveLength(FIXTURE_LADDERS.length)
   })
   it('blocked storage: fixtures, and changes still work for the visit', async () => {
     const boom = () => { throw new Error('denied') }

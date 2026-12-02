@@ -417,7 +417,7 @@ export class InMemoryLadderService implements LadderService {
       const raw = this.opts.store?.getItem(LADDERS_KEY)
       if (!raw) return null
       const s = JSON.parse(raw) as Saved
-      return s && s.v === VERSION && Array.isArray(s.ladders) && typeof s.seq === 'number' ? s : null
+      return s && s.v === VERSION && typeof s.seq === 'number' && Array.isArray(s.ladders) && s.ladders.every(looksLikeLadder) ? s : null
     } catch {
       return null
     }
@@ -432,6 +432,13 @@ export class InMemoryLadderService implements LadderService {
 }
 
 const iso = (ms: number) => new Date(ms).toISOString()
+
+/** Enough of a stored ladder to work out its standings (a hand-edited or broken copy falls back to the demo). */
+function looksLikeLadder(r: unknown): r is LadderRecord {
+  const l = r as Partial<LadderRecord> | null
+  return !!l && typeof l.id === 'string' && typeof l.name === 'string' && typeof l.startsAt === 'string' && typeof l.endsAt === 'string'
+    && Array.isArray(l.players) && Array.isArray(l.matches) && Array.isArray(l.mods) && Array.isArray(l.phases)
+}
 const scoreHint = (bestOf: 1 | 3) => (bestOf === 3 ? `Pick a best-of-3 score: ${validScores(3).join(' or ')}.` : 'A best-of-1 result is 1-0.')
 
 function withReady(p: LadderEntry, readyUntil: string | undefined): LadderEntry {
