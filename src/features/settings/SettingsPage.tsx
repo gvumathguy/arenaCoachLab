@@ -8,6 +8,7 @@ import { SyncedFromPanel } from '../sync/SyncedFromPanel'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
 import { enableDraftNotifications } from '../draftPrompt/DraftPrompt'
+import { KeepTrackerSwitch } from '../overlay/GameTracker'
 import { SharePanel } from '../social/SharePanel'
 import '../account/account.css'
 import { Link } from 'react-router'
@@ -81,6 +82,7 @@ export function SettingsPage() {
           <button type="button" className="chip chip--sm" onClick={async () => setNotif((await enableDraftNotifications()) ? 'Desktop notifications are on.' : 'Your browser didn’t allow notifications.')}>Also notify me when this tab is in the background</button>
           <span role="status" className="muted">{notif}</span>
         </div>
+        <KeepTrackerSwitch />
         {svc.decks.setSource && (
           <div className="settings__row">
             <span className="muted">Showing:</span>
