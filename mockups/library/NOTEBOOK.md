@@ -33,6 +33,9 @@ rules for the library, what to research next, and taste-file proposals for the c
 - **Color never alone.** Grades are a letter and a number; play flags are a filled square, swings
   an outlined one, plus a text label.
 - **Fan Content notice** on every mockup page.
+- **No kicker labels above headings.** No small tracked uppercase label stacked on a heading; the heading carries it, and any extra words go into the heading or the line below. (Coordinator, 2026-12-02.)
+- **At least one ≥1.25× size step between heading and body** on every page; section headings are real headings (sentence case, bigger and bolder than body), never 11px mono caps. (Coordinator, 2026-12-02.)
+- **Phone frames for phone areas.** Phone-layout mockups draw each state in a 375px frame on desktop and full width at ≤560px, and are shot at 1440, 390 and 430.
 - **Measure contrast in both themes on every surface** (lesson `web-contrast-both-themes-both-surfaces`);
   the faint ink is for decoration only.
 
@@ -45,16 +48,27 @@ What I learned:
 - **Watching dot is static.** Folder watching checks every 2 s for a finished match, but nothing visibly streams, so it gets a still dot and "last checked 9:41 PM" (house rule kept).
 - Nimble's agent run read no pages this time (ungrounded summary); I checked the key references with Firecrawl reads and marked snippet-only ones in INDEX.md.
 
+## Run 3 (2026-12-02): phone layout and ways into the Coach
+What I learned:
+- **The bar is fine; the More sheet is where it is won or lost.** Material, Apple and NN/g agree on five labelled items. Apple's warning is about More hiding things, so the sheet should name each section and say what it holds (one line), grouped like the sidebar.
+- **Dense stats on 390 means fewer shapes, not smaller text.** One headline number, a 2 by 2 of tiles, and rows with bars read at a glance without breaking the 11px floor; a swipeable table works only with a pinned first column and a visible hint, so it belongs on Analysis.
+- **The bar moves for the keyboard, never for scroll.** Material allows hide-on-scroll but not with a screen reader; Apple says hiding it loses people. The one place it should step aside is while typing to the Coach.
+- **Context has to be seen and removable.** Every assistant that does this well (Copilot, VS Code, Gemini) shows the selection as a chip or card and lists what it used under the answer. Our "Looking at" card plus the run-2 "Used:" line covers both ends.
+- **Say the cost before a one-tap ask.** With 5 asks a week, a ready question must say "uses 1 of 3 left" before it spends one.
+- Run-2 fixes: kicker labels and flat type hierarchy were real; both are now house rules above.
+- Firecrawl reads worked for Material, Apple, NN/g, VS Code and Microsoft Learn; GitHub Docs, the Gemini blog, FotMob and the old Duolingo Max post read empty, so those are marked snippet-only or dropped.
+
 ## What I'd research next
-1. **Phone layout and bottom bar**: teammates will test on phones; check the bar's five items (Dashboard, Decks, Analysis, Coach, More) against FotMob, Strava and chess.com's apps, and where the Coach composer sits above the bar.
-2. **Coach entry points in context**: "Ask about this turn" from a play flag, "Ask about this deck" from the deck header (Duolingo's moment-of-mistake entry).
-3. **Deck page with traced line art**: references for contour illustration next to data
-   (editorial sports graphics, topographic map styles) and the soft blended seams the user wants.
-4. **Motion for the replay**: how a turn change should animate (board diff in, life count tick)
-   at under 200 ms, with a reduced-motion version; use the emil `choreograph` skill.
-5. **Ladders and social**: standings tables in FotMob and chess.com clubs.
-6. **Empty states inside sections** (a match with no turn detail, a new set with no ratings yet), using the run-2 rule: say when it fills, never fake it.
-7. A **Taste Engine extraction** of the shipped Lab once a direction is chosen, to check the
+1. **Deck page with traced line art**: references for contour illustration next to data
+   (editorial sports graphics, topographic map styles) and the soft blended seams the user wants;
+   include the "Ask the Coach about this deck" button from run 3.
+2. **Motion for the replay**: how a turn change should animate (board diff in, life count tick)
+   at under 200 ms, with a reduced-motion version; use the emil `choreograph` skill. Add the side panel's
+   open and the phone sheet's drag here.
+3. **Analysis on a phone**: the pinned-column matchup table from phone option C, hands and sideboard views at 390.
+4. **Ladders and social**: standings tables in FotMob and chess.com clubs.
+5. **Empty states inside sections** (a match with no turn detail, a new set with no ratings yet), using the run-2 rule: say when it fills, never fake it.
+6. A **Taste Engine extraction** of the shipped Lab once a direction is chosen, to check the
    build against the mockup with its brand-adherence verifier.
 
 ## Proposed additions to the team taste file (the coordinator decides)
@@ -75,3 +89,12 @@ What I learned:
    answer and links to the games and turns behind each claim, with a plain "Was this useful?".
 9. **Set-up copy has one source**: first-run, tutorial and Sync messages share one text module
    (today `core/firstGames.ts`); mockups take their copy from it.
+10. **Phone bar: five labelled items, More names what it holds**: every bar item has a one-word label;
+    the current one gets a shape (pill) as well as color; the More sheet lists each section with a one-line
+    description, grouped like the sidebar.
+11. **The phone bar never hides on scroll**; it steps aside only while the keyboard is up (the Coach composer).
+12. **Phone stats keep the 11px floor by showing fewer shapes**: one headline number, tiles, rows with bars;
+    tables that swipe only with a pinned first column and a visible hint, and the page never scrolls sideways.
+13. **The Coach always says what it is looking at**: entering from a turn or a deck pins a "Looking at" card
+    and a removable chip; the answer's "Used:" line and receipts close the loop, and a link returns to the exact turn.
+14. **Say what an AI ask costs before spending it**: one-tap questions show the asks left ("uses 1 of 3 left").

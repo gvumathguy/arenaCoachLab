@@ -14,14 +14,22 @@ art, mana symbol files or other brands' logos are stored here.
 | Draft overlay (Limited) | `draft/a.html` Ranked list and build rail · `draft/b.html` Docked side panel | **B · Docked side panel** for the live overlay (A as the full-screen view) | 2026-12-02 |
 | First run: connect your Arena log, empty dashboard | `firstrun/a.html` Three steps · `firstrun/b.html` Ghost dashboard · `firstrun/c.html` Drop and go (each with Nothing connected / Watching / After the move states) | **A · Three steps** in B's hero, with B's ghost tiles below | 2026-12-02 |
 | Coach page | `coach/a.html` Answer with receipts · `coach/b.html` Coach desk · `coach/c.html` Question first | **A · Answer with receipts** (C's grouped starters for the empty state, B's conversation list behind a button) | 2026-12-02 |
+| Phone layout and bottom bar | `phone/a.html` Labelled five · `phone/b.html` Ledger · `phone/c.html` Compact table (shots at 1440, 390 and 430) | **A · Labelled five** (C's bar-steps-aside-while-typing for the Coach, C's pinned-column table for Analysis) | 2026-12-02 |
+| Ways into the Coach (from a play flag, from a deck page) | `askcoach/a.html` Carry a chip · `askcoach/b.html` Answer in place · `askcoach/c.html` Side panel | **C · Side panel** at ≥1024px with **A · Carry a chip** on phones (B's "Started from" line and ask-cost label) | 2026-12-02 |
 
 Why these two next (run 2, 2026-12-02):
 - **First run and the empty dashboard**: teammates start testing the Lab now and the swap to arenacoach.io makes every player connect the MTGA folder once more, so this is the screen everyone sees first.
 - **Coach page**: the Coach just changed to work without a deck and got the head-with-question-mark icon; the page should say what the Coach used and show its evidence before testers judge it.
 
-Next candidates, in order: phone layout and bottom bar, deck page header and stats, Limited and run pages, public profile.
+Why these two next (run 3, 2026-12-02):
+- **Phone layout**: teammates test on phones; the bar's five items, the More sheet and dense stats at 390 decide whether the Lab feels like an app there.
+- **Ways into the Coach**: the Coach now cites turns; the next step is asking from the turn or deck itself, and saying in the Coach what it is looking at.
 
-Shared data: `_shared/coach-data.js` (one conversation, the Coach icon path from `Icon.tsx`), `_shared/firstrun-data.js` (copy from `core/firstGames.ts` and `LOG_PATHS`). Screenshots show the Coach composer in the page flow (it is sticky in the browser).
+Run 3 also fixed two design-check findings from run 2: `firstrun/a.html` lost its kicker label above the heading (the heading now carries it), and `coach/c.html` got real size steps (headings ≥1.25× body). Both re-shot.
+
+Next candidates, in order: deck page header and traced line art, replay motion, Limited and run pages, ladders and social, public profile.
+
+Shared data: `_shared/phone-data.js` (nav from `nav.ts`, icon paths from `Icon.tsx`, a demo dashboard), `_shared/phone-screens.js` + `phone.css` + `frames.css` (phone screens and frames), `_shared/askcoach-screens.js` + `askcoach.css` (the flagged turn, deck header and Coach context), `_shared/coach-data.js` (one conversation, the Coach icon path from `Icon.tsx`), `_shared/firstrun-data.js` (copy from `core/firstGames.ts` and `LOG_PATHS`). Screenshots show the Coach composer in the page flow (it is sticky in the browser).
 
 Status: options only. Nothing here is in the app; the coordinator and the user pick.
 
@@ -86,3 +94,23 @@ Read with Firecrawl unless marked; Nimble's Web Search Agent run returned an ung
 - Notion AI, https://www.notion.com/help/guides/how-to-get-better-answers-from-notion-ai : a source picker narrows what the AI looks through (our "All games / a deck"). Avoid: a picker that hides what is currently selected.
 - Strava Athlete Intelligence, https://support.strava.com/en-us/articles/15401629-athlete-intelligence-on-strava : the summary sits on the activity, "Say more" for detail, and "Give feedback" (helpful / unhelpful) under it. Avoid: no way to say an answer was wrong.
 - Duolingo Max Explain My Answer, https://blog.duolingo.com/duolingo-max/ (search snippet): the AI entry point appears at the mistake. For us: an "Ask the Coach about this turn" link from a play flag on the match page. Avoid: a detached chat with no memory of the item discussed.
+
+### Phone layout and bottom bar
+
+Read with Firecrawl unless marked.
+- Material 3 navigation bar, https://m3.material.io/components/navigation-bar/guidelines : 3–5 destinations, every item labelled, one active indicator, badges on the icon; the bar may hide on scroll but not with a screen reader on. Avoid: a bar for more than five destinations (use a menu or rail).
+- Apple HIG tab bars, https://developer.apple.com/design/human-interface-guidelines/tab-bars : single-word labels; keep the bar visible across sections (a modal may cover it); tabs navigate, they never act. Avoid: overflow "More" tabs, which hide what is in them; ours is a deliberate, labelled sheet, so each row says what it holds.
+- NN/g, Basic patterns for mobile navigation, https://www.nngroup.com/articles/mobile-navigation-patterns/ : tab bars stay persistent and suit five or fewer options at proper touch size; hidden menus are the least discoverable. Avoid: putting the main sections behind a menu.
+- NN/g, Mobile tables, https://www.nngroup.com/articles/mobile-tables/ : number-heavy tables can keep narrow columns; when a table must swipe, lock the first column and show that more is to the side. Avoid: making people rotate the phone.
+- Strava's tab change, https://road.cc/content/tech-news/new-look-incoming-stravas-app-layout-283095 : five tabs (Home, Maps, Record, Groups, You) with profile and training folded into "You" to make room. For us: fold account items into More rather than add a sixth tab. Avoid: renaming tabs often; regulars lose their place.
+- chess.com app (search snippet only, store and community pages): Home, Puzzles, Learn, Watch and More along the bottom, the same five-plus-More shape as ours. Avoid: a More that grows into a second app.
+
+### Ways into the Coach
+
+- Duolingo Explain My Answer, https://blog.duolingo.com/explain-my-answer-now-free/ (page text via search): the button sits on the right or wrong result itself, and the explanation shows your answer next to the rule. For us: "Ask the Coach about this turn" under the play flag. Avoid: a paid-only gate on the moment of doubt (they reversed it).
+- VS Code inline chat, https://code.visualstudio.com/docs/chat/inline-chat : start from the selection, the prompt is scoped to it, a hint appears when you select. For us: the turn or deck is the selection. Avoid: hidden scope.
+- Visual Studio Copilot Chat context, https://learn.microsoft.com/en-us/visualstudio/ide/copilot-chat-context-references?view=visualstudio : the open file and selection are added automatically, and a References list under each answer shows what was used. Our "Used:" line plus numbered turns.
+- GitHub Copilot in the IDE, https://docs.github.com/copilot/using-github-copilot/asking-github-copilot-questions-in-your-ide (search snippet; the page read returned nothing useful): references the open file or selection by default, or right-click "Reference File in Chat". Avoid: context the user cannot see (a VS Code issue, microsoft/vscode#251453, shows people tiring of approving suggested context, so add it by default and make it removable).
+- Gemini in Gmail, https://support.google.com/mail/answer/14355636 : a side panel next to the open mail, sources added with "Add sources" or "@", and a plain "may suggest inaccurate information" note. For us: the side panel option and "Answers can be wrong". Avoid: side panels that cover the thing being discussed on small screens.
+- Notion AI "Ask AI" (snippets: Notion help and Zapier's guide): highlight text or open a block's menu, choose Ask AI, and the AI works on that block. Avoid: an AI entry on every block; ours sits only on flags and the deck header.
+- chess.com Game Review (vetted in run 2): the coach line is tied to a move. The model for anchoring the answer to a turn.

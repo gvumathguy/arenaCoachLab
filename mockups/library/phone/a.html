@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone A · Labelled five</title>
+<link rel="stylesheet" href="../_shared/app.css">
+<link rel="stylesheet" href="../_shared/frames.css">
+<link rel="stylesheet" href="../_shared/phone.css">
+<script src="../_shared/coach-data.js"></script>
+<script src="../_shared/phone-data.js"></script>
+<script src="../_shared/phone-screens.js"></script>
+<style>
+.pbar__ic { width: 56px; height: 30px; border-radius: 15px; transition: background var(--dur-fast) ease; }
+.pbar__i.is-on .pbar__ic { background: color-mix(in srgb, var(--petrol) 24%, transparent); color: var(--petrol-text); }
+.sheet__head { display: flex; justify-content: space-between; align-items: center; }
+.sheet__head h3 { margin: 0; font-size: 22px; letter-spacing: -.015em; }
+.x { border: 0; background: var(--surface-2); color: var(--ink-muted); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.srows { list-style: none; margin: 0; padding: 0; }
+.srows a { display: grid; grid-template-columns: 32px minmax(0, 1fr) 16px; align-items: center; gap: 10px; padding: 5px 4px; min-height: 48px; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); }
+.srows a > svg { color: var(--ink-faint); }
+.si { width: 32px; height: 32px; border-radius: 9px; background: var(--surface-2); }
+.sg-h { margin: 10px 0 4px; }
+.st { display: grid; min-width: 0; line-height: 1.3; } .st b { font-size: 15px; font-weight: 600; } .st span { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composer { bottom: 74px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">Arena Coach <em>LAB</em></div><span class="mocknote">Phone layout · option A of 3</span><button class="themebtn" onclick="toggleTheme()">Light / dark</button></header>
+<main class="wrap wide">
+  <div class="intro"><h1>A · Labelled five</h1><p>The five items stay, every one with its label. The current section gets a petrol pill behind its icon, the dashboard leads with one number and four tiles, and More opens a sheet of grouped rows that say what each section is for.</p></div>
+  <div class="frames">
+    <figure class="phone"><div class="screen" id="s1"></div><figcaption>Dashboard: one number, four tiles, matchups as bars</figcaption></figure>
+    <figure class="phone"><div class="screen" id="s2"></div><figcaption>Coach: the composer sits on the bar, scope chip above it</figcaption></figure>
+    <figure class="phone"><div class="screen" id="s3"></div><figcaption>More: a sheet of grouped rows with a line each</figcaption></figure>
+  </div>
+  <section class="notes"><div><h2>The bar</h2><ul><li>Five equal slots, labels always on (Material and Apple both ask for labels; ours are single words already).</li><li>Current section: petrol pill behind the icon plus ink label, so it is not color alone.</li><li>Stays put on scroll; 11px labels, 48px+ touch rows.</li></ul></div><div><h2>Dense stats at 390</h2><ul><li>One headline number with an 8-week line, then four tiles in a 2 by 2 grid.</li><li>Matchups as rows: name, record, a bar, the percentage. No table to swipe.</li><li>Long values wrap inside the tile instead of pushing the page sideways.</li></ul></div><div><h2>Motion</h2><ul><li>Pill slides between items with the shared-layout move the sidebar uses, 180 ms ease-out.</li><li>Sheet rises in 320 ms, follows a drag down to close; scrim fades. Reduced motion: no slide, instant swap.</li></ul></div></section>
+  <p class="fan" id="fan"></p>
+</main>
+<script>
+s1.innerHTML = `<div class="scr-body">${dashTiles()}</div>${bar('dashboard')}`
+s2.innerHTML = `<div class="scr-body">${coachScreen({ composer: composer() })}</div>${bar('coach')}`
+s3.innerHTML = `<div class="scr-body dim">${analysisBehind()}</div>${bar('analysis', true)}${sheetRows()}`
+document.getElementById('fan').textContent = FAN
+</script>
+</body>
+</html>
