@@ -26,11 +26,11 @@ describe('Ladders', () => {
     const first = renderApp(`/app/ladders/${L.id}`)
     expect(await screen.findByRole('button', { name: 'Record result' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Add a player')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /End ladder/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'End season' })).not.toBeInTheDocument()
     first.unmount()
     renderApp('/app/ladders/office')
     expect(await screen.findByLabelText('Add a player')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /End ladder/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'End season' })).toBeInTheDocument()
   })
   it('the ladder list shows the ended Wager ladder and points as points', async () => {
     renderApp('/app/ladders')

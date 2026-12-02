@@ -207,6 +207,24 @@ export interface LadderSettings {
   latePenaltyPct: number
   /** Matches must come from the reporter's synced Arena log. */
   requireLog: boolean
+  /** Players send a decklist (Arena's export) to enter. */
+  requireDecklist?: boolean
+  /** Every player may open every decklist; otherwise only the organizer, mods and admins. */
+  decklistsPublic?: boolean
+}
+
+/** A player's decklist on a ladder, kept in Arena's export format (live: ladders/{id}/decklists/{uid}). */
+export interface LadderDecklist {
+  playerId: string
+  text: string
+  /** The ladder format it was checked against. */
+  format: string
+  main: number
+  side: number
+  /** Brawl: the commander ("A & B" for partners). */
+  commander?: string
+  deckName?: string
+  submittedAt: string
 }
 
 /** A player's entry on a ladder, as stored. */
@@ -265,6 +283,8 @@ export interface LadderPlayer extends LadderEntry {
 export interface LadderRecord extends LadderSettings {
   players: LadderEntry[]
   matches: LadderMatch[]
+  /** Read through the ladder service, which says who may see which. */
+  decklists?: LadderDecklist[]
 }
 
 /** A ladder as screens read it: players carry their standing. */

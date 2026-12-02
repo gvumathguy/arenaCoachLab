@@ -1,11 +1,13 @@
 import { nowMs } from '../clock'
+import { sanitize } from '../coachQuota'
 import { YOU_ID } from '../data/ladders'
 import {
   clampLatePct, daysLateAt, entered, started, involves, isOver, latePenaltyAt, LADDER_FORMATS, ladderStandings, matchesThisWeek, MAX_PLAYERS_CAP,
   MAX_RUNNING_LADDERS, modBy, RANK_TIERS, rankAllows, READY_FOR_MS, runBy, runningLaddersOf, startRating, takesEntries, takesMatches, validScore, validScores,
 } from '../ladders/rules'
+import { decklistFormatAt, decklistProblems, makeDecklist, mayChangeDecklist, mayReadDecklists, parseArenaDecklist } from '../ladders/decklist'
 import type {
-  Ladder, LadderAccess, LadderEntry, LadderMatch, LadderPhase, LadderPlayer, LadderRecord, LadderScoring, LadderSettings, LadderStatus, ManaColor, RankTier,
+  Ladder, LadderAccess, LadderDecklist, LadderEntry, LadderMatch, LadderPhase, LadderPlayer, LadderRecord, LadderScoring, LadderSettings, LadderStatus, ManaColor, RankTier,
 } from '../models'
 import { Listeners } from './listeners'
 
@@ -42,6 +44,8 @@ export interface LadderInput {
   maxPerOpponentWeek?: number
   latePenaltyPct?: number
   requireLog?: boolean
+  requireDecklist?: boolean
+  decklistsPublic?: boolean
 }
 export type LadderEdit = Partial<Omit<LadderInput, 'startsAt'>>
 
@@ -75,7 +79,11 @@ export interface LadderService {
   /** The ladder's link, saying who shared it (a Lab route). */
   inviteLink(id: string, by: string): string
   /** Joins (open) or asks to join (approve). `rank`: your Arena rank, for a ladder with a minimum. */
-  join(id: string, opts?: { rank?: RankTier | null; arenaName?: string }): Promise<void>
+  join(id: string, opts?: { rank?: RankTier | null; arenaName?: string; decklist?: string }): Promise<void>
+  /** The decklists you may read: your own; every player's when you run the ladder or its lists are public. */
+  decklists(id: string): LadderDecklist[]
+  /** Sends (or replaces) your decklist, pasted as Arena exports it; checked against the format being played. */
+  submitDecklist(id: string, text: string): Promise<void>
   leave(id: string): Promise<void>
   removePlayer(id: string, playerId: string): Promise<void>
   approve(id: string, playerId: string): Promise<void>
@@ -185,23 +193,28 @@ export class InMemoryLadderService implements LadderService {
       scoring: input.scoring ?? 'elo', maxPlayers: input.maxPlayers ?? 32, startsAt, endsAt: input.endsAt ?? iso(Date.parse(startsAt) + 28 * DAY_MS),
       joinBy: input.joinBy ?? null, status: 'active', locked: false, ownerId: YOU_ID, ownerName: this.you().name, mods: [],
       minRank: input.minRank ?? null, maxPerOpponentWeek: input.maxPerOpponentWeek ?? 0, latePenaltyPct: input.latePenaltyPct ?? 5,
-      requireLog: input.requireLog ?? false,
+      requireLog: input.requireLog ?? false, requireDecklist: input.requireDecklist ?? false, decklistsPublic: input.decklistsPublic ?? false,
     })
     const id = `ladder-${++this.seq}`
-    // The creator joins at once (an approve-entry ladder approves them too).
-    this.records = [...this.records, { ...settings, id, players: [this.entry(now, 'active')], matches: [] }]
+    // The creator joins at once (an approve-entry ladder approves them too);
+    // with a decklist required, they join with theirs like everyone.
+    this.records = [...this.records, { ...settings, id, players: settings.requireDecklist ? [] : [this.entry(now, 'active')], matches: [] }]
     this.changed()
     return id
   }
 
   async update(id: string, edit: LadderEdit): Promise<void> {
     const l = this.runs(id)
-    const next = checked({ ...l, ...edit })
+    // What Edit ladder may change (the live rules' list): never the owner, the start, the status, the lock or the mods.
+    const e = edit as Record<string, unknown>
+    const picked = Object.fromEntries(EDITABLE.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]))
+    const next = checked({ ...l, ...picked })
     this.put(id, () => next)
   }
 
   async setStatus(id: string, status: LadderStatus): Promise<void> {
     this.runs(id)
+    if (!['active', 'paused', 'ended'].includes(status)) throw new LadderError('A ladder is active, paused or ended.')
     this.put(id, (r) => ({ ...r, status }))
   }
 
@@ -232,23 +245,49 @@ export class InMemoryLadderService implements LadderService {
 
   // -- players --------------------------------------------------------------
 
-  async join(id: string, opts: { rank?: RankTier | null; arenaName?: string } = {}): Promise<void> {
+  decklists(id: string): LadderDecklist[] {
+    const l = this.records.find((r) => r.id === id)
+    if (!l?.requireDecklist) return []
+    const all = mayReadDecklists(l, YOU_ID, this.admin())
+    return (l.decklists ?? []).filter((d) => all || d.playerId === YOU_ID)
+  }
+
+  async submitDecklist(id: string, text: string): Promise<void> {
+    const l = this.ladder(id)
+    if (!l.requireDecklist) throw new LadderError('This ladder doesn’t take decklists.')
+    if (!l.players.some((p) => p.id === YOU_ID)) throw new LadderError('Join the ladder first.')
+    const now = this.now()
+    if (isOver(l, now)) throw new LadderError('This ladder’s season is over.')
+    if (!mayChangeDecklist(l, l.decklists?.find((d) => d.playerId === YOU_ID), now)) throw new LadderError('Decklists are locked in once play starts.')
+    const mine = this.checkedDecklist(l, text)
+    this.put(id, (r) => ({ ...r, decklists: [...(r.decklists ?? []).filter((d) => d.playerId !== YOU_ID), mine] }))
+  }
+
+  async join(id: string, opts: { rank?: RankTier | null; arenaName?: string; decklist?: string } = {}): Promise<void> {
     const l = this.ladder(id)
     if (l.players.some((p) => p.id === YOU_ID)) return
     if (!rankAllows(l, opts.rank ?? null)) throw new LadderError(`This ladder needs ${l.minRank} rank or higher. Sync after a ranked game to update your rank.`)
     this.entryCheck(l)
-    const entry = { ...this.entry(this.now(), l.access === 'open' ? 'active' : 'pending'), ...(opts.arenaName ? { arenaName: opts.arenaName } : {}) }
-    this.put(id, (r) => ({ ...r, players: [...r.players, entry] }))
+    // Decklist required: the entry comes with its decklist (the live rules' same-batch check).
+    if (l.requireDecklist && !opts.decklist?.trim()) throw new LadderError('This ladder needs a decklist to enter.')
+    const list = l.requireDecklist ? this.checkedDecklist(l, opts.decklist ?? '') : null
+    // The organizer needs nobody's approval on their own ladder.
+    const status = l.access === 'open' || runBy(l, YOU_ID) ? 'active' : 'pending'
+    const entry = { ...this.entry(this.now(), status), ...(opts.arenaName ? { arenaName: opts.arenaName } : {}) }
+    this.put(id, (r) => ({ ...r, players: [...r.players, entry], ...(list ? { decklists: [...(r.decklists ?? []).filter((d) => d.playerId !== YOU_ID), list] } : {}) }))
   }
 
   async leave(id: string): Promise<void> {
     this.ladder(id)
-    this.put(id, (r) => ({ ...r, players: r.players.filter((p) => p.id !== YOU_ID) }))
+    this.put(id, (r) => without(r, YOU_ID))
   }
 
   async removePlayer(id: string, playerId: string): Promise<void> {
-    if (playerId !== YOU_ID) this.runs(id)
-    this.put(id, (r) => ({ ...r, players: r.players.filter((p) => p.id !== playerId) }))
+    if (playerId !== YOU_ID) {
+      const l = this.runs(id)
+      if (playerId === l.ownerId) throw new LadderError('The organizer can’t be removed.')
+    }
+    this.put(id, (r) => without(r, playerId))
   }
 
   async approve(id: string, playerId: string): Promise<void> {
@@ -368,6 +407,15 @@ export class InMemoryLadderService implements LadderService {
   private you = () => this.opts.you?.() ?? { name: 'LabPlayer#20481' }
   private canRun = (l: LadderSettings) => this.admin() || modBy(l, YOU_ID)
 
+  /** A pasted decklist, checked against the format being played and made ready to save. */
+  private checkedDecklist(l: LadderRecord, text: string): LadderDecklist {
+    const format = decklistFormatAt(l, this.now())
+    const parsed = parseArenaDecklist(sanitize(text, 20_000))
+    const problems = decklistProblems(parsed, format)
+    if (problems.length) throw new LadderError(problems[0])
+    return makeDecklist(YOU_ID, parsed, format, iso(this.now()))
+  }
+
   private entry(now: number, status: LadderEntry['status']): LadderEntry {
     const y = this.you()
     return { id: YOU_ID, name: y.name.slice(0, 60), status, joinedAt: iso(now), deckName: y.deckName ?? '—', colors: y.colors ?? [], you: true }
@@ -455,6 +503,18 @@ export class InMemoryLadderService implements LadderService {
 
 const iso = (ms: number) => new Date(ms).toISOString()
 
+/** The settings Edit ladder may change (firestore.rules, ladders update). */
+const EDITABLE = [
+  'name', 'season', 'description', 'format', 'bestOf', 'access', 'scoring', 'maxPlayers', 'endsAt', 'minRank', 'maxPerOpponentWeek', 'latePenaltyPct',
+  'requireLog', 'requireDecklist', 'decklistsPublic', 'joinBy', 'phases',
+] as const
+
+/** A ladder without `playerId`: their decklist goes with them. */
+const without = (r: LadderRecord, playerId: string): LadderRecord => ({
+  ...r, players: r.players.filter((p) => p.id !== playerId),
+  ...(r.decklists ? { decklists: r.decklists.filter((d) => d.playerId !== playerId) } : {}),
+})
+
 const isStr = (v: unknown): v is string => typeof v === 'string'
 const isTime = (v: unknown) => isStr(v) && Number.isFinite(Date.parse(v))
 const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
@@ -466,6 +526,13 @@ function validEntry(v: unknown): v is LadderEntry {
   return !!p && typeof p === 'object' && isStr(p.id) && isStr(p.name) && (p.status === 'active' || p.status === 'pending') && isTime(p.joinedAt)
     && isStr(p.deckName) && Array.isArray(p.colors) && optStr(p.arenaName) && optStr(p.discord) && optStr(p.shareId) && optTime(p.readyUntil)
 }
+
+function validDecklist(v: unknown): v is LadderDecklist {
+  const d = v as Record<string, unknown> | null
+  return !!d && typeof d === 'object' && isStr(d.playerId) && isStr(d.text) && isStr(d.format) && isNum(d.main) && isNum(d.side)
+    && optStr(d.commander) && optStr(d.deckName) && isTime(d.submittedAt)
+}
+const optBool = (v: unknown) => v === undefined || typeof v === 'boolean'
 
 function validMatch(v: unknown): v is LadderMatch {
   const m = v as Record<string, unknown> | null
@@ -481,7 +548,8 @@ function validLadder(v: unknown): v is LadderRecord {
     && isStr(l.ownerId) && isStr(l.ownerName) && isTime(l.startsAt) && isTime(l.endsAt) && (l.joinBy === null || isTime(l.joinBy))
     && (l.bestOf === 1 || l.bestOf === 3) && (l.access === 'open' || l.access === 'approve')
     && ['elo', 'points', 'wager'].includes(l.scoring as string) && ['active', 'paused', 'ended'].includes(l.status as string)
-    && typeof l.locked === 'boolean' && typeof l.requireLog === 'boolean'
+    && typeof l.locked === 'boolean' && typeof l.requireLog === 'boolean' && optBool(l.requireDecklist) && optBool(l.decklistsPublic)
+    && (l.decklists === undefined || (Array.isArray(l.decklists) && l.decklists.every(validDecklist)))
     && isNum(l.maxPlayers) && isNum(l.maxPerOpponentWeek) && isNum(l.latePenaltyPct)
     && (l.minRank === null || (RANK_TIERS as readonly unknown[]).includes(l.minRank))
     && Array.isArray(l.mods) && l.mods.every(isStr)
@@ -499,10 +567,11 @@ const isFormat = (f: string) => (LADDER_FORMATS as readonly string[]).includes(f
 
 /** The settings as the Firestore rules allow them (validLadderSettings), clamped where the live app clamps. */
 function checked<T extends LadderSettings>(l: T): T {
-  const name = l.name.trim()
+  const name = sanitize(l.name).trim()
+  const description = sanitize(l.description).trim()
   if (!name) throw new LadderError('Give the ladder a name.')
   if (name.length > 60) throw new LadderError('Keep the name to 60 characters.')
-  if (l.description.length > 500) throw new LadderError('Keep the description to 500 characters.')
+  if (description.length > 500) throw new LadderError('Keep the description to 500 characters.')
   if (!isFormat(l.format) || l.phases.some((p) => !isFormat(p.format))) throw new LadderError('Pick one of the ladder formats.')
   if (l.phases.length > 6) throw new LadderError('A season can have at most 6 format changes.')
   if (!Number.isInteger(l.maxPlayers) || l.maxPlayers < 2 || l.maxPlayers > MAX_PLAYERS_CAP) throw new LadderError(`A ladder holds 2 to ${MAX_PLAYERS_CAP} players.`)
@@ -511,7 +580,7 @@ function checked<T extends LadderSettings>(l: T): T {
   if (!(end > start)) throw new LadderError('The season must end after it starts.')
   if (end >= start + 400 * DAY_MS) throw new LadderError('A season can last at most 400 days.')
   if (!Number.isInteger(l.maxPerOpponentWeek) || l.maxPerOpponentWeek < 0 || l.maxPerOpponentWeek > 50) throw new LadderError('The weekly limit is 0 to 50 matches.')
-  return { ...l, name, latePenaltyPct: clampLatePct(l.latePenaltyPct), bestOf: l.bestOf === 3 ? 3 : 1 }
+  return { ...l, name, description, latePenaltyPct: clampLatePct(l.latePenaltyPct), bestOf: l.bestOf === 3 ? 3 : 1 }
 }
 
 /** A stored ladder as screens read it: each player's standing from the matches. */
@@ -525,5 +594,7 @@ function derive(r: LadderRecord): Ladder {
     const late = latePenaltyAt(r, joined)
     return { ...p, rating: startRating(r.scoring, late), wins: 0, losses: 0, latePct: late, daysLate: daysLateAt(r, joined) }
   })
-  return { ...r, players }
+  // Decklists stay behind: screens ask the service, which says who may read which.
+  const { decklists: _lists, ...settings } = r
+  return { ...settings, players }
 }

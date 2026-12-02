@@ -17,6 +17,9 @@ import { Results } from './parts/Results'
 import { Manage } from './parts/Manage'
 import { YourMatches } from './parts/YourMatches'
 import { ReadyToPlay } from './parts/ReadyToPlay'
+import { Overview } from './parts/Overview'
+import { Decklists } from './parts/Decklists'
+import { SeasonOver } from './parts/SeasonOver'
 
 /** A ladder: standings, the Manage panel (requests, results, the organizer's controls) and your matches. */
 export function LadderPage() {
@@ -28,12 +31,13 @@ export function LadderPage() {
     <section className="container fmt">
       <Link className="matchp__back" to="/app/ladders"><span aria-hidden="true">←</span> Ladders</Link>
       <PageHeader title={ladder.name} sub={<>{ladder.season}{ended ? ' · ended' : ''}</>} art={<RungsArt />} />
+      <Overview ladder={ladder} />
       <Standings ladder={ladder} />
       {/* A new status line (and fresh forms) per ladder; the roster's size resets the forms' picks. */}
       <LadderStatusProvider key={ladder.id}>
         <div className="panel-card">
           <h2 className="panel-card__h">Manage</h2>
-          {ended ? <p className="muted">This ladder has ended; the standings are final.</p> : (
+          {ended ? <div className="ladder-admin"><p className="muted">This ladder has ended; the standings are final.</p><SeasonOver ladder={ladder} /><StatusLine /></div> : (
             <div className="ladder-admin" key={ladder.players.length}>
               <Membership ladder={ladder} />
               <Results ladder={ladder} />
@@ -43,6 +47,7 @@ export function LadderPage() {
             </div>
           )}
         </div>
+        <Decklists ladder={ladder} />
       </LadderStatusProvider>
       <YourMatches ladder={ladder} />
     </section>
