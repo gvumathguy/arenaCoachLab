@@ -13,7 +13,9 @@ session that opens it (see CLAUDE.md). Times are UTC.
 
 | PR | What | Asked | Live | Minutes | Review | Tester | After live | Rounds |
 |---|---|---|---|---|---|---|---|---|
-| [#54](https://github.com/gvumathguy/arenaCoachLab/pull/54) | Coach without a deck; clearer light theme; ladder notes dropped; Coach icon; opening hand in the play by play | ~01:55 | | | 1: "Kept 7" shown when the log had no hand | Pass 1 FAIL: light-theme text over the mosaic and tinted surfaces fell below 4.5:1 (sub line, legend, Connect link, deck names, Coach plan line at ~3:1); --bg-raise matched --bg. Fix in progress | | 1 (so far) |
+| [#54](https://github.com/gvumathguy/arenaCoachLab/pull/54) + [#55](https://github.com/gvumathguy/arenaCoachLab/pull/55) | Coach without a deck; clearer light theme; ladder notes dropped; Coach icon; opening hand in the play by play | ~01:55 | 03:33 | ~98 | 1: "Kept 7" shown when the log had no hand | Pass 1 FAIL: light-theme text over the mosaic and tinted surfaces under 4.5:1 (sub line, legend, Connect link, deck names, Coach plan line ~3:1); --bg-raise matched --bg. Pass 2 PASS. Also found by the coordinator: vitest ran agents' worktrees (208 files) | | 2 |
+
+Notes: #54 merged a stale head on GitHub; #55 carried the missing commits (the deploy was already built from the full branch).
 
 ## Totals (filled in at the end of the week)
 
