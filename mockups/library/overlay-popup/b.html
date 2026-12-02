@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft pop-up B · Two columns</title>
+<link rel="stylesheet" href="popup.css">
+<style>
+  .b-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .b-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .b-cols .list--yours { padding-top: 0; border-top: 0; padding-left: 8px; border-left: 1px solid var(--line); }
+  .b-cols .lh { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 30px; }
+  .b-tile { display: grid; gap: 3px; align-content: start; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+  .b-tile--first { border-color: color-mix(in srgb, var(--brass) 55%, transparent); }
+  .b-top { display: flex; align-items: baseline; gap: 6px; }
+  .b-top .pct { margin-left: auto; }
+  .b-rank { font-size: 11px; color: var(--ink-muted); }
+  .grade--l { font-size: 22px; }
+  .b-name { margin: 0; font: 600 14px/1.25 var(--font-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .b-tile .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .b-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--ink-muted); }
+  .b-why li { display: flex; gap: 8px; }
+</style>
+<script>window.VARIANT = 'b'; window.OPTION = {
+  name: 'Two columns',
+  lede: 'From pick 2 the window splits into two side-by-side columns, Best overall and Your colours, so the choice reads left against right at a glance. Pack 1 pick 1 is a strip of three tiles with a reason under each.',
+  motion: [
+    'New pack: the petrol line sweeps across the top in 420 ms; the tiles fade up 6px, column by column, 40 ms apart (240 ms each). Reduced motion: no sweep, no fade.',
+    'The Live dot pulses while the log is read every second; still under reduced motion.',
+    'Opening Your picks slides the view in from the right in 200 ms.',
+    'Set aside: the row turns dashed and the toggle fills; the Your colours column heading updates its letters in place.',
+  ] }</script>
+<script src="popup-data.js"></script>
+<script src="popup.js"></script>
+</head>
+<body></body>
+</html>

@@ -118,3 +118,44 @@
 /* Shot mode: just one frame or the scene, no page around it */
 body.only { background: #0d0f12; min-height: 0; }
 body.only .win { box-shadow: none; border-radius: 0; border: 0; }
+
+/* ---------- Two lists, your colours, your picks (the user's rule) ---------- */
+.pip .stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pip--s .stack { gap: 8px; }
+.list { display: grid; gap: 6px; }
+.lh { margin: 0; font: 600 13px/1.2 var(--font-text); color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lh .mono { font: 400 11px var(--font-mono); color: var(--ink-muted); }
+.list--yours { padding-top: 8px; border-top: 1px solid var(--line); }
+.letters { font: 11px var(--font-mono); color: var(--ink-muted); margin-left: 4px; vertical-align: middle; }
+.yours { margin: 0; font-size: 12px; color: var(--ink-muted); }
+.yours b { color: var(--ink); font-weight: 500; font-size: 12px; }
+.yours .nc { color: var(--ink-muted); }
+.foot .lane, .picks .lane, .c-track .lane, .pip > .pad > .lane { flex: none; display: flex; width: 100%; }
+.picks { display: grid; gap: 8px; }
+.picksbar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 13px; text-align: left; }
+.picksbar .pb-d { flex: 1; text-align: right; font-size: 12px; color: var(--ink-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.picksbar svg { width: 12px; height: 12px; stroke: var(--ink-muted); fill: none; stroke-width: 1.6; flex: none; }
+.hint { margin: 0; font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+.waitbox { display: grid; gap: 4px; padding: 10px 0 4px; }
+.w-title { margin: 0; font: 600 18px/1.25 var(--font-display); }
+.waitbox .meta { margin: 0; font-size: 13px; }
+.done { display: grid; gap: 10px; }
+.d-title { margin: 0; font: 600 18px/1.25 var(--font-display); }
+.done .meta { margin: 0; }
+.d-act { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Your picks view */
+.pv-hd { display: flex; justify-content: space-between; align-items: center; }
+.back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--petrol-text); font-size: 13px; padding: 0; }
+.back svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.prow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.prow p { margin: 0; }
+.prow .pn { font-size: 14px; font-weight: 600; }
+.prow.is-aside, .prow.is-late { background: transparent; border-style: dashed; }
+.prow.is-aside .pn, .prow.is-late .pn { color: var(--ink-muted); font-weight: 500; }
+.ptag { color: var(--ink); }
+.tog { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.tog[aria-pressed='true'] { border-color: var(--petrol-text); color: var(--petrol-text); }
+.tog svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.pip p { margin: 0; }

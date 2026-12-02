@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft pop-up C · Pick first, with a tracker</title>
+<link rel="stylesheet" href="popup.css">
+<style>
+  .c-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .c-pick { display: grid; gap: 2px; }
+  .c-pick b { font: 700 28px/1 var(--font-display); letter-spacing: -.02em; }
+  .c-pick span { font-size: 12px; color: var(--ink-muted); }
+  .c-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .c-ticks { display: flex; gap: 6px; }
+  .c-pack { display: flex; gap: 2px; flex: 1; }
+  .c-pack i { flex: 1; height: 5px; border-radius: 2px; background: var(--surface-2); }
+  .c-pack i.is-done { background: var(--accent); }
+  .c-pack i.is-now { background: var(--petrol-text); box-shadow: 0 0 0 1.5px var(--bg-raise), 0 0 0 2.5px var(--petrol-text); }
+  .c-pack i.is-next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--petrol-text); }
+  .c-track { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+  .c-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .c-row { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; }
+  .c-row--top { background: var(--surface); border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent); padding: 7px 8px; }
+  .c-n { font-size: 11px; color: var(--ink-muted); }
+  .c-name { font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .c-row--top .c-name { font-weight: 600; }
+  .c-body .meta { margin-top: 1px; }
+</style>
+<script>window.VARIANT = 'c'; window.OPTION = {
+  name: 'Pick first, with a tracker',
+  lede: 'The pick number leads, with a row of ticks for all 42 picks. Under it a small tracker says which colours count right now, with the colour lane and curve, then the two lists as compact numbered rows.',
+  motion: [
+    'New pack: the petrol line sweeps across the top in 420 ms, the pick number changes in place (no count-up) and the current tick gets its petrol ring; rows fade up 6px in 240 ms. Reduced motion: instant.',
+    'The Live dot pulses while the log is read every second; still under reduced motion.',
+    'When a pick is set aside, the tracker’s numbers and the lane widths change in 180 ms (width only); reduced motion: no transition.',
+    'Opening Your picks slides the view in from the right in 200 ms.',
+  ] }</script>
+<script src="popup-data.js"></script>
+<script src="popup.js"></script>
+</head>
+<body></body>
+</html>

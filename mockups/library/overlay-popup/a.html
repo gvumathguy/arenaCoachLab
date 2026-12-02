@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft pop-up A · Top pick large</title>
+<link rel="stylesheet" href="popup.css">
+<style>
+  .a-hero { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent); }
+  .a-body { flex: 1; min-width: 0; }
+  .a-name { margin: 0; font: 600 17px/1.2 var(--font-display); letter-spacing: -.01em; }
+  .pip--s .a-name { font-size: 16px; }
+  .a-hero .meta { margin-top: 3px; line-height: 1.35; }
+  .a-grade { display: grid; justify-items: center; gap: 4px; flex: none; min-width: 40px; }
+  .grade--xl { font-size: 28px; }
+  .a-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .a-row { display: grid; grid-template-columns: 16px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 10px; }
+  .a-rank { font-size: 11px; color: var(--ink-muted); }
+  .a-rn { font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
+<script>window.VARIANT = 'a'; window.OPTION = {
+  name: 'Top pick large',
+  lede: 'Stacked lists. Each list’s top pick is a large card with its grade in brass, the next ones are rows; on pack 1 pick 1 it is one list, Best cards. Familiar from the Lab’s overlay and the earlier docked panel (draft option B).',
+  motion: [
+    'New pack: a 3px petrol line sweeps across the top in 420 ms (ease-out) and the “New pack” chip appears; rows fade up 6px in 240 ms, 40 ms apart. Under reduced motion the line and chip just appear.',
+    'The Live dot pulses (2 s ring) because the window reads the log every second; it stops under reduced motion and turns to a still grey “Done” dot when the draft ends.',
+    'Opening Your picks slides the view in from the right in 200 ms; the back link slides it out. Reduced motion: a crossfade-free swap.',
+    'Set aside: the row turns dashed and the button fills with a check, no movement; “Your colours” updates its numbers in place.',
+  ] }</script>
+<script src="popup-data.js"></script>
+<script src="popup.js"></script>
+</head>
+<body></body>
+</html>
