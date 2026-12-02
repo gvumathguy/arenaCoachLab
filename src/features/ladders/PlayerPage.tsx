@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { deckWash } from '../../core/mana'
 import { ManaPips } from '../../components/ManaPips'
 import { useLadders } from '../../core/services/appServices'
+import { involves, matchTime, showRating } from '../../core/ladders/rules'
 import '../formats.css'
 import './ladders.css'
 
@@ -13,7 +14,7 @@ export function PlayerPage() {
   const ladder = useLadders().find((l) => l.id === ladderId)!
   const p = ladder.players.find((x) => x.id === playerId)!
   const name = (id: string) => ladder.players.find((x) => x.id === id)?.name ?? id
-  const log = ladder.matches.filter((m) => m.a === p.id || m.b === p.id)
+  const log = ladder.matches.filter((m) => involves(m, p.id))
   return (
     <section className="container fmt">
       <Link className="matchp__back" to={`/app/ladders/${ladder.id}`}><span aria-hidden="true">←</span> {ladder.name}</Link>
@@ -21,7 +22,7 @@ export function PlayerPage() {
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           <div><dt>Record</dt><dd className="num">{p.wins}–{p.losses}</dd></div>
-          <div><dt>Rating</dt><dd className="num">{p.rating}</dd></div>
+          <div><dt>Rating</dt><dd className="num">{showRating(ladder.scoring, p.rating)}</dd></div>
           <div><dt>Matches</dt><dd className="num">{log.length}</dd></div>
         </dl>
       </div>
@@ -29,10 +30,10 @@ export function PlayerPage() {
         <h2 className="panel-card__h">Match log</h2>
         <ul className="lmatches" aria-label="Match log">
           {log.map((m) => {
-            const opp = m.a === p.id ? m.b : m.a
+            const opp = m.reporterId === p.id ? m.opponentId : m.reporterId
             return (
               <li key={m.id} className="lmatch">
-                <div className="lmatch__top"><span className={`res res--${m.winner === p.id ? 'w' : 'l'}`}>{m.winner === p.id ? 'Win' : 'Loss'}</span><span>vs {name(opp)}</span><span className="muted">{DAY.format(new Date(m.playedAt))}</span></div>
+                <div className="lmatch__top"><span className={`res res--${m.winnerId === p.id ? 'w' : 'l'}`}>{m.winnerId === p.id ? 'Win' : 'Loss'}</span><span>vs {name(opp)}</span><span className="muted">{DAY.format(new Date(matchTime(m)))}</span></div>
               </li>
             )
           })}

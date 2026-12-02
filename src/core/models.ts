@@ -129,35 +129,6 @@ export interface Commander {
   deckId: string
 }
 
-export interface LadderPlayer {
-  id: string
-  name: string
-  rating: number
-  wins: number
-  losses: number
-  deckName: string
-  colors: ManaColor[]
-  you?: boolean
-}
-
-export interface LegacyLadderMatch {
-  id: string
-  a: string
-  b: string
-  winner: string
-  playedAt: string
-}
-
-export interface Ladder {
-  id: string
-  name: string
-  season: string
-  /** Ended ladders keep their standings and take no more results. */
-  ended?: boolean
-  players: LadderPlayer[]
-  matches: LegacyLadderMatch[]
-}
-
 export type RankTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Mythic'
 
 /** Arena has two ranked ladders: Constructed (every constructed format) and Limited. */
@@ -273,4 +244,27 @@ export interface LadderMatch {
   escalatedBy?: string
   /** Who corrected the result (the creator, a mod or an admin). */
   editedBy?: string
+}
+
+/** A player on a ladder, with their standing worked out from the matches. */
+export interface LadderPlayer extends LadderEntry {
+  /** Elo rating or points: exact (show it with `showRating`). Pending players sit at the start. */
+  rating: number
+  wins: number
+  losses: number
+  /** Joined late: wins count this % less (Wager: fewer starting points). */
+  latePct: number
+  daysLate: number
+}
+
+/** A ladder as stored: settings, entries and matches (no ratings). */
+export interface LadderRecord extends LadderSettings {
+  players: LadderEntry[]
+  matches: LadderMatch[]
+}
+
+/** A ladder as screens read it: players carry their standing. */
+export interface Ladder extends LadderSettings {
+  players: LadderPlayer[]
+  matches: LadderMatch[]
 }

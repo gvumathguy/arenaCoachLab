@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { createFakeServices } from './appServices'
 import { DEFAULT_SETTINGS, LocalSettingsStore } from './settingsStore'
+import { YOU_ID } from './ladderService'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
@@ -32,7 +33,7 @@ describe('ladders', () => {
   it('finds players', () => {
     const { ladders } = createFakeServices()
     const l = FIXTURE_LADDERS[0]
-    expect(ladders.player(l.id, `${l.id}-you`)!.you).toBe(true)
+    expect(ladders.player(l.id, YOU_ID)!.you).toBe(true)
     expect(ladders.player(l.id, 'nope')).toBeUndefined()
   })
 })

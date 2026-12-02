@@ -83,13 +83,13 @@ describe('rich fixtures', () => {
     expect(FIXTURE_COMMANDERS).toHaveLength(4)
     for (const c of FIXTURE_COMMANDERS) expect(ids.has(c.deckId)).toBe(true)
     for (const r of FIXTURE_RUNS) expect(ids.has(r.deckId)).toBe(true)
-    expect(FIXTURE_LADDERS).toHaveLength(2)
+    expect(FIXTURE_LADDERS).toHaveLength(3)
     for (const l of FIXTURE_LADDERS) {
-      expect(l.players).toHaveLength(10)
       expect(l.players.filter((p) => p.you)).toHaveLength(1)
       const pids = new Set(l.players.map((p) => p.id))
-      expect(l.matches).toHaveLength(30)
-      for (const m of l.matches) { expect(pids.has(m.a) && pids.has(m.b)).toBe(true); expect([m.a, m.b]).toContain(m.winner) }
+      for (const m of l.matches) { expect(pids.has(m.reporterId) && pids.has(m.opponentId)).toBe(true); expect([m.reporterId, m.opponentId]).toContain(m.winnerId) }
+      // Ratings are never stored: standings come from the matches.
+      for (const p of l.players) expect(p).not.toHaveProperty('rating')
     }
     expect([...new Set(FIXTURE_RANKS.map((r) => r.ladder))].sort()).toEqual(['Constructed', 'Limited'])
   })

@@ -1,8 +1,7 @@
-import type { CardEntry, Commander, Deck, Ladder, LimitedRun, ManaColor, MatchResult, RankInfo, SpellKind } from './models'
+import type { CardEntry, Commander, Deck, LimitedRun, ManaColor, MatchResult, RankInfo, SpellKind } from './models'
 import { hashSeed } from './rand'
 import { EXTRA_DECKS } from './data/decks'
 import { enrich, generateGames, runGames } from './data/games'
-import { makeLadder } from './data/ladders'
 import { makeRun, runResults } from './data/limited'
 
 // Invented card names. No real Magic card names or art.
@@ -177,10 +176,7 @@ export const FIXTURE_COMMANDERS: Commander[] = [
   { id: 'orin', name: 'Orin of the Forge', colors: ['R', 'W'], deckId: 'brawl-orin' },
 ]
 
-export const FIXTURE_LADDERS: Ladder[] = [
-  makeLadder('friday', 'Friday Night League', 'Season 4', 1001, '2026-10-01T19:00:00Z'),
-  makeLadder('office', 'Office Ladder', 'Autumn', 1002, '2026-09-15T12:00:00Z'),
-]
+export { FIXTURE_LADDERS } from './data/ladders'
 
 /**
  * Demo ranks: Arena's two ladders over two years of monthly seasons (89–112),

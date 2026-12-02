@@ -9,6 +9,9 @@ import '../formats.css'
 import './ladders.css'
 import '../../components/sheet.css'
 import { LadderAdmin } from './LadderSheets'
+import { nowMs } from '../../core/clock'
+import { byStanding, involves, isOver, matchTime, showRating } from '../../core/ladders/rules'
+import { YOU_ID } from '../../core/services/ladderService'
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
@@ -16,12 +19,12 @@ export function LadderPage() {
   const { ladderId = '' } = useParams()
   const ladder = useLadders().find((l) => l.id === ladderId)!
   const name = (id: string) => ladder.players.find((p) => p.id === id)?.name ?? id
-  const standings = [...ladder.players].sort((a, b) => b.rating - a.rating)
-  const yours = ladder.matches.filter((m) => ladder.players.some((p) => p.you && (p.id === m.a || p.id === m.b)))
+  const standings = ladder.players.filter((p) => p.status === 'active').sort(byStanding)
+  const yours = ladder.matches.filter((m) => involves(m, YOU_ID))
   return (
     <section className="container fmt">
       <Link className="matchp__back" to="/app/ladders"><span aria-hidden="true">←</span> Ladders</Link>
-      <PageHeader title={ladder.name} sub={<>{ladder.season}{ladder.ended ? ' · ended' : ''}</>} art={<RungsArt />} />
+      <PageHeader title={ladder.name} sub={<>{ladder.season}{isOver(ladder, nowMs()) ? ' · ended' : ''}</>} art={<RungsArt />} />
       <div className="panel-card">
         <h2 className="panel-card__h">Standings</h2>
         <div className="a-table-wrap">
@@ -34,7 +37,7 @@ export function LadderPage() {
                   <td><Link to={`/app/ladders/${ladder.id}/players/${p.id}`}>{p.name}</Link>{p.you && <span className="badge badge--live" style={{ marginLeft: 8 }}>You</span>}</td>
                   <td><ManaPips colors={p.colors} size={14} /> {p.deckName}</td>
                   <td className="num">{p.wins}–{p.losses}</td>
-                  <td className="num" data-rating>{p.rating}</td>
+                  <td className="num" data-rating>{showRating(ladder.scoring, p.rating)}</td>
                 </tr>
               ))}
             </tbody>
@@ -48,7 +51,7 @@ export function LadderPage() {
       <div className="panel-card">
         <h2 className="panel-card__h">Your matches</h2>
         <ul className="lmatches">
-          {yours.map((m) => <YourMatch key={m.id} label={`${name(m.a)} vs ${name(m.b)}`} won={ladder.players.some((p) => p.you && p.id === m.winner)} when={DAY.format(new Date(m.playedAt))} />)}
+          {yours.map((m) => <YourMatch key={m.id} label={`${name(m.reporterId)} vs ${name(m.opponentId)}`} won={m.winnerId === YOU_ID} when={`${m.status === 'confirmed' ? '' : `${m.status} · `}${DAY.format(new Date(matchTime(m)))}`} />)}
         </ul>
       </div>
     </section>

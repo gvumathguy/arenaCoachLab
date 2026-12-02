@@ -6,7 +6,7 @@ import { FIXTURE_LADDERS, FIXTURE_MATCHES } from '../core/fixtures'
 import { renderApp } from '../test/renderApp'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
-const L = FIXTURE_LADDERS[0]
+const L = createFakeServices().ladders.get(FIXTURE_LADDERS[0].id)!
 
 describe('Ladders', () => {
   it('lists ladders and shows standings sorted by rating', async () => {
@@ -22,9 +22,28 @@ describe('Ladders', () => {
     expect(screen.getByText(`${p.wins}–${p.losses}`)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: /match log/i })).toBeInTheDocument()
   })
+  it('only the organizer and mods manage a ladder; players record results', async () => {
+    const first = renderApp(`/app/ladders/${L.id}`)
+    expect(await screen.findByRole('button', { name: 'Record result' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Add a player')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /End ladder/ })).not.toBeInTheDocument()
+    first.unmount()
+    renderApp('/app/ladders/office')
+    expect(await screen.findByLabelText('Add a player')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /End ladder/ })).toBeInTheDocument()
+  })
+  it('the ladder list shows the ended Wager ladder and points as points', async () => {
+    renderApp('/app/ladders')
+    const list = await screen.findByRole('list', { name: 'Ladders' })
+    expect(within(list).getByText('Summer · ended')).toBeInTheDocument()
+    expect(within(list).getAllByText(/ pts$/).length).toBeGreaterThanOrEqual(2)
+  })
   it('lists your matches with no notes (dropped)', async () => {
     renderApp(`/app/ladders/${L.id}`)
     expect(await screen.findByRole('heading', { name: 'Your matches' })).toBeInTheDocument()
+    // Results that don't count yet say so.
+    expect(screen.getByText(/^pending · /)).toBeInTheDocument()
+    expect(screen.getByText(/^disputed · /)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /note/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /save note/i })).not.toBeInTheDocument()
   })
