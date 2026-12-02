@@ -59,17 +59,18 @@ describe('replay on the match page', () => {
     expect(rows[rows.length - 1]).toHaveTextContent(/won the game|conceded/)
   })
 
-  it('a questionable play is highlighted on its turn', async () => {
+  it('shows only what happened: no flags or advice, even where a play would be flagged', async () => {
     const g = games[0]
     const at = g.replay.turns.findIndex((t, i) => i > 0 && i < g.replay.turns.length - 1 && t.mine)
     const r = { ...g.replay, turns: g.replay.turns.map((t, i) => (i === at ? { ...t, offered: { land: false, castable: [67440] } } : t)) }
     renderApp(`/app/matches/${bo1.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0, pro: true }), cards, replays: new MemoryReplayStore({ [bo1.id]: r }) })
     const rows = within(await screen.findByRole('list', { name: 'Play by play' })).getAllByRole('listitem')
-    expect(rows[at]).toHaveTextContent('Test Bear castable')
-    expect(screen.getByText(/thing(s)? worth a look/)).toBeInTheDocument()
+    expect(rows[at]).not.toHaveTextContent(/castable/)
+    expect(document.querySelectorAll('.pbp__flag, .is-flagged')).toHaveLength(0)
+    expect(screen.queryByText(/worth a look|nothing flagged/)).toBeNull()
   })
 
-  it('free: an older game’s replay is Pro; a recent one shows the first flag and counts the rest', async () => {
+  it('free: an older game’s replay is Pro; a recent one shows the full play by play with no lock', async () => {
     const newest = [...FIXTURE_MATCHES].sort((a, b) => b.playedAt.localeCompare(a.playedAt))
     const old = newest[newest.length - 1]
     const r = { ...games[0].replay, turns: games[0].replay.turns.map((t, i) => (t.mine && i < 6 ? { ...t, offered: { land: true, castable: [67440] } } : t)) }
@@ -79,8 +80,8 @@ describe('replay on the match page', () => {
     const recent = newest[0]
     renderApp(`/app/matches/${recent.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [recent.id]: r }) })
     await screen.findByRole('list', { name: 'Play by play' })
-    expect(document.querySelectorAll('.pbp__flag')).toHaveLength(1)
-    expect(screen.getByTestId('pro-lock')).toHaveTextContent(/more flags? in this game/)
+    expect(document.querySelectorAll('.pbp__flag')).toHaveLength(0)
+    expect(screen.queryByTestId('pro-lock')).toBeNull()
   })
 
   it('your own game without detail says why, and the page still works', async () => {

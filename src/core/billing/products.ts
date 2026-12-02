@@ -2,7 +2,7 @@
  * What Arena Coach sells: the live app's catalogue (core/billing/products.dart),
  * same ids, prices and entitlements. The Lab's checkout is a fake.
  */
-/** `pro`: full replays, every play flag, deep analysis (see tiers.ts). */
+/** `pro`: full replays, deep analysis (see tiers.ts). */
 export type Entitlement = 'ad_free' | 'limited_overlay' | 'coach' | 'export_pack' | 'pro'
 
 export const ENTITLEMENT_LABEL: Record<Entitlement, string> = {
@@ -35,7 +35,7 @@ export interface BillingProduct {
 const PRO: Entitlement[] = ['pro', 'limited_overlay', 'ad_free', 'export_pack']
 
 export const PRODUCTS: BillingProduct[] = [
-  { id: 'mtgac_pro_monthly', name: 'Pro', plan: 'pro', price: '$7.99', cents: 799, period: 'month', entitlements: PRO, exportCredits: 2, summary: 'Everything that helps you win: full replays, every flag, the live overlay and deep analysis.', includes: ['Replays and play flags on every game', 'Live draft overlay on every pick', 'Matchups, mana, cards and sideboard analysis', '10 Coach questions a week', 'No ads · 2 data exports a month'] },
+  { id: 'mtgac_pro_monthly', name: 'Pro', plan: 'pro', price: '$7.99', cents: 799, period: 'month', entitlements: PRO, exportCredits: 2, summary: 'Everything that helps you win: full replays, the live overlay and deep analysis.', includes: ['Replays of every game', 'Live draft overlay on every pick', 'Matchups, mana, cards and sideboard analysis', '10 Coach questions a week', 'No ads · 2 data exports a month'] },
   { id: 'mtgac_pro_yearly', name: 'Pro', plan: 'pro', price: '$69', cents: 6900, period: 'year', entitlements: PRO, exportCredits: 24, summary: 'Pro for a year: about 4 months free.', includes: ['Everything in Pro', '24 data exports a year'] },
   { id: 'mtgac_procoach_monthly', name: 'Pro + Coach', plan: 'pro_coach', price: '$19.99', cents: 1999, period: 'month', entitlements: [...PRO, 'coach'], exportCredits: 2, summary: 'Pro, plus the AI Coach on your own games, decks and matchups.', includes: ['Everything in Pro', '50 Coach questions a week', 'Answers built on your decks, matchups and results'] },
   { id: 'mtgac_procoach_yearly', name: 'Pro + Coach', plan: 'pro_coach', price: '$179', cents: 17900, period: 'year', entitlements: [...PRO, 'coach'], exportCredits: 24, summary: 'Pro + Coach for a year: about 3 months free.', includes: ['Everything in Pro + Coach', '24 data exports a year'] },
