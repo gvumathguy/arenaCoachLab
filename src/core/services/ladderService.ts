@@ -1,8 +1,8 @@
 import { nowMs } from '../clock'
 import { YOU_ID } from '../data/ladders'
 import {
-  clampLatePct, daysLateAt, entered, involves, isOver, latePenaltyAt, LADDER_FORMATS, ladderStandings, matchesThisWeek, MAX_PLAYERS_CAP,
-  MAX_RUNNING_LADDERS, modBy, rankAllows, READY_FOR_MS, runBy, runningLaddersOf, startRating, takesEntries, takesMatches, validScore, validScores,
+  clampLatePct, daysLateAt, entered, started, involves, isOver, latePenaltyAt, LADDER_FORMATS, ladderStandings, matchesThisWeek, MAX_PLAYERS_CAP,
+  MAX_RUNNING_LADDERS, modBy, RANK_TIERS, rankAllows, READY_FOR_MS, runBy, runningLaddersOf, startRating, takesEntries, takesMatches, validScore, validScores,
 } from '../ladders/rules'
 import type {
   Ladder, LadderAccess, LadderEntry, LadderMatch, LadderPhase, LadderPlayer, LadderRecord, LadderScoring, LadderSettings, LadderStatus, ManaColor, RankTier,
@@ -142,6 +142,11 @@ export class InMemoryLadderService implements LadderService {
     const saved = this.load()
     this.records = saved?.ladders ?? structuredClone(initial)
     this.seq = saved?.seq ?? 0
+    // Your results still waiting on a made-up opponent (the page was closed
+    // before they confirmed) confirm themselves after a reload too.
+    for (const r of this.records) {
+      for (const m of r.matches) if (m.reporterId === YOU_ID && m.status === 'pending' && m.opponentId !== YOU_ID && !m.arenaMatchId) this.autoConfirm(r.id, m.id)
+    }
   }
 
   // -- reads ----------------------------------------------------------------
@@ -195,7 +200,10 @@ export class InMemoryLadderService implements LadderService {
   }
 
   async startSeason(id: string): Promise<void> {
-    this.runs(id)
+    const l = this.runs(id)
+    const now = this.now()
+    if (isOver(l, now)) throw new LadderError('This ladder’s season is over.')
+    if (started(l, now)) throw new LadderError('The season has already started.')
     this.put(id, (r) => ({ ...r, joinBy: iso(this.now()) }))
   }
 
@@ -275,6 +283,11 @@ export class InMemoryLadderService implements LadderService {
     const cap = l.maxPerOpponentWeek
     if (cap > 0 && matchesThisWeek(l.matches, YOU_ID, input.opponentId, now) >= cap) {
       throw new LadderError(`You’ve played this opponent ${cap} time${cap === 1 ? '' : 's'} this week, the ladder’s limit.`)
+    }
+    if (input.playedAt !== undefined) {
+      const at = Date.parse(input.playedAt)
+      // A log time: readable, and not in the future (a minute's clock drift allowed).
+      if (!Number.isFinite(at) || at > now + 60_000) throw new LadderError('That match’s time can’t be read.')
     }
     if (l.requireLog && !input.arenaMatchId) throw new LadderError('Pick the match from your Arena log (this ladder requires it).')
     const m: LadderMatch = {
@@ -417,7 +430,10 @@ export class InMemoryLadderService implements LadderService {
       const raw = this.opts.store?.getItem(LADDERS_KEY)
       if (!raw) return null
       const s = JSON.parse(raw) as Saved
-      return s && s.v === VERSION && typeof s.seq === 'number' && Array.isArray(s.ladders) && s.ladders.every(looksLikeLadder) ? s : null
+      if (!s || s.v !== VERSION || !Number.isFinite(s.seq) || !Array.isArray(s.ladders) || !s.ladders.every(validLadder)) return null
+      // Backstop: every ladder's standings must work out.
+      for (const l of s.ladders) derive(l)
+      return s
     } catch {
       return null
     }
@@ -433,11 +449,38 @@ export class InMemoryLadderService implements LadderService {
 
 const iso = (ms: number) => new Date(ms).toISOString()
 
-/** Enough of a stored ladder to work out its standings (a hand-edited or broken copy falls back to the demo). */
-function looksLikeLadder(r: unknown): r is LadderRecord {
-  const l = r as Partial<LadderRecord> | null
-  return !!l && typeof l.id === 'string' && typeof l.name === 'string' && typeof l.startsAt === 'string' && typeof l.endsAt === 'string'
-    && Array.isArray(l.players) && Array.isArray(l.matches) && Array.isArray(l.mods) && Array.isArray(l.phases)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const isTime = (v: unknown) => isStr(v) && Number.isFinite(Date.parse(v))
+const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const optStr = (v: unknown) => v === undefined || isStr(v)
+const optTime = (v: unknown) => v === undefined || isTime(v)
+
+function validEntry(v: unknown): v is LadderEntry {
+  const p = v as Record<string, unknown> | null
+  return !!p && typeof p === 'object' && isStr(p.id) && isStr(p.name) && (p.status === 'active' || p.status === 'pending') && isTime(p.joinedAt)
+    && isStr(p.deckName) && Array.isArray(p.colors) && optStr(p.arenaName) && optStr(p.discord) && optStr(p.shareId) && optTime(p.readyUntil)
+}
+
+function validMatch(v: unknown): v is LadderMatch {
+  const m = v as Record<string, unknown> | null
+  return !!m && typeof m === 'object' && isStr(m.id) && isStr(m.reporterId) && isStr(m.opponentId) && isStr(m.winnerId) && isStr(m.score)
+    && ['pending', 'confirmed', 'disputed'].includes(m.status as string) && isTime(m.reportedAt) && optTime(m.playedAt)
+    && optStr(m.arenaMatchId) && optStr(m.claimWinnerId) && optStr(m.claimScore) && optStr(m.escalatedBy) && optStr(m.editedBy)
+}
+
+/** A stored ladder the standings can be worked out from (a hand-edited or broken copy falls back to the demo). */
+function validLadder(v: unknown): v is LadderRecord {
+  const l = v as Record<string, unknown> | null
+  return !!l && typeof l === 'object' && isStr(l.id) && isStr(l.name) && isStr(l.season) && isStr(l.description) && isStr(l.format)
+    && isStr(l.ownerId) && isStr(l.ownerName) && isTime(l.startsAt) && isTime(l.endsAt) && (l.joinBy === null || isTime(l.joinBy))
+    && (l.bestOf === 1 || l.bestOf === 3) && (l.access === 'open' || l.access === 'approve')
+    && ['elo', 'points', 'wager'].includes(l.scoring as string) && ['active', 'paused', 'ended'].includes(l.status as string)
+    && typeof l.locked === 'boolean' && typeof l.requireLog === 'boolean'
+    && isNum(l.maxPlayers) && isNum(l.maxPerOpponentWeek) && isNum(l.latePenaltyPct)
+    && (l.minRank === null || (RANK_TIERS as readonly unknown[]).includes(l.minRank))
+    && Array.isArray(l.mods) && l.mods.every(isStr)
+    && Array.isArray(l.phases) && l.phases.every((p: unknown) => !!p && isStr((p as LadderPhase).format) && isTime((p as LadderPhase).from))
+    && Array.isArray(l.players) && l.players.every(validEntry) && Array.isArray(l.matches) && l.matches.every(validMatch)
 }
 const scoreHint = (bestOf: 1 | 3) => (bestOf === 3 ? `Pick a best-of-3 score: ${validScores(3).join(' or ')}.` : 'A best-of-1 result is 1-0.')
 

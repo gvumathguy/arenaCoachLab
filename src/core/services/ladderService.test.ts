@@ -117,12 +117,25 @@ describe('who can run a ladder', () => {
     const other = s.get('office')!.players.find((p) => !p.you && p.status === 'active')!
     await s.setMods('office', [other.id])
     expect(s.get('office')!.mods).toEqual([other.id])
-    await s.startSeason('office')
-    expect(s.get('office')!.joinBy).toBe(new Date(NOW_MS).toISOString())
     await s.setStatus('office', 'ended')
     expect(s.get('office')!.status).toBe('ended')
     await s.deleteLadder('office')
     expect(s.get('office')).toBeUndefined()
+  })
+})
+
+describe('start season', () => {
+  it('a ladder waiting for Start season opens play now; one already started or over can’t', async () => {
+    const s = make()
+    const iso = (ms: number) => new Date(ms).toISOString()
+    // Waiting for the organizer: entries close when the season ends (live manualStart).
+    const id = await s.create({ name: 'Waiting', startsAt: iso(NOW_MS - DAY_MS), endsAt: iso(NOW_MS + 20 * DAY_MS), joinBy: iso(NOW_MS + 20 * DAY_MS) })
+    await s.startSeason(id)
+    expect(s.get(id)!.joinBy).toBe(iso(NOW_MS))
+    expect(await err(s.startSeason(id))).toBe('The season has already started.')
+    expect(await err(s.startSeason('office'))).toBe('The season has already started.')
+    const admin = make({ isAdmin: () => true })
+    expect(await err(admin.startSeason('summer'))).toBe('This ladder’s season is over.')
   })
 })
 
@@ -221,6 +234,8 @@ describe('results: report, confirm, dispute', () => {
     expect(fnl.bestOf).toBe(3)
     expect(await err(s.reportMatch('friday', { opponentId: opp.id, winnerId: YOU_ID, score: '1-0' }))).toBe('Pick a best-of-3 score: 2-0 or 2-1.')
     expect(await err(s.reportMatch('friday', { opponentId: YOU_ID, winnerId: YOU_ID, score: '2-0' }))).toMatch(/another player/)
+    expect(await err(s.reportMatch('friday', { opponentId: opp.id, winnerId: YOU_ID, score: '2-0', arenaMatchId: 'a1', playedAt: 'yesterday' }))).toBe('That match’s time can’t be read.')
+    expect(await err(s.reportMatch('friday', { opponentId: opp.id, winnerId: YOU_ID, score: '2-0', arenaMatchId: 'a1', playedAt: new Date(NOW_MS + 5 * 60_000).toISOString() }))).toBe('That match’s time can’t be read.')
     expect(await err(s.reportMatch('friday', { opponentId: opp.id, winnerId: 'nobody', score: '2-0' }))).toMatch(/one of the two players/)
     await s.reportMatch('friday', { opponentId: opp.id, winnerId: YOU_ID, score: '2-1' })
     await s.reportMatch('friday', { opponentId: opp.id, winnerId: opp.id, score: '2-0' })
@@ -260,6 +275,37 @@ describe('saving', () => {
     expect(store.m.has(LADDERS_KEY)).toBe(false)
     expect(b.get('office')!.locked).toBe(false)
     expect(make({ store }).get(id)).toBeUndefined()
+  })
+  it('a pending result against a made-up opponent still confirms itself after a reload', async () => {
+    vi.useFakeTimers()
+    const store = memoryStore()
+    const a = make({ store, confirmDelayMs: 60_000 })
+    const opp = a.get('office')!.players.find((p) => !p.you && p.status === 'active')!
+    await a.reportMatch('office', { opponentId: opp.id, winnerId: YOU_ID, score: '1-0' })
+    const id = a.get('office')!.matches.at(-1)!.id
+    const b = make({ store, confirmDelayMs: 2000 })
+    expect(b.get('office')!.matches.find((m) => m.id === id)!.status).toBe('pending')
+    vi.advanceTimersByTime(2000)
+    expect(b.get('office')!.matches.find((m) => m.id === id)!.status).toBe('confirmed')
+    // The demo's pending result against you is yours to decide: never auto-confirmed.
+    expect(b.get('friday')!.matches.find((m) => m.id === 'friday-pending')!.status).toBe('pending')
+    a.reset()
+  })
+  it('a copy with broken players or matches falls back to the fixtures', () => {
+    const store = memoryStore()
+    const good = () => structuredClone(FIXTURE_LADDERS)
+    const bad: LadderRecord[][] = []
+    let x = good(); (x[0].players[0] as unknown as Record<string, unknown>).joinedAt = 'not a date'; bad.push(x)
+    x = good(); (x[0].matches[0] as unknown as Record<string, unknown>).status = 'won'; bad.push(x)
+    x = good(); (x[1] as unknown as Record<string, unknown>).scoring = 'chess'; bad.push(x)
+    x = good(); (x[1] as unknown as Record<string, unknown>).latePenaltyPct = Number.NaN; bad.push(x)
+    x = good(); (x[0].players as unknown[]).push(null); bad.push(x)
+    for (const ladders of bad) {
+      store.setItem(LADDERS_KEY, JSON.stringify({ v: 1, seq: 9, ladders }))
+      const s = make({ store })
+      expect(s.list().map((l) => l.id)).toEqual(FIXTURE_LADDERS.map((l) => l.id))
+      expect(s.get('friday')!.players.every((p) => Number.isFinite(p.rating))).toBe(true)
+    }
   })
   it('an unreadable or old-version copy falls back to the fixtures', () => {
     const store = memoryStore()
