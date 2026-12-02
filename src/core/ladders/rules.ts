@@ -291,12 +291,13 @@ export function ladderOutcome(l: LadderSettings, players: readonly LadderEntry[]
       w.rating += (POINTS_PER_WIN * (100 - w.latePct)) / 100
     }
   }
-  const standings = [...rows.values()]
-    .map(({ streak: _s, ...r }) => r)
-    // Best first; ties: more wins, then fewer games.
-    .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.wins + a.losses - (b.wins + b.losses))
+  const standings = [...rows.values()].map(({ streak: _s, ...r }) => r).sort(byStanding)
   return { standings, played: done.length, upset }
 }
+
+/** Standings order: best rating first; ties: more wins, then fewer games. */
+export const byStanding = (a: { rating: number; wins: number; losses: number }, b: { rating: number; wins: number; losses: number }) =>
+  b.rating - a.rating || b.wins - a.wins || a.wins + a.losses - (b.wins + b.losses)
 
 /** Standings from the counted matches between active players: best first (ties: more wins, then fewer games). */
 export const ladderStandings = (l: LadderSettings, players: readonly LadderEntry[], matches: readonly LadderMatch[]) =>
