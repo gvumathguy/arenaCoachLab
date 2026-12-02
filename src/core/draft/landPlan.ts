@@ -107,11 +107,14 @@ export interface Build {
   short: number
 }
 
-/** The best 40-card build of a pool for a land count: two colors, the top spells, basics split by symbols. */
-export function suggestBuild(pool: PoolCard[], lands: number, quality?: (c: PoolCard) => number): Build {
+/**
+ * The best 40-card build of a pool for a land count: two colors, the top spells, basics split by symbols.
+ * `colors` (your counted colours) replaces the pool's main colors when given and not empty.
+ */
+export function suggestBuild(pool: PoolCard[], lands: number, quality?: (c: PoolCard) => number, colors?: ManaColor[]): Build {
   const n = clampLands(lands)
   const needed = spellSlots(n)
-  const colors = mainColors(pool)
+  if (!colors?.length) colors = mainColors(pool)
   const playable = pool.filter((c) => c.type !== 'land' && c.colors.every((x) => colors.includes(x)))
   const spells = [...playable].sort((a, b) => buildScore(b, n, quality) - buildScore(a, n, quality) || (a.manaValue ?? 0) - (b.manaValue ?? 0)).slice(0, needed)
   spells.sort((a, b) => (a.manaValue ?? 0) - (b.manaValue ?? 0) || a.name.localeCompare(b.name))
