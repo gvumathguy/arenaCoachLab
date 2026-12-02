@@ -1,0 +1,120 @@
+/* Draft pop-up mockups: the Document Picture-in-Picture window, the placeholder game scene, the page. */
+@import url('../_shared/app.css');
+
+/* ---------- Page ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 28px var(--gutter) 0; }
+.page h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.page h2 { font-size: 22px; letter-spacing: -.01em; margin: 44px 0 6px; }
+.page .lede { color: var(--ink-muted); max-width: 72ch; margin: 0 0 8px; font-size: 16px; }
+.page .note { color: var(--ink-muted); font-size: 14px; max-width: 72ch; margin: 0 0 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.row figure { margin: 0; display: grid; gap: 8px; }
+.row figcaption { font-size: 13px; color: var(--ink-muted); }
+.replay { border: 1px solid var(--line-strong); background: transparent; border-radius: 999px; padding: 5px 14px; font-size: 13px; color: var(--ink-muted); cursor: pointer; }
+.scenewrap { width: 100%; overflow: hidden; border-radius: 12px; border: 1px solid var(--card-edge); }
+.scenewrap > .scene { transform-origin: 0 0; }
+.motion { font-size: 14px; color: var(--ink-muted); max-width: 80ch; padding-left: 18px; }
+.motion li { margin: 4px 0; }
+
+/* ---------- The browser's PiP window (the bar is the browser's own; drawn here as a neutral placeholder) ---------- */
+.win { display: inline-block; border-radius: 9px; overflow: hidden; border: 1px solid rgb(255 255 255 / .16); box-shadow: 0 24px 60px -18px rgb(0 0 0 / .75), 0 2px 6px rgb(0 0 0 / .4); background: var(--bg-raise); }
+.winbar { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; background: #2a2d32; color: #c5c8cc; font: 11px/1 system-ui, sans-serif; }
+.winbar .origin { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.winbar .wbtn { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; }
+.winbar svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.4; }
+[data-theme='light'] .winbar { background: #dfe1e4; color: #3a3d42; }
+
+/* The page inside the window: the size the user resizes to */
+.pip { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-raise); color: var(--ink); font: 14px/1.4 var(--font-text); }
+.pip--l { width: 360px; height: 560px; }
+.pip--s { width: 300px; height: 420px; }
+.pip--xs { width: 300px; height: 240px; }
+.pip button { font: inherit; cursor: pointer; }
+.pip .pad { padding: 12px 14px; }
+.pip--s .pad, .pip--xs .pad { padding: 10px 12px; }
+
+/* Header: where we are and the live label */
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.where { font: 600 14px/1.2 var(--font-text); }
+.where .num { font-weight: 500; }
+.live { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--font-mono); color: var(--petrol-text); white-space: nowrap; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--petrol-text); animation: pulse 2s var(--ease-out) infinite; }
+.live--still i { animation: none; background: var(--ink-faint); }
+.live--still { color: var(--ink-muted); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--petrol-text) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+
+/* New pack: a petrol line sweeps across the top and a chip says so (petrol = live; brass stays on the top pick) */
+.newline { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--petrol-text); transform-origin: 0 50%; animation: sweep 420ms var(--ease-out) both; }
+@keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.chip-new { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--petrol-text) 60%, transparent); color: var(--petrol-text); font: 500 11px/1.4 var(--font-mono); white-space: nowrap; }
+.enter { animation: enter 240ms var(--ease-out) both; }
+.enter-2 { animation-delay: 40ms; } .enter-3 { animation-delay: 80ms; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Shared pieces */
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pip .pipdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); }
+.pipdot--W { background: var(--mana-w); } .pipdot--U { background: var(--mana-u); } .pipdot--B { background: var(--mana-b); } .pipdot--R { background: var(--mana-r); } .pipdot--G { background: var(--mana-g); } .pipdot--C { background: var(--mana-c); }
+.meta { font-size: 12px; color: var(--ink-muted); }
+.mono { font-family: var(--font-mono); }
+.grade { font: 700 20px/1 var(--font-display); letter-spacing: -.01em; }
+.grade--top { color: var(--brass); }
+.pct { font: 12px/1 var(--font-mono); color: var(--ink-muted); }
+.ph { flex: none; border-radius: 5px; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, color-mix(in srgb, var(--surface-2) 70%, var(--bg-raise)) 6px 12px); border: 1px solid var(--line-strong); display: grid; place-items: center; font: 11px var(--font-mono); color: var(--ink-faint); }
+.fit { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+.fit::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--petrol-text); }
+.fit--off::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
+.fit--on { color: var(--petrol-text); }
+.more { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 1px solid var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; color: var(--ink-muted); font-size: 13px; }
+.more svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.sub { font: 600 13px/1.2 var(--font-text); color: var(--ink-muted); margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+.sub .mono { font-weight: 400; font-size: 11px; }
+
+/* Colour lane (WUBRG as deck identity) and curve */
+.lane { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); flex: 1; }
+.lane i { display: block; }
+.lanerow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); }
+.lanerow .mono { font-size: 11px; white-space: nowrap; }
+.curve { display: flex; gap: 3px; align-items: flex-end; height: 34px; }
+.curve div { flex: 1; display: grid; justify-items: center; align-content: end; gap: 2px; height: 100%; }
+.curve b { width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; display: block; }
+.curve small { font: 11px/1 var(--font-mono); color: var(--ink-muted); }
+
+/* Footer: credit always visible */
+.foot { margin-top: auto; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.credit { font-size: 11px; line-height: 1.4; color: var(--ink-muted); margin: 0; }
+.credit a { color: var(--petrol-text); }
+
+/* Free-plan lock */
+.lock { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+.lock h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; line-height: 1.25; }
+.lock h3 svg { width: 16px; height: 16px; flex: none; stroke: var(--ink-muted); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lock p { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.lock a { font-size: 13px; color: var(--petrol-text); }
+.tag-pro { font: 500 11px/1 var(--font-mono); padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--ink-muted); }
+
+/* Land plan */
+.split { display: flex; height: 24px; border-radius: 6px; overflow: hidden; font: 500 11px/1 var(--font-mono); }
+.split div { display: grid; place-items: center; white-space: nowrap; }
+.landctl { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.landctl button { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.btn-brass { border: 0; border-radius: 9px; padding: 9px 14px; background: var(--brass); color: var(--on-brass); font-weight: 650; font-size: 14px; }
+.okmsg { font-size: 12px; color: var(--ink-muted); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--petrol-text); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Placeholder game scene: abstract, no game interface imitated ---------- */
+.scene { position: relative; width: 1440px; height: 810px; overflow: hidden; background: radial-gradient(1200px 700px at 40% 45%, #2a313b 0%, #171b21 60%, #0e1014 100%); }
+.scene .card { position: absolute; width: 112px; height: 156px; border-radius: 7px; background: linear-gradient(180deg, #4a515b, #3a4049); border: 1px solid rgb(255 255 255 / .08); }
+.scene .slab { position: absolute; border-radius: 6px; background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .06); }
+.scene .tag { position: absolute; font: 12px var(--font-mono); color: #8d949d; }
+.scene .win { position: absolute; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live i { animation: none; }
+  .newline, .enter { animation: none; }
+}
+@media (max-width: 560px) { .page h1 { font-size: 26px; } .row { gap: 20px; } }
+
+/* Shot mode: just one frame or the scene, no page around it */
+body.only { background: #0d0f12; min-height: 0; }
+body.only .win { box-shadow: none; border-radius: 0; border: 0; }
