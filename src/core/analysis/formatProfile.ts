@@ -1,6 +1,7 @@
 import { colorLabel, sortColors } from '../mana'
 import { MANA_ORDER, gameLength, type Deck, type ManaColor, type MatchResult } from '../models'
 import { avg, byDate, groupMatches, matchWon, rate, won } from './util'
+import { record, winRate } from '../stats'
 
 export interface Split {
   games: number
@@ -11,10 +12,14 @@ export interface Split {
 export interface FormatProfile {
   games: number
   matches: number
+  /** Match wins and losses (a Bo3 counts once), as the old app and Arena count them. */
   wins: number
   losses: number
+  /** Match win rate (same as `matchWinRate`). */
   winRate: number | null
   matchWinRate: number | null
+  /** Games won, of every game played. */
+  gameWinRate: number | null
   bo1: Split
   /** Bo3 counted per match. */
   bo3: Split
@@ -46,7 +51,7 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
   const sorted = [...games].sort(byDate)
   const matches = groupMatches(games)
   const bo3 = matches.filter((m) => (m[0].bo ?? 'Bo1') === 'Bo3')
-  const wins = games.filter(won).length
+  const r = record(games)
   const deckOf = new Map(decks.map((d) => [d.id, d]))
 
   const colorGames = new Map<ManaColor | 'C', number>()
@@ -73,9 +78,10 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
   return {
     games: games.length,
     matches: matches.length,
-    wins,
-    losses: games.length - wins - games.filter((g) => g.draw).length,
-    winRate: rate(games, won),
+    wins: r.wins,
+    losses: r.losses,
+    winRate: winRate(games),
+    gameWinRate: rate(games, won),
     matchWinRate: matches.length ? matches.filter(matchWon).length / matches.length : null,
     bo1: split(games.filter((g) => (g.bo ?? 'Bo1') === 'Bo1')),
     bo3: { games: bo3.length, winRate: bo3.length ? bo3.filter(matchWon).length / bo3.length : null },

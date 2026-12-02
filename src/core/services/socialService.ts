@@ -1,5 +1,5 @@
 import type { Deck, ManaColor, MatchResult } from '../models'
-import { visibleDecks, winRate } from '../stats'
+import { record, visibleDecks, winRate } from '../stats'
 import { Listeners } from './listeners'
 
 // ---- Ready to play -----------------------------------------------------------
@@ -150,17 +150,16 @@ export class LocalShareService implements ShareService {
   publish(decks: readonly Deck[], matches: readonly MatchResult[]) {
     const s = this.value
     if (!s.enabled || !s.shareId) return
-    const wins = matches.filter((m) => m.won).length
+    const all = record(matches)
     const p: PublicProfile = {
       shareId: s.shareId,
       displayName: s.displayName.trim() || 'Arena player',
       updatedAt: new Date().toISOString(),
-      record: s.showRecord ? { wins, losses: matches.length - wins, winRate: winRate(matches), games: matches.length } : undefined,
+      record: s.showRecord ? { ...all, winRate: winRate(matches), games: matches.length } : undefined,
       decks: s.showDecks
         ? visibleDecks(decks).map((d) => {
-            const ms = matches.filter((m) => m.deckId === d.id)
-            const w = ms.filter((m) => m.won).length
-            return { name: d.name, format: d.format, colors: d.colors, wins: w, losses: ms.length - w }
+            const r = record(matches.filter((m) => m.deckId === d.id))
+            return { name: d.name, format: d.format, colors: d.colors, ...r }
           }).filter((d) => d.wins + d.losses > 0).sort((a, b) => b.wins + b.losses - (a.wins + a.losses)).slice(0, 12)
         : undefined,
     }

@@ -15,6 +15,8 @@ app.html#/app/analysis/sideboard
 app.html#/app/coach
 app.html#/app/constructed
 app.html#/app/constructed/Historic
+app.html#/app/constructed/Pioneer
+app.html#/app/constructed/Standard
 app.html#/app/limited
 app.html#/app/limited/run-1
 app.html#/app/brawl
