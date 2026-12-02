@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ImportOldApp } from '../sync/ImportOldApp'
 import { ConnectLog } from '../sync/ConnectLog'
+import { SyncedFromPanel } from '../sync/SyncedFromPanel'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
 import { enableDraftNotifications } from '../draftPrompt/DraftPrompt'
@@ -90,6 +91,8 @@ export function SettingsPage() {
         )}
       </div>
 
+      <SyncedFromPanel />
+
       <div className="panel-card" id="plan">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
@@ -117,6 +120,7 @@ export function SettingsPage() {
         <h2 className="panel-card__h">Support and community</h2>
         <SupportChat />
         <div className="settings__row">
+          <Link className="chip chip--sm" to="/app/tutorial">Show setup tutorial</Link>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open your email app to write to support')}>Email support</button>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open the Arena Coach Discord')}>Join the Discord</button>
         </div>

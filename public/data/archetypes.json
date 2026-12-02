@@ -20,7 +20,13 @@
      "Kaito, Bane of Nightmares",
      "Requiting Hex",
      "Shoot the Sheriff",
-     "Spell Snare"
+     "Spell Snare",
+     "Spyglass Siren",
+     "The Wondrous Wasp",
+     "We Say Thee Nay!",
+     "Strategic Betrayal",
+     "Tishana's Tidebinder",
+     "Wan Shi Tong, Librarian"
     ],
     "from": "ST"
    },
@@ -41,7 +47,13 @@
      "Obsessive Pursuit",
      "The Sackville-Bagginses",
      "Torch the Tower",
-     "Umbral Collar Zealot"
+     "Umbral Collar Zealot",
+     "Wolverine, Fierce Fighter",
+     "Bitter Triumph",
+     "Smaug the Magnificent",
+     "The Ooze",
+     "Magda, the Hoardmaster",
+     "The Misty Mountains Cold"
     ],
     "from": "ST"
    },
@@ -59,7 +71,13 @@
      "Mightform Harmonizer",
      "Sapling Nursery",
      "Sazh's Chocobo",
-     "Esper Origins"
+     "Esper Origins",
+     "Carnivorous Cultivator",
+     "Dr. Leonard \"Bones\" McCoy",
+     "Meltstrider's Resolve",
+     "Mossborn Hydra",
+     "Royal Treatment",
+     "Surrak, Elusive Hunter"
     ],
     "from": "ST"
    },
@@ -79,7 +97,15 @@
      "Deceit",
      "Emeritus of Ideation",
      "Seasoned Cryomancer",
-     "Strategic Betrayal"
+     "Strategic Betrayal",
+     "Superior Spider-Man",
+     "Uldaros Theorix",
+     "Georgiou, Terran Emperor",
+     "Ni'Var Science Academy",
+     "Overlord of the Balemurk",
+     "Salt Vampire",
+     "Spell Snare",
+     "The Unicomplex"
     ],
     "from": "ST"
    },
@@ -99,7 +125,11 @@
      "Get Lost",
      "Jace's Machinations",
      "No More Lies",
-     "Pinnacle Starcage"
+     "Pinnacle Starcage",
+     "Seam Rip",
+     "Spell Snare",
+     "The Theorist, Jace Beleren",
+     "Erode"
     ],
     "from": "ST"
    },
@@ -115,7 +145,14 @@
      "Erode",
      "The Naked Time",
      "Torch the Tower",
-     "Voice of Victory"
+     "Voice of Victory",
+     "Guiding Hydra",
+     "Haliya, Guided by Light",
+     "Momo, Friendly Flier",
+     "Nurturing Pixie",
+     "Sage of the Skies",
+     "Stadium Headliner",
+     "Starfield Shepherd"
     ],
     "from": "ST"
    },
@@ -135,7 +172,14 @@
      "Eddymurk Crab",
      "Get Out",
      "Hearth Elemental",
-     "Opt"
+     "Opt",
+     "Sear",
+     "Sleight of Hand",
+     "Sunderflock",
+     "Anthropological Mission",
+     "Impractical Joke",
+     "Spell Pierce",
+     "Winternight Stories"
     ],
     "from": "ST"
    },
@@ -155,7 +199,13 @@
      "Practiced Offense",
      "Quantum Riddler",
      "Sage of the Skies",
-     "Springleaf Drum"
+     "Springleaf Drum",
+     "Starfield Shepherd",
+     "Steamcore Scholar",
+     "The Wondrous Wasp",
+     "Get Lost",
+     "Seam Rip",
+     "Erode"
     ],
     "from": "ST"
    },
@@ -177,7 +227,12 @@
      "Inevitable Defeat",
      "Jeskai Revelation",
      "No More Lies",
-     "Sear"
+     "Sear",
+     "Spell Snare",
+     "Stock Up",
+     "Tablet of Discovery",
+     "Together as One",
+     "Twinned Vision"
     ],
     "from": "ST"
    },
@@ -197,7 +252,13 @@
      "Erode",
      "Federation Outpost",
      "Haliya, Guided by Light",
-     "Hinterland Sanctifier"
+     "Hinterland Sanctifier",
+     "Liliana the Faultless",
+     "Lunar Convocation",
+     "Moseo, Vein's New Dean",
+     "Salt Vampire",
+     "Starscape Cleric",
+     "Curious Farm Animals"
     ],
     "from": "ST"
    },
@@ -217,7 +278,9 @@
      "Ouroboroid",
      "Pawpatch Recruit",
      "Practiced Offense",
-     "Surrak, Elusive Hunter"
+     "Surrak, Elusive Hunter",
+     "Vigorbloom Charm",
+     "Ambitious Augmenter"
     ],
     "from": "ST"
    },
@@ -236,7 +299,13 @@
      "Secret Identity",
      "Sleight of Hand",
      "Slickshot Show-Off",
-     "Wild Ride"
+     "Wild Ride",
+     "Ancestral Anger",
+     "Balmor, Battlemage Captain",
+     "Callous Sell-Sword",
+     "Drake Hatcher",
+     "Full Bore",
+     "Into the Flood Maw"
     ],
     "from": "ST"
    },
@@ -257,7 +326,12 @@
      "Awaken the Honored Dead",
      "Bringer of the Last Gift",
      "Formidable Speaker",
-     "Oblivious Bookworm"
+     "Oblivious Bookworm",
+     "Overlord of the Balemurk",
+     "Town Greeter",
+     "Wistfulness",
+     "Analyze the Pollen",
+     "Terror of the Peaks"
     ],
     "from": "ST"
    },
@@ -277,7 +351,40 @@
      "Dark Matter Manipulator",
      "Darklight Phoenix",
      "Eddie Brock",
-     "Fanatical Firebrand"
+     "Fanatical Firebrand",
+     "Iron-Shield Elf",
+     "Masked Meower",
+     "Moonshadow",
+     "Quag Feast",
+     "Requiting Hex",
+     "Stir Up Trouble"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Jeskai Control",
+    "colors": [
+     "W",
+     "U",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Abandon Attachments",
+     "Accumulate Wisdom",
+     "Anthropological Mission",
+     "Combustion Technique",
+     "Cryogen Relic",
+     "Firebending Lesson",
+     "Geist of Saint Thalia",
+     "It'll Quench Ya!",
+     "Jeskai Revelation",
+     "Pinnacle Starcage",
+     "Stock Up",
+     "Tablet of Discovery",
+     "The Mind Stone",
+     "United Battlefront"
     ],
     "from": "ST"
    },
@@ -297,7 +404,14 @@
      "Simulacrum Shaper",
      "Vraska, the Cutting Glare",
      "Witherbloom Charm",
-     "Bitter Triumph"
+     "Bitter Triumph",
+     "Deadly Cover-Up",
+     "Duress",
+     "Environmental Scientist",
+     "Garruk, Veiled Butcher",
+     "Mosswood Dreadknight",
+     "Ral Zarek, Guest Lecturer",
+     "U.S.S. Discovery, at Black Alert"
     ],
     "from": "ST"
    },
@@ -317,7 +431,10 @@
      "Iron-Shield Elf",
      "Moonshadow",
      "Practiced Offense",
-     "Dark Matter Manipulator"
+     "Dark Matter Manipulator",
+     "Hardened Academic",
+     "Marauding Mako",
+     "Masked Meower"
     ],
     "from": "ST"
    },
@@ -337,7 +454,11 @@
      "Spell Snare",
      "Stock Up",
      "Winternight Stories",
-     "Formidable Speaker"
+     "Formidable Speaker",
+     "Bounce Off",
+     "Consult the Star Charts",
+     "Into the Flood Maw",
+     "Spell Pierce"
     ],
     "from": "ST"
    },
@@ -356,7 +477,10 @@
      "Nova Hellkite",
      "Quark's Bar",
      "Stadium Headliner",
-     "Sunspine Lynx"
+     "Sunspine Lynx",
+     "The Naked Time",
+     "Master of Barbs",
+     "Samut, Hazoret's Champion"
     ],
     "from": "ST"
    },
@@ -375,7 +499,10 @@
      "Nighthowl Pursuer",
      "Requiting Hex",
      "Sunset Saboteur",
-     "Gollum, Riddle Master"
+     "Gollum, Riddle Master",
+     "Iridescent Vinelasher",
+     "Lich's Relic",
+     "Bitter Triumph"
     ],
     "from": "ST"
    },
@@ -396,7 +523,11 @@
      "Llanowar Elves",
      "Outcaster Trailblazer",
      "Temur Battlecrier",
-     "Torch the Tower"
+     "Torch the Tower",
+     "Michelangelo's Technique",
+     "Quantum Riddler",
+     "Spider Manifestation",
+     "Thor, God of Thunder"
     ],
     "from": "ST"
    },
@@ -416,7 +547,11 @@
      "Meltstrider's Resolve",
      "Mightform Harmonizer",
      "Sazh's Chocobo",
-     "Shared Roots"
+     "Shared Roots",
+     "Esper Origins",
+     "Mossborn Hydra",
+     "Repulsive Mutation",
+     "Sapling Nursery"
     ],
     "from": "ST"
    },
@@ -437,7 +572,12 @@
      "Guiding Hydra",
      "Likeness Looter",
      "Mabel, Bitter Recluse",
-     "Mockingbird"
+     "Mockingbird",
+     "Moonshadow",
+     "Nurturing Pixie",
+     "Overlord of the Balemurk",
+     "Practiced Offense",
+     "Starfield Shepherd"
     ],
     "from": "ST"
    },
@@ -454,7 +594,19 @@
      "Bitter Triumph",
      "Requiting Hex",
      "Sear",
-     "Thor, God of Thunder"
+     "Thor, God of Thunder",
+     "Ajani Unrelenting",
+     "Ashling, Rekindled",
+     "Avengers Disassembled",
+     "Consult the Star Charts",
+     "Deadly Cover-Up",
+     "Duress",
+     "Fin Fang Foom",
+     "Flashback",
+     "Ill-Timed Explosion",
+     "Marang River Regent",
+     "Price of Freedom",
+     "Q, Stacking the Deck"
     ],
     "from": "ST"
    },
@@ -475,7 +627,13 @@
      "Erode",
      "Haliya, Guided by Light",
      "Liliana the Faultless",
-     "Lunar Convocation"
+     "Lunar Convocation",
+     "Moseo, Vein's New Dean",
+     "Starscape Cleric",
+     "Vigorbloom Charm",
+     "Virulent Emissary",
+     "Essence Channeler",
+     "Voice of Victory"
     ],
     "from": "ST"
    },
@@ -496,7 +654,12 @@
      "Emeritus of Ideation",
      "Overlord of the Balemurk",
      "Requiting Hex",
-     "Seasoned Cryomancer"
+     "Seasoned Cryomancer",
+     "Superior Spider-Man",
+     "Uldaros Theorix",
+     "Winternight Stories",
+     "Q, Stacking the Deck",
+     "The Theorist, Jace Beleren"
     ],
     "from": "ST"
    },
@@ -511,7 +674,40 @@
     "cards": [
      "Bitter Triumph",
      "Overlord of the Balemurk",
-     "Requiting Hex"
+     "Requiting Hex",
+     "Dark Matter Manipulator",
+     "Deadly Cover-Up",
+     "Emeritus of Abundance",
+     "Esper Origins",
+     "Hollow Marauder",
+     "Huskburster Swarm",
+     "Llanowar Elves",
+     "Professor Dellian Fel",
+     "Rubblebelt Maverick",
+     "Tarmogoyf",
+     "Town Greeter"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Gruul Aggro",
+    "colors": [
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bushwhack",
+     "Break Out",
+     "Fear of Missing Out",
+     "Keen-Eyed Curator",
+     "Overprotect",
+     "Patchwork Beastie",
+     "Rapid Rescue",
+     "Tersa Lightshatter",
+     "Violent Urge",
+     "Wildfire Wickerfolk"
     ],
     "from": "ST"
    },
@@ -531,7 +727,16 @@
      "Deceit",
      "Requiting Hex",
      "Superior Spider-Man",
-     "Uldaros Theorix"
+     "Uldaros Theorix",
+     "Ancient Cornucopia",
+     "Duress",
+     "Fangkeeper's Familiar",
+     "Glarb, Calamity's Augur",
+     "Intimidation Tactics",
+     "Professor Dellian Fel",
+     "Rakshasa's Bargain",
+     "Shoot the Sheriff",
+     "Spell Snare"
     ],
     "from": "ST"
    },
@@ -548,7 +753,15 @@
      "Erode",
      "Chandra, Torch of Defiance",
      "Get Lost",
-     "Gideon's Memorial"
+     "Gideon's Memorial",
+     "Ajani Unrelenting",
+     "Ajani, Outland Chaperone",
+     "Caretaker's Talent",
+     "Day of Judgment",
+     "Lightning Helix",
+     "Solitary Cell",
+     "Voice of Victory",
+     "Way of the Pyromancer"
     ],
     "from": "ST"
    }
@@ -570,7 +783,11 @@
      "Graveyard Trespasser",
      "Professor Dellian Fel",
      "Sheoldred, the Apocalypse",
-     "Thoughtseize"
+     "Thoughtseize",
+     "Unholy Annex // Ritual Chamber",
+     "Culling Ritual",
+     "Duress",
+     "Salt Vampire"
     ],
     "from": "PI"
    },
@@ -589,7 +806,12 @@
      "Monastery Swiftspear",
      "Monstrous Rage",
      "Pompous Battlemage",
-     "Sleight of Hand"
+     "Sleight of Hand",
+     "Burst Lightning",
+     "Emberheart Challenger",
+     "Flow State",
+     "Reckless Rage",
+     "Screaming Nemesis"
     ],
     "from": "PI"
    },
@@ -609,7 +831,11 @@
      "Flow State",
      "Mox Amber",
      "Sleight of Hand",
-     "Stormchaser's Talent"
+     "Stormchaser's Talent",
+     "Vivi Ornitier",
+     "Wild Ride",
+     "This Town Ain't Big Enough",
+     "Torch the Tower"
     ],
     "from": "PI"
    },
@@ -628,7 +854,10 @@
      "Emberheart Challenger",
      "Monstrous Rage",
      "Screaming Nemesis",
-     "Soul-Scar Mage"
+     "Soul-Scar Mage",
+     "Pompous Battlemage",
+     "Slickshot Show-Off",
+     "Sunspine Lynx"
     ],
     "from": "PI"
    },
@@ -647,7 +876,11 @@
      "Invasion of Ixalan",
      "Kiora, Behemoth Beckoner",
      "Llanowar Elves",
-     "Oath of Nissa"
+     "Oath of Nissa",
+     "Old-Growth Troll",
+     "Outcaster Trailblazer",
+     "Storm the Festival",
+     "Ulvenwald Oddity"
     ],
     "from": "PI"
    },
@@ -668,7 +901,10 @@
      "Lively Dirge",
      "Shambling Ghast",
      "The Sackville-Bagginses",
-     "Voldaren Epicure"
+     "Voldaren Epicure",
+     "Mayhem Devil",
+     "Shrapnel Blast",
+     "Springleaf Drum"
     ],
     "from": "PI"
    },
@@ -688,7 +924,11 @@
      "Elvish Mystic",
      "Enduring Innocence",
      "Llanowar Elves",
-     "Ouroboroid"
+     "Ouroboroid",
+     "Professor of Symbology",
+     "Skyclave Apparition",
+     "Thalia, Guardian of Thraben",
+     "March of Otherworldly Light"
     ],
     "from": "PI"
    },
@@ -709,7 +949,15 @@
      "Consult the Star Charts",
      "Raph & Mikey, Troublemakers",
      "Torch the Tower",
-     "Valgavoth, Terror Eater"
+     "Valgavoth, Terror Eater",
+     "Deduce",
+     "Fable of the Mirror-Breaker",
+     "Fiery Impulse",
+     "Flashback",
+     "Make Disappear",
+     "Prismari Command",
+     "Spell Pierce",
+     "The Theorist, Jace Beleren"
     ],
     "from": "PI"
    },
@@ -717,14 +965,28 @@
     "name": "Greasefang Parhelion",
     "colors": [
      "W",
-     "B"
+     "B",
+     "G"
     ],
     "style": "Combo",
     "group": "Combo",
     "cards": [
      "Greasefang, Okiba Boss",
      "Parhelion II",
-     "Thoughtseize"
+     "Thoughtseize",
+     "Bitter Triumph",
+     "Collective Brutality",
+     "Emptiness",
+     "Esika's Chariot",
+     "Fatal Push",
+     "Fleeting Spirit",
+     "Formidable Speaker",
+     "Guardian of New Benalia",
+     "Iron-Shield Elf",
+     "Jennifer Walters",
+     "Lively Dirge",
+     "Monument to Endurance",
+     "Professor of Symbology"
     ],
     "from": "PI"
    },
@@ -743,7 +1005,12 @@
      "Q Continuum",
      "Scapeshift",
      "Spelunking",
-     "Temporal Anomaly"
+     "Temporal Anomaly",
+     "Warp Speed",
+     "Quark's Bar",
+     "Something Worth Saving",
+     "Thassa's Oracle",
+     "Earth, Sector 001"
     ],
     "from": "PI"
    },
@@ -761,7 +1028,33 @@
      "Kaito, Bane of Nightmares",
      "Mockingbird",
      "Moon-Circuit Hacker",
-     "Thoughtseize"
+     "Thoughtseize",
+     "Biting-Palm Ninja",
+     "Bitter Triumph",
+     "Brazen Borrower",
+     "Faerie Miscreant",
+     "Floodpits Drowner",
+     "Ornithopter",
+     "Satoru, the Infiltrator",
+     "Seasoned Cryomancer",
+     "Sheoldred, the Apocalypse",
+     "Silver-Fur Master"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Boros Aggro",
+    "colors": [
+     "W",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bofur, Reliable Guardian",
+     "Kili the Resourceful",
+     "Monastery Swiftspear",
+     "Monstrous Rage"
     ],
     "from": "PI"
    },
@@ -781,7 +1074,13 @@
      "No More Lies",
      "Supreme Verdict",
      "Teferi, Hero of Dominaria",
-     "The Theorist, Jace Beleren"
+     "The Theorist, Jace Beleren",
+     "The Wandering Emperor",
+     "Beza, the Bounding Spring",
+     "Change the Equation",
+     "Temporary Lockdown",
+     "Emeritus of Ideation",
+     "Omen of the Sea"
     ],
     "from": "PI"
    },
@@ -802,7 +1101,13 @@
      "Firebending Lesson",
      "Gran-Gran",
      "It'll Quench Ya!",
-     "Jeskai Revelation"
+     "Jeskai Revelation",
+     "Tablet of Discovery",
+     "Thor, God of Thunder",
+     "Iroh's Demonstration",
+     "Pop Quiz",
+     "Questing Druid",
+     "Stock Up"
     ],
     "from": "PI"
    },
@@ -822,7 +1127,34 @@
      "Fatal Push",
      "Flow State",
      "Sleight of Hand",
-     "Spell Pierce"
+     "Spell Pierce",
+     "Stormchaser's Talent",
+     "The Theorist, Jace Beleren",
+     "Thoughtseize",
+     "Spell Snare"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Azorius Tempo / Spirit Aggro",
+    "colors": [
+     "W",
+     "U"
+    ],
+    "style": "Tempo",
+    "group": "Aggro",
+    "cards": [
+     "Sheltered by Ghosts",
+     "Brazen Borrower",
+     "Curious Obsession",
+     "Enduring Curiosity",
+     "Geistlight Snare",
+     "Mausoleum Wanderer",
+     "Rattlechains",
+     "Seam Rip",
+     "Spectral Sailor",
+     "Spell Queller",
+     "Supreme Phantom"
     ],
     "from": "PI"
    },
@@ -841,7 +1173,14 @@
      "Brave the Elements",
      "Coppercoat Vanguard",
      "Dauntless Bodyguard",
-     "Erode"
+     "Erode",
+     "Extraction Specialist",
+     "Kytheon, Hero of Akros",
+     "Recruitment Officer",
+     "Thalia, Guardian of Thraben",
+     "Thalia's Lieutenant",
+     "Deanna Troi, Psychic Counsel",
+     "The Queen of Dale"
     ],
     "from": "PI"
    },
@@ -861,7 +1200,15 @@
      "Lightning Axe",
      "Opt",
      "Picklock Prankster",
-     "Proft's Eidetic Memory"
+     "Proft's Eidetic Memory",
+     "Treasure Cruise",
+     "Into the Flood Maw",
+     "Sleight of Hand",
+     "Brazen Borrower",
+     "Galvanic Iteration",
+     "Prismari Charm",
+     "Spikefield Hazard",
+     "Temporal Trespass"
     ],
     "from": "PI"
    },
@@ -880,7 +1227,14 @@
      "Dark Matter Manipulator",
      "Fatal Push",
      "Liliana the Repentant",
-     "Overlord of the Balemurk"
+     "Overlord of the Balemurk",
+     "Ral Zarek, Guest Lecturer",
+     "Requiting Hex",
+     "Stitcher's Supplier",
+     "The Soul Stone",
+     "Thoughtseize",
+     "Gifted Aetherborn",
+     "Gray Merchant of Asphodel"
     ],
     "from": "PI"
    },
@@ -900,7 +1254,10 @@
      "Eyetwitch",
      "Fable of the Mirror-Breaker",
      "Fatal Push",
-     "Mayhem Devil"
+     "Mayhem Devil",
+     "The Sackville-Bagginses",
+     "Witch's Oven",
+     "Scavenger's Talent"
     ],
     "from": "PI"
    },
@@ -920,7 +1277,14 @@
      "Bonecrusher Giant",
      "Duress",
      "Fable of the Mirror-Breaker",
-     "Fear of Missing Out"
+     "Fear of Missing Out",
+     "Go for the Throat",
+     "Graveyard Trespasser",
+     "Kroxa, Titan of Death's Hunger",
+     "Liliana of the Veil",
+     "Sheoldred, the Apocalypse",
+     "Thoughtseize",
+     "Unholy Annex // Ritual Chamber"
     ],
     "from": "PI"
    },
@@ -939,7 +1303,8 @@
      "Invoke Despair",
      "Liliana of the Veil",
      "Sheoldred, the Apocalypse",
-     "Unholy Annex // Ritual Chamber"
+     "Unholy Annex // Ritual Chamber",
+     "Sheoldred's Edict"
     ],
     "from": "PI"
    },
@@ -962,7 +1327,15 @@
      "Arachne, Psionic Weaver",
      "Bruce Banner",
      "Cecil, Dark Knight",
-     "Haliya, Guided by Light"
+     "Haliya, Guided by Light",
+     "Honest Rutstein",
+     "Jhoira, Weatherlight Captain",
+     "Jirina, Dauntless General",
+     "Night Nurse, Healer of Heroes",
+     "Relic of Legends",
+     "Silk, Web Weaver",
+     "The Wondrous Wasp",
+     "Tony Stark"
     ],
     "from": "PI"
    },
@@ -982,14 +1355,49 @@
      "Elspeth, Storm Slayer",
      "Get Lost",
      "Graveyard Trespasser",
-     "Obsessive Pursuit"
+     "Obsessive Pursuit",
+     "Sanctum Lurker",
+     "Skyclave Apparition",
+     "The Ooze",
+     "The Queen of Dale",
+     "The Wandering Emperor",
+     "Unholy Annex // Ritual Chamber"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Gruul Aggro",
+    "colors": [
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Keen-Eyed Curator",
+     "Blossoming Defense",
+     "Break Out",
+     "Bushwhack",
+     "Elvish Mystic",
+     "Emrakul, the Exigent Doom",
+     "Fear of Missing Out",
+     "Fight Rigging",
+     "Inti, Seneschal of the Sun",
+     "Kiora, Behemoth Beckoner",
+     "Konstrari Charm",
+     "Llanowar Elves",
+     "Patchwork Beastie",
+     "Rapid Rescue",
+     "Reality Smasher",
+     "Ruby, Daring Tracker"
     ],
     "from": "PI"
    },
    {
     "name": "Humans",
     "colors": [
-     "W"
+     "W",
+     "B"
     ],
     "style": "Aggro",
     "group": "Aggro",
@@ -1001,7 +1409,15 @@
      "Extraction Specialist",
      "Kytheon, Hero of Akros",
      "Thalia, Guardian of Thraben",
-     "Thalia's Lieutenant"
+     "Thalia's Lieutenant",
+     "Cecil, Dark Knight",
+     "Dark Confidant",
+     "Erode",
+     "General Kudro of Drannith",
+     "Hopeful Initiate",
+     "Jirina, Dauntless General",
+     "Mox Amber",
+     "Recruitment Officer"
     ],
     "from": "PI"
    },
@@ -1022,7 +1438,14 @@
      "Duress",
      "Enter the Infinite",
      "Fatal Push",
-     "Jace's Machinations"
+     "Jace's Machinations",
+     "Kasmina, Enigma Sage",
+     "Mox Amber",
+     "Professor Dellian Fel",
+     "Quandrix Command",
+     "Thassa's Oracle",
+     "The Theorist, Jace Beleren",
+     "Thoughtseize"
     ],
     "from": "PI"
    },
@@ -1041,7 +1464,15 @@
      "Llanowar Elves",
      "Nature's Rhythm",
      "Ouroboroid",
-     "Slumbering Trudge"
+     "Slumbering Trudge",
+     "The Great Henge",
+     "Turntimber Symbiosis",
+     "Ulamog, the Ceaseless Hunger",
+     "Bramble Familiar",
+     "Elder Gargaroth",
+     "Fight Rigging",
+     "Formidable Speaker",
+     "Icetill Explorer"
     ],
     "from": "PI"
    },
@@ -1054,7 +1485,7 @@
      "R",
      "G"
     ],
-    "style": "Midrange",
+    "style": "Control",
     "group": "Control",
     "cards": [
      "Ancient Cornucopia",
@@ -1064,7 +1495,15 @@
      "Leyline Binding",
      "Niv-Mizzet Reborn",
      "Niv-Mizzet, Supreme",
-     "North Wind Avatar"
+     "North Wind Avatar",
+     "Omnath, Locus of Creation",
+     "Professor Dellian Fel",
+     "Supreme Verdict",
+     "Thor, God of Thunder",
+     "Up the Beanstalk",
+     "Vanishing Verse",
+     "Abrupt Decay",
+     "Carnivorous Cultivator"
     ],
     "from": "PI"
    }

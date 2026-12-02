@@ -32,14 +32,13 @@ passes, small changes skip the agents, clean up branches and copies after every 
   (each agent's token count from its completion notice). Keep filling it in.
 
 ## Queue (from `docs/PARITY_AUDIT.md`; nothing here needs the owner)
-In progress when this was written (one branch each, builders in worktrees):
-- `claude/archetype-names`: opponent names and types everywhere; Sideboard tab bug.
-- `claude/sync-gaps`: sync on open, stuck folder, folder with no log yet, visible auto-sync
-  errors, tests for `BrowserLogSource`.
-- `claude/ladders-member`: Join/Ask/Leave/Cancel, Bo3 always 2-0 bug, confirm/dispute and mod
-  rulings, results from the Arena log.
-- `claude/real-runs-commanders`: Limited runs and Brawl commanders from real games, Brawl decks
-  reachable, Timeless/Other tabs, Brawl variants, streak by matches.
+Shipped 2026-12-02: #69 sync gaps, #70 opponent names, #71 ladders player side, #72 real runs and
+commanders (all live on arenacoach-lab and copied to `gvu-claude`).
+In progress (one branch each, builders in worktrees): `claude/ladders-organizer` (item 1 below),
+`claude/archetype-data` (16-card archetype lists), `claude/first-run` (item 2), `claude/page-filters`
+(item 3).
+Shipping is scripted: test, build, smoke at 360/1280, PR, merge pinned to the head, deploy, subtree
+pull (the steps under "Every merge"); keep a `lab-main` worktree on `origin/main` for deploys.
 
 Next, in this order:
 1. Ladders organizer side: all 16 settings and Edit ladder (live defaults: Bo3), start/pause/lock,

@@ -69,8 +69,15 @@ export function safetyCheck(text: string): 'ok' | 'refused' {
   return ABUSE.test(text) ? 'refused' : 'ok'
 }
 
-/** Strips control characters and caps length before display or storage. */
+/**
+ * Control characters; text-direction marks, overrides and isolates (a name
+ * must not reorder the words around it); zero-width characters (text must not
+ * hide inside other text). The joiners U+200C and U+200D are kept: emoji and several scripts need them.
+ */
+// eslint-disable-next-line no-control-regex, no-misleading-character-class
+const UNSAFE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g
+
+/** Strips those characters and caps length, before display or storage: the one cleaner for free text. */
 export function sanitize(text: string, max = 2000): string {
-  // eslint-disable-next-line no-control-regex
-  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, max)
+  return text.replace(UNSAFE, '').slice(0, max)
 }

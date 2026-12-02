@@ -4,6 +4,7 @@ import { nextSteps } from '../../core/analysis/advice'
 import { monthly, rolling } from '../../core/analysis/trends'
 import { useDataSource, useDecks, useMatches } from '../../core/services/appServices'
 import { PlayAGameFirst } from '../sync/FirstGames'
+import { FirstSyncSuccess } from '../sync/FirstSyncChecklist'
 import { DetailedLogsNotice } from '../sync/DetailedLogs'
 import { DeckGrid } from './DeckGrid'
 import { PageHeader } from '../../components/PageHeader'
@@ -15,7 +16,7 @@ import { KpiGrid } from './KpiGrid'
 import { FormatStrip } from './FormatStrip'
 import { NextSteps } from './NextSteps'
 import { StatTiles } from './StatTiles'
-import { SyncButton } from './SyncButton'
+import { SyncButton } from '../sync/SyncButton'
 import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
 import { AdSlot } from '../account/AdSlot'
@@ -68,6 +69,7 @@ export function Dashboard() {
       {/* The first-games panel already says "no games yet". */}
       <SyncProblemNote hide={firstGames ? ['empty'] : []} />
       <DetailedLogsNotice />
+      <FirstSyncSuccess />
       {firstGames ? <PlayAGameFirst /> : <>
       <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.dashboard.keys} count={matches.length} />
       {everyGame.length > 0 && matches.length === 0 ? <FilterEmpty /> : <>

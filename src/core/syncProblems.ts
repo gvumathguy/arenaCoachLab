@@ -5,7 +5,10 @@ import { sanitize } from './coachQuota'
  * sync_problem.dart). `still-stuck`: the folder was picked again and the
  * browser still didn't answer.
  */
-export type FolderProblem = 'stuck' | 'still-stuck' | 'no-log' | 'failed'
+export type FolderProblem = 'stuck' | 'still-stuck' | 'no-log' | 'failed' | 'denied'
+
+/** Once, after the browser's "Allow" box was answered with a plain Allow (live app's hint). */
+export const ALLOW_EVERY_VISIT_TIP = 'Tip: choose “Allow on every visit” and auto-sync keeps working next time.'
 
 /** Under every folder problem: nothing saved was lost. */
 export const GAMES_SAFE = 'Your games are safe: everything synced before is still here.'
@@ -32,6 +35,11 @@ export function syncProblemText(problem: FolderProblem, o: { folder?: string; ma
         title: 'No game log found',
         body: `Your log folder ${name} is connected, but there’s no Player.log in it yet. ${o.mac ? 'Check that Arena’s launch option ends in /Documents/MTGA Logs/Player.log, then quit Arena and start it again. ' : 'Make sure it’s Arena’s MTGA folder, then open Arena. '}Arena writes the log as soon as it starts.`,
       }
+    case 'denied':
+      return {
+        title: 'Couldn’t open your saved log location',
+        body: `Chrome is blocking your log folder ${name}, so asking again won’t help. Pick it again, and choose “Allow” when Chrome asks.`,
+      }
     case 'failed':
       return {
         title: 'Sync couldn’t read your log',
@@ -48,6 +56,7 @@ export function syncProblemText(problem: FolderProblem, o: { folder?: string; ma
 export function syncWarning(f: { folderState: 'ok' | 'no-log' | 'stuck' | null; problem?: string | null; autoError?: string | null; folder?: string }): string {
   if (f.folderState === 'stuck' || f.problem === 'stuck') return `Chrome isn’t answering about ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Press Sync for the fixes.`
   if (f.folderState === 'no-log' || f.problem === 'no-log') return `No Player.log in ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Open Arena so it writes one, or pick Arena’s log folder.`
+  if (f.problem === 'denied') return `Chrome has blocked ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Press Sync and pick the folder again.`
   if (f.problem === 'failed') return 'The last sync couldn’t read your log.'
   if (f.autoError) return `Auto-sync failed: ${sanitize(f.autoError, 120)}`
   return ''

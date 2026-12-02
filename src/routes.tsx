@@ -2,7 +2,8 @@ import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
-import { useDecks, useServices } from './core/services/appServices'
+import { useEffect } from 'react'
+import { useDataSource, useDecks, useServices, useSettings } from './core/services/appServices'
 import { visibleDecks } from './core/stats'
 import { NoDecks } from './features/decks/NoDecks'
 import { CoachPage } from './features/coach/CoachPage'
@@ -20,6 +21,7 @@ import { ExportPage } from './features/export/ExportPage'
 import { LadderPage } from './features/ladders/LadderPage'
 import { LaddersPage } from './features/ladders/LaddersPage'
 import { PlayerPage } from './features/ladders/PlayerPage'
+import { SeasonResultsPage } from './features/ladders/SeasonResultsPage'
 import { OverlayPage } from './features/overlay/OverlayPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { TutorialPage } from './features/tutorial/TutorialPage'
@@ -40,6 +42,7 @@ export function depthOf(pathname: string): number {
   if (section === 'coach') return 3
   if (section === 'matches') return 3
   if (section === 'ladders' && parts[3] === 'players') return 3
+  if (section === 'ladders' && parts[3] === 'results') return 3
   if (section === 'analysis' || section === 'constructed') return 1
   return parts[2] ? 2 : 1
 }
@@ -86,6 +89,10 @@ function LadderRoute() {
   const { ladderId = '' } = useParams()
   return useServices().ladders.get(ladderId) ? <LadderPage /> : <Navigate to="/app/ladders" replace />
 }
+function ResultsRoute() {
+  const { ladderId = '' } = useParams()
+  return useServices().ladders.get(ladderId) ? <SeasonResultsPage /> : <Navigate to="/app/ladders" replace />
+}
 function PlayerRoute() {
   const { ladderId = '', playerId = '' } = useParams()
   const { ladders } = useServices()
@@ -96,6 +103,18 @@ function PlayerRoute() {
 export function AppRoutes() {
   const location = useLocation()
   const dir = useFlowDirection(depthOf(location.pathname))
+  // First visit in this browser: the setup tutorial opens by itself, once (it marks itself shown).
+  // Only over the dashboard: a link to a match, a deck, a ladder or a shared profile opens what it names.
+  // Never for a player whose games are already in (they set up before the tutorial existed): the flag is just cleared.
+  const { settings, decks } = useServices()
+  const unseen = useSettings().showTutorial
+  const returning = useDataSource() === 'player' && decks.allMatches().length > 0
+  useEffect(() => {
+    if (unseen && returning) settings.set({ showTutorial: false })
+  }, [unseen, returning, settings])
+  if (unseen && !returning && location.pathname === '/app') {
+    return <AppShell><Navigate to="/app/tutorial" replace state={{ from: `${location.pathname}${location.search}` }} /></AppShell>
+  }
 
   return (
     <AppShell>
@@ -116,6 +135,7 @@ export function AppRoutes() {
           <Route path="/app/ladders" element={page(<LaddersPage />)} />
           <Route path="/app/ladders/:ladderId" element={page(<LadderRoute />)} />
           <Route path="/app/ladders/:ladderId/players/:playerId" element={page(<PlayerRoute />)} />
+          <Route path="/app/ladders/:ladderId/results" element={page(<ResultsRoute />)} />
           <Route path="/app/export" element={page(<ExportPage />)} />
           <Route path="/app/overlay" element={page(<OverlayPage />)} />
           <Route path="/app/settings" element={page(<SettingsPage />)} />
