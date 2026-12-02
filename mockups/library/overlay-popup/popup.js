@@ -159,14 +159,14 @@
       return `<div class="c-hd"><div class="c-pick"><b>${st.done ? 'Done' : `Pick ${st.pick}`}</b><span>${st.done ? '42 of 42' : `Pack ${st.pack} of 3`}</span></div><div class="c-right">${newChip(st)}${live(st.done)}</div></div>
         <div class="c-ticks" role="img" aria-label="Pick ${st.pick} of pack ${st.pack}">${ticks}</div>`
     },
-    tracker: (st, size) => `<div class="c-track"><div class="c-tl">${yoursLine(st, size)}${st.picks ? `<button class="c-pl">Your picks${ICON.right}</button>` : ''}</div><div class="c-lc">${lane(st)}${st.curve ? curve(st, 26) : ''}</div></div>`,
-    row: (c, i, st, tagged) => `<li class="c-row ${i === 0 ? 'c-row--top' : ''} enter enter-${Math.min(i + 1, 3)}"><span class="c-n mono">${i + 1}</span>${gradeEl(c, i === 0)}<div class="c-body"><p class="c-name">${esc(c.n)} ${pips(c.c)}</p>${i === 0 && c.why ? `<p class="meta">${esc(c.why)}</p>` : ''}</div>${tagged ? fitTag(c, st) : pct(c)}</li>`,
+    tracker: (st, size) => `<div class="c-track"><div class="c-tl">${yoursLine(st, size)}${st.picks ? `<button class="c-pl">Your picks${ICON.right}</button>` : ''}</div>${size === 'l' && st.curve ? `<div class="c-lc">${lane(st)}${curve(st, 26)}</div>` : lane(st)}</div>`,
+    row: (c, i, st, tagged, size) => `<li class="c-row ${i === 0 ? 'c-row--top' : ''} enter enter-${Math.min(i + 1, 3)}"><span class="c-n mono">${i + 1}</span>${gradeEl(c, i === 0)}<div class="c-body"><p class="c-name">${esc(c.n)} ${pips(c.c)}</p>${i === 0 && c.why && size === 'l' ? `<p class="meta">${esc(c.why)}</p>` : ''}</div>${tagged ? fitTag(c, st) : pct(c)}</li>`,
     pack(st, size) {
       const L = lists(st)
-      if (st.single) return `<section class="list"><h2 class="lh">Best cards <span class="mono">on card quality</span></h2><ol class="c-list">${L.overall.slice(0, size === 'l' ? 5 : 3).map((c, i) => C.row(c, i, st, false)).join('')}</ol></section>${more(L.total)}`
+      if (st.single) return `<section class="list"><h2 class="lh">Best cards <span class="mono">on card quality</span></h2><ol class="c-list">${L.overall.slice(0, size === 'l' ? 5 : 3).map((c, i) => C.row(c, i, st, false, size)).join('')}</ol></section>${more(L.total)}`
       const n = size === 'l' ? 3 : 2
-      return `<section class="list"><h2 class="lh">Best overall</h2><ol class="c-list">${L.overall.slice(0, n).map((c, i) => C.row(c, i, st, true)).join('')}</ol></section>
-        <section class="list list--yours"><h2 class="lh">${yourHead(st)}</h2><ol class="c-list">${L.yours.slice(0, n).map((c, i) => C.row(c, i, st, false)).join('')}</ol></section>`
+      return `<section class="list"><h2 class="lh">Best overall</h2><ol class="c-list">${L.overall.slice(0, n).map((c, i) => C.row(c, i, st, true, size)).join('')}</ol></section>
+        <section class="list list--yours"><h2 class="lh">${yourHead(st)}</h2><ol class="c-list">${L.yours.slice(0, n).map((c, i) => C.row(c, i, st, false, size)).join('')}</ol></section>`
     },
   }
 
@@ -191,7 +191,7 @@
   }
   function win(state, size, view) {
     return `<div class="win" data-state="${state}" data-size="${size}"${view ? ` data-view="${view}"` : ''}><div class="winbar"><span class="origin">arenacoach-lab.web.app</span><span class="wbtn" title="Back to tab">${ICON.back}</span><span class="wbtn" title="Close">${ICON.close}</span></div>
-      <div class="pip pip--${size} v-${V}" role="region" aria-label="Draft pop-up">${body(state, size, view)}</div></div>`
+      <div class="pop pop--${size} v-${V}" role="region" aria-label="Draft pop-up">${body(state, size, view)}</div></div>`
   }
 
   // ---------- placeholder game scene (abstract: grey rectangles for a pack, no game interface) ----------
@@ -247,7 +247,7 @@
     })
   }
   window.replayNew = () => {
-    document.querySelectorAll('.win[data-state="p1p1"] .pip').forEach((el) => {
+    document.querySelectorAll('.win[data-state="p1p1"] .pop').forEach((el) => {
       el.querySelectorAll('.newline, .enter').forEach((n) => { n.style.animation = 'none'; void n.offsetWidth; n.style.animation = '' })
     })
   }

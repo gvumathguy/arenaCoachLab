@@ -25,13 +25,13 @@
 [data-theme='light'] .winbar { background: #dfe1e4; color: #3a3d42; }
 
 /* The page inside the window: the size the user resizes to */
-.pip { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-raise); color: var(--ink); font: 14px/1.4 var(--font-text); }
-.pip--l { width: 360px; height: 560px; }
-.pip--s { width: 300px; height: 420px; }
-.pip--xs { width: 300px; height: 240px; }
-.pip button { font: inherit; cursor: pointer; }
-.pip .pad { padding: 12px 14px; }
-.pip--s .pad, .pip--xs .pad { padding: 10px 12px; }
+.pop { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-raise); color: var(--ink); font: 14px/1.4 var(--font-text); }
+.pop--l { width: 360px; height: 560px; }
+.pop--s { width: 300px; height: 420px; }
+.pop--xs { width: 300px; height: 240px; }
+.pop button { font: inherit; cursor: pointer; }
+.pop .pad { padding: 12px 14px; }
+.pop--s .pad, .pop--xs .pad { padding: 10px 12px; }
 
 /* Header: where we are and the live label */
 .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -53,7 +53,7 @@
 
 /* Shared pieces */
 .pips { display: inline-flex; gap: 3px; vertical-align: middle; }
-.pip .pipdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); }
+.pop .pipdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); }
 .pipdot--W { background: var(--mana-w); } .pipdot--U { background: var(--mana-u); } .pipdot--B { background: var(--mana-b); } .pipdot--R { background: var(--mana-r); } .pipdot--G { background: var(--mana-g); } .pipdot--C { background: var(--mana-c); }
 .meta { font-size: 12px; color: var(--ink-muted); }
 .mono { font-family: var(--font-mono); }
@@ -120,8 +120,8 @@ body.only { background: #0d0f12; min-height: 0; }
 body.only .win { box-shadow: none; border-radius: 0; border: 0; }
 
 /* ---------- Two lists, your colours, your picks (the user's rule) ---------- */
-.pip .stack { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-.pip--s .stack { gap: 8px; }
+.pop .stack { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+.pop--s .stack { gap: 8px; }
 .list { display: grid; gap: 6px; }
 .lh { margin: 0; font: 600 13px/1.2 var(--font-text); color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .lh .mono { font: 400 11px var(--font-mono); color: var(--ink-muted); }
@@ -130,7 +130,7 @@ body.only .win { box-shadow: none; border-radius: 0; border: 0; }
 .yours { margin: 0; font-size: 12px; color: var(--ink-muted); }
 .yours b { color: var(--ink); font-weight: 500; font-size: 12px; }
 .yours .nc { color: var(--ink-muted); }
-.foot .lane, .picks .lane, .c-track .lane, .pip > .pad > .lane { flex: none; display: flex; width: 100%; }
+.foot .lane, .picks .lane, .c-track .lane, .pop > .pad > .lane { flex: none; display: flex; width: 100%; }
 .picks { display: grid; gap: 8px; }
 .picksbar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 13px; text-align: left; }
 .picksbar .pb-d { flex: 1; text-align: right; font-size: 12px; color: var(--ink-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -158,4 +158,4 @@ body.only .win { box-shadow: none; border-radius: 0; border: 0; }
 .tog { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
 .tog[aria-pressed='true'] { border-color: var(--petrol-text); color: var(--petrol-text); }
 .tog svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-.pip p { margin: 0; }
+.pop p { margin: 0; }
