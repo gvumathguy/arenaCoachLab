@@ -12,6 +12,7 @@ import {
   gradeOf,
   gradeScale,
   packLists,
+  packSizeFrom,
   pickPosition,
   ratingFor,
   yourColours,
@@ -58,8 +59,8 @@ export function useDraftModel(s: DraftState | null) {
     if (unknownKey) void cards.resolve(unknownKey.split(',').map(Number))
   }, [unknownKey, cards])
 
-  // The pack size: in pack 1, the cards left plus the picks made (seen on any pick with a pack on screen).
-  const seenSize = s && !s.sealed && s.packNumber === 1 && s.pack.length ? s.pack.length + s.pickNumber - 1 : null
+  // The pack size from what's on screen (pack 1, or worked out from later packs); saved with the marks.
+  const seenSize = s ? packSizeFrom(s) : null
   useEffect(() => {
     if (key && seenSize) draftMarks.setPackSize(key, seenSize)
   }, [key, seenSize, draftMarks])

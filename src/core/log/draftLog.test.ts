@@ -44,3 +44,18 @@ it('ranks cards in your colors first', () => {
   const picked = Array.from({ length: 5 }, () => ({ colors: ['R'] }))
   expect(rankPack(pack, picked).map((c) => c.grpId)).toEqual([2, 1])
 })
+
+it('remembers the first pack of the draft (pack 1 pick 1) for the whole draft', () => {
+  const r = new DraftLogReader()
+  r.feed([line({ EventName: 'QuickDraft_DSK_1', DraftPack: [1, 2, 3], PackNumber: 0, PickNumber: 0 })])
+  r.feed([line({ EventId: 'QuickDraft_DSK_1', PickInfo: { CardId: 2, PackNumber: 1, PickNumber: 1 } })])
+  r.feed([line({ EventName: 'QuickDraft_DSK_1', DraftPack: [4, 5], PackNumber: 0, PickNumber: 1 })])
+  expect(r.state?.firstPack).toEqual([1, 2, 3])
+  const p = new DraftLogReader()
+  p.feed([line({ Payload: JSON.stringify({ PackCards: '10,11,12', SelfPack: 1, SelfPick: 1 }) })])
+  expect(p.state?.firstPack).toEqual([10, 11, 12])
+  // Opened mid-draft (no pack 1 pick 1 in the log): none.
+  const m = new DraftLogReader()
+  m.feed([line({ EventName: 'QuickDraft_DSK_2', DraftPack: [7], PackNumber: 1, PickNumber: 3, PickedCards: [1, 2] })])
+  expect(m.state?.firstPack).toBeUndefined()
+})

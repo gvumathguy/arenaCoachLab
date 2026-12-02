@@ -192,7 +192,30 @@ export function curveCounts(cards: PoolCard[]): number[] {
   return out
 }
 
-/** One draft's key for its marks: the event and the first pick (null before any pick). */
-export function draftKey(state: { event: string; picked: number[] }): string | null {
-  return state.picked.length ? `${state.event}#${state.picked[0]}` : null
+/**
+ * One draft's key for its marks: the event, the first pick and (when the log showed it) a short
+ * hash of the first pack, so the same event drafted twice with the same first pick doesn't share
+ * marks. Null before any pick.
+ */
+export function draftKey(state: { event: string; picked: number[]; firstPack?: number[] }): string | null {
+  if (!state.picked.length) return null
+  const base = `${state.event}#${state.picked[0]}`
+  if (!state.firstPack?.length) return base
+  let h = 5381
+  for (const id of [...state.firstPack].sort((a, b) => a - b)) h = ((h * 33) ^ id) >>> 0
+  return `${base}#${h.toString(36)}`
+}
+
+export const MIN_PACK_SIZE = 8
+export const MAX_PACK_SIZE = 16
+
+/**
+ * The pack size from what's on screen: in pack 1, the cards left plus the picks made; later
+ * (pack 1 never seen), the picks made in earlier packs over the packs done. Only with a pack on
+ * screen (between picks the counts are one apart), and only a whole number from 8 to 16.
+ */
+export function packSizeFrom(s: { sealed: boolean; packNumber: number; pickNumber: number; pack: number[]; picked: number[] }): number | null {
+  if (s.sealed || !s.pack.length) return null
+  const n = s.packNumber === 1 ? s.pack.length + s.pickNumber - 1 : s.packNumber >= 2 ? (s.picked.length - (s.pickNumber - 1)) / (s.packNumber - 1) : NaN
+  return Number.isInteger(n) && n >= MIN_PACK_SIZE && n <= MAX_PACK_SIZE ? n : null
 }

@@ -15,6 +15,7 @@ import {
   gradeScale,
   packLists,
   pickPosition,
+  packSizeFrom,
   pickStatus,
   ratingFor,
   reasonFor,
@@ -210,5 +211,29 @@ describe('curve and key', () => {
   it('keys a draft by event and first pick (null before any pick)', () => {
     expect(draftKey({ event: 'PremierDraft_FRA_1', picked: [] })).toBeNull()
     expect(draftKey({ event: 'PremierDraft_FRA_1', picked: [42, 7] })).toBe('PremierDraft_FRA_1#42')
+  })
+  it('adds the first pack to the key when the log showed it, so the same event and first pick drafted twice differ', () => {
+    const a = draftKey({ event: 'E', picked: [42], firstPack: [42, 1, 2] })
+    const b = draftKey({ event: 'E', picked: [42], firstPack: [42, 3, 4] })
+    expect(a).toMatch(/^E#42#/)
+    expect(a).not.toBe(b)
+    expect(draftKey({ event: 'E', picked: [42], firstPack: [2, 1, 42] })).toBe(a) // order doesn't matter
+  })
+})
+
+describe('pack size', () => {
+  const st = (o: Partial<{ sealed: boolean; packNumber: number; pickNumber: number; pack: number[]; picked: number[] }>) => ({ sealed: false, packNumber: 1, pickNumber: 1, pack: [], picked: [], ...o })
+  it('in pack 1: cards left plus picks made', () => {
+    expect(packSizeFrom(st({ packNumber: 1, pickNumber: 3, pack: Array(13).fill(1), picked: [1, 2] }))).toBe(15)
+  })
+  it('opened later: picks made in earlier packs over the packs done (15-card packs, mid pack 2)', () => {
+    expect(packSizeFrom(st({ packNumber: 2, pickNumber: 3, pack: Array(13).fill(1), picked: Array(17).fill(1) }))).toBe(15)
+    expect(packSizeFrom(st({ packNumber: 3, pickNumber: 1, pack: Array(14).fill(1), picked: Array(28).fill(1) }))).toBe(14)
+  })
+  it('accepts only a whole number from 8 to 16, and only with a pack on screen', () => {
+    expect(packSizeFrom(st({ packNumber: 2, pickNumber: 1, pack: [1], picked: Array(30).fill(1) }))).toBeNull()
+    expect(packSizeFrom(st({ packNumber: 3, pickNumber: 2, pack: [1], picked: Array(26).fill(1) }))).toBeNull()
+    expect(packSizeFrom(st({ packNumber: 2, pickNumber: 5, pack: [], picked: Array(20).fill(1) }))).toBeNull()
+    expect(packSizeFrom(st({ sealed: true }))).toBeNull()
   })
 })

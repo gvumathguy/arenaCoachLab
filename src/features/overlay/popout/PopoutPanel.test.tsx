@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { PopoutPanel } from './PopoutPanel'
-import { doneLine, packLine, pickLine, popServices, renderWithDraft } from './popTestKit'
+import { EVENT, doneLine, packLine, pickLine, popServices, renderWithDraft } from './popTestKit'
 
 const credit = () => screen.getAllByRole('link', { name: '17Lands' })[0]
 
@@ -75,6 +75,20 @@ describe('draft pop-up states', () => {
     await user.click(screen.getByRole('button', { name: 'Count it: Gloomvault Thief' }))
     expect(screen.getByText(/Your colours:/)).toHaveTextContent('R 10 · B 1')
     expect(screen.getByText(/Your colours:/)).not.toHaveTextContent('not counted')
+  })
+
+  it('opened mid pack 2 of a 15-card-pack draft: pick positions follow 15-card packs', async () => {
+    const user = userEvent.setup()
+    // 15 picks in pack 1, 2 in pack 2; now pack 2 pick 3 (13 cards left).
+    const picked = [...Array(14).fill(1), 3, 4, 1]
+    const svc = popServices([packLine([2, 5, 6, 8, 2, 5, 6, 8, 2, 5, 6, 8, 2], 2, 3, picked)])
+    renderWithDraft(svc, <PopoutPanel />)
+    await user.click(await screen.findByRole('button', { name: /Your picks/ }))
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('P2 p2')
+    expect(rows[2]).toHaveTextContent('P1 p15')
+    // The log never showed pack 1 pick 1, so the key is the event and first pick.
+    await waitFor(() => expect(svc.draftMarks.get(`${EVENT}#1`)?.packSize).toBe(15))
   })
 
   it('opens the Pack view from All, and Escape returns focus to it', async () => {
