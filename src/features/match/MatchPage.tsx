@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { Lines } from '../../components/charts/Lines'
 import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
 import { matchOutcome } from '../../core/analysis/util'
@@ -18,7 +17,10 @@ export function MatchPage() {
   const { matchId = '' } = useParams()
   const { decks } = useServices()
   const games = decks.getMatch(matchId)
-  const [sel, setSel] = useState(0)
+  // The chosen game lives in the URL (?game=<gameNo>), so a link can open a match on a given game.
+  const [params, setParams] = useSearchParams()
+  const sel = Math.max(0, games.findIndex((x) => String(x.gameNo ?? 1) === params.get('game')))
+  const setSel = (i: number) => setParams((p) => { const n = new URLSearchParams(p); n.set('game', String(games[i].gameNo ?? 1)); return n }, { replace: true })
   const g = games[Math.min(sel, games.length - 1)]
   const deck = decks.getDeck(games[0].deckId)!
   // Arena's match result when the games carry it (a game can be missing, or the opponent left).

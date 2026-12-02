@@ -4,10 +4,11 @@ import { useEffect } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyFilter, DEFAULT_FILTER } from '../../core/analysis/filters'
-import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
+import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
 import { AppRoutes } from '../../routes'
 import { createFakeServices, ServicesProvider } from '../../core/services/appServices'
+import { InMemoryDeckRepository } from '../../core/services/deckRepository'
 
 const pro = () => createFakeServices({ stepMs: 0, delayMs: 0, pro: true })
 
@@ -53,6 +54,40 @@ describe('AnalysisPage', () => {
     const table = await screen.findByRole('table', { name: /every game/i })
     const first = within(table).getAllByRole('link')[0]
     expect(first.getAttribute('href')).toMatch(/^\/app\/matches\//)
+  })
+
+  it('each game row has one link to its match and game, reachable by keyboard', async () => {
+    renderApp('/app/analysis/games', pro())
+    const table = await screen.findByRole('table', { name: /every game/i })
+    const rows = within(table).getAllByRole('row').slice(1)
+    for (const r of rows) expect(within(r).getAllByRole('link')).toHaveLength(1)
+    const firstLink = within(rows[0]).getByRole('link')
+    firstLink.focus()
+    expect(firstLink).toHaveFocus()
+    expect(rows[0]).toHaveClass('a-rowlink')
+  })
+
+  it('clicking a game row opens that match with that game selected', async () => {
+    const g2 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo3' && m.gameNo === 2)!
+    renderApp(`/app/analysis/games?deck=${g2.deckId}&bo=Bo3`, pro())
+    const table = await screen.findByRole('table', { name: /every game/i })
+    const link = within(table).getAllByRole('link').find((a) => a.getAttribute('href') === `/app/matches/${g2.matchId}?game=2`)!
+    expect(link).toBeTruthy()
+    await userEvent.click(link)
+    const tab = await screen.findByRole('tab', { name: /game 2/i })
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('a drawn game reads Draw with the neutral style, not Loss', async () => {
+    const drawn = { id: 'draw-a', matchId: 'draw-a', deckId: FIXTURE_DECKS[0].id, playedAt: '2099-01-01T00:00:00Z', won: false, draw: true, opponentColors: [], onPlay: true, turns: 0, bo: 'Bo1' as const, opponentArchetype: 'Stalemate Control' }
+    const decks = new InMemoryDeckRepository(FIXTURE_DECKS, [...FIXTURE_MATCHES, drawn], { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
+    renderApp('/app/analysis/games', { ...pro(), decks })
+    const table = await screen.findByRole('table', { name: /every game/i })
+    const row = within(table).getAllByRole('row')[1]
+    expect(row).toHaveTextContent('Stalemate Control')
+    const badge = within(row).getByText('Draw')
+    expect(badge).toHaveClass('res--d')
+    expect(row).not.toHaveTextContent('Loss')
   })
 
   it('tables have column headers', async () => {

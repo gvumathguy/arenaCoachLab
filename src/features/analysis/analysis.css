@@ -35,6 +35,23 @@
 .res { font-weight: 600; text-decoration: none; padding: 2px 8px; border-radius: var(--radius-pill); }
 .res--w { color: var(--win); background: color-mix(in srgb, var(--win) 16%, transparent); }
 .res--l { color: var(--loss); background: color-mix(in srgb, var(--loss) 16%, transparent); }
+.res--d { color: var(--petrol-text); background: color-mix(in srgb, var(--petrol) 14%, transparent); }
+[data-theme='light'] .res--d { background: color-mix(in srgb, var(--petrol) 7%, transparent); } /* paler wash keeps petrol text 4.5:1 */
+
+/* A table row that opens something: the first cell's link is stretched over the whole row. */
+.a-rowlink { position: relative; cursor: pointer; }
+.a-rowlink td { transition: background-color var(--dur-fast) ease; }
+.a-table:has(.a-rowlink) th:first-child, .a-rowlink td:first-child { padding-left: var(--space-3); } /* the hover wash needs room on the left */
+.a-table .a-rowlink__a { color: var(--ink); text-decoration: none; white-space: nowrap; }
+.a-rowlink__a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-s); }
+.a-rowlink__a:focus-visible { outline: none; }
+.a-rowlink__a:focus-visible::after { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.a-rowlink:has(.a-rowlink__a:focus-visible) td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+@media (hover: hover) {
+  .a-rowlink:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .a-rowlink:hover .a-rowlink__a { text-decoration: underline; text-underline-offset: 3px; }
+}
+.a-rowlink:active td { background: color-mix(in srgb, var(--accent) 7%, transparent); } /* touch press; 7% keeps the badges 4.5:1 */
 
 .glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
 .glance__item { padding: var(--space-3) var(--space-4); border-radius: var(--radius-s); background: var(--surface-2); border-left: 3px solid var(--line-strong); font-size: 14px; color: var(--ink-muted); }
