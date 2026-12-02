@@ -4,9 +4,8 @@ import { formatProfile } from '../../core/analysis/formatProfile'
 import { COLORLESS, MANA } from '../../core/mana'
 import type { Deck, Format, MatchResult } from '../../core/models'
 import { formatPercent, formatRecord, gameFormat } from '../../core/stats'
-import { formatRoute } from '../sync/MatchEndNotice'
 
-const ORDER: Format[] = ['Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl']
+const ORDER: Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless', 'Other', 'Limited', 'Brawl']
 
 /** Each format you play, with its record and colors, linking to its page (where its detail lives). */
 export function FormatStrip({ games, decks }: { games: MatchResult[]; decks: Deck[] }) {
@@ -19,9 +18,9 @@ export function FormatStrip({ games, decks }: { games: MatchResult[]; decks: Dec
   if (!rows.length) return null
   return (
     <ul className="fstrip" aria-label="Your formats">
-      {rows.map(({ f, fDecks, p }) => (
+      {rows.map(({ f, p }) => (
         <li key={f}>
-          <Link to={formatRoute(fDecks[0])} className="fstrip__item card-link"><CardArrow />
+          <Link to={f === 'Limited' ? '/app/limited' : f === 'Brawl' ? '/app/brawl' : `/app/constructed/${f}`} className="fstrip__item card-link"><CardArrow />
             <span className="fstrip__name">{f}</span>
             <span className="fstrip__stats"><span className="fstrip__rate num">{formatPercent(p.winRate)}</span><span className="muted num">{formatRecord(p)}</span></span>
             <span className="fstrip__band" aria-hidden="true">

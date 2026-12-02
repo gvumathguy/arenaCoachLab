@@ -1,4 +1,7 @@
 import type { Commander, Deck, LimitedRun, MatchResult, RankInfo } from '../models'
+import { buildCommanders } from '../brawl/commanders'
+import { buildRuns } from '../limited/runs'
+import { namedConstructedFormat } from '../log/eventFormat'
 import { listChange } from '../log/toLab'
 import { mergeRanks, migrateRanks } from '../ranks'
 import { Listeners } from './listeners'
@@ -74,10 +77,10 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 
   getMatch = (matchId: string) =>
     this.matches.filter((m) => (m.matchId ?? m.id) === matchId).sort((a, b) => (a.gameNo ?? 1) - (b.gameNo ?? 1))
-  listRuns = () => this.extras.runs
-  getRun = (id: string) => this.extras.runs.find((r) => r.id === id)
-  listCommanders = () => this.extras.commanders
-  getCommander = (id: string) => this.extras.commanders.find((c) => c.id === id)
+  listRuns = () => this.runs()
+  getRun = (id: string) => this.runs().find((r) => r.id === id)
+  listCommanders = () => this.commanders()
+  getCommander = (id: string) => this.commanders().find((c) => c.id === id)
   ranks = () => this.extras.ranks
 
   reset() {
@@ -141,6 +144,16 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 
+  /** Limited runs: the ones given (demo data). The player's repository works its own out from the games. */
+  protected runs(): LimitedRun[] {
+    return this.extras.runs
+  }
+
+  /** Brawl commanders: the ones given (demo data). */
+  protected commanders(): Commander[] {
+    return this.extras.commanders
+  }
+
   protected changed() {
     this.listeners.notify()
   }
@@ -155,7 +168,13 @@ type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
 /** Saved data from older builds: the Explorer format is now called Pioneer. */
 export function migrate(data: Saved): Saved {
   const fmt = <T extends { format: string }>(x: T): T => (x.format === 'Explorer' ? { ...x, format: 'Pioneer' } : x)
-  return { ...data, decks: (data.decks ?? []).map(fmt), ranks: migrateRanks(data.ranks ?? []) }
+  // Games saved before Timeless and Other were formats sit under Historic (or the deck's format):
+  // an event id that names its format says where they belong.
+  const refile = (m: MatchResult): MatchResult => {
+    const f = m.format && m.format !== 'Limited' && m.format !== 'Brawl' ? namedConstructedFormat(m.eventId) : null
+    return f && f !== m.format ? { ...m, format: f } : m
+  }
+  return { ...data, decks: (data.decks ?? []).map(fmt), matches: (data.matches ?? []).map(refile), ranks: migrateRanks(data.ranks ?? []) }
 }
 
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */
@@ -176,6 +195,25 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
   }
 
   hasData = () => this.decks.length > 0 || this.matches.length > 0
+
+  // Runs and commanders are never saved: they are worked out from the games and decks, once per change
+  // (the same list until then, so screens reading them through a store hook don't loop).
+  private derived?: { decks: Deck[]; matches: MatchResult[]; runs: LimitedRun[]; commanders: Commander[] }
+
+  private derive() {
+    if (this.derived?.decks !== this.decks || this.derived.matches !== this.matches) {
+      this.derived = { decks: this.decks, matches: this.matches, runs: buildRuns(this.matches, this.getDeck), commanders: buildCommanders(this.decks, this.matches) }
+    }
+    return this.derived
+  }
+
+  protected runs() {
+    return this.derive().runs
+  }
+
+  protected commanders() {
+    return this.derive().commanders
+  }
 
   /** Forgets every deck and game (Settings → Delete my data). */
   reset() {

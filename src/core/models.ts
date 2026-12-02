@@ -60,8 +60,12 @@ export interface MatchResult {
   timeline?: { life: [number, number][]; board: [number, number][]; hand: [number, number][] }
   sideboard?: { in: string[]; out: string[] }
   mana?: 'normal' | 'screw' | 'flood' | 'both'
-  /** The Limited run this game belongs to. */
+  /** Demo data: the Limited run this game belongs to (the player's own runs list their matches). */
   runId?: string
+  /** A Brawl game's variant, when the import could tell (else worked out from the event and the deck). */
+  brawlVariant?: BrawlVariant
+  /** Brawl: your commander's name, when the game itself says (the old app's export); else the deck's commander card. */
+  commander?: string
   // From a real Player.log (the log gives a match, not each game's detail)
   /** A drawn game: neither won nor lost. */
   draw?: boolean
@@ -91,7 +95,15 @@ export const gameLength = (m: Pick<MatchResult, 'gameTurns' | 'turns'>) => (m.ga
 
 export type Bo = 'Bo1' | 'Bo3'
 
-export type Format = 'Standard' | 'Historic' | 'Pioneer' | 'Limited' | 'Brawl'
+/**
+ * `Other`: the constructed formats with no page of their own (Alchemy, Pauper, Gladiator…),
+ * as the live app groups them. Brawl's variants are a `BrawlVariant` on the game.
+ */
+export type Format = 'Standard' | 'Historic' | 'Pioneer' | 'Timeless' | 'Other' | 'Limited' | 'Brawl'
+
+/** Brawl as Arena runs it: 60-card Standard Brawl, 100-card Historic Brawl, and its ranked ladder. */
+export type BrawlVariant = 'Standard Brawl' | 'Historic Brawl' | 'Competitive Brawl'
+export const BRAWL_VARIANTS: readonly BrawlVariant[] = ['Standard Brawl', 'Historic Brawl', 'Competitive Brawl']
 
 export interface Deck {
   id: string
@@ -114,15 +126,26 @@ export interface Deck {
 
 export interface LimitedRun {
   id: string
+  /** The set's name (demo data), its code from the event id (`DSK`), or the event's name when it has no set (a cube). */
   setName: string
-  kind: 'Premier Draft' | 'Quick Draft' | 'Sealed'
+  /** How the event is played: `Premier Draft`, `Quick Draft`, `Traditional Draft`, `Sealed`, `Cube`… */
+  kind: string
   startedAt: string
+  /** Matches won and lost (a Bo3 counts once). */
   wins: number
   losses: number
-  gems: number
-  /** Still being played (fewer than 7 wins and 3 losses). */
+  /** The prize, when known (demo data); Arena's log doesn't give it. */
+  gems?: number
+  /** Still being played: the newest entry of its event, short of the event's end. */
   active: boolean
+  /** Runs built from the player's games: finished (reached the event's end), dropped (a newer entry of the event started first) or in progress. */
+  status?: 'finished' | 'dropped' | 'inProgress'
+  /** Bo3 events (Traditional Draft and Sealed) end after three matches; the others at 7 wins or 3 losses. */
+  bo?: Bo
   deckId: string
+  /** Runs built from the player's games: their matches, oldest first (demo games carry a `runId` instead). */
+  matchIds?: string[]
+  /** Draft picks, when known (demo data only: runs come from games, which hold no picks). */
   picks: { pack: 1 | 2 | 3; pick: number; card: string; colors: ManaColor[] }[]
 }
 
@@ -130,7 +153,10 @@ export interface Commander {
   id: string
   name: string
   colors: ManaColor[]
+  /** The deck it leads (the one played most, when several decks share the commander). */
   deckId: string
+  /** Every deck with this commander, most played first (from the player's own decks). */
+  deckIds?: string[]
 }
 
 export type RankTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Mythic'

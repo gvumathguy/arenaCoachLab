@@ -1,5 +1,5 @@
 import type { MatchResult } from '../models'
-import { avg, byDate, groupMatches, hasHand, letter, rate, won, type GameLetter } from './util'
+import { avg, byDate, groupMatches, hasHand, letter, matchOutcome, rate, won, type GameLetter } from './util'
 import { winRate } from '../stats'
 
 export interface Summary {
@@ -15,6 +15,7 @@ export interface Summary {
   mulliganRate: number | null
   avgTurns: number | null
   avgMinutes: number | null
+  /** Matches won or lost in a row, newest back (a Bo3 counts once); null after a draw or with no games. */
   streak: { kind: 'W' | 'L'; n: number } | null
   /** Newest first. */
   last10: GameLetter[]
@@ -24,13 +25,14 @@ export function summary(games: readonly MatchResult[]): Summary {
   const sorted = [...games].sort(byDate)
   const matches = groupMatches(games)
   const newest = [...sorted].reverse()
-  // Wins or losses in a row; a draw ends a streak (and the newest game being a draw means none).
+  // Match wins or losses in a row, as the old app counts (a Bo3 is one result); a drawn match ends
+  // a streak (and the newest match being a draw means none).
   let streak: Summary['streak'] = null
-  const first = newest.length ? letter(newest[0]) : 'D'
-  if (first !== 'D') {
+  const outcomes = [...matches].reverse().map(matchOutcome)
+  if (outcomes.length && outcomes[0] !== 'draw') {
     let n = 0
-    while (n < newest.length && letter(newest[n]) === first) n++
-    streak = { kind: first, n }
+    while (n < outcomes.length && outcomes[n] === outcomes[0]) n++
+    streak = { kind: outcomes[0] === 'win' ? 'W' : 'L', n }
   }
   return {
     games: games.length,

@@ -45,7 +45,22 @@ describe('summary', () => {
     expect(s.postBoard).toBeCloseTo(1)
     expect(s.game1).toBeCloseTo(0) // only the Bo3's game 1 counts
     expect(s.mulliganRate).toBeCloseTo(1 / 5)
+    // Matches, as the live app counts: the Bo3 won 2–1 is one win, after a lost match.
+    expect(s.streak).toEqual({ kind: 'W', n: 1 })
+  })
+  it('the streak counts matches, not games', () => {
+    const day = (d: number, h = 10) => `2026-11-${10 + d}T${h}:00:00Z`
+    const bo3 = (id: string, d: number, results: boolean[]) =>
+      results.map((won, i) => g({ id: `${id}${i}`, matchId: id, bo: 'Bo3', gameNo: (i + 1) as 1 | 2 | 3, won, playedAt: day(d, 10 + i) }))
+    // Lost a Bo1, then won two Bo3s 2–1 (each ending W after an L): two match wins in a row.
+    const s = summary([g({ won: false, playedAt: day(0) }), ...bo3('A', 1, [false, true, true]), ...bo3('B', 2, [true, false, true])])
     expect(s.streak).toEqual({ kind: 'W', n: 2 })
+    // A Bo3 lost 1–2 whose last game... was a loss after a win: one match loss, not a game count.
+    expect(summary([...bo3('A', 1, [true, true]), ...bo3('B', 2, [true, false, false])]).streak).toEqual({ kind: 'L', n: 1 })
+    // Arena's match result decides when a game is missing from the log.
+    expect(summary([g({ won: true, playedAt: day(0) }), g({ id: 'x', matchId: 'X', bo: 'Bo3', won: false, matchOutcome: 'win', playedAt: day(1) })]).streak).toEqual({ kind: 'W', n: 2 })
+    // A drawn match ends a streak.
+    expect(summary([g({ won: true, playedAt: day(0) }), g({ won: false, draw: true, playedAt: day(1) })]).streak).toBeNull()
   })
 })
 

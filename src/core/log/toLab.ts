@@ -2,7 +2,7 @@ import { cardType, isLand, spellKind } from '../cards/cardInfo'
 import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult, type RankInfo, type RankLadder } from '../models'
 import { TIERS } from '../ranks'
 import type { CardService } from '../services/cardService'
-import { boFromWinCondition, classifyEvent, formatFromDeckFormat } from './eventFormat'
+import { boFromWinCondition, brawlVariantOf, classifyEvent, formatFromDeckFormat } from './eventFormat'
 import { isPlayerCreated } from './mtgaLogParser'
 import type { ArenaCard, ArenaDeck, ArenaMatch, ParsedLog, PlayerRank } from './types'
 import { dedupeGames, type ArenaGame, type GameReplay } from './gameLog'
@@ -121,7 +121,9 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
     // Every record carries Arena's match result (only when the room says it), so the match counts as Arena
     // says even when a game is missing; without it, the match is worked out from its games.
-    const shared = { deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, ...(m.matchScopeOutcome ? { matchOutcome: m.matchScopeOutcome } : {}) }
+    // Brawl: which variant, from the queue, the deck's Arena format and its size.
+    const brawl = ev.format === 'Brawl' ? { brawlVariant: brawlVariantOf(m.eventId, { deckFormat: log.decks[m.deckId]?.format, deckSize: deck.cards.reduce((n, c) => n + c.count, 0) }) } : {}
+    const shared = { deckId: m.deckId, format: ev.format, ...brawl, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, ...(m.matchScopeOutcome ? { matchOutcome: m.matchScopeOutcome } : {}) }
     if (games.length) {
       const byNumber = new Map(games.map((g) => [g.gameNumber, g]))
       const count = Math.max(games[games.length - 1].gameNumber, m.gameResults?.length ?? 0)
@@ -168,6 +170,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       matchId: m.matchId,
       deckId: m.deckId,
       format: ev.format,
+      ...brawl,
       playedAt: m.endedAt ?? m.startedAt ?? new Date(0).toISOString(),
       won: m.outcome === 'win',
       draw: m.outcome === 'draw' || undefined,
