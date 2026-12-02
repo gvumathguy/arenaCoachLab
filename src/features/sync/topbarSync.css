@@ -1,0 +1,131 @@
+/* Sync in the top bar: one cluster beside the account control and the theme toggle.
+   Same height (44px), pill radius, 14px type and hairline as those two. */
+.tsync { --tsync-h: 44px; position: relative; flex: none; display: flex; align-items: center; font-size: 14px; }
+.tsync__group { display: flex; min-width: 0; }
+.tsync__btn, .tsync__status {
+  height: var(--tsync-h); display: inline-flex; align-items: center; gap: var(--space-2);
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color var(--dur-fast) ease;
+}
+/* The action: the left half of the pill, a shade of the accent so it reads as the button. */
+.tsync__btn {
+  flex: none; padding: 0 14px; font-weight: 600;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+.tsync__btn:active:not(.is-busy) { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
+.tsync__btn.is-busy { cursor: progress; }
+/* The status: the right half, which opens the details. */
+.tsync__status { min-width: 0; padding: 0 var(--space-3); border-left: 0; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.tsync__status:active { background: var(--surface-2); }
+.tsync__btn:focus-visible { position: relative; z-index: 1; outline-offset: 2px; border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.tsync__status:focus-visible { position: relative; z-index: 1; outline-offset: 2px; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+@media (hover: hover) and (pointer: fine) { .tsync__btn:not(.is-busy):hover { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); } .tsync__status:hover { background: var(--surface-2); } }
+
+.tsync__icon { width: 16px; height: 16px; flex: none; }
+.tsync__spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: sync-turn 0.8s linear infinite; }
+/* The Sync icon's arrows point counterclockwise, so it turns that way. */
+@keyframes sync-turn { to { transform: rotate(-360deg); } }
+
+/* State mark: filled when synced and watching, hollow when not; a problem is a different shape, not just a different colour. */
+.tsync__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-muted); }
+[data-state='ok'] > .tsync__group .tsync__dot, [data-state='ok'] .tsync__last .tsync__dot { background: var(--win); border-color: var(--win); }
+[data-state='busy'] > .tsync__group .tsync__dot, [data-state='busy'] .tsync__last .tsync__dot { background: var(--petrol-text); border-color: var(--petrol-text); }
+.tsync__warn-icon { flex: none; color: var(--warn); }
+.tsync__text { overflow: hidden; text-overflow: ellipsis; max-width: 28ch; font-variant-numeric: tabular-nums; animation: tsync-in 180ms var(--ease-out); }
+.tsync[data-state='warn'] .tsync__text { color: var(--warn); font-weight: 600; }
+.tsync__auto { color: var(--ink-muted); }
+.tsync__auto::before { content: '·'; margin-right: var(--space-2); }
+.tsync__chev { flex: none; color: var(--ink-muted); transition: transform 160ms var(--ease-out); }
+.tsync__status[aria-expanded='true'] .tsync__chev { transform: rotate(180deg); }
+@keyframes tsync-in { from { opacity: 0; transform: translateY(3px); } }
+/* Between the phone layout and a full bar: the dot still says whether auto-sync is watching; the words are in the details. */
+@media (max-width: 899px) { .tsync__auto { display: none; } .tsync__text { max-width: 20ch; } }
+
+/* The details, under the status. Grows from the control that opened it. */
+.tsync__pop {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 5; width: min(340px, calc(100vw - 2 * var(--gutter)));
+  padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.55);
+  transform-origin: top right; transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+@starting-style { .tsync__pop { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+.tsync__details { display: grid; gap: var(--space-3); font-size: 14px; line-height: 1.4; color: var(--ink-muted); text-align: left; white-space: normal; }
+.tsync__when { display: grid; gap: 2px; }
+.tsync__last { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tsync__found { font-size: 13px; }
+.tsync__problem {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--space-2); align-items: start;
+  padding: var(--space-3); border-radius: var(--radius-s); font-size: 13px; color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); background: color-mix(in srgb, var(--warn) 7%, var(--surface));
+}
+.tsync__problem .tsync__warn-icon { margin-top: 2px; }
+
+/* Auto-sync: the whole row is the switch. */
+.tsync__auto-row { display: grid; padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.tsync__switch {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 44px; padding: 0;
+  background: none; border: 0; color: var(--ink); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.tsync__switch:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 6px; }
+.tsync__track { flex: none; position: relative; width: 40px; height: 24px; border-radius: 12px; border: 1px solid var(--ink-muted); background: transparent; transition: background-color 160ms ease, border-color 160ms ease; }
+.tsync__knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink-muted); transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.tsync__auto-row.is-on .tsync__track { background: var(--petrol); border-color: var(--petrol); }
+.tsync__auto-row.is-on .tsync__knob { transform: translateX(16px); background: #fff; }
+.tsync__switch:active .tsync__knob { scale: 0.9; }
+.tsync__auto-state { font-size: 13px; display: flex; align-items: center; gap: var(--space-1); }
+.tsync__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); color: var(--petrol-text); }
+
+/* The one-time "Allow on every visit" tip: under the cluster, or in the details while they are open. */
+.tsync__tip {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 4; width: min(340px, calc(100vw - 2 * var(--gutter)));
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.55);
+  font-size: 13px; line-height: 1.4; color: var(--ink-muted); white-space: normal; text-align: left;
+}
+.tsync__details .tsync__tip { position: static; width: auto; box-shadow: none; background: var(--surface-2); border-color: transparent; border-radius: var(--radius-s); }
+.tsync__tip-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .tsync__tip-x:hover { background: var(--surface-2); color: var(--ink); } }
+
+/* Narrow bar: one round button, the theme toggle's twin, with a state badge. */
+.tsync--icon { position: static; flex: none; }
+.tsync--icon .tsync__tip { left: var(--gutter); right: var(--gutter); top: calc(100% + 8px); width: auto; }
+.tsync__icon-btn {
+  position: relative; width: var(--tsync-h); height: var(--tsync-h); border-radius: 50%; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color var(--dur-fast) ease, scale var(--dur-press) var(--ease-out);
+}
+.tsync__icon-btn:focus-visible { border-radius: 50%; }
+.tsync__icon-btn:active { scale: 0.94; }
+.tsync__icon-btn .tsync__icon, .tsync__icon-btn .tsync__spin { width: 18px; height: 18px; }
+@media (hover: hover) and (pointer: fine) { .tsync__icon-btn:hover { background: var(--surface-2); } }
+.tsync__badge {
+  position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--surface); border: 1.5px solid var(--ink-muted); box-shadow: 0 0 0 2px var(--surface);
+  display: grid; place-items: center; font: 700 10px/1 var(--font-text); color: var(--surface);
+}
+[data-state='ok'] .tsync__badge { background: var(--win); border-color: var(--win); }
+[data-state='busy'] .tsync__badge { background: var(--petrol-text); border-color: var(--petrol-text); }
+[data-state='warn'] .tsync__badge { top: 1px; right: 1px; width: 15px; height: 15px; background: var(--warn); border-color: var(--warn); }
+
+/* Sync in the sheet (the narrow bar has no Sync button of its own). */
+.tsync__go {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; height: 48px;
+  border-radius: var(--radius-pill); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+  font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease;
+}
+.tsync__go:active:not(.is-busy) { transform: scale(0.97); }
+.tsync__go.is-busy { cursor: progress; background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+@media (hover: hover) and (pointer: fine) { .tsync__go:not(.is-busy):hover { background: var(--accent-strong); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tsync__pop, .tsync__chev, .tsync__track, .tsync__knob, .tsync__icon-btn, .tsync__go { transition: none; }
+  .tsync__text { animation: none; }
+  .tsync__icon-btn:active, .tsync__switch:active .tsync__knob { scale: 1; }
+  .tsync__go:active:not(.is-busy) { transform: none; }
+}

@@ -15,13 +15,14 @@ import { Link } from 'react-router'
 import { usePlan } from '../../core/services/appServices'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
+import { AboutSection, AppearanceSettings, DiscordSetting, SeasonSetting } from './sections'
 import '../../components/chip.css'
 import '../formats.css'
 import './settings.css'
 
 
 export function SettingsPage() {
-  const { theme, set } = useTheme()
+  const { set } = useTheme()
   const settings = useSettings()
   const svc = useServices()
   const source = useDataSource()
@@ -52,17 +53,18 @@ export function SettingsPage() {
     <section className="container fmt settings">
       <PageHeader title="Settings">
         <nav className="jump" aria-label="Settings sections">
-          {[['appearance', 'Appearance'], ['arena-log', 'Arena log'], ['plan', 'Plan'], ['sharing', 'Sharing'], ['help', 'Help'], ['reset', 'Reset data']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a>)}
+          {[['appearance', 'Appearance'], ['arena-log', 'Arena log'], ['plan', 'Plan'], ['sharing', 'Sharing'], ['help', 'Help'], ['about', 'About'], ['reset', 'Reset data']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a>)}
         </nav>
       </PageHeader>
 
       <div className="panel-card" id="appearance">
         <h2 className="panel-card__h">Appearance</h2>
-        <div className="seg" role="radiogroup" aria-label="Theme">
-          {(['dark', 'light'] as const).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={theme === t} className={theme === t ? 'is-on' : ''} onClick={() => set(t)}>{t === 'dark' ? 'Dark' : 'Light'}</button>
-          ))}
-        </div>
+        <AppearanceSettings />
+      </div>
+
+      <div className="panel-card" id="seasons">
+        <h2 className="panel-card__h">Seasons</h2>
+        <SeasonSetting />
       </div>
 
       <div className="panel-card" id="arena-log">
@@ -122,12 +124,18 @@ export function SettingsPage() {
       <div className="panel-card" id="help">
         <h2 className="panel-card__h">Support and community</h2>
         <SupportChat />
+        <DiscordSetting />
         <div className="settings__row">
           <Link className="chip chip--sm" to="/app/tutorial">Show setup tutorial</Link>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open your email app to write to support')}>Email support</button>
           <button type="button" className="chip chip--sm" onClick={() => setOutward('open the Arena Coach Discord')}>Join the Discord</button>
         </div>
         {outward && <NotInLab action={outward} />}
+      </div>
+
+      <div className="panel-card" id="about">
+        <h2 className="panel-card__h">About</h2>
+        <AboutSection />
       </div>
 
       <div className="panel-card settings__danger" id="reset">

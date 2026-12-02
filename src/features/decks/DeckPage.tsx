@@ -15,7 +15,6 @@ import { RecentMatches } from './RecentMatches'
 import { DeckMatchups, FullList, MostPlayed, SideboardPlans, Suggestions } from './DeckViews'
 import { useDeckAdvice } from './useDeckAdvice'
 import { WinRing } from './WinRing'
-import { HeaderSync } from '../sync/SyncButton'
 import { DeckHistoryCard, ExportDeckSheet } from './DeckSheets'
 import { useMemo, useState } from 'react'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
@@ -110,7 +109,6 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 <h1>{deck.name}</h1>
               </div>
               <div className="deck-head__actions">
-                <HeaderSync />
                 <button type="button" className="chip chip--sm" onClick={() => setExporting(true)}>Export</button>
                 <Link className="chip chip--sm deck-head__analysis" to={`/app/analysis?deck=${encodeURIComponent(deck.id)}`}>Analysis for this deck</Link>
                 <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}&from=deck`}>

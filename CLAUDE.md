@@ -26,6 +26,7 @@ can replace the live app (which will be archived). Parity checklist:
 - Refresh draft ratings: `npm run ratings` (`-- --sets FRA,HOB` for specific sets)
 - Refresh the flash list: `npm run flash` (Scryfall; re-run after a new set)
 - Refresh archetype names: `npm run archetypes` (MTGTop8; re-run after a new set)
+- Re-port the site pages' text from the live site: `npm run site -- /path/to/mtgArenaCoach`
 - Test: `npm test`
 - Build: `npm run build`
 - Screenshots: `npm run shots` (only when asked)
@@ -39,6 +40,14 @@ can replace the live app (which will be archived). Parity checklist:
 - `public/data/`: the live app's bundled card list (`cards.json`, `mana_costs.json`)
 - `src/features/<feature>/`: screens (landing, dashboard, decks, coach, shell)
 - `src/components/`, `src/styles/`: shared UI and design tokens
+- Site pages (`about.html`, `contact.html`, `support.html`, `privacy.html`, `terms.html`,
+  `privacy-choices.html`, `404.html`, `guides/`): the live site's text, ported by
+  `scripts/import-site.mts` and never reworded here (legal text). Their shared head, header and
+  footer come from `scripts/sitePages.ts` at build; styles in `src/landing/site.css`. No ad,
+  analytics or purchase scripts on them. Every build but `SITE_TARGET=production npm run build`
+  puts a "Test site" line above them (the text describes the live service).
+- Old live-app addresses (`/app/**`, `/p/<id>`, `/l/<id>`): `firebase.json` rewrites them to
+  `link.html` (written at build), which runs `src/core/site/legacyLinks.ts`.
 - `docs/BRAIN_LOG.md`: where sssBrain applied, helped, conflicted, or was missing
 - `docs/compare/`: Lab vs live app screenshots
 

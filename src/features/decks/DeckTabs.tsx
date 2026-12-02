@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type MouseEvent } from 'react'
 import { deckAccent } from '../../core/mana'
+import { currentUiScale } from '../../hooks/useUiScale'
 import type { Deck } from '../../core/models'
 
 /** Past this many pixels a mouse press is a drag, and the click that ends it is dropped. */
@@ -75,7 +76,7 @@ export function DeckTabs({ decks, selectedId, onSelect }: { decks: Deck[]; selec
       el.setPointerCapture?.(d.id)
       el.classList.add('is-dragging')
     }
-    if (d.moved) el.scrollLeft = d.left - dx
+    if (d.moved) el.scrollLeft = d.left - dx / currentUiScale()
   }
   function onPointerUp() {
     const d = drag.current

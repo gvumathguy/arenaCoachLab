@@ -3,6 +3,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from 'react-dom'
 import { isDoubleFaced, scryfallArenaImageUrl, scryfallCardUrl, scryfallImageUrl } from '../core/cards/cardInfo'
 import { useCards } from '../core/services/appServices'
+import { unscaleBox } from '../core/settings/uiScale'
+import { currentUiScale } from '../hooks/useUiScale'
 import './cardName.css'
 
 /** How long the mouse rests on a name before its card shows (a quick pass over a list shows nothing). */
@@ -67,9 +69,11 @@ function KnownCard({ name, label, grpId, className }: { name: string; label: str
   // To the left of the decklist, centered on the name (see placePreview).
   useLayoutEffect(() => {
     if (!open || !anchor.current) return
-    const r = anchor.current.getBoundingClientRect()
-    const panel = (anchor.current.closest('.panel-card, .decklist') ?? anchor.current).getBoundingClientRect()
-    setPos(placePreview(r, panel, window.innerWidth, window.innerHeight))
+    // Everything in the page's own px: boxes and the window are in screen px when Display size zooms the page.
+    const scale = currentUiScale()
+    const r = unscaleBox(anchor.current.getBoundingClientRect(), scale)
+    const panel = unscaleBox((anchor.current.closest('.panel-card, .decklist') ?? anchor.current).getBoundingClientRect(), scale)
+    setPos(placePreview(r, panel, window.innerWidth / scale, window.innerHeight / scale))
   }, [open])
 
   useEffect(() => {

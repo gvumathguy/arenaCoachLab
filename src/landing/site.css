@@ -1,0 +1,83 @@
+/* The site pages around the app (About, Contact, Support, Privacy, Terms, Privacy choices, Guides, 404):
+   the landing page's kit, palette and type, set for reading. Their text is ported from the live site
+   (scripts/import-site.mts); class names here are sp-* so they can't meet the kit's or the app's. */
+
+/* The landing page's palette (index.html): near-black, muted blues and grays. */
+:root {
+  color-scheme: dark;
+  --p-bg: #0d0f12; --p-surface: #171b21; --p-ink: #ebe7e1; --p-muted: #9aa1aa;
+  --p-accent: #7b98b6; --p-accent-ink: #0d0f12; --p-action: #7b98b6; --p-action-ink: #0d0f12;
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-text: "Urbanist", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --sp-link: #a3bdd6;
+  --logo-badge: #161a20;
+}
+/* Light, when the app is set to it (or to System on a light device): the app's light tokens (tokens.css). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --p-bg: #ece8e1; --p-surface: #fcfcfb; --p-ink: #1b1815; --p-muted: #56514b;
+  --p-accent: #46698c; --p-accent-ink: #f4f7fa; --p-action: #2f5172; --p-action-ink: #f4f7fa;
+  --sp-link: #2f5172;
+}
+
+.sp-main { padding: calc(var(--nav) + var(--s-8)) 0 var(--s-9); min-height: 72svh; }
+/* The test site's line, under the fixed header and above the page (not part of the ported text). */
+.sp-test { margin-top: var(--nav); padding: var(--s-3) max(var(--gut), (100% - var(--container)) / 2); background: var(--surface); border-bottom: 1px solid var(--line-strong); font-size: 15px; line-height: 1.5; color: var(--ink); }
+.sp-test + .sp-main { padding-top: var(--s-7); }
+.sp-doc { max-width: 760px; font-size: 17px; line-height: 1.65; overflow-wrap: break-word; }
+
+.sp-doc h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin-bottom: var(--s-5); text-wrap: balance; }
+.sp-doc h2 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; margin: var(--s-8) 0 var(--s-3); scroll-margin-top: calc(var(--nav) + var(--s-4)); }
+.sp-doc h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; margin: var(--s-6) 0 var(--s-2); scroll-margin-top: calc(var(--nav) + var(--s-4)); }
+.sp-doc :is(p, ul, ol, table) { margin: 0 0 var(--s-4); }
+.sp-doc ul { list-style: disc; padding-left: 1.3em; }
+.sp-doc ol { list-style: decimal; padding-left: 1.4em; }
+.sp-doc li { margin: 6px 0; }
+.sp-doc li > :is(ul, ol) { margin: 6px 0 0; }
+.sp-doc strong { font-weight: 600; }
+.sp-doc a:not(.btn, .sp-card) { color: var(--sp-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.sp-doc a:not(.btn, .sp-card):hover { text-decoration-thickness: 2px; }
+.sp-doc code { font: 0.86em/1.5 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+/* A wide table scrolls inside its own box on a phone; the page never does. */
+.sp-doc table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.sp-doc :is(th, td) { border: 1px solid var(--line-strong); padding: 8px 10px; text-align: left; vertical-align: top; min-width: 9em; }
+.sp-doc th { background: var(--surface); font-weight: 600; }
+.sp-doc hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-7) 0; }
+
+.sp-lead { font-size: 20px; line-height: 1.5; color: var(--muted); margin-bottom: var(--s-5); }
+.sp-crumbs { font-size: 14px; margin-bottom: var(--s-3); }
+.sp-eyebrow { font: 500 12px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--s-4); margin: var(--s-5) 0; }
+.sp-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: var(--s-5); }
+.sp-doc > .sp-card { margin-bottom: var(--s-4); }
+.sp-doc .sp-card h2 { font-size: 20px; margin: 0 0 var(--s-2); }
+.sp-card > :last-child { margin-bottom: 0; }
+a.sp-card { display: block; transition: border-color 160ms ease-out, translate 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+a.sp-card:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (hover: hover) { a.sp-card:hover { border-color: var(--accent); translate: 0 -2px; } }
+@media (prefers-reduced-motion: reduce) { a.sp-card { transition: none; } a.sp-card:hover { translate: none; } }
+.sp-guide p { color: var(--muted); font-size: 15px; line-height: 1.55; }
+.sp-next { margin-top: var(--s-7); display: flex; flex-direction: column; gap: 4px; }
+.sp-cta { margin-top: var(--s-4); }
+.sp-doc .sp-cta p { margin-bottom: var(--s-4); }
+
+.sp-btns { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.sp-doc button.btn { cursor: pointer; }
+.sp-doc button.btn:disabled { cursor: not-allowed; background: var(--surface); color: var(--muted); border-color: var(--line-strong); }
+.sp-inert { border-left: 3px solid var(--accent); padding-left: var(--s-3); }
+
+.sp-footer { border-top: 1px solid var(--line); padding: var(--s-6) 0 var(--s-7); color: var(--muted); font-size: 14px; line-height: 1.55; }
+.sp-footer .wrap { display: grid; gap: var(--s-3); }
+.sp-footer__links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
+.sp-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+.sp-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sp-footer p a { display: inline; overflow-wrap: anywhere; }
+.sp-footer__fan { max-width: 80ch; }
+
+/* The header's link to the page you're on. */
+.nav__link[aria-current="page"] { color: var(--ink); }
