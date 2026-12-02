@@ -6,7 +6,7 @@ import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import { colorLabel, deckAccent } from '../../core/mana'
 import type { Format } from '../../core/models'
 import { useMatches, useServices } from '../../core/services/appServices'
-import { formatPercent, record } from '../../core/stats'
+import { formatPercent, gameFormat, record } from '../../core/stats'
 import '../../components/chip.css'
 import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
@@ -20,8 +20,9 @@ export function ConstructedPage() {
   const matches = useMatches()
   if (raw && !FORMATS.includes(raw as Format)) return <Navigate to="/app/constructed" replace />
   const format = (raw as Format) ?? 'Standard'
-  const fDecks = decks.listDecks().filter((d) => d.format === format)
-  const games = matches.filter((m) => fDecks.some((d) => d.id === m.deckId))
+  // Each game counts in the format it was played in; a deck shows under every format it was played in.
+  const games = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === format)
+  const fDecks = decks.listDecks().filter((d) => d.format === format || games.some((m) => m.deckId === d.id))
   const p = formatProfile(games, fDecks)
   return (
     <section className="container fmt">
@@ -41,7 +42,7 @@ export function ConstructedPage() {
         <h2 className="panel-card__h">{format} decks</h2>
         <ul className="cards3">
           {fDecks.map((d) => {
-            const gs = matches.filter((m) => m.deckId === d.id)
+            const gs = games.filter((m) => m.deckId === d.id)
             const r = record(gs)
             const a = deckAccent(d.colors)
             return (

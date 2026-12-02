@@ -1,14 +1,25 @@
-import type { Deck, MatchResult } from './models'
+import { groupMatches, matchWon } from './analysis/util'
+import type { Deck, Format, MatchResult } from './models'
 
-export function record(matches: readonly MatchResult[]): { wins: number; losses: number } {
-  const wins = matches.filter((m) => m.won).length
-  return { wins, losses: matches.length - wins }
+/**
+ * Wins and losses in matches, as Arena and the old app count them: a Bo3 won
+ * 2–1 is one win (its games stay in `summary` as game win rate).
+ */
+export function record(games: readonly MatchResult[]): { wins: number; losses: number } {
+  const ms = groupMatches(games)
+  const wins = ms.filter(matchWon).length
+  return { wins, losses: ms.length - wins }
 }
 
-/** Win rate from 0 to 1, or null when there are no matches. */
-export function winRate(matches: readonly MatchResult[]): number | null {
-  if (matches.length === 0) return null
-  return record(matches).wins / matches.length
+/** Match win rate from 0 to 1, or null when there are no games. */
+export function winRate(games: readonly MatchResult[]): number | null {
+  const r = record(games)
+  return r.wins + r.losses ? r.wins / (r.wins + r.losses) : null
+}
+
+/** The format a game was played in: its own (from the event), else its deck's. */
+export function gameFormat(m: Pick<MatchResult, 'format' | 'deckId'>, deckOf: (id: string) => Pick<Deck, 'format'> | undefined): Format | undefined {
+  return m.format ?? deckOf(m.deckId)?.format
 }
 
 export function recent(matches: readonly MatchResult[], n: number): MatchResult[] {

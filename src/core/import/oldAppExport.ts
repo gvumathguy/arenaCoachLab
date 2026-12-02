@@ -17,32 +17,85 @@ export interface OldAppTables {
   cardsPerGame?: Row[]
 }
 
-/** Reads the old app's export: its .zip, or json files picked from inside it. */
+const NUMBERS = new Set(['game_number', 'turns', 'my_turns', 'mulligans', 'opp_mulligans', 'opening_lands', 'cards_drawn', 'lands_played', 'first_spell_turn', 'my_life', 'opp_life', 'damage_dealt', 'damage_taken', 'card_id', 'count', 'games', 'games_won', 'games_lost', 'matches', 'wins', 'losses', 'draws', 'win_rate'])
+const BOOLEANS = new Set(['on_play', 'won', 'ranked', 'i_conceded', 'opponent_conceded'])
+
+/** One of the export's CSV files as rows typed like its JSON (numbers and true/false where the column holds them; empty cells left out). */
+export function parseCsv(text: string): Row[] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c !== '"') cell += c
+      else if (text[i + 1] === '"') { cell += '"'; i++ }
+      else quoted = false
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(cell); cell = '' }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = '' }
+    else if (c !== '\r') cell += c
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  const [head = [], ...body] = rows
+  const keys = head.map((k) => k.replace(/^\uFEFF/, '').trim())
+  return body
+    .filter((r) => r.some((v) => v !== ''))
+    .map((r) => {
+      const o: Row = {}
+      keys.forEach((k, i) => {
+        const v = r[i] ?? ''
+        if (v === '') return
+        if (BOOLEANS.has(k) && (v === 'true' || v === 'false')) o[k] = v === 'true'
+        else if (NUMBERS.has(k) && Number.isFinite(Number(v))) o[k] = Number(v)
+        else o[k] = v
+      })
+      return o
+    })
+}
+
+/** Reads the old app's export: its .zip, or the json or csv files picked from inside it (a download prefix like `a4bfbc4f-games.csv` is fine). */
 export async function readOldAppExport(files: { name: string; bytes: Uint8Array }[]): Promise<OldAppTables> {
   const texts = new Map<string, string>()
   const dec = new TextDecoder()
+  const add = (name: string, text: string) => {
+    const m = /(games|decks|deck_lists|cards_per_game)\.(json|csv)$/i.exec(name.split('/').pop()!)
+    if (m && !texts.has(`${m[1].toLowerCase()}.json`)) texts.set(`${m[1].toLowerCase()}.${m[2].toLowerCase()}`, text)
+  }
   for (const f of files) {
-    if (/\.zip$/i.test(f.name)) for (const [name, b] of await readZip(f.bytes)) texts.set(name.split('/').pop()!, dec.decode(b))
-    else texts.set(f.name.split('/').pop()!, dec.decode(f.bytes))
+    if (/\.zip$/i.test(f.name)) for (const [name, b] of await readZip(f.bytes)) add(name, dec.decode(b))
+    else add(f.name, dec.decode(f.bytes))
   }
   const table = (n: string) => {
-    const t = texts.get(`${n}.json`)
-    return t ? (JSON.parse(t) as Row[]) : undefined
+    const json = texts.get(`${n}.json`)
+    if (json) return JSON.parse(json) as Row[]
+    const csv = texts.get(`${n}.csv`)
+    return csv ? parseCsv(csv) : undefined
   }
   const games = table('games')
-  if (!games) throw new Error('No games.json in that export. Choose the .zip from the old app’s Settings › Your data › Export my data.')
+  if (!games) throw new Error('No games file in that export. Choose the .zip from the old app’s Settings › Your data › Export my data, or its games, decks, deck_lists and cards_per_game files.')
   return { games, decks: table('decks'), deckLists: table('deck_lists'), cardsPerGame: table('cards_per_game') }
 }
 
-/** The old app's format labels as the Lab's. */
-function formatOf(label?: string, event?: string): Format {
+/** The old app's format label as the Lab's; undefined when it didn't know (`Unknown`, a Direct Challenge). */
+function formatOf(label?: string, event?: string): Format | undefined {
   const l = (label ?? '').toLowerCase()
   if (/draft|sealed|limited|cube/.test(l)) return 'Limited'
   if (l.includes('brawl')) return 'Brawl'
   if (l.includes('pioneer') || l.includes('explorer')) return 'Pioneer'
   if (l.includes('standard')) return 'Standard'
-  if (l) return 'Historic'
-  return classifyEvent(event).format
+  if (/historic|timeless|alchemy/.test(l)) return 'Historic'
+  if (l && l !== 'unknown') return undefined
+  // No label: only an event id that names its format says it (not `Play`, `Ladder` or `DirectGame`).
+  return event && /draft|sealed|cube|jumpstart|brawl|explorer|pioneer|historic|timeless|alchemy|standard/i.test(event) ? classifyEvent(event).format : undefined
+}
+
+/** The format a deck was played in most. */
+function mostPlayed(formats: (Format | undefined)[]): Format | undefined {
+  const n = new Map<Format, number>()
+  for (const f of formats) if (f) n.set(f, (n.get(f) ?? 0) + 1)
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
 /**
@@ -68,8 +121,23 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
   const lists = new Map<string, Row[]>()
   for (const r of t.deckLists ?? []) lists.set(String(r.deck_id), [...(lists.get(String(r.deck_id)) ?? []), r])
   const decks = new Map<string, Deck>()
-  const formatOfDeck = new Map<string, Format>()
-  for (const g of t.games) if (str(g.deck_id)) formatOfDeck.set(String(g.deck_id), formatOf(str(g.format), str(g.event)))
+  // A game the old app kept no deck for (often a draft's later games) goes with the deck
+  // played in the same event, else a deck of its own for that event.
+  const deckOfEvent = new Map<string, Set<string>>()
+  for (const g of t.games) if (str(g.deck_id) && str(g.event)) deckOfEvent.set(String(g.event), (deckOfEvent.get(String(g.event)) ?? new Set()).add(String(g.deck_id)))
+  const deckIdOf = (g: Row): string | undefined => {
+    if (str(g.deck_id)) return String(g.deck_id)
+    const ev = str(g.event)
+    if (!ev) return undefined
+    const known = deckOfEvent.get(ev)
+    return known?.size === 1 ? [...known][0] : `old-app:${ev}`
+  }
+  const formatsOfDeck = new Map<string, (Format | undefined)[]>()
+  for (const g of t.games) {
+    const id = deckIdOf(g)
+    if (id) formatsOfDeck.set(id, [...(formatsOfDeck.get(id) ?? []), formatOf(str(g.format), str(g.event))])
+  }
+  const formatOfDeck = new Map([...formatsOfDeck].flatMap(([id, fs]) => { const f = mostPlayed(fs); return f ? [[id, f] as const] : [] }))
   for (const d of t.decks ?? []) {
     const id = str(d.arena_deck_id) ?? str(d.deck_id)
     if (!id) continue
@@ -92,9 +160,13 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
     const wins = rows.filter((r) => r.won === true).length
     const losses = rows.filter((r) => r.won === false).length
     for (const r of rows) {
-      const deckId = str(r.deck_id)
+      const deckId = deckIdOf(r)
       if (!deckId) continue
-      if (!decks.has(deckId)) decks.set(deckId, { id: deckId, name: str(r.deck_name) ?? 'Deck', format: formatOf(str(r.format), str(r.event)), colors: [], cards: [], source: 'arena' })
+      const format = formatOf(str(r.format), str(r.event))
+      if (!decks.has(deckId)) {
+        const deckName = str(r.deck_name) && r.deck_name !== 'Unnamed deck' ? String(r.deck_name) : `${str(r.event_name) ?? 'Event'} deck`
+        decks.set(deckId, { id: deckId, name: deckName, format: formatOfDeck.get(deckId) ?? 'Standard', colors: [], cards: [], source: 'arena' })
+      }
       const n = num(r.game_number) ?? 1
       const k = `${matchId}#${n}`
       const started = str(r.started_at) ? Date.parse(String(r.started_at)) : NaN
@@ -108,6 +180,7 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
         gameNo: Math.min(3, Math.max(1, n)) as 1 | 2 | 3,
         postBoard: n > 1 || undefined,
         deckId,
+        ...(format ? { format } : {}),
         playedAt: str(r.ended_at) ?? str(r.started_at) ?? new Date(0).toISOString(),
         won: r.won === true,
         draw: r.won == null || undefined,

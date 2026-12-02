@@ -103,8 +103,8 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       unassigned++
       continue
     }
-    const ev = classifyEvent(m.eventId, { gamesInMatch: m.gameWins + m.gameLosses })
     const deck = decks.find((d) => d.id === m.deckId)!
+    const ev = classifyEvent(m.eventId, { gamesInMatch: m.gameWins + m.gameLosses, deckFormat: deck.format })
     const started = m.startedAt ? Date.parse(m.startedAt) : NaN
     const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
     // Turn by turn when the log has the games: one record per game, each with its replay.
@@ -116,7 +116,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     if (games.length) {
       for (const g of games) {
         const r = gameResult(g, m, games[0], cards)
-        matches.push({ ...r, deckId: m.deckId, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses })
+        matches.push({ ...r, deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses })
         replays[r.id] = g.replay
       }
       if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
@@ -126,6 +126,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       id: m.matchId,
       matchId: m.matchId,
       deckId: m.deckId,
+      format: ev.format,
       playedAt: m.endedAt ?? m.startedAt ?? new Date(0).toISOString(),
       won: m.outcome === 'win',
       draw: m.outcome === 'draw' || undefined,

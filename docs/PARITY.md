@@ -6,7 +6,7 @@ does, and where the Lab stands. **Real** = works for real in the browser with no
 (kept in this browser); making it real means writing the real implementation of that
 interface (see "Making the Lab real" below).
 
-Updated 2026-12-01 (hosting checklist added).
+Updated 2026-12-02 (records by match, per-game format).
 
 ## Arena game data
 
@@ -62,6 +62,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 | Live app | Lab | Notes |
 |---|---|---|
 | Dashboard, analysis tabs, Constructed, Limited, Brawl pages | **Real** on your data, demo data otherwise | Some panels need per-game detail (see above) |
+| Records and win rates count matches, as the old app does | **Real** | A Bo3 won 2–1 is one win; game win rate stays in Analysis. Each game counts in the format it was played in (a Standard deck in Pioneer Play counts under Pioneer); games synced before this, and old-app games marked "Unknown" (Direct Challenge), use the deck's format. Checked against the old app's export (2026-12-02): 68 matches, deck records and per-format counts match |
 | Rank from the log | **Real** | Arena's two ladders, Constructed and Limited, each with its season number |
 | This season and last season at the top of Constructed and Limited | **Real** | Arena's log only reports the current season, so each Sync keeps the season's latest rank; last season = the final rank kept for the season before |
 | Rank history over the seasons | **Lab only** | Chart on the Dashboard (both ladders) and each ladder page, tier bands Bronze to Mythic, plus a season table |

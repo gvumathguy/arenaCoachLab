@@ -39,7 +39,7 @@ export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResu
                 <b style={{ flexGrow: s.record.wins }} /><s style={{ flexGrow: s.record.losses }} />
               </span>
               <span className="deck-card__foot">
-                <span>{s.record.wins + s.record.losses} games</span>
+                <span>{s.record.wins + s.record.losses} {s.record.wins + s.record.losses === 1 ? 'match' : 'matches'}</span>
                 <span className="deck-card__open">Open deck</span>
               </span>
             </Link>

@@ -4,6 +4,7 @@ import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
 import { useMatches, useServices } from '../../core/services/appServices'
 import { formatProfile } from '../../core/analysis/formatProfile'
+import { gameFormat } from '../../core/stats'
 import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
 import { RankStrip } from '../ranks/RankStrip'
@@ -17,8 +18,9 @@ export function LimitedPage() {
   const done = runs.filter((r) => !r.active)
   const avgWins = done.length ? done.reduce((n, r) => n + r.wins, 0) / done.length : null
   const matches = useMatches()
-  const lDecks = decks.listDecks().filter((d) => d.format === 'Limited')
-  const p = formatProfile(matches.filter((m) => lDecks.some((d) => d.id === m.deckId)), lDecks)
+  const games = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === 'Limited')
+  const lDecks = decks.listDecks().filter((d) => d.format === 'Limited' || games.some((m) => m.deckId === d.id))
+  const p = formatProfile(games, lDecks)
   return (
     <section className="container fmt">
       <FormatHeader title="Limited" profile={p} sub={<>Drafts and sealed · <span className="num">{runs.length}</span> {runs.length === 1 ? 'run' : 'runs'}, <span className="num">{p.games}</span> games</>} />

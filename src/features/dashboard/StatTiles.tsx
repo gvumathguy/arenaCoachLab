@@ -8,16 +8,16 @@ export function StatTiles({ matches }: { matches: MatchResult[] }) {
   return (
     <dl className="tiles">
       <div className="tile">
-        <dt>Games tracked</dt>
-        <dd className="tile__num num" data-testid="stat-games"><AnimatedNumber value={matches.length} /></dd>
-        <dd className="tile__note">All formats</dd>
+        <dt>Matches tracked</dt>
+        <dd className="tile__num num" data-testid="stat-matches"><AnimatedNumber value={r.wins + r.losses} /></dd>
+        <dd className="tile__note" data-testid="stat-games">{matches.length} {matches.length === 1 ? 'game' : 'games'} · all formats</dd>
       </div>
       <div className="tile">
         <dt>Record</dt>
         <dd className="tile__num num" data-testid="stat-record">
           <span className="is-win"><AnimatedNumber value={r.wins} /></span><span className="tile__sep">–</span><span className="is-loss"><AnimatedNumber value={r.losses} /></span>
         </dd>
-        <dd className="tile__note">Wins – losses</dd>
+        <dd className="tile__note">Match wins – losses</dd>
       </div>
       <div className="tile tile--rate">
         <dt>Win rate</dt>
