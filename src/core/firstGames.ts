@@ -11,6 +11,9 @@ export const FIRST_GAMES = {
   watching: (folder: string) => `Connected to “${folder}”. Play a game in Arena (with Detailed Logs on) and it shows up here when the match ends.`,
   /** A folder is connected, auto-sync is off. */
   folderNoAuto: (folder: string) => `Connected to “${folder}”. Play a game in Arena (with Detailed Logs on), then press Sync.`,
+  /** A folder is connected, but Arena hasn't written Player.log there yet (a Mac's Documents › MTGA Logs before Arena restarts). */
+  noLog: (folder: string, mac = false) =>
+    `Connected to “${folder}”, but Arena hasn’t written a game log there yet. Open Arena and play a game; it shows up here when the match ends.${mac ? ' If nothing shows up, check that the launch option’s path ends in this folder’s name, and restart Arena.' : ''}`,
   /** Uploaded files: a snapshot that won't grow. */
   uploaded: (files: string) => `Read ${files}. Play a game in Arena (with Detailed Logs on), then upload the new Player.log, or connect the MTGA folder so new games arrive by themselves.`,
   /** On a phone: Arena runs on a computer. */

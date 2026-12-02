@@ -1,4 +1,5 @@
 import type { MatchResult } from '../models'
+import { opponentLabel } from './formatProfile'
 
 export interface SideboardPlan { opp: string; swap: string; n: number; rate: number }
 
@@ -8,7 +9,7 @@ export function sideboardPlans(games: readonly MatchResult[]): SideboardPlan[] {
   for (const g of games) {
     if (!g.postBoard || !g.sideboard) continue
     const key = `+${g.sideboard.in.join(', +')} / −${g.sideboard.out.join(', −')}`
-    const opp = g.opponentArchetype ?? '—'
+    const opp = opponentLabel(g)
     const m = by.get(opp) ?? new Map<string, { n: number; won: number }>()
     const cur = m.get(key) ?? { n: 0, won: 0 }
     m.set(key, { n: cur.n + 1, won: cur.won + (g.won ? 1 : 0) })
