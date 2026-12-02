@@ -39,6 +39,18 @@ describe('accounts', () => {
     expect(auth.user()).toBeNull()
     await expect(auth.signIn('d@b.co', 'longpassword')).rejects.toThrow()
   })
+
+  it('deleting the account in the app resets the ladders and their saved copy', async () => {
+    const { createAppServices } = await import('../../core/services/appServices')
+    const { LADDERS_KEY } = await import('../../core/services/ladderService')
+    const svc = createAppServices()
+    await svc.auth.createAccount('e@b.co', 'longpassword')
+    await svc.ladders.setLocked('office', true)
+    expect(localStorage.getItem(LADDERS_KEY)).not.toBeNull()
+    await svc.auth.deleteAccount()
+    expect(svc.ladders.get('office')!.locked).toBe(false)
+    expect(localStorage.getItem(LADDERS_KEY)).toBeNull()
+  })
 })
 
 describe('billing', () => {

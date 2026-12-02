@@ -84,16 +84,18 @@ export function createAppServices(): AppServices {
   const sync = new LogSyncService(logs, cards, decks, { replays })
   const settings = new LocalSettingsStore()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
-  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear() } })
+  // Ladders saved in this browser go too: they hold your name and results.
+  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset() } })
+  const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
+    store: browserStore,
+    isAdmin: () => auth.user()?.admin ?? false,
+    you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
+  })
   return {
     decks,
     sync,
     coach: new FakeCoachService(decks, { cards }),
-    ladders: new InMemoryLadderService(FIXTURE_LADDERS, {
-      store: browserStore,
-      isAdmin: () => auth.user()?.admin ?? false,
-      you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
-    }),
+    ladders,
     settings,
     brain: { entries: () => BRAIN_ENTRIES },
     cards,
