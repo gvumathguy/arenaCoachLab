@@ -53,14 +53,15 @@
     const max = Math.max(...st.curve)
     return `<div class="curve" style="height:${h}px" role="img" aria-label="Counted picks by mana value: ${st.curve.map((n, i) => `${n} at ${i === 5 ? '6+' : i + 1}`).join(', ')}">${st.curve.map((n, i) => `<div><b style="height:${Math.max(2, (n / max) * (h - 15))}px"></b><small>${i === 5 ? '6+' : i + 1}</small></div>`).join('')}</div>`
   }
-  const credit = (size) => `<p class="credit">Ratings from <a href="#">17Lands</a> public data · ${P.set} ${P.event}${size === 'l' ? ` · ${P.games.toLocaleString()} games` : ''} · ${P.updated}</p>`
+  const credit = (size) => (size === 'l' ? `<p class="credit">Ratings from <a href="#">17Lands</a> public data · ${P.set} ${P.event} · ${P.games.toLocaleString()} games · ${P.updated}</p>` : `<p class="credit">Ratings: <a href="#">17Lands</a> public data · ${P.set} · ${P.updated}</p>`)
   const more = (n, label) => `<button class="more" aria-expanded="false"><span>${label || `All ${n} cards`}</span>${ICON.chevron}</button>`
   // The collapsed "Your picks" bar: opens the picks view where cards are set aside.
   function picksBar(st, size) {
     if (!st.picks) return ''
     const aside = st.picks.find((p) => p.aside)
     const bits = [st.aside ? `${st.aside} set aside` : '', st.lateN ? `${st.lateN} late` : ''].filter(Boolean).join(' · ')
-    const detail = size === 'l' && aside && !st.lateN ? `Set aside: ${esc(aside.n)}` : bits || 'Set aside throwaways'
+    const parts = ORDER.filter((k) => st.counted[k]).sort((a, b) => st.counted[b] - st.counted[a]).map((k) => `${k} ${st.counted[k]}`).join(' · ')
+    const detail = size === 's' ? `${parts}${st.notCounted ? ` · ${st.notCounted} not counted` : ''}` : aside && !st.lateN ? `Set aside: ${esc(aside.n)}` : bits || 'Set aside throwaways'
     return `<button class="picksbar"><span>Your picks <span class="mono">${st.pickedCount}</span></span><span class="pb-d">${detail}</span>${ICON.right}</button>`
   }
 
@@ -114,7 +115,7 @@
     hero(c, st, size, tagged) {
       const ph = size === 'l' ? 34 : 0
       return `<article class="a-hero enter" aria-label="Top pick: ${esc(c.n)}">${ph ? `<div class="ph" style="width:${ph}px;height:${Math.round(ph * 1.4)}px">card</div>` : ''}
-        <div class="a-body"><h3 class="a-name">${esc(c.n)}</h3><p class="meta">${pips(c.c)}${tagged ? ` ${fitTag(c, st)}` : ''}${c.why ? ` · ${esc(c.why)}` : ''}</p></div>
+        <div class="a-body"><h3 class="a-name">${esc(c.n)}</h3><p class="meta">${pips(c.c)}${tagged ? ` ${fitTag(c, st)}` : ''}${c.why && !(tagged && size === 's') ? ` · ${esc(c.why)}` : ''}</p></div>
         <div class="a-grade">${gradeEl(c, true, 'grade--xl')}${pct(c)}</div></article>`
     },
     row: (c, i, st, tagged) => `<li class="a-row enter enter-${Math.min(i, 3)}"><span class="a-rank mono">${i}</span>${gradeEl(c, false)}<p class="a-rn">${esc(c.n)} ${pips(c.c)}</p>${tagged ? fitTag(c, st) : pct(c)}</li>`,
@@ -158,7 +159,7 @@
       return `<div class="c-hd"><div class="c-pick"><b>${st.done ? 'Done' : `Pick ${st.pick}`}</b><span>${st.done ? '42 of 42' : `Pack ${st.pack} of 3`}</span></div><div class="c-right">${newChip(st)}${live(st.done)}</div></div>
         <div class="c-ticks" role="img" aria-label="Pick ${st.pick} of pack ${st.pack}">${ticks}</div>`
     },
-    tracker: (st, size) => `<div class="c-track">${yoursLine(st, size)}${lane(st)}${st.curve && size === 'l' ? curve(st, 30) : ''}</div>`,
+    tracker: (st, size) => `<div class="c-track"><div class="c-tl">${yoursLine(st, size)}${st.picks ? `<button class="c-pl">Your picks${ICON.right}</button>` : ''}</div><div class="c-lc">${lane(st)}${st.curve ? curve(st, 26) : ''}</div></div>`,
     row: (c, i, st, tagged) => `<li class="c-row ${i === 0 ? 'c-row--top' : ''} enter enter-${Math.min(i + 1, 3)}"><span class="c-n mono">${i + 1}</span>${gradeEl(c, i === 0)}<div class="c-body"><p class="c-name">${esc(c.n)} ${pips(c.c)}</p>${i === 0 && c.why ? `<p class="meta">${esc(c.why)}</p>` : ''}</div>${tagged ? fitTag(c, st) : pct(c)}</li>`,
     pack(st, size) {
       const L = lists(st)
@@ -180,10 +181,11 @@
     if (st.locked) main = lockBody(st, size) + (V === 'c' ? '' : picksSummary(st, size))
     else if (st.waiting) main = waitBody(st, size) + (V === 'c' ? '' : picksSummary(st, size))
     else if (st.done) main = doneBody(st, size)
-    else main = o.pack(st, size) + (st.late ? `<p class="hint">Late pick: what you take now won’t count toward your colours unless you count it.</p>` : '')
+    else main = o.pack(st, size) + (st.late ? `<p class="hint">${size === 'l' ? 'Late pick: what you take now won’t count toward your colours unless you count it.' : 'Late pick: it won’t count toward your colours.'}</p>` : '')
     const tracker = V === 'c' && !st.done ? C.tracker(st, size) : ''
-    const showYours = V !== 'c' && !st.locked && !st.waiting && !st.done && !st.single
-    const foot = `${showYours ? yoursLine(st, size) : ''}${!st.locked && !st.waiting && !st.done ? picksBar(st, size) : ''}${credit(size)}`
+    const active = !st.locked && !st.waiting && !st.done
+    const showYours = V !== 'c' && active && !st.single && size === 'l'
+    const foot = `${showYours ? yoursLine(st, size) : ''}${active && V !== 'c' ? picksBar(st, size) : ''}${credit(size)}`
     return `${st.isNew ? '<span class="newline" aria-hidden="true"></span>' : ''}<div class="pad stack">${o.head(st, size)}${tracker}${main}</div>
       <div class="foot pad">${foot}</div>`
   }

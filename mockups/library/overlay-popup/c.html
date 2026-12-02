@@ -17,6 +17,12 @@
   .c-pack i.is-now { background: var(--petrol-text); box-shadow: 0 0 0 1.5px var(--bg-raise), 0 0 0 2.5px var(--petrol-text); }
   .c-pack i.is-next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--petrol-text); }
   .c-track { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+  .c-tl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .c-pl { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 0; color: var(--petrol-text); font-size: 12px; white-space: nowrap; }
+  .c-pl svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .c-lc { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; align-items: end; }
+  .c-lc .lane { align-self: center; }
+  .c-lc .curve small { font-size: 11px; }
   .c-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .c-row { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; }
   .c-row--top { background: var(--surface); border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent); padding: 7px 8px; }
