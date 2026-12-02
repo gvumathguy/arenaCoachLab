@@ -48,3 +48,6 @@ shots/
 
 # Firebase deploy cache
 .firebase/
+
+# Agents' isolated copies of the repo (git worktrees)
+.claude/worktrees/
