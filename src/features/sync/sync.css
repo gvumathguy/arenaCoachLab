@@ -20,20 +20,6 @@
 .first-games { display: grid; gap: var(--space-3); max-width: 720px; }
 .first-games p { margin: 0; }
 .watching { display: grid; gap: var(--space-2); }
-.watching .sync__countdown { max-width: 240px; }
-
-/* Auto-sync's countdown line (Sync button, Watching for new games). */
-.sync__countdown { width: 100%; max-width: 260px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.sync__countdown > span {
-  display: block; height: 100%; transform-origin: left; background: var(--brass);
-  transition: transform 1s linear;
-}
-.sync__countdown.is-syncing > span { animation: sync-pulse 1.2s ease-in-out infinite; }
-@keyframes sync-pulse { 50% { opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) {
-  .sync__countdown.is-syncing > span { animation: none; }
-  .sync__countdown > span { transition: none; }
-}
 
 /* Reconnect banner: under the page header until a folder is connected here. */
 .reconnect {

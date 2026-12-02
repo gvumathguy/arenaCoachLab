@@ -68,7 +68,7 @@
   .tiles { grid-template-columns: 1fr 1fr; }
   .tile--rate { grid-column: 1 / -1; }
   .sync, .sync__btn { width: 100%; justify-items: stretch; }
-  .sync__bar, .sync__countdown { max-width: none; }
+  .sync__bar { max-width: none; }
 }
 
 /* Key numbers */
@@ -118,18 +118,6 @@
 @media (max-width: 560px) { .kpis, .yg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .health { grid-template-columns: 1fr; } }
 .dash__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; justify-content: flex-end; }
 
-/* Auto-sync countdown: the icon turns slowly in brass, its glow brightening as the next sync nears. */
-.sync__btn.is-auto .sync__icon {
-  /* The icon keeps the button's ink (readable on steel blue); the brass is a halo behind it. */
-  filter: drop-shadow(0 0 calc(1px + var(--glow, 0) * 5px) color-mix(in srgb, var(--brass) calc(var(--glow, 0) * 100%), transparent));
-  transition: filter 1s linear;
-}
-.sync__btn.is-counting .sync__icon { animation: sync-turn 7s linear infinite; }
-.sync__btn.is-paused .sync__icon { opacity: 0.6; filter: none; }
-@media (prefers-reduced-motion: reduce) {
-  .sync__btn.is-counting .sync__icon { animation: none; }
-}
-
 /* Your formats: one link per format played, with its colors. */
 .fstrip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
 .fstrip__item { position: relative; display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; }
@@ -143,6 +131,6 @@
 .sync { gap: 6px; min-width: 200px; }
 .sync__btn { height: 44px; min-width: 200px; padding: 0 var(--space-5) 0 var(--space-4); font-size: 15px; gap: var(--space-2); }
 .sync__icon { width: 16px; height: 16px; }
-.sync__bar, .sync__countdown { max-width: 200px; }
+.sync__bar { max-width: 200px; }
 .sync__status { min-height: 0; font-size: 13px; }
 .sync__status:empty { display: none; }
