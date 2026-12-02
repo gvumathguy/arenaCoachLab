@@ -44,7 +44,8 @@ can replace the live app (which will be archived). Parity checklist:
   `privacy-choices.html`, `404.html`, `guides/`): the live site's text, ported by
   `scripts/import-site.mts` and never reworded here (legal text). Their shared head, header and
   footer come from `scripts/sitePages.ts` at build; styles in `src/landing/site.css`. No ad,
-  analytics or purchase scripts on them.
+  analytics or purchase scripts on them. Every build but `SITE_TARGET=production npm run build`
+  puts a "Test site" line above them (the text describes the live service).
 - Old live-app addresses (`/app/**`, `/p/<id>`, `/l/<id>`): `firebase.json` rewrites them to
   `link.html` (written at build), which runs `src/core/site/legacyLinks.ts`.
 - `docs/BRAIN_LOG.md`: where sssBrain applied, helped, conflicted, or was missing

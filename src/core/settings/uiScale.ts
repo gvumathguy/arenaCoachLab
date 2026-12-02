@@ -22,6 +22,8 @@ export function parseDisplaySize(v: unknown): DisplaySize {
 const STOPS: readonly (readonly [number, number])[] = [[1600, 1], [1920, 1.15], [2560, 1.35], [3440, 1.6]]
 /** A short window is never scaled into fewer rows than this. */
 const MIN_HEIGHT = 640
+/** Below this width (phones) nothing is drawn smaller than 100%: 90% would shrink touch targets under 44 px. */
+const NO_SHRINK_BELOW = 600
 /** A scaled-up layout keeps at least this width: the phone layout's minimum... */
 const MIN_PHONE_WIDTH = 360
 /** ...and the desktop layout's (PHONE_QUERY: the sidebar layout starts at 900 px). CSS breakpoints follow
@@ -49,7 +51,22 @@ export function autoScale(width: number, height: number): number {
 export function effectiveScale(width: number, height: number, choice: DisplaySize): number {
   const f = DISPLAY_SIZES.find((d) => d.id === choice)?.factor ?? null
   if (f === null) return autoScale(width, height)
-  if (f <= 1) return f
+  if (f <= 1) return width < NO_SHRINK_BELOW ? 1 : f
   const floor = width >= DESKTOP_FROM ? DESKTOP_FROM : MIN_PHONE_WIDTH
   return Math.max(1, Math.min(f, width / floor))
+}
+
+// On a zoomed page the browser reports the pointer (clientX) and getBoundingClientRect in screen px,
+// while the page lays out (SVG coordinates, left/top, scroll offsets) in its own px. These convert.
+
+/** A pointer position as a coordinate inside an element: `drawn` is its width on screen, `laidOut` its own width. */
+export function toLayout(client: number, boxStart: number, drawn: number, laidOut: number): number {
+  const d = client - boxStart
+  return drawn > 0 && laidOut > 0 ? (d * laidOut) / drawn : d
+}
+
+/** A box from getBoundingClientRect, in the page's own px. */
+export function unscaleBox<B extends { left: number; top: number; right: number; bottom: number }>(box: B, scale: number): { left: number; top: number; right: number; bottom: number } {
+  if (scale === 1) return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
+  return { left: box.left / scale, top: box.top / scale, right: box.right / scale, bottom: box.bottom / scale }
 }

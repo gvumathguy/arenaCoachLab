@@ -19,7 +19,7 @@ const LOGO = '<svg class="logo" width="26" height="26" viewBox="24 24 464 464" a
 
 // The app's theme (src/hooks/useTheme.ts keeps it in localStorage as acl-theme): dark unless the
 // player chose Light, or System on a device set to light. Runs before the first paint.
-const THEME = `<script>try{var t=localStorage.getItem('acl-theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.dataset.theme='light'}catch(e){}</script>`
+export const THEME_SNIPPET = `<script>try{var t=localStorage.getItem('acl-theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.dataset.theme='light'}catch(e){}</script>`
 
 // The header's menu button on phones and tablets (the kit's own script does much more than these pages need).
 const MENU = `<script>(function(){var n=document.querySelector('.nav'),b=n&&n.querySelector('.nav__toggle');if(!b)return;function set(o){n.classList.toggle('is-open',o);document.body.classList.toggle('nav-locked',o);b.setAttribute('aria-expanded',String(o))}b.addEventListener('click',function(){set(!n.classList.contains('is-open'))});document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)})})()</script>`
@@ -41,7 +41,7 @@ function head(path: string): string {
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     '<link rel="manifest" href="/manifest.json">',
     '<meta name="theme-color" content="#0d0f12">',
-    THEME,
+    THEME_SNIPPET,
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">',
     '<link rel="stylesheet" href="/kit/system.css">',
     '<link rel="stylesheet" href="/src/landing/site.css">',
@@ -91,9 +91,24 @@ function footer(path: string): string {
 ${MENU}`
 }
 
-/** A site page with its shared parts filled in. `path` is the page's address from the site root (`/guides/x.html`). */
-export function expandSitePage(html: string, path: string): string {
-  return html.replace('<!--site:head-->', () => head(path)).replace('<!--site:header-->', () => header(path)).replace('<!--site:footer-->', () => footer(path))
+/** On the test site only: the ported pages describe the live service (ads, purchases, accounts), which this build has none of. */
+const TEST_SITE = '<p class="sp-test" role="note">Test site: these pages describe the live Arena Coach service at arenacoach.io.</p>'
+
+export interface SiteOptions {
+  /** The lab (test) build: a line above each site page says what the pages describe. Off for production. */
+  testSite: boolean
+}
+
+/**
+ * A page with its shared parts filled in. `path` is the page's address from the site root (`/guides/x.html`).
+ * Site pages get the head, header and footer; app.html gets only the theme snippet (`<!--site:theme-->`).
+ */
+export function expandSitePage(html: string, path: string, opts: SiteOptions = { testSite: true }): string {
+  return html
+    .replace('<!--site:theme-->', () => THEME_SNIPPET)
+    .replace('<!--site:head-->', () => head(path))
+    .replace('<!--site:header-->', () => header(path) + (opts.testSite ? `\n${TEST_SITE}` : ''))
+    .replace('<!--site:footer-->', () => footer(path))
 }
 
 /**
@@ -111,22 +126,23 @@ export function linkPage(): string {
 <title>Arena Coach</title>
 <script>
 ${legacyTarget.toString()}
-location.replace(legacyTarget(location.pathname, location.search))
+var to = legacyTarget(location.pathname, location.search)
+if (to) location.replace(to)
 </script>
 </head>
 <body>
-<noscript><p><a href="/app.html">Open Arena Coach</a></p></noscript>
+<p><a href="/app.html">Open Arena Coach</a></p>
 </body>
 </html>
 `
 }
 
-export function sitePages(): Plugin {
+export function sitePages(opts: SiteOptions = { testSite: true }): Plugin {
   return {
     name: 'site-pages',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html, ctx) => expandSitePage(html, ctx.path),
+      handler: (html, ctx) => expandSitePage(html, ctx.path, opts),
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'link.html', source: linkPage() })

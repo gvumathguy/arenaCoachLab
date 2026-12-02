@@ -67,7 +67,9 @@ export class LocalSettingsStore implements SettingsStore {
   private read(): Partial<Settings> {
     try {
       const raw = localStorage.getItem(KEY)
-      return raw ? (JSON.parse(raw) as Partial<Settings>) : {}
+      const saved: unknown = raw ? JSON.parse(raw) : null
+      // Only a plain object is a saved settings value; anything else (an array, a string) is ignored.
+      return saved !== null && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Partial<Settings>) : {}
     } catch {
       return {}
     }

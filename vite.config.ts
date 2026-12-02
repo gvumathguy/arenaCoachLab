@@ -18,7 +18,8 @@ const versionFile = (): Plugin => ({
 // scripts/sitePages.ts). Relative base so the build works from any folder or host path.
 export default defineConfig({
   base: './',
-  plugins: [react(), versionFile(), sitePages()],
+  // SITE_TARGET=production (the swap) drops the "Test site" line from the site pages; every other build is the lab's.
+  plugins: [react(), versionFile(), sitePages({ testSite: process.env.SITE_TARGET !== 'production' })],
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   build: {
     rollupOptions: {

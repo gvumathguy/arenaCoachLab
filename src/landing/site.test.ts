@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SITE_PAGES, expandSitePage, linkPage } from '../../scripts/sitePages'
+import { SITE_PAGES, THEME_SNIPPET, expandSitePage, linkPage } from '../../scripts/sitePages'
 import { legacyTarget } from '../core/site/legacyLinks'
 
 // The site around the app (About, Contact, Support, Privacy, Terms, Privacy choices, Guides, 404):
@@ -166,8 +166,55 @@ describe('old addresses on the lab hosting target', () => {
   it('the forwarding page runs the tested mapping and nothing else', () => {
     const html = linkPage()
     expect(html).toContain(legacyTarget.toString())
-    expect(html).toContain('location.replace(legacyTarget(location.pathname, location.search))')
+    expect(html).toContain('var to = legacyTarget(location.pathname, location.search)\nif (to) location.replace(to)')
     expect(html).toContain('<meta name="robots" content="noindex">')
     expect(html).not.toMatch(/src=|href="(?!\/app\.html)/)
+  })
+
+  it('never lets a browser keep an old page: every page address is no-cache, with or without .html', () => {
+    // With clean URLs pages are asked for as /app, /privacy, /guides/win-rate: a rule for *.html alone misses them,
+    // and a cached app page would point at script files the next deploy removed.
+    const noCache = lab.headers.filter((h) => h.headers.some((x) => x.key === 'Cache-Control' && x.value === 'no-cache')).map((h) => h.source)
+    const covers = (path: string) => noCache.some((src) => {
+      if (src === path) return true
+      if (src.endsWith('/**') && path.startsWith(src.slice(0, -2))) return true
+      const group = /^\/@\(([^)]*)\)$/.exec(src)
+      return !!group && group[1].split('|').includes(path.slice(1))
+    })
+    expect(covers('/app')).toBe(true)
+    for (const file of SITE_PAGES) {
+      if (file === '404.html') continue
+      const clean = `/${file.replace(/index\.html$/, '').replace(/\.html$/, '')}`
+      expect(covers(clean), clean).toBe(true)
+    }
+    expect(covers('/guides')).toBe(true)
+    expect(noCache).toContain('/**/*.html')
+    expect(noCache).toContain('/')
+  })
+})
+
+describe('the test-site line', () => {
+  const LINE = 'Test site: these pages describe the live Arena Coach service at arenacoach.io.'
+
+  it.each(SITE_PAGES)('%s says so once on the lab build, outside the ported text', (file) => {
+    const doc = new DOMParser().parseFromString(expandSitePage(read(file), `/${file}`, { testSite: true }), 'text/html')
+    const notes = [...doc.querySelectorAll('.sp-test')]
+    expect(notes.map((n) => n.textContent)).toEqual([LINE])
+    expect(doc.querySelector('main')?.contains(notes[0])).toBe(false)
+    expect(read(file)).not.toContain('Test site:')
+  })
+
+  it('is not in a production build', () => {
+    for (const file of SITE_PAGES) expect(expandSitePage(read(file), `/${file}`, { testSite: false })).not.toContain('Test site:')
+  })
+})
+
+describe('the app page', () => {
+  it('sets a saved Light or System theme before the first paint, as the site pages do', () => {
+    const html = expandSitePage(read('app.html'), '/app.html')
+    expect(html).toContain(THEME_SNIPPET)
+    expect(html.indexOf(THEME_SNIPPET)).toBeLessThan(html.indexOf('<link'))
+    expect(html).not.toMatch(/<!--site:/)
+    expect(expandSitePage(read('about.html'), '/about.html')).toContain(THEME_SNIPPET)
   })
 })

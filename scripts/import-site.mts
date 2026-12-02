@@ -9,6 +9,7 @@
 //     are switched off and say so, since they depend on those scripts.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { SITE_PAGES } from './sitePages.ts'
 
 const live = process.argv[2]
@@ -17,7 +18,7 @@ if (!live) {
   process.exit(2)
 }
 const WEB = join(live, 'app/web')
-const OUT = new URL('..', import.meta.url).pathname
+const OUT = fileURLToPath(new URL('..', import.meta.url))
 
 const INERT = 'These controls are not active on this test site: it shows no ads and loads no ad scripts, so there is nothing to opt out of here.'
 

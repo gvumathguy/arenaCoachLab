@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useWidth } from '../../components/charts/useSize'
+import { toLayout } from '../../core/settings/uiScale'
 import { TIERS, rankDetail, rankName, rankScore, seasonHistory } from '../../core/ranks'
 import type { RankInfo, RankLadder } from '../../core/models'
 import { useMatches, useServices } from '../../core/services/appServices'
@@ -43,7 +44,8 @@ export function RankHistory({ ladders, table = false }: { ladders: RankLadder[];
 
   function onMove(e: React.PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect()
-    const px = e.clientX - box.left
+    // In the chart's own px: the page may be zoomed (Display size), so the drawn box isn't `width` wide.
+    const px = toLayout(e.clientX, box.left, box.width, width)
     let best = seasons[0]
     for (const s of seasons) if (Math.abs(x(s) - px) < Math.abs(x(best) - px)) best = s
     setHover(best)

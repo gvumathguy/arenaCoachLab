@@ -25,6 +25,9 @@
 }
 
 .sp-main { padding: calc(var(--nav) + var(--s-8)) 0 var(--s-9); min-height: 72svh; }
+/* The test site's line, under the fixed header and above the page (not part of the ported text). */
+.sp-test { margin-top: var(--nav); padding: var(--s-3) max(var(--gut), (100% - var(--container)) / 2); background: var(--surface); border-bottom: 1px solid var(--line-strong); font-size: 15px; line-height: 1.5; color: var(--ink); }
+.sp-test + .sp-main { padding-top: var(--s-7); }
 .sp-doc { max-width: 760px; font-size: 17px; line-height: 1.65; overflow-wrap: break-word; }
 
 .sp-doc h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin-bottom: var(--s-5); text-wrap: balance; }

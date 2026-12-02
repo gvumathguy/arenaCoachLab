@@ -4,8 +4,14 @@ import { legacyAppHash, legacyTarget } from './legacyLinks'
 // Links people already have to the live app (arenacoach.io/app, /p/<id>, /l/<id>) must land on
 // the matching Lab screen, which lives behind hash routes in app.html.
 describe('legacyTarget', () => {
-  it('opens the dashboard for /app and /app/', () => {
-    expect(legacyTarget('/app', '')).toBe('/app.html#/app')
+  it('stays put at the app itself, so /app.html -> /app -> link.html can never loop', () => {
+    // Clean URLs send /app.html to /app. Should a host ever hand /app to link.html, forwarding would bounce forever.
+    expect(legacyTarget('/app', '')).toBeNull()
+    expect(legacyTarget('/app', '?page=settings')).toBeNull()
+    expect(legacyTarget('/app.html', '')).toBeNull()
+  })
+
+  it('opens the dashboard for /app/', () => {
     expect(legacyTarget('/app/', '')).toBe('/app.html#/app')
     expect(legacyTarget('/app/index.html', '')).toBe('/app.html#/app')
   })
@@ -57,6 +63,7 @@ describe('legacyTarget', () => {
     // vite.config.ts writes legacyTarget.toString() into link.html: no imports or outer names.
     const fn = new Function(`return (${legacyTarget.toString()})`)() as typeof legacyTarget
     expect(fn('/p/AbCdEf123456', '')).toBe('/app.html#/app/u/AbCdEf123456')
+    expect(fn('/app', '')).toBeNull()
   })
 })
 
