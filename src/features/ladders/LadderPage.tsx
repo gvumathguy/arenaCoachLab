@@ -17,6 +17,9 @@ import { Results } from './parts/Results'
 import { Manage } from './parts/Manage'
 import { YourMatches } from './parts/YourMatches'
 import { ReadyToPlay } from './parts/ReadyToPlay'
+import { JoinLeave } from './parts/JoinLeave'
+import { ResultsInbox } from './parts/ResultsInbox'
+import { ModDisputes } from './parts/ModDisputes'
 
 /** A ladder: standings, the Manage panel (requests, results, the organizer's controls) and your matches. */
 export function LadderPage() {
@@ -35,16 +38,20 @@ export function LadderPage() {
           <h2 className="panel-card__h">Manage</h2>
           {ended ? <p className="muted">This ladder has ended; the standings are final.</p> : (
             <div className="ladder-admin" key={ladder.players.length}>
+              <ResultsInbox ladder={ladder} />
               <Membership ladder={ladder} />
               <Results ladder={ladder} />
+              <ModDisputes ladder={ladder} />
               <Manage ladder={ladder} />
               <ReadyToPlay ladder={ladder} />
+              <JoinLeave ladder={ladder} />
               <StatusLine />
             </div>
           )}
         </div>
+        {/* Inside the provider: a mod's correction reports through the status line. */}
+        <YourMatches ladder={ladder} />
       </LadderStatusProvider>
-      <YourMatches ladder={ladder} />
     </section>
   )
 }
