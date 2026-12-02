@@ -10,3 +10,6 @@
 .ladder-admin { display: grid; gap: var(--space-3); }
 .ladder-admin .settings__row { align-items: end; }
 .ladder-admin__grow { flex: 1; min-width: 200px; }
+
+/* Ladders page header: Ready to play beside New ladder. */
+.ladders__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }

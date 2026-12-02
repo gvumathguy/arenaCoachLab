@@ -80,11 +80,13 @@ export class BundledCardService extends InMemoryCardService {
   private readonly base: string
   private readonly fetchFn: Fetch
   private readonly minGapMs: number
+  private readonly now: () => number
 
-  constructor(opts: { base?: string; fetch?: Fetch; minGapMs?: number } = {}) {
+  constructor(opts: { base?: string; fetch?: Fetch; minGapMs?: number; now?: () => number } = {}) {
     super()
     this.base = opts.base ?? './data/'
     this.fetchFn = opts.fetch ?? ((u) => fetch(u))
+    this.now = opts.now ?? Date.now
     // Scryfall asks for at most 10 requests a second; stay under it.
     this.minGapMs = opts.minGapMs ?? 125
   }
@@ -102,6 +104,7 @@ export class BundledCardService extends InMemoryCardService {
       if (flashRes?.ok) for (const id of ((await flashRes.json()) as { ids?: number[] }).ids ?? []) this.flash.add(id)
       this.add(Object.entries(rows).map(([id, r]) => fromRow(Number(id), r, costs[r[0]])))
       this.cacheRead()
+      this.askedRead()
     } catch {
       /* no list: names stay unknown until Scryfall answers */
     }
@@ -122,6 +125,8 @@ export class BundledCardService extends InMemoryCardService {
     for (const id of unknown) {
       this.costChecked.add(id)
       const c = await this.scryfall(id)
+      // Scryfall knows the card but has no cost for it either: don't ask again for a while.
+      if (c && !c.manaCost && out.has(id)) this.asked.set(id, this.now())
       if (c) {
         const known = out.get(id)
         const merged = known ? { ...known, manaCost: c.manaCost ?? known.manaCost, manaValue: c.manaValue ?? known.manaValue } : c
@@ -133,6 +138,7 @@ export class BundledCardService extends InMemoryCardService {
       this.add(found)
       this.cacheWrite(found)
     }
+    if (unknown.length) this.askedWrite()
     return out
   }
 
@@ -144,6 +150,7 @@ export class BundledCardService extends InMemoryCardService {
       const res = await this.fetchFn(`https://api.scryfall.com/cards/arena/${id}`)
       if (res.status === 404) {
         this.missing.add(id)
+        this.asked.set(id, this.now())
         return undefined
       }
       if (!res.ok) return undefined
@@ -161,6 +168,45 @@ export class BundledCardService extends InMemoryCardService {
       }
     } catch {
       return undefined // network error: try again on a later sync
+    }
+  }
+
+  /**
+   * Ids Scryfall had no card (404) or no cost for, and when it said so. Remembered
+   * across visits, so a fresh visit's first Sync doesn't ask about every one of
+   * them again at 8 a second (that took ~30 s on a real log): a missing card for a
+   * day (Scryfall adds new sets' Arena ids around release), a missing cost for a week.
+   */
+  private asked = new Map<number, number>()
+  private static ASKED_KEY = 'acl-card-asked'
+  private static MISSING_DAYS = 1
+  private static NO_COST_DAYS = 7
+  private askedRead() {
+    try {
+      const raw = localStorage.getItem(BundledCardService.ASKED_KEY)
+      if (!raw) return
+      const day = 86_400_000
+      for (const [key, at] of Object.entries(JSON.parse(raw) as Record<string, number>)) {
+        const id = Number(key)
+        if (typeof at !== 'number') continue
+        // A known card was only asked about its cost; an id not in the list had no card.
+        const known = this.ids.has(id)
+        if (at < this.now() - (known ? BundledCardService.NO_COST_DAYS : BundledCardService.MISSING_DAYS) * day) continue
+        this.asked.set(id, at)
+        if (known) this.costChecked.add(id)
+        else this.missing.add(id)
+      }
+    } catch {
+      /* nothing remembered */
+    }
+  }
+  private askedWrite() {
+    try {
+      const cutoff = this.now() - BundledCardService.NO_COST_DAYS * 86_400_000
+      const keep = [...this.asked].filter(([, at]) => at >= cutoff).slice(-5000)
+      localStorage.setItem(BundledCardService.ASKED_KEY, JSON.stringify(Object.fromEntries(keep)))
+    } catch {
+      /* not remembered */
     }
   }
 

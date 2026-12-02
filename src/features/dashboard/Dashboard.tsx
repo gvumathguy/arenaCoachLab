@@ -20,7 +20,6 @@ import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
 import { AdSlot } from '../account/AdSlot'
 import { RankHistory } from '../ranks/RankHistory'
-import { ReadyToPlay } from '../social/ReadyToPlay'
 import '../../components/sheet.css'
 import { SyncProblemNote } from '../sync/ConnectLog'
 import { monthSpan, visibleDecks } from '../../core/stats'
@@ -48,7 +47,7 @@ export function Dashboard() {
         title="Dashboard"
         sub={<>All formats{monthSpan(matches) ? <> · {monthSpan(matches)}</> : null}</>}
         backdrop={<BrandField />}
-        actions={<><ReadyToPlay /><SyncButton /></>}
+        actions={<SyncButton />}
       >
         {overall.games > 0 && <ColorBand colors={overall.colors} />}
       </PageHeader>

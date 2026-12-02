@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '../../test/renderApp'
@@ -48,8 +48,12 @@ describe('ready to play', () => {
     now = 3_600_001
     expect(r.state()).toBeNull()
   })
-  it('the dashboard button shows you as ready', async () => {
+  it('the Ladders page button shows you as ready (it moved off the Dashboard)', async () => {
     renderApp('/app')
+    await screen.findByRole('button', { name: /sync/i })
+    expect(screen.queryByRole('button', { name: 'Ready to play' })).not.toBeInTheDocument()
+    cleanup()
+    renderApp('/app/ladders')
     await userEvent.click(await screen.findByRole('button', { name: 'Ready to play' }))
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Ready to play' })).getByRole('button', { name: 'I’m ready' }))
     expect(await screen.findByRole('button', { name: /Ready · Any format/ })).toBeInTheDocument()
@@ -84,7 +88,7 @@ describe('share my profile', () => {
 })
 
 it('typing in the Ready to play note keeps focus (Sheet effect must not re-run each render)', async () => {
-  renderApp('/app')
+  renderApp('/app/ladders')
   await userEvent.click(await screen.findByRole('button', { name: 'Ready to play' }))
   const note = screen.getByLabelText('Note (optional)')
   await userEvent.click(note)
