@@ -6,6 +6,8 @@ import type { CardService } from '../../core/services/cardService'
 import { CardName } from '../../components/CardName'
 import { MANA } from '../../core/mana'
 import { parseManaCost, type ManaSymbol } from '../../core/cards/manaCost'
+import { MIN_DRAWN_SHOWN, MIN_OPENED_SHOWN, type DeckCardStat } from '../../core/analysis/deckCards'
+import type { ShownSwap } from '../../core/analysis/deckSwaps'
 
 /** Pip colors: a cool mid-gray for generic mana and a brighter white, so the two never read alike. */
 export const PIP_GENERIC = '#9EA3AB'
@@ -82,9 +84,38 @@ export function groupOf(c: CardEntry, cards?: CardService): Group {
   return c.kind ?? spellKind(cards?.byName(c.name)?.typeLine) ?? 'other'
 }
 
-/** The main deck in type groups (only groups with cards show); the sideboard stays one list. */
-export function DeckList({ deck }: { deck: Deck }) {
+/** "86% when drawn (7 games) · 86% in opening hand (7)": only the rates with enough games behind them. */
+function rateLine(s: DeckCardStat | undefined): string {
+  if (!s) return ''
+  return [
+    s.drawn >= MIN_DRAWN_SHOWN && s.winRateDrawn != null ? `${Math.round(s.winRateDrawn * 100)}% when drawn (${s.drawn} games)` : '',
+    s.opened >= MIN_OPENED_SHOWN && s.winRateOpened != null ? `${Math.round(s.winRateOpened * 100)}% in opening hand (${s.opened})` : '',
+  ].filter(Boolean).join(' · ')
+}
+
+/**
+ * The main deck in type groups (only groups with cards show); the sideboard stays one list.
+ * `stats`: each nonland row also says how the deck does with the card. `swaps`: a card a swap
+ * would take out is marked, with the card to try.
+ */
+export function DeckList({ deck, stats, swaps }: { deck: Deck; stats?: ReadonlyMap<string, DeckCardStat>; swaps?: readonly ShownSwap[] }) {
   const cards = useCards()
+  const row = (c: CardEntry) => {
+    const rates = c.type === 'land' ? '' : rateLine(stats?.get(c.name))
+    const swap = swaps?.find((s) => s.cut === c.name)
+    if (!rates && !swap) return <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} grpId={c.grpId} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
+    return (
+      <li key={c.name} className={swap ? 'is-cut' : undefined}>
+        <span className="decklist__n num">{c.count}</span>
+        <span className="decklist__main">
+          <CardName name={c.name} grpId={c.grpId} className="decklist__name" />
+          {rates && <span className="decklist__rates num">{rates}</span>}
+          {swap && <span className="decklist__swap"><span className="deck-tag deck-tag--cut">Take out</span>{swap.add && <><span className="deck-tag deck-tag--add">Try</span><CardName name={swap.add.name} grpId={swap.add.grpId} /></>}</span>}
+        </span>
+        <ManaCost cost={costOf(c, cards)} />
+      </li>
+    )
+  }
   return (
     <div className="decklist">
       {deck.cards.some((c) => c.commander) && (
@@ -105,9 +136,7 @@ export function DeckList({ deck }: { deck: Deck }) {
           <div key={g} className="decklist__group">
             <h3 className="decklist__h">{LABEL[g]} <span className="num">{count}</span></h3>
             <ul>
-              {inGroup.map((c) => (
-                <li key={c.name}><span className="decklist__n num">{c.count}</span><CardName name={c.name} grpId={c.grpId} className="decklist__name" /><ManaCost cost={costOf(c, cards)} /></li>
-              ))}
+              {inGroup.map(row)}
             </ul>
           </div>
         )

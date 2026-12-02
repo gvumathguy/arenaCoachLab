@@ -59,7 +59,7 @@ export const completed = (matchId: string, eventId: string, resultList: Res[], t
   })
 
 export const gre = (...msgs: object[]) => line({ greToClientEvent: { greToClientMessages: msgs } })
-export const connect = (deckCards: number[]) => gre({ type: 'GREMessageType_ConnectResp', systemSeatIds: [1], connectResp: { deckMessage: { deckCards } } })
+export const connect = (deckCards: number[], sideboardCards?: number[]) => gre({ type: 'GREMessageType_ConnectResp', systemSeatIds: [1], connectResp: { deckMessage: { deckCards, ...(sideboardCards ? { sideboardCards } : {}) } } })
 export const gsm = (matchID: string, gameNumber: number, bo3: boolean, body: Record<string, unknown>, gameInfo: object = {}) =>
   gre({
     type: 'GREMessageType_GameStateMessage',
@@ -79,6 +79,8 @@ export interface GameSpec {
   /** Kept hand size (cards in hand at turn 1). */
   handSize?: number
   handLands?: number
+  /** The kept hand, card by card (Arena card ids): instead of `handSize` and `handLands`. */
+  hand?: number[]
   /** How the game-over state reads; null = no game-over state in the GRE stream (only the room result has it). */
   end?: { results: Res[] } | null
 }
@@ -95,7 +97,8 @@ export function game(s: GameSpec): string[] {
     { systemSeatNumber: 1, lifeTotal: 20, mulliganCount: s.myMull ?? 0 },
     { systemSeatNumber: 2, lifeTotal: 20, mulliganCount: s.oppMull ?? 0 },
   ]
-  const hand = Array.from({ length: handSize }, (_, i) => ({ type: 'GameObjectType_Card', instanceId: 100 + i, grpId: i < handLands ? LAND : SPELL, ownerSeatId: 1, controllerSeatId: 1, cardTypes: [i < handLands ? 'CardType_Land' : 'CardType_Creature'], visibility: 'Visibility_Private' }))
+  const ids = s.hand ?? Array.from({ length: handSize }, (_, i) => (i < handLands ? LAND : SPELL))
+  const hand = ids.map((grpId, i) => ({ type: 'GameObjectType_Card', instanceId: 100 + i, grpId, ownerSeatId: 1, controllerSeatId: 1, cardTypes: [grpId === LAND ? 'CardType_Land' : 'CardType_Creature'], visibility: 'Visibility_Private' }))
   const zones = [{ zoneId: 31, type: 'ZoneType_Hand', ownerSeatId: 1, objectInstanceIds: hand.map((h) => h.instanceId) }]
   const out: string[] = []
   // Pre-game: mulligan decisions, no turn number yet.

@@ -46,7 +46,8 @@ Updated 2026-12-02 (records by match, per-game format).
 | Scryfall fallback for new cards, rate limited and cached | **Real** | `BundledCardService` |
 | Card hover / tap preview with image, flip, Open on Scryfall | **Real** | `CardName`; images load from Scryfall at runtime (nothing shipped) |
 | Card rules text in Coach answers | Partial | Coach finds named cards and reads type/cost; live reads full rules text from Scryfall server-side |
-| Card ideas (swap suggestions from the legal pool) | Not yet | |
+| Card ideas (swap suggestions from the legal pool) | Partial | What to cut is live's rule, from the player's games (`core/analysis/deckSwaps.ts`). What to try comes only from the deck's sideboard and the player's other decks of the same format: no Scryfall search of the legal pool, no rules text, no legality check (the bundled card list has none of these) |
+| Deck page: key cards and Keep this card, suggested list with swaps, per-card win rates, mana curve, most played, version history from the games, deck Matchups | **Real** | `features/decks/DeckViews.tsx`, `DeckSheets.tsx`; `core/analysis/deckCards.ts`, `deckStrategy.ts`, `deckSwaps.ts`, `deckVersions.ts`; kept cards and dismissed swaps in this browser (`deckPrefs`). Versions need games synced since lists were kept on them |
 
 ## Decks
 

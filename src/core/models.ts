@@ -56,6 +56,15 @@ export interface MatchResult {
   opponentDeckType?: string
   /** Distinct nonland cards you drew this game. */
   drawn?: string[]
+  /** Distinct nonland cards in the hand you kept. */
+  opening?: string[]
+  /** Nonland cards you cast, one entry per cast (a recast counts again). */
+  cast?: string[]
+  /**
+   * Game 1 of a match: the list Arena started the match with, as [Arena card id, copies] (the sideboard when the
+   * log gives it). The deck's versions are worked out from these (core/analysis/deckVersions.ts).
+   */
+  list?: DeckSnapshot
   /** Per turn, [you, them]. */
   timeline?: { life: [number, number][]; board: [number, number][]; hand: [number, number][] }
   sideboard?: { in: string[]; out: string[] }
@@ -104,6 +113,12 @@ export type Format = 'Standard' | 'Historic' | 'Pioneer' | 'Timeless' | 'Other' 
 /** Brawl as Arena runs it: 60-card Standard Brawl, 100-card Historic Brawl, and its ranked ladder. */
 export type BrawlVariant = 'Standard Brawl' | 'Historic Brawl' | 'Competitive Brawl'
 export const BRAWL_VARIANTS: readonly BrawlVariant[] = ['Standard Brawl', 'Historic Brawl', 'Competitive Brawl']
+
+/** A deck list as one match began with it: [Arena card id, copies]. Demo data uses names in place of ids. */
+export interface DeckSnapshot {
+  main: [number | string, number][]
+  side?: [number | string, number][]
+}
 
 export interface Deck {
   id: string

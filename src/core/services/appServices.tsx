@@ -23,6 +23,7 @@ import { LocalAuthService, LocalSubscriptionService, type AuthService, type Subs
 import { InMemoryLadderService, type LadderService, type LadderStore } from './ladderService'
 import { LocalSettingsStore, type SettingsStore } from './settingsStore'
 import { FakeSyncService, type SyncService } from './syncService'
+import { LocalDeckPrefsStore, MemoryDeckPrefsStore, SwitchableDeckPrefsStore, type DeckPrefsStore } from './deckPrefs'
 import { LocalDraftMarksStore, MemoryDraftMarksStore, SwitchableDraftMarksStore, type DraftMarksStore } from './draftMarks'
 
 export interface AppServices {
@@ -47,6 +48,8 @@ export interface AppServices {
   replays: ReplayStore
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
   draftMarks: DraftMarksStore
+  /** Per deck: cards marked Keep and swaps turned down (the deck page's suggestions). */
+  deckPrefs: DeckPrefsStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
   autoSync?: AutoSyncState & { start(): void; stop(): void; syncNow?(): void; syncOnOpen?(should: boolean): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
@@ -92,9 +95,10 @@ export function createAppServices(): AppServices {
   const replays = new IdbReplayStore()
   const sync = new LogSyncService(logs, cards, decks, { replays })
   const settings = new LocalSettingsStore()
+  const deckPrefs = new SwitchableDeckPrefsStore(() => decks.source() === 'demo', new MemoryDeckPrefsStore(), new LocalDeckPrefsStore(), decks.subscribe)
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
   // Ladders saved in this browser go too: they hold your name and results.
-  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset() } })
+  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset(); deckPrefs.clear() } })
   const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
     store: browserStore,
     isAdmin: () => auth.user()?.admin ?? false,
@@ -120,6 +124,7 @@ export function createAppServices(): AppServices {
     ratings: new BundledRatingsService(),
     draftMarks: new SwitchableDraftMarksStore(() => decks.source() === 'demo', new MemoryDraftMarksStore(), new LocalDraftMarksStore(), decks.subscribe),
     archetypes: new BundledArchetypeService(),
+    deckPrefs,
   }
 }
 
@@ -145,6 +150,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
     archetypes: new InMemoryArchetypeService(DEMO_ARCHETYPES),
     replays: new MemoryReplayStore(),
     draftMarks: new MemoryDraftMarksStore(),
+    deckPrefs: new MemoryDeckPrefsStore(),
   }
 }
 
@@ -305,6 +311,12 @@ export function useRatings(set?: string) {
 export function useDraftMarks(key: string | null) {
   const { draftMarks } = useServices()
   return useSyncExternalStore(draftMarks.subscribe, () => (key ? draftMarks.get(key) : undefined))
+}
+
+/** A deck's kept cards and dismissed swaps; re-renders when they change. */
+export function useDeckPrefs(deckId: string) {
+  const { deckPrefs } = useServices()
+  return useSyncExternalStore(deckPrefs.subscribe, () => deckPrefs.get(deckId))
 }
 
 export function useLadders() {
