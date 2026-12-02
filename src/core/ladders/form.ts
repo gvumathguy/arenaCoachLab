@@ -5,7 +5,7 @@
  * Also a ladder's house rules in words (LS `constraints`). Pure: no React.
  */
 import type { LadderAccess, LadderPhase, LadderScoring, LadderSettings, RankTier } from '../models'
-import { DEFAULT_LATE_PCT, entriesClose, LADDER_FORMATS, manualStart, WAGER_PCT, WAGER_START } from './rules'
+import { DEFAULT_LATE_PCT, entriesClose, isOver, LADDER_FORMATS, manualStart, scoringLabel, started, WAGER_PCT, WAGER_START } from './rules'
 
 const WEEK_MS = 7 * 86_400_000
 
@@ -119,6 +119,56 @@ export function formToInput(f: LadderFormValues, start: number) {
 }
 
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const MINUTE = 60_000
+
+/** Editing: the "On a date" answer is still the ladder's own start date (or its lack of one), not a new pick. */
+export function startsOnUnchanged(f: LadderFormValues, current: LadderSettings | undefined): boolean {
+  if (!current || f.manual || manualStart(current)) return false
+  return f.startsOn === (current.joinBy ? localInput(Date.parse(current.joinBy)) : '')
+}
+
+/** What the "Starts on" picker allows: from now (or the ladder's start) to just before the season ends. */
+export function startsOnRange(f: LadderFormValues, start: number, now: number): { min: string; max: string } {
+  return { min: localInput(Math.max(now, start)), max: localInput(start + f.weeks * WEEK_MS - MINUTE) }
+}
+
+/**
+ * What stops the form from being saved ('' when nothing does). "On a date"
+ * needs a date from now to before the season's end, as the live app's picker
+ * allows; an edited ladder may keep the date it already has.
+ */
+export function ladderFormProblem(f: LadderFormValues, at: { start: number; now: number; current?: LadderSettings }): string {
+  if (!f.name.trim()) return 'Give the ladder a name.'
+  if (f.manual) return ''
+  const kept = startsOnUnchanged(f, at.current)
+  // A ladder with no start date keeps none: play runs from when it was made.
+  if (kept && !f.startsOn) return ''
+  const picked = f.startsOn ? new Date(f.startsOn).getTime() : NaN
+  if (!Number.isFinite(picked)) return 'Pick the date and time the season starts.'
+  const end = at.start + f.weeks * WEEK_MS
+  if (picked >= end) return `The season must start before it ends (${SHORT.format(new Date(end))}). Pick an earlier start or a longer season.`
+  const earliest = Math.floor(Math.max(at.now, at.start) / MINUTE) * MINUTE
+  if (!kept && picked < earliest) return 'The season can’t start in the past. Pick a later date.'
+  return ''
+}
+
+/**
+ * Editing a ladder whose season is under way (the live app allows it): the
+ * changes worth asking about before they are saved, in words.
+ */
+export function editWarnings(l: LadderSettings, next: Pick<LadderSettings, 'format' | 'scoring' | 'endsAt' | 'joinBy' | 'startsAt'>, now: number): string[] {
+  if (isOver(l, now)) return []
+  const running = started(l, now)
+  const after = { ...l, ...next }
+  return [
+    ...(running && !started(after, now) ? ['The season has started. With this change it waits for Start season again, and no match counts until then.'] : []),
+    ...(Date.parse(next.endsAt) <= now ? ['The new season length ends the season at once: its end date has already passed.'] : []),
+    ...(running && next.format !== l.format ? [`The format changes from ${l.format} to ${next.format} while the season is under way.`] : []),
+    ...(running && next.scoring !== l.scoring
+      ? [`The ranking changes from ${scoringLabel(l.scoring)} to ${scoringLabel(next.scoring)}: every player’s standing is worked out again from the matches so far.`]
+      : []),
+  ]
+}
 
 /** A ladder's constraints in words, for its page (LS `constraints`). */
 export function houseRules(l: LadderSettings): string[] {

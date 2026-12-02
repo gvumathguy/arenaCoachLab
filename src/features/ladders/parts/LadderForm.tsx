@@ -3,7 +3,7 @@ import { Sheet } from '../../../components/Sheet'
 import { nowMs } from '../../../core/clock'
 import { sanitize } from '../../../core/coachQuota'
 import {
-  addPhase, defaultStartsOn, formFromLadder, formToInput, LADDER_SIZES, LATE_PCT_CHOICES, LATE_RULE, MAX_PHASES, newLadderForm, PER_WEEK_CHOICES, SEASON_WEEKS,
+  addPhase, defaultStartsOn, editWarnings, formFromLadder, formToInput, ladderFormProblem, LADDER_SIZES, startsOnRange, startsOnUnchanged, LATE_PCT_CHOICES, LATE_RULE, MAX_PHASES, newLadderForm, PER_WEEK_CHOICES, SEASON_WEEKS,
   WAGER_RULE, weekChoices, type LadderFormValues,
 } from '../../../core/ladders/form'
 import { LADDER_FORMATS, RANK_TIERS } from '../../../core/ladders/rules'
@@ -38,17 +38,29 @@ function LadderFormBody({ ladder, onClose, onSave }: { ladder?: LadderSettings; 
   const [f, setF] = useState<LadderFormValues>(() => (ladder ? formFromLadder(ladder) : newLadderForm()))
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (patch: Partial<LadderFormValues>) => { setF((v) => ({ ...v, ...patch })); setErr('') }
+  // Editing a season under way: what the change does, shown once before it is saved (any further change asks again).
+  const [warned, setWarned] = useState<string[]>([])
+  const set = (patch: Partial<LadderFormValues>) => { setF((v) => ({ ...v, ...patch })); setErr(''); setWarned([]) }
+  const start = ladder ? Date.parse(ladder.startsAt) : nowMs()
+  const range = startsOnRange(f, start, nowMs())
   const setPhase = (i: number, patch: Partial<LadderFormValues['phases'][number]>) => set({ phases: f.phases.map((p, k) => (k === i ? { ...p, ...patch } : p)) })
   const brawl = f.format.includes('Brawl') ? 'Brawl' : f.format
   const weeks = weekChoices(f.weeks)
 
   async function save() {
-    if (!f.name.trim()) return setErr('Give the ladder a name.')
+    const now = nowMs()
+    const at = ladder ? start : now
+    const wrong = ladderFormProblem(f, { start: at, now, current: ladder })
+    if (wrong) return setErr(wrong)
+    const clean = { ...f, name: sanitize(f.name, 60), season: sanitize(f.season, 40), description: sanitize(f.description, 500) }
+    const made = formToInput(clean, at)
+    // A start date left alone stays exactly as it is (the picker only holds minutes).
+    const input = ladder && startsOnUnchanged(f, ladder) ? { ...made, joinBy: ladder.joinBy } : made
+    const asks = ladder && !warned.length ? editWarnings(ladder, input, now) : []
+    if (asks.length) return setWarned(asks)
     setBusy(true)
     try {
-      const clean = { ...f, name: sanitize(f.name, 60), season: sanitize(f.season, 40), description: sanitize(f.description, 500) }
-      await onSave(formToInput(clean, ladder ? Date.parse(ladder.startsAt) : nowMs()))
+      await onSave(input)
     } catch (e) {
       setErr(problem(e))
       setBusy(false)
@@ -141,15 +153,21 @@ function LadderFormBody({ ladder, onClose, onSave }: { ladder?: LadderSettings; 
       </label>
       {f.manual ? <p className="lform__help">Players join until you press Start season; matches count from then.</p> : (
         <>
-          <label className="field"><span>Starts on</span><input type="datetime-local" value={f.startsOn} aria-describedby="lform-start" onChange={(e) => set({ startsOn: e.target.value })} /></label>
+          <label className="field"><span>Starts on</span><input type="datetime-local" value={f.startsOn} min={range.min} max={range.max} aria-describedby="lform-start" onChange={(e) => set({ startsOn: e.target.value })} /></label>
           <p className="lform__help" id="lform-start">{f.startsOn ? 'Your time. Matches count from then (invite-only ladders also close entries then).' : 'Pick a date and time'}</p>
         </>
       )}
 
       {err && <p className="field__err" role="alert">{err}</p>}
+      {warned.length > 0 && (
+        <div className="lform__warn" role="alert">
+          <strong>Before you save</strong>
+          <ul>{warned.map((w) => <li key={w}>{w}</li>)}</ul>
+        </div>
+      )}
       <div className="sheet__actions">
         <button type="button" className="chip chip--sm" onClick={onClose}>Cancel</button>
-        <button type="button" className="chip chip--sm connect__primary" disabled={busy} onClick={() => void save()}>{ladder ? 'Save' : 'Create'}</button>
+        <button type="button" className="chip chip--sm connect__primary" disabled={busy} onClick={() => void save()}>{warned.length ? 'Save anyway' : ladder ? 'Save' : 'Create'}</button>
       </div>
     </>
   )

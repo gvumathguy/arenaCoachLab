@@ -76,3 +76,8 @@ a.lresults__link { text-decoration: none; }
 .ldiscord__field dt { font-weight: 700; font-size: 13px; }
 .ldiscord__field dd { margin: 2px 0 0; display: grid; gap: 2px; }
 .ldiscord__footer { margin: 0; font-size: 12px; color: var(--ink-muted); }
+
+/* Edit ladder: what a change to a season under way does, before it is saved. */
+.lform__warn { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--warn); font-size: 14px; line-height: 1.45; }
+.lform__warn strong { color: var(--warn); }
+.lform__warn ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }

@@ -45,3 +45,10 @@ it('finds the cards a question names', () => {
   expect(cardsInQuestion('Is lightning strike good here? What about [[Shock]] and "Play with Fire"?', deck)).toEqual(['Shock', 'Play with Fire', 'Lightning Strike'])
   expect(cardsInQuestion('more mountain?', deck)).toEqual([])
 })
+
+it('sanitize also strips text-direction marks and zero-width characters, so text can’t reorder or hide', () => {
+  expect(sanitize('Ro‮ok⁦wa⁩ter')).toBe('Rookwater')
+  expect(sanitize('a‎b‏c‪d‬e')).toBe('abcde')
+  expect(sanitize('z​e‌r‍o⁠w﻿!')).toBe('zerow!')
+  expect(sanitize('line\none\ttab')).toBe('line\none\ttab')
+})

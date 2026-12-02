@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LadderSettings } from '../models'
-import { addPhase, formFromLadder, formToInput, houseRules, localInput, newLadderForm, weekChoices } from './form'
+import { addPhase, editWarnings, formFromLadder, ladderFormProblem, startsOnRange, formToInput, houseRules, localInput, newLadderForm, weekChoices } from './form'
 
 const DAY = 86_400_000
 const START = Date.parse('2026-11-01T00:00:00Z')
@@ -100,5 +100,56 @@ describe('house rules', () => {
       'Decklist required to join (seen by the organizer and mods)',
     ])
     expect(houseRules(ladder({ access: 'open', scoring: 'elo', minRank: null, maxPerOpponentWeek: 0, requireDecklist: false, joinBy: null }))).toEqual([])
+  })
+})
+
+describe('the start date is checked', () => {
+  const NOW = START + 3 * DAY
+  const f = (over: Partial<ReturnType<typeof newLadderForm>> = {}) => ({ ...newLadderForm(), name: 'L', manual: false, ...over })
+  it('“On a date” needs a date', () => {
+    expect(ladderFormProblem(f(), { start: NOW, now: NOW })).toBe('Pick the date and time the season starts.')
+    expect(ladderFormProblem(f({ manual: true }), { start: NOW, now: NOW })).toBe('')
+  })
+  it('not in the past, and before the season ends', () => {
+    expect(ladderFormProblem(f({ startsOn: localInput(NOW - DAY) }), { start: NOW, now: NOW })).toBe('The season can’t start in the past. Pick a later date.')
+    expect(ladderFormProblem(f({ startsOn: localInput(NOW + DAY) }), { start: NOW, now: NOW })).toBe('')
+    expect(ladderFormProblem(f({ startsOn: localInput(NOW + 28 * DAY) }), { start: NOW, now: NOW })).toMatch(/^The season must start before it ends \(/)
+  })
+  it('editing: a start date that isn’t touched stays, even though it has passed', () => {
+    const l = ladder({ joinBy: iso(START + DAY) })
+    expect(ladderFormProblem(formFromLadder(l), { start: START, now: NOW, current: l })).toBe('')
+    expect(ladderFormProblem({ ...formFromLadder(l), startsOn: localInput(START + 2 * DAY) }, { start: START, now: NOW, current: l })).toBe('The season can’t start in the past. Pick a later date.')
+  })
+  it('editing: shortening the season past its start date says so instead of quietly waiting for Start season', () => {
+    const l = ladder({ joinBy: iso(START + 20 * DAY) })
+    expect(ladderFormProblem({ ...formFromLadder(l), weeks: 2 }, { start: START, now: NOW, current: l })).toMatch(/^The season must start before it ends \(/)
+  })
+  it('the picker runs from now (or the ladder’s start) to just before the season’s end', () => {
+    expect(startsOnRange(f(), START, NOW)).toEqual({ min: localInput(NOW), max: localInput(START + 28 * DAY - 60_000) })
+    expect(startsOnRange(f(), NOW + DAY, NOW).min).toBe(localInput(NOW + DAY))
+  })
+})
+
+describe('editing a season that has started asks before it changes what counts', () => {
+  const NOW = START + 10 * DAY
+  const l = ladder({ joinBy: iso(START + DAY), scoring: 'elo', format: 'Standard' })
+  const edit = (over: Partial<ReturnType<typeof formFromLadder>> = {}) => formToInput({ ...formFromLadder(l), ...over }, START)
+  it('nothing to ask for an ordinary edit, or before the season starts', () => {
+    expect(editWarnings(l, edit({ name: 'New name', maxPlayers: 128 }), NOW)).toEqual([])
+    expect(editWarnings(ladder(), formToInput({ ...formFromLadder(ladder()), scoring: 'elo' }, START), NOW)).toEqual([])
+  })
+  it('un-starting the season', () => {
+    expect(editWarnings(l, edit({ manual: true, startsOn: '' }), NOW)).toEqual([
+      'The season has started. With this change it waits for Start season again, and no match counts until then.',
+    ])
+  })
+  it('an end that has already passed', () => {
+    expect(editWarnings(l, edit({ weeks: 1 }), NOW)).toEqual(['The new season length ends the season at once: its end date has already passed.'])
+  })
+  it('a different format or ranking', () => {
+    expect(editWarnings(l, edit({ format: 'Pioneer', scoring: 'points' }), NOW)).toEqual([
+      'The format changes from Standard to Pioneer while the season is under way.',
+      'The ranking changes from Elo to Points: every player’s standing is worked out again from the matches so far.',
+    ])
   })
 })

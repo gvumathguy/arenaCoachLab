@@ -5,7 +5,7 @@ import {
   clampLatePct, daysLateAt, entered, started, involves, isOver, latePenaltyAt, LADDER_FORMATS, ladderStandings, matchesThisWeek, MAX_PLAYERS_CAP,
   MAX_RUNNING_LADDERS, modBy, RANK_TIERS, rankAllows, READY_FOR_MS, runBy, runningLaddersOf, startRating, takesEntries, takesMatches, validScore, validScores,
 } from '../ladders/rules'
-import { decklistFormatAt, decklistProblems, makeDecklist, mayChangeDecklist, mayReadDecklists, parseArenaDecklist } from '../ladders/decklist'
+import { decklistFormatAt, decklistProblems, decklistTextProblem, makeDecklist, mayChangeDecklist, mayReadDecklists, parseArenaDecklist } from '../ladders/decklist'
 import type {
   Ladder, LadderAccess, LadderDecklist, LadderEntry, LadderMatch, LadderPhase, LadderPlayer, LadderRecord, LadderScoring, LadderSettings, LadderStatus, ManaColor, RankTier,
 } from '../models'
@@ -205,15 +205,18 @@ export class InMemoryLadderService implements LadderService {
 
   async update(id: string, edit: LadderEdit): Promise<void> {
     const l = this.runs(id)
+    this.notOver(l)
     // What Edit ladder may change (the live rules' list): never the owner, the start, the status, the lock or the mods.
     const e = edit as Record<string, unknown>
     const picked = Object.fromEntries(EDITABLE.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]))
     const next = checked({ ...l, ...picked })
+    const active = l.players.filter((p) => p.status === 'active').length
+    if (next.maxPlayers < active) throw new LadderError(`This ladder already has ${active} players. Remove some first, or keep room for them.`)
     this.put(id, () => next)
   }
 
   async setStatus(id: string, status: LadderStatus): Promise<void> {
-    this.runs(id)
+    this.notOver(this.runs(id))
     if (!['active', 'paused', 'ended'].includes(status)) throw new LadderError('A ladder is active, paused or ended.')
     this.put(id, (r) => ({ ...r, status }))
   }
@@ -232,7 +235,10 @@ export class InMemoryLadderService implements LadderService {
   }
 
   async setMods(id: string, mods: string[]): Promise<void> {
-    this.owns(id)
+    const l = this.owns(id)
+    // Mods are players on the ladder (someone already a mod stays one); never anything but ids.
+    const known = new Set([...l.players.map((p) => p.id), ...l.mods])
+    if (!Array.isArray(mods) || !mods.every((m) => typeof m === 'string' && known.has(m))) throw new LadderError('Only players on the ladder can be mods.')
     if (mods.length > 20) throw new LadderError('A ladder can have at most 20 mods.')
     this.put(id, (r) => ({ ...r, mods: [...new Set(mods)] }))
   }
@@ -278,15 +284,14 @@ export class InMemoryLadderService implements LadderService {
   }
 
   async leave(id: string): Promise<void> {
-    this.ladder(id)
+    const l = this.ladder(id)
+    if (runBy(l, YOU_ID) && l.players.some((p) => p.id === YOU_ID)) throw new LadderError('The organizer can’t leave their own ladder. End the season or delete the ladder instead.')
     this.put(id, (r) => without(r, YOU_ID))
   }
 
   async removePlayer(id: string, playerId: string): Promise<void> {
-    if (playerId !== YOU_ID) {
-      const l = this.runs(id)
-      if (playerId === l.ownerId) throw new LadderError('The organizer can’t be removed.')
-    }
+    const l = playerId === YOU_ID ? this.ladder(id) : this.runs(id)
+    if (playerId === l.ownerId) throw new LadderError('The organizer can’t be removed.')
     this.put(id, (r) => without(r, playerId))
   }
 
@@ -415,7 +420,10 @@ export class InMemoryLadderService implements LadderService {
   /** A pasted decklist, checked against the format being played and made ready to save. */
   private checkedDecklist(l: LadderRecord, text: string): LadderDecklist {
     const format = decklistFormatAt(l, this.now())
-    const parsed = parseArenaDecklist(sanitize(text, 20_000))
+    // Too long is refused whole: a list is never cut short and then saved as if it were complete.
+    const tooLong = decklistTextProblem(text)
+    if (tooLong) throw new LadderError(tooLong)
+    const parsed = parseArenaDecklist(sanitize(text, text.length))
     const problems = decklistProblems(parsed, format)
     if (problems.length) throw new LadderError(problems[0])
     return makeDecklist(YOU_ID, parsed, format, iso(this.now()))
@@ -438,6 +446,10 @@ export class InMemoryLadderService implements LadderService {
     const l = this.records.find((r) => r.id === id)
     if (!l) throw new LadderError('That ladder is gone.')
     return l
+  }
+  /** A finished ladder stays as it ended: only an admin changes its status or settings. */
+  private notOver(l: LadderRecord) {
+    if (!this.admin() && isOver(l, this.now())) throw new LadderError('This ladder’s season is over.')
   }
   private runs(id: string): LadderRecord {
     const l = this.ladder(id)
@@ -516,7 +528,8 @@ const EDITABLE = [
 
 /** A ladder without `playerId`: their decklist goes with them. */
 const without = (r: LadderRecord, playerId: string): LadderRecord => ({
-  ...r, players: r.players.filter((p) => p.id !== playerId),
+  // Off the ladder means off its mods too: a removed mod must not keep running it.
+  ...r, players: r.players.filter((p) => p.id !== playerId), mods: r.mods.filter((m) => m !== playerId),
   ...(r.decklists ? { decklists: r.decklists.filter((d) => d.playerId !== playerId) } : {}),
 })
 
@@ -583,6 +596,7 @@ function checked<T extends LadderSettings>(l: T): T {
   const start = Date.parse(l.startsAt)
   const end = Date.parse(l.endsAt)
   if (!(end > start)) throw new LadderError('The season must end after it starts.')
+  if (l.joinBy !== null && !(Date.parse(l.joinBy) <= end)) throw new LadderError('The season must start before it ends.')
   if (end >= start + 400 * DAY_MS) throw new LadderError('A season can last at most 400 days.')
   if (!Number.isInteger(l.maxPerOpponentWeek) || l.maxPerOpponentWeek < 0 || l.maxPerOpponentWeek > 50) throw new LadderError('The weekly limit is 0 to 50 matches.')
   return { ...l, name, description, latePenaltyPct: clampLatePct(l.latePenaltyPct), bestOf: l.bestOf === 3 ? 3 : 1 }

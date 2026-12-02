@@ -47,7 +47,20 @@ const HEADERS: Record<string, Section> = {
   deck: 'deck', main: 'deck', maindeck: 'deck', 'main deck': 'deck', mainboard: 'deck',
   sideboard: 'sideboard', side: 'sideboard', commander: 'commander', commanders: 'commander', companion: 'companion',
 }
-const header = (l: string): Section | undefined => HEADERS[l.toLowerCase().replace(/[:\s]+$/, '')]
+/** No card or header line is anywhere near this long; longer ones are never matched (a pasted wall of text can't stall the page). */
+const MAX_LINE = 120
+function header(l: string): Section | undefined {
+  if (l.length > MAX_LINE) return undefined
+  let end = l.length
+  while (end > 0 && (l[end - 1] === ':' || l[end - 1].trim() === '')) end--
+  const key = l.slice(0, end).toLowerCase()
+  return Object.hasOwn(HEADERS, key) ? HEADERS[key] : undefined
+}
+
+/** A paste over the size cap, said plainly ('' when it fits): never cut short and saved. */
+export const decklistTextProblem = (text: string) => (text.length > MAX_DECKLIST_TEXT
+  ? `This list is too long: ${text.length.toLocaleString('en-US')} characters, and a decklist takes up to ${MAX_DECKLIST_TEXT.toLocaleString('en-US')}.`
+  : '')
 
 const sum = (cs: readonly DecklistCard[]) => cs.reduce((n, c) => n + c.count, 0)
 export const mainCount = (d: ParsedDecklist) => sum(d.deck)
@@ -88,7 +101,7 @@ export function parseArenaDecklist(text: string): ParsedDecklist {
       if (l.toLowerCase().startsWith('name ')) name = l.slice(5).trim()
       return
     }
-    const m = CARD_LINE.exec(l)
+    const m = l.length > MAX_LINE ? null : CARD_LINE.exec(l)
     const n = m ? Number(m[1]) : 0
     if (!m || n <= 0) {
       unreadable.push({ line: i + 1, text: l })

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DAY_MS, NOW_MS } from '../../core/clock'
@@ -6,7 +6,8 @@ import { FIXTURE_LADDERS } from '../../core/fixtures'
 import { ladderResult, manualStart } from '../../core/ladders/rules'
 import type { LadderRecord } from '../../core/models'
 import { createFakeServices } from '../../core/services/appServices'
-import { InMemoryLadderService, YOU_ID } from '../../core/services/ladderService'
+import { localInput } from '../../core/ladders/form'
+import { InMemoryLadderService, LadderError, YOU_ID } from '../../core/services/ladderService'
 import { renderApp } from '../../test/renderApp'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
@@ -434,5 +435,77 @@ describe('season results', () => {
     renderApp('/app/ladders/office/results')
     expect(await screen.findByRole('table', { name: 'Standings' })).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: 'Final standings' })).not.toBeInTheDocument()
+  })
+})
+
+describe('review fixes', () => {
+  it('Delete ladder that is refused stays on the page and says why', async () => {
+    const { services } = renderApp('/app/ladders/office')
+    vi.spyOn(services.ladders, 'deleteLadder').mockRejectedValue(new LadderError('Only the organizer or an admin can do that.'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete ladder' }))
+    await confirmIn('Delete Office Ladder?', 'Delete ladder')
+    expect(await screen.findByText('Only the organizer or an admin can do that.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Office Ladder' })).toBeInTheDocument()
+  })
+  it('“On a date” in the past is refused in the sheet, and the picker is limited to the season', async () => {
+    const { services } = renderApp('/app/ladders')
+    const dlg = await openCreate()
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'Dated')
+    await userEvent.selectOptions(within(dlg).getByLabelText('Season starts'), 'On a date')
+    const at = within(dlg).getByLabelText('Starts on') as HTMLInputElement
+    expect(at.min).toBe(localInput(NOW_MS))
+    expect(at.max).toBe(localInput(NOW_MS + 28 * DAY_MS - 60_000))
+    fireEvent.change(at, { target: { value: localInput(NOW_MS - DAY_MS) } })
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }))
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('The season can’t start in the past. Pick a later date.')
+    fireEvent.change(at, { target: { value: '' } })
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }))
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('Pick the date and time the season starts.')
+    expect(services.ladders.list().some((l) => l.name === 'Dated')).toBe(false)
+  })
+  it('changing the ranking of a season under way asks first; Save anyway goes ahead', async () => {
+    const { services } = renderApp('/app/ladders/office')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit ladder' }))
+    const dlg = screen.getByRole('dialog', { name: 'Edit ladder' })
+    await userEvent.selectOptions(within(dlg).getByLabelText('Ranking'), 'Elo')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save' }))
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('The ranking changes from Points to Elo: every player’s standing is worked out again from the matches so far.')
+    expect(services.ladders.get('office')!.scoring).toBe('points')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save anyway' }))
+    expect(await screen.findByText('Ladder updated.')).toBeInTheDocument()
+    expect(services.ladders.get('office')!.scoring).toBe('elo')
+  })
+  it('changing the form again after the warning asks again', async () => {
+    renderApp('/app/ladders/office')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit ladder' }))
+    const dlg = screen.getByRole('dialog', { name: 'Edit ladder' })
+    await userEvent.selectOptions(within(dlg).getByLabelText('Ranking'), 'Elo')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save' }))
+    await userEvent.selectOptions(within(dlg).getByLabelText('Ranking'), 'Wager')
+    expect(within(dlg).queryByRole('button', { name: 'Save anyway' })).not.toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+  it('fewer places than players is refused in the edit sheet', async () => {
+    const services = withLadders([office({ maxPlayers: 32 })])
+    await services.ladders.addPlayer('office', 'Extra One')
+    await services.ladders.addPlayer('office', 'Extra Two')
+    renderApp('/app/ladders/office', services)
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit ladder' }))
+    const dlg = screen.getByRole('dialog', { name: 'Edit ladder' })
+    await userEvent.selectOptions(within(dlg).getByLabelText('Most players'), '8')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save' }))
+    expect(await within(dlg).findByRole('alert')).toHaveTextContent('This ladder already has 9 players.')
+  })
+  it('a pasted decklist over the size cap is called out, not cut short', async () => {
+    const lists = friday({ requireDecklist: true, joinBy: iso(NOW_MS + DAY_MS), phases: [], matches: [] })
+    renderApp('/app/ladders/friday', withLadders([lists]))
+    await userEvent.click(await screen.findByRole('button', { name: 'Send decklist' }))
+    const dlg = screen.getByRole('dialog', { name: 'Your Standard decklist' })
+    const box = within(dlg).getByLabelText('Decklist') as HTMLTextAreaElement
+    const long = `${LIST}\n${Array.from({ length: 700 }, (_, i) => `1 Filler Card Number ${i}`).join('\n')}`
+    fireEvent.change(box, { target: { value: long } })
+    expect(box.value).toHaveLength(long.length)
+    expect(within(dlg).getByRole('list', { name: 'Problems with this list' })).toHaveTextContent(/^This list is too long: /)
+    expect(within(dlg).getByRole('button', { name: 'Check and save' })).toBeDisabled()
   })
 })

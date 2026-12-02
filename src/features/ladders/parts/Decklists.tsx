@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Sheet } from '../../../components/Sheet'
 import { nowMs } from '../../../core/clock'
 import { sanitize } from '../../../core/coachQuota'
 import {
-  commanderCount, decklistFormatAt, decklistProblems, decklistSizeRule, decklistSummary, isBrawlFormat, mainCount, MAX_DECKLIST_TEXT, mayChangeDecklist,
+  commanderCount, decklistFormatAt, decklistProblems, decklistSizeRule, decklistTextProblem, decklistSummary, isBrawlFormat, mainCount, MAX_DECKLIST_TEXT, mayChangeDecklist,
   mayReadDecklists, parseArenaDecklist, sectionCount, sideCount, type DecklistCard,
 } from '../../../core/ladders/decklist'
 import { started } from '../../../core/ladders/rules'
@@ -45,8 +45,10 @@ function DecklistForm({ ladder, format, current, action, onClose, onSend }: {
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const parsed = parseArenaDecklist(sanitize(text, MAX_DECKLIST_TEXT))
-  const problems = decklistProblems(parsed, format)
+  // Over the size cap (a paste, or the Paste button): said as a problem and not read, never cut short.
+  const tooLong = decklistTextProblem(text)
+  const parsed = useMemo(() => parseArenaDecklist(tooLong ? '' : sanitize(text, MAX_DECKLIST_TEXT)), [text, tooLong])
+  const problems = useMemo(() => (tooLong ? [tooLong] : decklistProblems(parsed, format)), [tooLong, parsed, format])
   const empty = !parsed.deck.length && !parsed.commander.length && !parsed.sideboard.length
   const brawl = isBrawlFormat(format)
   const counts = empty ? '' : brawl
@@ -73,7 +75,7 @@ function DecklistForm({ ladder, format, current, action, onClose, onSend }: {
       <p className="lform__help">{decklistSizeRule(format)}</p>
       <label className="field"><span>Decklist</span>
         <textarea
-          className="ldeck__text" rows={10} maxLength={MAX_DECKLIST_TEXT} value={text} spellCheck={false} onChange={(e) => edit(e.target.value)}
+          className="ldeck__text" rows={10} value={text} spellCheck={false} onChange={(e) => edit(e.target.value)}
           placeholder={brawl ? 'Commander\n1 Card Name (SET) 123\n\nDeck\n1 Card Name (SET) 45\n…' : 'Deck\n4 Card Name (SET) 123\n…\n\nSideboard\n2 Card Name (SET) 45'}
         />
       </label>

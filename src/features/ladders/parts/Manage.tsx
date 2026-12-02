@@ -8,7 +8,7 @@ import { useServices, useUser } from '../../../core/services/appServices'
 import { YOU_ID } from '../../../core/services/ladderService'
 import { ConfirmSheet, type Asking } from './Confirm'
 import { LadderFormSheet } from './LadderForm'
-import { useLadderStatus } from './ladderStatus'
+import { problem, useLadderStatus } from './ladderStatus'
 import { useRunsLadder } from './useRunsLadder'
 
 /** The organizer or an admin: picks mods and deletes the ladder (a mod can't). */
@@ -55,7 +55,7 @@ export function Manage({ ladder }: { ladder: Ladder }) {
     title: 'End the season?',
     body: 'The standings freeze and no more results can be added.',
     action: 'End season',
-    go: () => void ladders.setStatus(ladder.id, 'ended').then(() => navigate(`/app/ladders/${ladder.id}/results`), () => say('Couldn’t do that. Try again.')),
+    go: () => void ladders.setStatus(ladder.id, 'ended').then(() => navigate(`/app/ladders/${ladder.id}/results`), (e: unknown) => say(problem(e))),
   })
   const toggleMod = (id: string) => {
     const mod = ladder.mods.includes(id)
@@ -144,11 +144,8 @@ export function DeleteLadder({ ladder }: { ladder: Ladder }) {
         onClick={() => setAsking({
           title: `Delete ${sanitize(ladder.name, 60)}?`, body: 'The ladder, its standings and every match result are removed for everyone. This can’t be undone.',
           action: 'Delete ladder', danger: true,
-          go: () => {
-            // Leave first: the page of a ladder that is gone has nothing to show.
-            navigate('/app/ladders')
-            void ladders.deleteLadder(ladder.id).catch(() => say('Couldn’t do that. Try again.'))
-          },
+          // Back to the list only once it is really gone; a refusal is said here, on the ladder's page.
+          go: () => void ladders.deleteLadder(ladder.id).then(() => navigate('/app/ladders'), (e: unknown) => say(problem(e))),
         })}
       >Delete ladder</button>
       <ConfirmSheet asking={asking} onClose={() => setAsking(null)} />

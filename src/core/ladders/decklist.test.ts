@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  copyLimit, decklistFormatAt, decklistProblems, decklistSizeRule, decklistSummary, makeDecklist, MAX_DECKLIST_TEXT, mayChangeDecklist, mayReadDecklists,
+  copyLimit, decklistFormatAt, decklistTextProblem, decklistProblems, decklistSizeRule, decklistSummary, makeDecklist, MAX_DECKLIST_TEXT, mayChangeDecklist, mayReadDecklists,
   parseArenaDecklist, toArenaText,
 } from './decklist'
 import type { LadderSettings } from '../models'
@@ -133,5 +133,22 @@ describe('who reads and changes decklists', () => {
     expect(mayChangeDecklist(l(), mine, at('2026-11-16T00:00:00Z'))).toBe(true)
     expect(mayChangeDecklist(l(), null, at('2026-11-30T00:00:00Z'))).toBe(false)
     expect(mayChangeDecklist(l({ status: 'ended' }), null, at('2026-11-10T00:00:00Z'))).toBe(false)
+  })
+})
+
+describe('hostile pastes', () => {
+  it('a very long line is unreadable without being matched, and comes back at once', () => {
+    const t0 = performance.now()
+    const d = parseArenaDecklist(`Deck\n4 Shock\n1 ${' '.repeat(60_000)}x\ndeck${':'.repeat(60_000)}x\n${' :'.repeat(30_000)}`)
+    expect(performance.now() - t0).toBeLessThan(500)
+    expect(d.deck).toEqual([{ count: 4, name: 'Shock' }])
+    expect(d.unreadable.map((u) => u.line)).toEqual([3, 4, 5])
+  })
+  it('headers still take trailing colons and spaces', () => {
+    expect(parseArenaDecklist('Deck: \n4 Shock\nSideboard::\n1 Bolt').sideboard).toEqual([{ count: 1, name: 'Bolt' }])
+  })
+  it('a paste over the size cap is a problem, not something cut short', () => {
+    expect(decklistTextProblem('x'.repeat(MAX_DECKLIST_TEXT))).toBe('')
+    expect(decklistTextProblem('x'.repeat(MAX_DECKLIST_TEXT + 1))).toBe('This list is too long: 12,001 characters, and a decklist takes up to 12,000.')
   })
 })

@@ -143,4 +143,63 @@ describe('organizer tools', () => {
     await s.update('office', { name: '  Lunch\u0007 league ', description: 'Bo1\u0000 at noon', requireDecklist: true, ...({ startsAt: iso(0), ownerId: 'x' } as object) })
     expect(s.get('office')).toMatchObject({ name: 'Lunch league', description: 'Bo1 at noon', requireDecklist: true, startsAt: before.startsAt, ownerId: YOU_ID })
   })
+  it('a removed player is no longer a mod: they can’t come back and run the ladder', async () => {
+    const s = make()
+    const p = s.get('office')!.players.find((x) => !x.you && x.status === 'active')!.id
+    await s.setMods('office', [p])
+    await s.removePlayer('office', p)
+    expect(s.get('office')!.mods).toEqual([])
+  })
+  it('mods are players on the ladder: unknown ids, non-strings and more than 20 are refused', async () => {
+    const s = make()
+    const p = s.get('office')!.players.find((x) => !x.you && x.status === 'active')!.id
+    expect(await err(s.setMods('office', ['stranger']))).toBe('Only players on the ladder can be mods.')
+    expect(await err(s.setMods('office', [42 as never]))).toBe('Only players on the ladder can be mods.')
+    expect(await err(s.setMods('office', 'nope' as never))).toBe('Only players on the ladder can be mods.')
+    expect(await err(s.setMods('office', Array.from({ length: 21 }, () => p)))).toBe('A ladder can have at most 20 mods.')
+    await s.setMods('office', [p, p])
+    expect(s.get('office')!.mods).toEqual([p])
+    // Someone who is already a mod stays one when the list is saved again, on the roster or not.
+    const gone = structuredClone(FIXTURE_LADDERS[1])
+    gone.mods = ['left-earlier']
+    const t = make({}, [gone])
+    await t.setMods('office', ['left-earlier', p])
+    expect(t.get('office')!.mods).toEqual(['left-earlier', p])
+  })
+  it('the organizer can’t leave or remove themselves', async () => {
+    const s = make()
+    expect(await err(s.leave('office'))).toBe('The organizer can’t leave their own ladder. End the season or delete the ladder instead.')
+    expect(await err(s.removePlayer('office', YOU_ID))).toBe('The organizer can’t be removed.')
+    expect(s.player('office', YOU_ID)).toBeDefined()
+  })
+  it('a finished ladder is closed to its organizer: no status change, no edit; an admin still can', async () => {
+    const s = make()
+    await s.setStatus('office', 'ended')
+    expect(await err(s.setStatus('office', 'active'))).toBe('This ladder’s season is over.')
+    expect(await err(s.update('office', { name: 'Again' }))).toBe('This ladder’s season is over.')
+    const admin = make({ isAdmin: () => true })
+    await admin.setStatus('summer', 'active')
+    await admin.update('summer', { name: 'Summer again' })
+    expect(admin.get('summer')).toMatchObject({ status: 'active', name: 'Summer again' })
+  })
+  it('Edit ladder can’t shrink the ladder below the players already on it', async () => {
+    const s = make()
+    const n = s.get('office')!.players.filter((p) => p.status === 'active').length
+    expect(await err(s.update('office', { maxPlayers: n - 1 }))).toBe(`This ladder already has ${n} players. Remove some first, or keep room for them.`)
+    await s.update('office', { maxPlayers: n })
+    expect(s.get('office')!.maxPlayers).toBe(n)
+  })
+  it('the season can’t be set to start after it ends', async () => {
+    const s = make()
+    const l = s.get('office')!
+    expect(await err(s.update('office', { joinBy: iso(Date.parse(l.endsAt) + DAY_MS) }))).toBe('The season must start before it ends.')
+    expect(await err(s.update('office', { joinBy: 'soon' }))).toBe('The season must start before it ends.')
+  })
+  it('a decklist over the size cap is refused whole, never cut short and saved', async () => {
+    const s = make({}, [needsList({ joinBy: iso(NOW_MS + DAY_MS), endsAt: iso(NOW_MS + 28 * DAY_MS) })])
+    const long = `${LIST}\n${Array.from({ length: 700 }, (_, i) => `1 Filler Card Number ${i}`).join('\n')}`
+    expect(long.length).toBeGreaterThan(12_000)
+    expect(await err(s.join('lists', { decklist: long }))).toMatch(/^This list is too long: /)
+    expect(s.player('lists', YOU_ID)).toBeUndefined()
+  })
 })
