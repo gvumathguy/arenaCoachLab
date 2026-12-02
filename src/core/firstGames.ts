@@ -1,3 +1,5 @@
+import { CONFIG, STAYS_IN_BROWSER } from './config'
+
 /**
  * What to tell a player before their first games arrive, in one place so the
  * tutorial, the Sync messages and the empty dashboard say the same thing
@@ -17,7 +19,7 @@ export const FIRST_GAMES = {
   /** Uploaded files: a snapshot that won't grow. */
   uploaded: (files: string) => `Read ${files}. Play a game in Arena (with Detailed Logs on), then upload the new Player.log, or connect the MTGA folder so new games arrive by themselves.`,
   /** On a phone: Arena runs on a computer. */
-  phone: 'Your games appear here after you sync on the computer where you play Arena.',
+  phone: CONFIG.accountSync ? 'Your games appear here after you sync on the computer where you play Arena.' : STAYS_IN_BROWSER,
   /** The log was read but holds no finished match yet. */
   noMatches: 'Connected, no games found yet. Play a game (make sure Detailed Logs is on in Arena) and it will show up here.',
 } as const

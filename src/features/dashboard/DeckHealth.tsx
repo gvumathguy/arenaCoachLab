@@ -8,7 +8,9 @@ export function DeckHealth({ games, decks }: { games: MatchResult[]; decks: Deck
   const top = decks
     .map((d) => ({ d, n: games.filter((g) => g.deckId === d.id).length }))
     .sort((a, b) => b.n - a.n).slice(0, 4).map((x) => x.d)
-  const [id, setId] = useState(top[0]?.id)
+  const [picked, setId] = useState(top[0]?.id)
+  // A filter can drop the picked deck from the top four: then the most played one.
+  const id = top.some((d) => d.id === picked) ? picked : top[0]?.id
   const h = deckHealth(games.filter((g) => g.deckId === id))
   return (
     <div className="panel-card">

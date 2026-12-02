@@ -45,7 +45,7 @@ export function useConnectFolder() {
   }
 }
 
-function CopyPath({ path }: { path: string }) {
+export function CopyPath({ path }: { path: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <span className="fguide__path">
@@ -70,7 +70,7 @@ function CopyPath({ path }: { path: string }) {
  * paste into the picker's address bar. On a Mac, Chrome blocks Library, where
  * Arena writes its log: upload the file, or move the log with -logFile.
  */
-export function FolderGuide({ onDone, onCancel, os: forcedOs, onUpload }: { onDone?: () => void; onCancel?: () => void; os?: LogOs; onUpload?: () => void }) {
+export function FolderGuide({ onDone, onCancel, os: forcedOs, onUpload, picker = true }: { onDone?: () => void; onCancel?: () => void; os?: LogOs; onUpload?: () => void; /** False where the page has its own Connect button (the tutorial): the steps only. */ picker?: boolean }) {
   const os = forcedOs ?? detectOs()
   const connect = useConnectFolder()
   const [msg, setMsg] = useState('')
@@ -91,11 +91,11 @@ export function FolderGuide({ onDone, onCancel, os: forcedOs, onUpload }: { onDo
             </li>
             <li>
               <strong>For auto-sync</strong>, have Arena write its log to Documents: make a folder named <em>MTGA Logs</em> in Documents, then add this launch option to Arena (Epic Games: Library › Arena › Manage › Launch options; Steam: Properties › Launch options), and restart Arena: <CopyPath path={LOG_PATHS.macLogFileOption} />
-              <span className="muted"> (replace YOUR-NAME with your Mac user name). Then connect that folder:</span>
-              <div className="fguide__actions">
+              <span className="muted"> (replace YOUR-NAME with your Mac user name). Then connect that folder{picker ? ':' : '.'}</span>
+              {picker && <div className="fguide__actions">
                 <button type="button" className="chip chip--sm connect__primary" onClick={() => void open('documents')}>Open the folder picker</button>
                 <span className="muted">It opens in Documents: choose <strong>MTGA Logs</strong>.</span>
-              </div>
+              </div>}
             </li>
           </ol>
         </>
@@ -107,10 +107,10 @@ export function FolderGuide({ onDone, onCancel, os: forcedOs, onUpload }: { onDo
             <li>Click <strong>Select Folder</strong>, then <strong>View files</strong> when the browser asks.</li>
           </ol>
           <p className="muted fguide__note">Browsers can’t open the picker at a folder for you, and AppData is hidden, which is why the paste. Picked LocalLow or Wizards Of The Coast by mistake? That works too.{os === 'other' ? ` On a Mac the log is in ${LOG_PATHS.mac}.` : ''}</p>
-          <div className="fguide__actions">
-            <button type="button" className="chip chip--sm connect__primary" onClick={() => void open()}>Open the folder picker</button>
+          {(picker || onCancel) && <div className="fguide__actions">
+            {picker && <button type="button" className="chip chip--sm connect__primary" onClick={() => void open()}>Open the folder picker</button>}
             {onCancel && <button type="button" className="connect__link" onClick={onCancel}>Cancel</button>}
-          </div>
+          </div>}
         </>
       )}
       {os === 'mac' && onCancel && <button type="button" className="connect__link" onClick={onCancel}>Close</button>}

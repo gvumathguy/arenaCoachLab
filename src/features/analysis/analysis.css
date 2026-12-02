@@ -4,11 +4,31 @@
 
 .fbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
 .fbar__reset { min-height: 40px; }
+/* Nothing to clear: still readable (4.5:1 in both themes), set back by a dashed edge instead of fading. */
+.fbar__reset:disabled { opacity: 1; color: var(--ink-muted); border-style: dashed; }
 .seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); }
 .seg button { min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; font-weight: 600; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .seg button.is-on { background: var(--ink); color: var(--bg); }
 .sel { display: grid; gap: 4px; font-size: 12px; color: var(--ink-muted); }
-.sel select { min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.sel select, .sel input[type='date'] { min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+/* The filter bar (FilterBar.tsx), on every filtered page. A long deck or commander name can't widen the page; on phones the menus share rows and the rest take one each. */
+.fbar--filters .sel { min-width: 0; }
+.fbar--filters .sel select { max-width: min(280px, 100%); text-overflow: ellipsis; }
+.fbar--filters .seg button { white-space: nowrap; }
+/* The bar and its phone toggle. On phones the filters fold behind "Filters (n)" so they don't take a third of the screen, and every control is a 44px target. */
+.fbar-wrap { display: grid; gap: var(--space-3); min-width: 0; }
+.fbar__toggle { display: none; }
+@media (max-width: 640px) {
+  .fbar__toggle { display: inline-flex; justify-self: start; min-height: 44px; }
+  .fbar-wrap:not(.is-open) .fbar--filters { display: none; }
+  .fbar--filters .sel select, .fbar--filters .sel input[type='date'], .fbar--filters .seg button, .fbar--filters .fbar__reset { min-height: 44px; }
+  .fbar--filters { gap: var(--space-2) var(--space-3); }
+  .fbar--filters .sel { flex: 1 1 140px; }
+  .fbar--filters .sel select, .fbar--filters .sel input[type='date'] { width: 100%; max-width: none; }
+  .fbar--filters .seg { flex: 1 1 100%; }
+  .fbar--filters .seg button { flex: 1; padding: 0 var(--space-2); }
+  .fbar--filters .fbar__reset { flex: 1 1 100%; }
+}
 
 .a-tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
 .a-tab { position: relative; flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 var(--space-4); text-decoration: none; color: var(--ink-muted); font-weight: 600; font-size: 15px; }

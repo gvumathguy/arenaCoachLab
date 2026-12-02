@@ -43,6 +43,8 @@ try {
       for (const [w, h] of WIDTHS) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 })
         await ctx.addInitScript((t) => localStorage.setItem('acl-theme', t), theme)
+        // Past the first-run tutorial (it would open over every page).
+        await ctx.addInitScript(() => { if (!localStorage.getItem('acl-settings')) localStorage.setItem('acl-settings', JSON.stringify({ showTutorial: false })) })
         const p = await ctx.newPage()
         await p.goto(`http://localhost:${PORT}${page.path}`, { waitUntil: 'networkidle' })
         await p.waitForTimeout(900) // let entrances settle

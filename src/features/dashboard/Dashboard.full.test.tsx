@@ -17,8 +17,8 @@ describe('Dashboard (full)', () => {
     expect(names).toEqual(['Matches', 'Match win rate', 'Best deck', 'Streak', 'Last 10', 'Average game'])
     expect(within(grid).getByText(`${s.matches}`)).toBeInTheDocument()
     const formats = screen.getByRole('list', { name: 'Your formats' })
-    expect(within(formats).getByRole('link', { name: /Pioneer/ })).toHaveAttribute('href', '/app/constructed/Pioneer')
-    expect(within(formats).getByRole('link', { name: /Limited/ })).toHaveAttribute('href', '/app/limited')
+    expect(within(formats).getByRole('link', { name: /Pioneer/ })).toHaveAttribute('href', '/app/constructed/Pioneer?period=all&bo=all')
+    expect(within(formats).getByRole('link', { name: /Limited/ })).toHaveAttribute('href', '/app/limited?period=all&bo=all')
   })
   it('shows next steps from the analysis', async () => {
     renderApp('/app')
@@ -31,7 +31,7 @@ describe('Dashboard (full)', () => {
     renderApp('/app')
     const tiles = within(await screen.findByRole('main')).getByRole('list', { name: /your games/i })
     const hrefs = within(tiles).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/app/analysis/matchups', '/app/analysis/hands', '/app/analysis/cards', '/app/analysis/games', '/app/analysis/sideboard'])
+    expect(hrefs).toEqual(['matchups', 'hands', 'cards', 'games', 'sideboard'].map((t) => `/app/analysis/${t}?period=all&bo=all`))
   })
   it('shows deck health for a chosen deck', async () => {
     renderApp('/app')

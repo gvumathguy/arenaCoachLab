@@ -37,7 +37,7 @@ describe('AnalysisPage', () => {
 
   it('filters update the count', async () => {
     renderApp('/app/analysis', pro())
-    await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Best of 3' }))
     expect(await screen.findByRole('heading', { level: 1, name: `${count({ ...DEFAULT_FILTER, bo: 'Bo3' })} games` })).toBeInTheDocument()
     await userEvent.selectOptions(within(screen.getByRole('main')).getByLabelText(/format/i), 'Historic')
     expect(await screen.findByRole('heading', { level: 1, name: `${count({ ...DEFAULT_FILTER, bo: 'Bo3', format: 'Historic' })} games` })).toBeInTheDocument()
@@ -127,7 +127,7 @@ describe('filters last for the session', () => {
   const sections = () => screen.getByRole('navigation', { name: /sections/i })
 
   async function chooseFilters() {
-    await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Best of 3' }))
     await userEvent.selectOptions(fmtSelect(), 'Historic')
     await userEvent.selectOptions(periodSelect(), '90d')
   }
@@ -162,7 +162,7 @@ describe('filters last for the session', () => {
     expect(at).toEqual({ pathname: '/app/ladders', search: '' })
     await userEvent.click(within(sections()).getByRole('link', { name: /analysis/i }))
     expect(await screen.findByRole('heading', heading({ bo: 'Bo3', format: 'Historic', period: '90d' }))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Bo3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Best of 3' })).toHaveAttribute('aria-pressed', 'true')
     expect(fmtSelect()).toHaveValue('Historic')
     expect(periodSelect()).toHaveValue('90d')
     // Back on Analysis, the restored filter is in the URL again, so the view can be shared.
@@ -182,10 +182,10 @@ describe('filters last for the session', () => {
     await waitFor(() => expect(at.search).toBe(''))
   })
 
-  it('Reset filters goes back to the defaults and is off when nothing is set', async () => {
+  it('Clear filters goes back to the defaults and is off when nothing is set', async () => {
     sessionStorage.clear()
     const at = renderWithLocation('/app/analysis')
-    const reset = await screen.findByRole('button', { name: 'Reset filters' })
+    const reset = await screen.findByRole('button', { name: 'Clear filters' })
     expect(reset).toBeDisabled()
     await chooseFilters()
     expect(reset).toBeEnabled()
@@ -238,7 +238,7 @@ describe('filters last for the session', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied') })
     renderApp('/app/analysis', pro())
-    await userEvent.click(await screen.findByRole('button', { name: 'Bo3' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Best of 3' }))
     expect(await screen.findByRole('heading', heading({ bo: 'Bo3' }))).toBeInTheDocument()
   })
 })
