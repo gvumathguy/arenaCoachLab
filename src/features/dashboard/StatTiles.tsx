@@ -1,6 +1,6 @@
 import { AnimatedNumber } from '../../components/AnimatedNumber'
 import type { MatchResult } from '../../core/models'
-import { record, winRate } from '../../core/stats'
+import { matchCount, record, winRate } from '../../core/stats'
 
 export function StatTiles({ matches }: { matches: MatchResult[] }) {
   const r = record(matches)
@@ -9,15 +9,16 @@ export function StatTiles({ matches }: { matches: MatchResult[] }) {
     <dl className="tiles">
       <div className="tile">
         <dt>Matches tracked</dt>
-        <dd className="tile__num num" data-testid="stat-matches"><AnimatedNumber value={r.wins + r.losses} /></dd>
+        <dd className="tile__num num" data-testid="stat-matches"><AnimatedNumber value={matchCount(r)} /></dd>
         <dd className="tile__note" data-testid="stat-games">{matches.length} {matches.length === 1 ? 'game' : 'games'} · all formats</dd>
       </div>
       <div className="tile">
         <dt>Record</dt>
         <dd className="tile__num num" data-testid="stat-record">
           <span className="is-win"><AnimatedNumber value={r.wins} /></span><span className="tile__sep">–</span><span className="is-loss"><AnimatedNumber value={r.losses} /></span>
+          {r.draws > 0 && <><span className="tile__sep">–</span><span className="is-draw"><AnimatedNumber value={r.draws} /></span></>}
         </dd>
-        <dd className="tile__note">Match wins – losses</dd>
+        <dd className="tile__note">{r.draws > 0 ? 'Match wins – losses – draws' : 'Match wins – losses'}</dd>
       </div>
       <div className="tile tile--rate">
         <dt>Win rate</dt>

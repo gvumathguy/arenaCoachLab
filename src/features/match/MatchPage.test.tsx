@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { FIXTURE_MATCHES } from '../../core/fixtures'
+import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS } from '../../core/fixtures'
+import { createFakeServices } from '../../core/services/appServices'
+import { InMemoryDeckRepository } from '../../core/services/deckRepository'
 import { renderApp } from '../../test/renderApp'
 
 const bo3 = FIXTURE_MATCHES.filter((m) => m.matchId === FIXTURE_MATCHES.find((x) => x.bo === 'Bo3' && x.gameNo === 3)!.matchId)
@@ -27,5 +29,28 @@ describe('MatchPage', () => {
     const bo1 = FIXTURE_MATCHES.find((m) => m.bo === 'Bo1')!
     renderApp(`/app/matches/${bo1.matchId}`)
     expect(await screen.findAllByRole('tab')).toHaveLength(1)
+  })
+
+  it('a drawn game reads as a draw, not a loss', async () => {
+    const drawn = { id: 'draw-1', matchId: 'draw-1', deckId: FIXTURE_DECKS[0].id, playedAt: '2026-11-01T00:00:00Z', won: false, draw: true, matchOutcome: 'draw' as const, opponentColors: [], onPlay: true, turns: 0, bo: 'Bo1' as const, opponentName: 'Rival#123' }
+    const decks = new InMemoryDeckRepository(FIXTURE_DECKS, [...FIXTURE_MATCHES, drawn], { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
+    renderApp('/app/matches/draw-1', { ...createFakeServices({ stepMs: 0, delayMs: 0 }), decks })
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Drew vs Rival/)
+    expect(screen.getByRole('tab')).toHaveTextContent('Drew')
+    expect(screen.getByRole('tab')).not.toHaveTextContent('Lost')
+  })
+
+  it('a draw without Arena’s match result still reads Drew (no 0–0–1), never Lost', async () => {
+    const drawn = { id: 'draw-2', matchId: 'draw-2', deckId: FIXTURE_DECKS[0].id, playedAt: '2026-11-01T00:00:00Z', won: false, draw: true, opponentColors: [], onPlay: true, turns: 0, bo: 'Bo1' as const, opponentName: 'Rival#123' }
+    const decks = new InMemoryDeckRepository(FIXTURE_DECKS, [...FIXTURE_MATCHES, drawn], { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
+    renderApp('/app/matches/draw-2', { ...createFakeServices({ stepMs: 0, delayMs: 0 }), decks })
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Drew vs Rival/)
+  })
+
+  it('a match Arena gave you after the opponent left says so beside the game score', async () => {
+    const lost1 = { id: 'left-1', matchId: 'left-1', deckId: FIXTURE_DECKS[0].id, playedAt: '2026-11-01T00:00:00Z', won: false, matchOutcome: 'win' as const, opponentColors: [], onPlay: true, turns: 5, bo: 'Bo3' as const, opponentName: 'Rival#123' }
+    const decks = new InMemoryDeckRepository(FIXTURE_DECKS, [...FIXTURE_MATCHES, lost1], { runs: FIXTURE_RUNS, commanders: FIXTURE_COMMANDERS, ranks: FIXTURE_RANKS })
+    renderApp('/app/matches/left-1', { ...createFakeServices({ stepMs: 0, delayMs: 0 }), decks })
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Won 0–1 (opponent left) vs Rival')
   })
 })

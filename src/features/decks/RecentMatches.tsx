@@ -10,9 +10,9 @@ export function RecentMatches({ matches, label = 'Recent games' }: { matches: Ma
       {matches.map((m) => (
         <li key={m.id}>
           <Link to={`/app/matches/${m.matchId ?? m.id}`} className="games__row">
-            <span className={`games__res ${m.won ? 'is-win' : 'is-loss'}`}>{m.won ? 'W' : 'L'}</span>
+            <span className={`games__res ${m.won ? 'is-win' : m.draw ? 'is-draw' : 'is-loss'}`}>{m.won ? 'W' : m.draw ? 'D' : 'L'}</span>
             <span className="games__vs">vs {m.opponentColors.length ? <ManaPips colors={m.opponentColors} size={16} /> : m.opponentName ?? 'opponent'}</span>
-            <span className="games__meta">{m.opponentArchetype ?? m.eventName ?? (m.onPlay ? 'On the play' : 'On the draw')}{m.turns ? ` · turn ${m.turns}` : m.gameWins != null && m.bo === 'Bo3' ? ` · ${m.gameWins}–${m.gameLosses}` : ''}</span>
+            <span className="games__meta">{m.opponentArchetype ?? m.eventName ?? (m.onPlay == null ? '' : m.onPlay ? 'On the play' : 'On the draw')}{m.turns ? ` · turn ${m.turns}` : m.gameWins != null && m.bo === 'Bo3' ? ` · ${m.gameWins}–${m.gameLosses}` : ''}</span>
             <time className="games__date" dateTime={m.playedAt}>{day.format(new Date(m.playedAt))}</time>
           </Link>
         </li>

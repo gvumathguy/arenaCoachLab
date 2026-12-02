@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Lines } from '../../components/charts/Lines'
 import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
+import { matchOutcome } from '../../core/analysis/util'
 import { useDataSource, usePro, useReplay, useServices } from '../../core/services/appServices'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
@@ -20,8 +21,14 @@ export function MatchPage() {
   const [sel, setSel] = useState(0)
   const g = games[Math.min(sel, games.length - 1)]
   const deck = decks.getDeck(games[0].deckId)!
+  // Arena's match result when the games carry it (a game can be missing, or the opponent left).
+  const outcome = matchOutcome(games)
+  const won = outcome === 'win'
   const wins = games.filter((x) => x.won).length
-  const won = wins > games.length - wins
+  const draws = games.filter((x) => x.draw).length
+  const losses = games.length - wins - draws
+  // Arena's result against the game score: the match ended early (someone left between games).
+  const left = outcome === 'win' && wins <= losses ? 'opponent left' : outcome === 'loss' && wins >= losses && wins + losses > 0 ? 'you left' : undefined
   const tl = g.timeline
   const oppColors = [...new Set(games.flatMap((x) => x.opponentColors))]
   const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
@@ -36,8 +43,8 @@ export function MatchPage() {
     <section className="container matchp">
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
       <PageHeader
-        tint={won ? 'win' : 'loss'}
-        title={<>{won ? 'Won' : 'Lost'} {wins}–{games.length - wins} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
+        tint={won ? 'win' : outcome === 'draw' ? 'petrol' : 'loss'}
+        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{outcome === 'draw' && !wins && !losses ? '' : ` ${wins}–${losses}${draws ? `–${draws}` : ''}`}{left ? ` (${left})` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
       >
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>
@@ -59,8 +66,8 @@ export function MatchPage() {
 
       <div className="matchp__games" role="tablist" aria-label="Games">
         {games.map((x, i) => (
-          <button key={x.id} type="button" role="tab" aria-selected={i === sel} className={`mgame ${i === sel ? 'is-on' : ''} ${x.won ? 'is-w' : 'is-l'}`} onClick={() => setSel(i)}>
-            <span>Game {x.gameNo ?? 1}</span><strong>{x.won ? 'Won' : 'Lost'}</strong><small>{x.turns ? `${x.turns} turns` : x.bo === 'Bo3' && x.gameWins != null ? `${x.gameWins}–${x.gameLosses} in games` : ''}</small>
+          <button key={x.id} type="button" role="tab" aria-selected={i === sel} className={`mgame ${i === sel ? 'is-on' : ''} ${x.won ? 'is-w' : x.draw ? 'is-d' : 'is-l'}`} onClick={() => setSel(i)}>
+            <span>Game {x.gameNo ?? 1}</span><strong>{x.won ? 'Won' : x.draw ? 'Drew' : 'Lost'}</strong><small>{x.turns ? `${x.turns} turns` : x.bo === 'Bo3' && x.gameWins != null ? `${x.gameWins}–${x.gameLosses} in games` : ''}</small>
           </button>
         ))}
       </div>

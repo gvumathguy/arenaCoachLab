@@ -82,9 +82,11 @@
 .games__res { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .games__res.is-win { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
 .games__res.is-loss { background: color-mix(in srgb, var(--loss) 20%, transparent); color: var(--loss); }
-/* Light: a paler chip, so the W and L stay 4.5:1 over the deck wash. */
+.games__res.is-draw { background: color-mix(in srgb, var(--petrol) 14%, transparent); color: var(--petrol-text); }
+/* Light: a paler chip, so the W, L and D stay 4.5:1 over the deck wash. */
 [data-theme='light'] .games__res.is-win { background: color-mix(in srgb, var(--win) 12%, transparent); }
 [data-theme='light'] .games__res.is-loss { background: color-mix(in srgb, var(--loss) 12%, transparent); }
+[data-theme='light'] .games__res.is-draw { background: color-mix(in srgb, var(--petrol) 7%, transparent); } /* petrol text needs a paler wash than W/L to stay 4.5:1 over the deck wash */
 .games__vs { display: inline-flex; align-items: center; gap: var(--space-2); }
 .games__meta, .games__date { color: var(--ink-muted); }
 

@@ -13,6 +13,10 @@ export interface ArenaDeck {
   format?: string
   mainboard: ArenaCard[]
   sideboard: ArenaCard[]
+  /** Brawl: the commander (the deck JSON's CommandZone), apart from the main deck. */
+  commander?: ArenaCard[]
+  /** The deck JSON's Companions. */
+  companions?: ArenaCard[]
   /** ISO 8601 */
   lastUpdated?: string
   /** A deck Arena handed out (precon, starter, Color Challenge) rather than one the player built. */
@@ -26,7 +30,10 @@ export type MatchOutcome = 'win' | 'loss' | 'draw'
 /** One completed match parsed from the log. */
 export interface ArenaMatch {
   matchId: string
+  /** The match result: Arena's (the MatchScope_Match entry), else worked out from the game results. */
   outcome: MatchOutcome
+  /** Arena's own match result, only when the room's MatchScope_Match entry says it. */
+  matchScopeOutcome?: MatchOutcome
   deckId?: string
   deckName?: string
   opponentName?: string

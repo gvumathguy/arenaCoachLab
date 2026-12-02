@@ -90,8 +90,10 @@ export interface ArenaGame {
   onPlay?: boolean
   startedAt?: string
   endedAt?: string
-  /** The 60/40/100 Arena connected with this game (after sideboarding). */
+  /** The 60/40/100 Arena connected with this game, or the client submitted for it after sideboarding. */
   deckCards: number[]
+  /** Arena's `gameInfo.matchWinCondition` (`MatchWinCondition_Best2of3`, `MatchWinCondition_SingleElimination`). */
+  matchWinCondition?: string
   turns: number
   myTurns: number
   mulligans: number
@@ -147,6 +149,7 @@ class GameBuilder {
   startedAt?: string
   endedAt?: string
   deckCards: number[] = []
+  matchWinCondition?: string
   offersSeen = false
   // This turn's offers (your turns only).
   offerLand = false
@@ -181,6 +184,34 @@ export class GameLogReader {
       } catch {
         /* skip a malformed message */
       }
+    }
+  }
+
+  /**
+   * A client-to-GRE message. Between games of a Bo3 the client answers Arena's
+   * SubmitDeckReq with the deck it chose (ClientMessageType_SubmitDeckResp): that
+   * list is the next game's deck. Anything else, or no cards, changes nothing.
+   */
+  client(ev: unknown) {
+    try {
+      const raw = map(ev).payload
+      let payload: unknown = raw
+      if (isStr(raw) && raw.trimStart().startsWith('{')) {
+        try {
+          payload = JSON.parse(raw)
+        } catch {
+          return
+        }
+      }
+      const p = map(payload)
+      if (p.type !== 'ClientMessageType_SubmitDeckResp') return
+      const dc = arr(map(map(p.submitDeckResp).deck).deckCards).filter(isNum)
+      if (!dc.length) return
+      this.lastDeck = dc
+      // The next game may already have begun (no turn yet): it takes the new list too.
+      if (this.game && this.game.gameNumber > 1 && this.game.turn === 0) this.game.deckCards = dc
+    } catch {
+      /* skip a malformed message */
     }
   }
 
@@ -221,12 +252,14 @@ export class GameLogReader {
     const gnum = isNum(info.gameNumber) ? info.gameNumber : (this.game?.gameNumber ?? 1)
     if (!mid) return
     if (this.finished.has(`${mid}#${gnum}`)) return
+    const winCondition = isStr(info.matchWinCondition) ? info.matchWinCondition : undefined
     if (!this.game || this.game.matchId !== mid || this.game.gameNumber !== gnum) {
       if (this.game && this.game.turn > 0 && !this.game.result) this.done.push(this.build(this.game))
       this.game = new GameBuilder(mid, gnum)
       this.game.startedAt = at?.toISOString()
       this.game.deckCards = this.lastDeck
     }
+    if (winCondition) this.game.matchWinCondition = winCondition
     this.state(this.game, gsm, info, at)
   }
 
@@ -489,7 +522,9 @@ export class GameLogReader {
   private build(g: GameBuilder): ArenaGame {
     const me = this.me()
     const opp = this.opp()
-    const winner = g.result && isNum(g.result.winningTeamId) ? g.result.winningTeamId : undefined
+    // A draw: ResultType_Draw, or winningTeamId 0 (no team won).
+    const draw = !!g.result && (g.result.result === 'ResultType_Draw' || g.result.winningTeamId === 0)
+    const winner = g.result && !draw && isNum(g.result.winningTeamId) ? g.result.winningTeamId : undefined
     const reason = g.result && isStr(g.result.reason) ? g.result.reason.replace('ResultReason_', '') : undefined
     const turns = [...g.turnsOut.values()].sort((a, b) => a.turn - b.turn)
     const onPlay = g.startingSeat != null ? g.startingSeat === me : undefined
@@ -515,6 +550,7 @@ export class GameLogReader {
       startedAt: g.startedAt,
       endedAt: g.endedAt,
       deckCards: g.deckCards,
+      ...(g.matchWinCondition ? { matchWinCondition: g.matchWinCondition } : {}),
       turns: g.turn,
       myTurns: turns.filter((t) => t.mine).length,
       mulligans: replay.mulligans,

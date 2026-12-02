@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent } from '../../core/mana'
 import type { Deck, MatchResult } from '../../core/models'
-import { deckSummary, formatPercent } from '../../core/stats'
+import { deckSummary, formatPercent, formatRecord, matchCount } from '../../core/stats'
 
 // One entrance per visit: cards rise in with a short, shrinking stagger (choreograph: 30–80ms, < 300ms total).
 const delays = [0, 0.05, 0.09, 0.12, 0.14]
@@ -33,13 +33,13 @@ export function DeckGrid({ decks, matches }: { decks: Deck[]; matches: MatchResu
               </span>
               <span className="deck-card__stats">
                 <span className={`deck-card__rate num ${tone(s.winRate)}`}>{formatPercent(s.winRate)}</span>
-                <span className="deck-card__rec num">{s.record.wins}–{s.record.losses}</span>
+                <span className="deck-card__rec num">{formatRecord(s.record)}</span>
               </span>
               <span className="deck-card__wl" aria-hidden="true">
                 <b style={{ flexGrow: s.record.wins }} /><s style={{ flexGrow: s.record.losses }} />
               </span>
               <span className="deck-card__foot">
-                <span>{s.record.wins + s.record.losses} {s.record.wins + s.record.losses === 1 ? 'match' : 'matches'}</span>
+                <span>{matchCount(s.record)} {matchCount(s.record) === 1 ? 'match' : 'matches'}</span>
                 <span className="deck-card__open">Open deck</span>
               </span>
             </Link>

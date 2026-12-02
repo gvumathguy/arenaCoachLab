@@ -53,6 +53,8 @@ class DeckBuilder {
   format?: string
   main?: ArenaCard[]
   side?: ArenaCard[]
+  commander?: ArenaCard[]
+  companions?: ArenaCard[]
   lastUpdated?: Date
   arenaProvided = false
   limitedEvent?: string
@@ -81,6 +83,8 @@ class DeckBuilder {
       format: this.format ?? (this.limitedEvent ? 'Limited' : undefined),
       mainboard: this.main ?? [],
       sideboard: this.side ?? [],
+      ...(this.commander?.length ? { commander: this.commander } : {}),
+      ...(this.companions?.length ? { companions: this.companions } : {}),
       lastUpdated: iso(this.lastUpdated),
       arenaProvided: this.arenaProvided && !this.limitedEvent,
       limitedEvent: this.limitedEvent,
@@ -259,6 +263,15 @@ export class MtgaLogState {
       if (cur && cur.needsGre) this.gre(j.greToClientEvent, cur)
       return
     }
+    if (text.includes('ClientMessageType_SubmitDeckResp')) {
+      // The client's answer between games of a Bo3: the 60 it chose for the next game.
+      // Returning here is safe: a client-to-GRE message carries only the client's game action (no rank,
+      // deck list, room state or login data, which the walk below reads), so nothing else is skipped
+      // (see lesson other-log-parser-combined-messages).
+      const j = decode(text)
+      if (isMap(j)) this.games.client(j)
+      return
+    }
     if (!KEYWORDS.some((k) => text.includes(k))) return
     const j = decode(text)
     if (isMap(j)) this.walk(j, 0)
@@ -420,6 +433,9 @@ export class MtgaLogState {
     if (main) {
       b.main = main
       b.side = cards(body.Sideboard ?? body.sideboard ?? body.SideBoard) ?? []
+      // Brawl keeps its commander apart from the main deck.
+      b.commander = cards(body.CommandZone ?? body.commandZone) ?? []
+      b.companions = cards(body.Companions ?? body.companions) ?? []
       b.lastUpdated ??= this.lastTs
     }
   }
@@ -548,7 +564,8 @@ export class MtgaLogState {
     const gameResults: { outcome: MatchOutcome; reason?: string }[] = []
     for (const r of results) {
       const winner = isNum(r.winningTeamId) ? r.winningTeamId : undefined
-      const isDraw = r.result === 'ResultType_Draw'
+      // A draw: ResultType_Draw, or winningTeamId 0 (no team won), as GameLogReader reads it.
+      const isDraw = r.result === 'ResultType_Draw' || winner === 0
       if (r.scope === 'MatchScope_Game') {
         const reason = isStr(r.reason) ? r.reason.replace('ResultReason_', '') : undefined
         gameResults.push({ outcome: isDraw || winner == null ? 'draw' : winner === team ? 'win' : 'loss', ...(reason ? { reason } : {}) })
@@ -560,6 +577,7 @@ export class MtgaLogState {
         else if (winner != null) outcome = winner === team ? 'win' : 'loss'
       }
     }
+    const matchScopeOutcome = outcome
     outcome ??= wins > losses ? 'win' : losses > wins ? 'loss' : 'draw'
     let onPlay: boolean | undefined
     if (localSeat != null) {
@@ -570,6 +588,7 @@ export class MtgaLogState {
     return {
       matchId: mb.matchId,
       outcome,
+      ...(matchScopeOutcome ? { matchScopeOutcome } : {}),
       deckId,
       deckName: deckId ? this.decks.get(deckId)?.build().name : undefined,
       opponentName: opponent,
@@ -660,7 +679,7 @@ export function mergeLogs(logs: ParsedLog[]): ParsedLog {
       const old = out.decks[d.id]
       out.decks[d.id] =
         old && !d.mainboard.length && old.mainboard.length
-          ? { ...d, format: d.format ?? old.format, mainboard: old.mainboard, sideboard: old.sideboard, lastUpdated: d.lastUpdated ?? old.lastUpdated, arenaProvided: d.arenaProvided || old.arenaProvided }
+          ? { ...d, format: d.format ?? old.format, mainboard: old.mainboard, sideboard: old.sideboard, commander: old.commander, companions: old.companions, lastUpdated: d.lastUpdated ?? old.lastUpdated, arenaProvided: d.arenaProvided || old.arenaProvided }
           : d
     }
     for (const m of log.matches) matches.set(m.matchId, m)

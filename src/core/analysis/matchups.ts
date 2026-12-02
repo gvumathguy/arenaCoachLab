@@ -1,5 +1,6 @@
 import type { MatchResult } from '../models'
-import { groupMatches, matchWon, rate, won } from './util'
+import { rate, won } from './util'
+import { winRate } from '../stats'
 import { opponentLabel } from './formatProfile'
 
 export interface Matchup { archetype: string; games: number; winRate: number | null; matchWinRate: number | null; postBoard: number | null }
@@ -12,7 +13,7 @@ export function matchups(games: readonly MatchResult[]): Matchup[] {
       archetype,
       games: gs.length,
       winRate: rate(gs, won),
-      matchWinRate: rate(groupMatches(gs), matchWon),
+      matchWinRate: winRate(gs),
       postBoard: rate(gs.filter((g) => g.postBoard), won),
     }))
     .sort((a, b) => b.games - a.games || a.archetype.localeCompare(b.archetype))

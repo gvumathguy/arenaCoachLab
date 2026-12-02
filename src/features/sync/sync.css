@@ -63,6 +63,7 @@
 .match-end__result { font-weight: 700; font-size: 15px; padding: 2px 10px; border-radius: var(--radius-pill); }
 .match-end.is-w .match-end__result { color: var(--win); background: color-mix(in srgb, var(--win) 14%, transparent); }
 .match-end.is-l .match-end__result { color: var(--loss); background: color-mix(in srgb, var(--loss) 14%, transparent); }
+.match-end.is-d .match-end__result { color: var(--petrol-text); background: color-mix(in srgb, var(--petrol) 14%, transparent); }
 .match-end__text { flex: 1 1 200px; font-size: 14px; }
 .match-end__x { border: 0; background: transparent; color: var(--ink-muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 6px; }
 @media (max-width: 899px) { .match-end { left: 16px; right: 16px; bottom: 84px; } }

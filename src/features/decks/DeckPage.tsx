@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
 import { useDecks, useMatches, useServices } from '../../core/services/appServices'
-import { deckSummary, formatPercent, recent, visibleDecks } from '../../core/stats'
+import { deckSummary, formatPercent, formatRecord, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
 import { FormatChips } from './FormatChips'
@@ -62,7 +62,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
             {!phone && <AllDecks decks={pickable} currentId={deckId} trigger="button" onPick={(d) => openDeck(d.id, d.format)} />}
           </div>
           {phone ? (
-            <AllDecks decks={pickable} currentId={deckId} trigger="switcher" record={`${s.record.wins}–${s.record.losses}`} onPick={(d) => openDeck(d.id, d.format)} />
+            <AllDecks decks={pickable} currentId={deckId} trigger="switcher" record={formatRecord(s.record)} onPick={(d) => openDeck(d.id, d.format)} />
           ) : (
             <DeckTabs decks={inFormat(pickable, fmt)} selectedId={deckId} onSelect={(id) => openDeck(id)} />
           )}
@@ -91,7 +91,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
               </div>
               <div className="deck-head__actions">
                 <button type="button" className="chip chip--sm" onClick={() => setExporting(true)}>Export</button>
-                <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}`}>
+                <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}&from=deck`}>
                   Ask the coach about this deck
                 </Link>
               </div>
@@ -114,7 +114,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 </div>
                 <div className="deck-stat">
                   <p className="deck-stat__lbl">Record</p>
-                  <p className="deck-stat__num num" data-testid="deck-record">{s.record.wins}–{s.record.losses}</p>
+                  <p className="deck-stat__num num" data-testid="deck-record">{formatRecord(s.record)}</p>
                 </div>
                 <div className="deck-stat">
                   <p className="deck-stat__lbl">Average game</p>

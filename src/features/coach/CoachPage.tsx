@@ -22,6 +22,11 @@ const SUGGESTIONS = ['When should I mulligan?', 'What should I sideboard?', 'How
  * Ask the Coach anything; a deck is optional. "Ask about a deck" opens the same
  * searchable, format-grouped picker as the Decks page (only decks shown there),
  * so the answers can use that deck's list and record.
+ *
+ * The header's back link depends on how the deck got here: from a deck page's
+ * "Ask the coach about this deck" (`?deck=<id>&from=deck`) it goes back to that
+ * deck; a deck picked inside the Coach goes back to the general chat. Picking
+ * pushes a history entry, so the browser's Back also returns to the general chat.
  */
 export function CoachPage() {
   const [params, setParams] = useSearchParams()
@@ -29,6 +34,7 @@ export function CoachPage() {
   useDecks()
   const found = decks.getDeck(params.get('deck') ?? '')
   const deck = found && !found.deletedInArena ? found : undefined
+  const fromDeckPage = params.get('from') === 'deck'
   const picker = (
     <div className="coach__deckpick">
       <AllDecks decks={visibleDecks(decks.listDecks())} currentId={deck?.id ?? ''} trigger="button" label={deck ? `Deck: ${deck.name}` : 'Ask about a deck'} title="Ask about a deck" onPick={(d) => setParams({ deck: d.id })} />
@@ -36,7 +42,7 @@ export function CoachPage() {
     </div>
   )
   // Each deck, and the general chat, keeps its own conversation.
-  return <Conversation key={deck?.id ?? 'general'} deck={deck} picker={picker} />
+  return <Conversation key={deck?.id ?? 'general'} deck={deck} picker={picker} backTo={deck && fromDeckPage ? 'deck' : 'coach'} />
 }
 
 const usage = new CoachUsage()
@@ -58,7 +64,7 @@ function saveThread(uid: string, deckId: string, messages: ChatMessage[]) {
   }
 }
 
-function Conversation({ deck, picker }: { deck?: Deck; picker: ReactNode }) {
+function Conversation({ deck, picker, backTo }: { deck?: Deck; picker: ReactNode; backTo: 'deck' | 'coach' }) {
   const { coach, auth } = useServices()
   const user = useUser()
   const billing = usePlan()
@@ -130,7 +136,11 @@ function Conversation({ deck, picker }: { deck?: Deck; picker: ReactNode }) {
         className="coach__head"
         wash={deck ? deckWash(deck.colors) : undefined}
         tint={deck ? undefined : 'petrol'}
-        nav={deck ? <Link className="coach__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> Back to {deck.name}</Link> : undefined}
+        nav={
+          !deck ? undefined
+            : backTo === 'deck' ? <Link className="coach__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> Back to {deck.name}</Link>
+            : <Link className="coach__back" to="/app/coach"><span aria-hidden="true">←</span> Back to the Coach</Link>
+        }
         title={deck ? <><span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span></> : 'Ask the Coach'}
       >
         {picker}

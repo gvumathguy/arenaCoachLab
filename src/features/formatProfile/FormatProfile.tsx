@@ -3,9 +3,10 @@ import { PageHeader } from '../../components/PageHeader'
 import { Ribbons } from '../../components/HeaderArt'
 import { ManaPips } from '../../components/ManaPips'
 import type { FormatProfile } from '../../core/analysis/formatProfile'
+import { letterClass } from '../../core/analysis/util'
 import { COLORLESS, MANA } from '../../core/mana'
 import type { ManaColor } from '../../core/models'
-import { formatPercent } from '../../core/stats'
+import { formatPercent, formatRecord } from '../../core/stats'
 import './formatProfile.css'
 
 const fill = (c: ManaColor | 'C') => (c === 'C' ? COLORLESS : MANA[c].fill)
@@ -66,9 +67,9 @@ export function FormatProfileView({ p, name }: { p: FormatProfile; name: string 
     <div className="fprof">
       <section className="panel-card fprof__results" aria-label="Results">
         <h2 className="panel-card__h">Results</h2>
-        <p className="fprof__big"><span className="num">{formatPercent(p.winRate)}</span><span className="fprof__rec num">{p.wins}–{p.losses}</span></p>
-        <span className="fprof__dots" aria-label={`Last ${p.last10.length}, newest first: ${p.last10.map((w) => (w ? 'W' : 'L')).join(' ')}`}>
-          {p.last10.map((w, i) => <i key={i} className={w ? 'is-w' : 'is-l'} />)}
+        <p className="fprof__big"><span className="num">{formatPercent(p.winRate)}</span><span className="fprof__rec num">{formatRecord(p)}</span></p>
+        <span className="fprof__dots" aria-label={`Last ${p.last10.length}, newest first: ${p.last10.join(' ')}`}>
+          {p.last10.map((l, i) => <i key={i} className={letterClass(l)} />)}
         </span>
         <dl className="fprof__list">
           <div><dt>Game win rate</dt><dd className="num">{formatPercent(p.gameWinRate)} <span className="muted">· {p.games} games in {p.matches} {p.matches === 1 ? 'match' : 'matches'}</span></dd></div>
