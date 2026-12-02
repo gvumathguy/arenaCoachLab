@@ -72,6 +72,10 @@ describe('Tutorial, Overlay, Coach', () => {
   it('tutorial has three steps and its last step opens Settings at the Arena log section', async () => {
     renderApp('/app/tutorial')
     expect(await screen.findAllByRole('listitem', { name: /step/i })).toHaveLength(3)
+    // The Tutorial has no Sync button, so its copy points to Settings (the dashboard keeps "Press Sync…").
+    const step3 = screen.getByRole('listitem', { name: 'Step 3' })
+    expect(step3).toHaveTextContent(/connect arena’s game log in settings/i)
+    expect(step3).not.toHaveTextContent(/press sync/i)
     const link = screen.getByRole('link', { name: 'Connect the Arena log' })
     expect(link).toHaveAttribute('href', '/app/settings#arena-log')
     await userEvent.click(link)
