@@ -2,7 +2,7 @@ import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
-import { useDecks, useServices } from './core/services/appServices'
+import { useDecks, useServices, useSettings } from './core/services/appServices'
 import { visibleDecks } from './core/stats'
 import { NoDecks } from './features/decks/NoDecks'
 import { CoachPage } from './features/coach/CoachPage'
@@ -96,6 +96,10 @@ function PlayerRoute() {
 export function AppRoutes() {
   const location = useLocation()
   const dir = useFlowDirection(depthOf(location.pathname))
+  // First visit in this browser: the setup tutorial opens by itself, once (it marks itself shown).
+  // Never over a shared public profile: that visitor isn't setting anything up.
+  const firstRun = useSettings().showTutorial && location.pathname !== '/app/tutorial' && !location.pathname.startsWith('/app/u/')
+  if (firstRun) return <AppShell><Navigate to="/app/tutorial" replace /></AppShell>
 
   return (
     <AppShell>

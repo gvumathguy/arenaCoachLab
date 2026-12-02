@@ -47,6 +47,47 @@ function useNow(every = 30_000) {
 }
 
 /**
+ * The standing warning beside the last-sync time: the folder has no
+ * Player.log, Chrome won't answer about it or blocks it, or a sync (automatic
+ * ones too) couldn't read the log. '' when all is well or a Sync is running.
+ * While the folder is amiss it is looked at again every 30 s (no read, never
+ * asks), so the warning goes once Arena writes the log.
+ */
+function useSyncWarning(): string {
+  const { logs } = useServices()
+  const auto = useAutoSync()
+  const on = useSettings().autoSync
+  const folder = useLogSource() === 'folder'
+  const phase = useSyncPhase()
+  const { problem } = useSyncState()
+  const logFolder = useLogFolder()
+  const amiss = folder && (logFolder.state === 'no-log' || logFolder.state === 'stuck')
+  useEffect(() => {
+    if (!amiss || !logs.check) return
+    const t = setInterval(() => void logs.check?.(), RECHECK_MS)
+    return () => clearInterval(t)
+  }, [amiss, logs])
+  const busy = phase === 'reading' || phase === 'parsing' || phase === 'merging'
+  return busy ? '' : syncWarning({ folderState: folder ? logFolder.state : null, problem, autoError: on ? (auto?.lastError ?? null) : null, folder: logFolder.name })
+}
+
+/**
+ * Under the Sync button in every section's header (live app: the Sync pill's
+ * status line): when the last sync was, and the standing warning.
+ */
+export function SyncStanding() {
+  const { lastSyncedAt } = useSyncState()
+  const now = useNow()
+  const warning = useSyncWarning()
+  return (
+    <div className="autosync autosync--line">
+      <span className="autosync__state" data-testid="sync-last">{lastSyncedAt ? `Synced ${agoText(lastSyncedAt, now)}` : 'Never synced'}</span>
+      {warning && <span className="autosync__warn" role="status" data-testid="autosync-warn">{warning}</span>}
+    </div>
+  )
+}
+
+/**
  * Auto-sync at a glance under the Sync button: a switch to turn it on or off
  * (the same setting as Settings › Arena log) and when the last sync was.
  * Games arrive when a match ends (the match-end watch); the timed sync is a
@@ -55,26 +96,17 @@ function useNow(every = 30_000) {
  * (automatic ones too) couldn't read the log.
  */
 export function AutoSyncToggle() {
-  const { settings, logs } = useServices()
+  const { settings } = useServices()
   const auto = useAutoSync()
   const on = useSettings().autoSync
   const folder = useLogSource() === 'folder'
   const phase = useSyncPhase()
-  const { lastSyncedAt, problem } = useSyncState()
+  const { lastSyncedAt } = useSyncState()
   const now = useNow()
-  const logFolder = useLogFolder()
-  const amiss = folder && (logFolder.state === 'no-log' || logFolder.state === 'stuck')
-  // While the folder is missing its log (or Chrome isn't answering), look again
-  // every 30 s (no read, never asks), so the warning goes once Arena writes the log.
-  useEffect(() => {
-    if (!amiss || !logs.check) return
-    const t = setInterval(() => void logs.check?.(), RECHECK_MS)
-    return () => clearInterval(t)
-  }, [amiss, logs])
+  const warning = useSyncWarning()
   if (!auto) return null
   const busy = phase === 'reading' || phase === 'parsing' || phase === 'merging'
   const status = autoSyncStatus({ on, folder, busy, needsPermission: auto.paused === 'permission', lastSyncedAt, now })
-  const warning = busy ? '' : syncWarning({ folderState: folder ? logFolder.state : null, problem, autoError: on ? auto.lastError : null, folder: logFolder.name })
   return (
     <div className={`autosync ${on ? 'is-on' : ''}`}>
       <button type="button" role="switch" aria-checked={on} className="autosync__switch" onClick={() => settings.set({ autoSync: !on })}>

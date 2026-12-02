@@ -100,18 +100,11 @@ describe('Settings', () => {
 })
 
 describe('Tutorial, Overlay, Coach', () => {
-  it('tutorial has three steps and its last step opens Settings at the Arena log section', async () => {
+  it('tutorial has six steps, a dot each, and says the log never leaves the browser (the steps: sync/firstRun.test.tsx)', async () => {
     renderApp('/app/tutorial')
-    expect(await screen.findAllByRole('listitem', { name: /step/i })).toHaveLength(3)
-    // The Tutorial has no Sync button, so its copy points to Settings (the dashboard keeps "Press Sync…").
-    const step3 = screen.getByRole('listitem', { name: 'Step 3' })
-    expect(step3).toHaveTextContent(/connect arena’s game log in settings/i)
-    expect(step3).not.toHaveTextContent(/press sync/i)
-    const link = screen.getByRole('link', { name: 'Connect the Arena log' })
-    expect(link).toHaveAttribute('href', '/app/settings#arena-log')
-    await userEvent.click(link)
-    expect(await screen.findByRole('heading', { level: 1, name: /settings/i })).toBeInTheDocument()
-    expect(document.getElementById('arena-log')).toBeInTheDocument()
+    expect(await screen.findAllByRole('button', { name: /^Step \d of 6$/ })).toHaveLength(6)
+    await userEvent.click(screen.getByRole('button', { name: 'Step 3 of 6' }))
+    expect(screen.getByText('Your log is read in this browser and never uploaded.')).toBeInTheDocument()
   })
   it('overlay page opens', async () => {
     renderApp('/app/overlay')

@@ -14,6 +14,7 @@ import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import { PopoutProvider } from '../overlay/popout/PopoutProvider'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
+import { SyncProblemNote } from '../sync/ConnectLog'
 import { NewVersion } from './NewVersion'
 import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -26,7 +27,11 @@ import './shell.css'
 export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme()
   const phone = useMediaQuery(PHONE_QUERY)
-  const group = groupOf(sectionOf(useLocation().pathname))
+  const section = sectionOf(useLocation().pathname)
+  const group = groupOf(section)
+  // Sync is in every section's header, so what it couldn't do is explained on every section
+  // (the dashboard places its own note; the tutorial reports in its step; a public profile has no Sync).
+  const syncNotes = section !== 'dashboard' && section !== 'tutorial' && section !== 'u'
   usePointerGlow()
   const mobile = useIsMobile()
   return (
@@ -83,6 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="shell__body">
           {!phone && <Sidebar />}
           <div className="shell__content">
+            {syncNotes && <div className="shell__notes"><SyncProblemNote hide={['empty']} /></div>}
             <main className="shell__main" data-group={group} style={{ '--section': `var(--grp-${group})` } as CSSProperties}>{children}</main>
         <footer className="footer">
           <p>

@@ -19,6 +19,10 @@ export interface SyncService {
   report?: import('./logSyncService').SyncReport | null
   /** Real Sync only: Arena's Detailed Logs setting from the newest log. */
   detailedLogs?: import('./logSyncService').DetailedLogs
+  /** Real Sync only: whose Arena account the last log read belongs to. */
+  syncedFrom?: import('./logSyncService').SyncedFrom | null
+  /** Real Sync only: the one-time "Allow on every visit" tip is due. */
+  allowTip?: boolean
   /** Real Sync only: sync dropped or uploaded files. */
   syncFiles?(files: File[] | import('./logSource').LogText[]): Promise<{ added: number }>
   subscribe(fn: () => void): () => void

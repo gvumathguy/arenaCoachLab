@@ -10,13 +10,13 @@ import type { SyncPhase, SyncService } from './syncService'
 import type { ReplayStore } from './replayStore'
 
 /** Why the last Sync didn't save anything. */
-export type SyncProblem = 'no-source' | 'needs-permission' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed'
+export type SyncProblem = 'no-source' | 'needs-permission' | 'denied' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed'
 
 /**
  * Problems with reaching the folder: over as soon as a read gets through, even
  * one that finds the log unchanged. Not `failed`: that stays until a Sync works.
  */
-const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'stuck', 'no-log']
+const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'denied', 'stuck', 'no-log']
 
 /** Arena's Detailed Logs setting as the newest log shows it. */
 export type DetailedLogs = 'on' | 'off' | null
@@ -28,6 +28,21 @@ export interface SyncReport {
   unassigned: number
   linesRead: number
 }
+
+/** Whose Arena account the last log read belongs to, and when it was read (live app: the sync profile). */
+export interface SyncedFrom {
+  /** The Arena name with its number ("Name#12345"), when the log holds a login. */
+  tag?: string
+  /** The Wizards account id from the same login. */
+  id?: string
+  /** Log files read (Player.log, and Player-prev.log when it's there). */
+  logs: number
+  /** ISO time of that sync. */
+  at: string
+}
+
+const FROM_KEY = 'acl-synced-from'
+const ALLOW_TIP_KEY = 'acl-hint-allow-every-visit'
 
 /** Lets the page paint while a big log is parsed. */
 const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0))
@@ -61,6 +76,13 @@ export class LogSyncService implements SyncService {
   report: SyncReport | null = null
   /** Whether Arena's Detailed Logs is on, from the newest log read (null: not read yet). */
   detailedLogs: DetailedLogs = null
+  /** Whose log was last read; kept across visits (this browser). */
+  syncedFrom: SyncedFrom | null = null
+  /**
+   * True after the first Sync where the browser asked for "Allow" and got it:
+   * time for the one-time tip to choose "Allow on every visit". Off again at the next Sync.
+   */
+  allowTip = false
   private inFlight: Promise<{ added: number }> | null = null
   private listeners = new Listeners()
   private readonly source: LogSource
@@ -80,6 +102,8 @@ export class LogSyncService implements SyncService {
       this.lastSyncedAt = localStorage.getItem('acl-last-sync')
       const d = localStorage.getItem('acl-detailed-logs')
       this.detailedLogs = d === 'on' || d === 'off' ? d : null
+      const from = JSON.parse(localStorage.getItem(FROM_KEY) ?? 'null') as SyncedFrom | null
+      this.syncedFrom = from && typeof from.at === 'string' ? from : null
     } catch {
       /* none */
     }
@@ -154,7 +178,10 @@ export class LogSyncService implements SyncService {
     this.lastAdded = 0
     this.problem = null
     this.report = null
+    this.syncedFrom = null
+    this.allowTip = false
     try {
+      localStorage.removeItem(FROM_KEY)
       localStorage.removeItem('acl-last-sync')
     } catch {
       /* fine */
@@ -170,7 +197,7 @@ export class LogSyncService implements SyncService {
   }
 
   private fail(problem: SyncProblem, detail = '', quiet = false) {
-    if (quiet && (problem === 'needs-permission' || problem === 'no-source')) {
+    if (quiet && (problem === 'needs-permission' || problem === 'denied' || problem === 'no-source')) {
       // Auto-sync stays out of the way; the button explains on the next press.
       this.problem = problem
       this.listeners.notify()
@@ -182,7 +209,19 @@ export class LogSyncService implements SyncService {
     return { added: 0 }
   }
 
+  /** The one-time "Allow on every visit" tip is due: the browser just asked, and it hasn't been shown in this browser. */
+  private tipDue(): boolean {
+    try {
+      if (localStorage.getItem(ALLOW_TIP_KEY)) return false
+      localStorage.setItem(ALLOW_TIP_KEY, '1')
+    } catch {
+      /* shown for this visit */
+    }
+    return true
+  }
+
   private async run(quiet: boolean): Promise<{ added: number }> {
+    if (!quiet) this.allowTip = false
     const read = await this.step('reading', quiet, () => this.source.read({ quiet }))
     if (read.kind === 'unchanged') {
       // The folder answered: whatever stopped the last read is over.
@@ -193,9 +232,11 @@ export class LogSyncService implements SyncService {
       return { added: 0 }
     }
     if (read.kind === 'no-source') return this.fail('no-source', '', quiet)
-    if (read.kind === 'needs-permission') return this.fail('needs-permission', '', quiet)
+    if (read.kind === 'needs-permission' || read.kind === 'denied') return this.fail(read.kind, '', quiet)
     if (read.kind === 'stuck' || read.kind === 'no-log') return this.fail(read.kind, '', quiet)
     if (read.kind === 'failed') return this.fail('failed', read.message, quiet)
+
+    if (read.asked) this.allowTip = this.tipDue()
 
     const parsed = await this.step('parsing', quiet, async () => {
       const logs: ParsedLog[] = []
@@ -221,7 +262,9 @@ export class LogSyncService implements SyncService {
     this.lastAdded = result.added
     this.lastSyncedAt = new Date().toISOString()
     this.report = { decks: result.data.decks.length, games: result.data.matches.length, playerName: result.data.playerName, unassigned: result.data.unassigned, linesRead: parsed.linesRead }
+    this.syncedFrom = { tag: result.data.playerName, id: parsed.playerId, logs: read.files.length, at: this.lastSyncedAt }
     try {
+      localStorage.setItem(FROM_KEY, JSON.stringify(this.syncedFrom))
       localStorage.setItem('acl-last-sync', this.lastSyncedAt)
     } catch {
       /* fine */

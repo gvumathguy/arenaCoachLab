@@ -76,14 +76,15 @@ const PROBLEM_TEXT: Record<string, string> = {
   empty: FIRST_GAMES.noMatches,
 }
 
-const isFolderProblem = (p: string): p is 'stuck' | 'no-log' | 'failed' => p === 'stuck' || p === 'no-log' || p === 'failed'
+type FixableProblem = 'stuck' | 'no-log' | 'failed' | 'denied'
+const isFolderProblem = (p: string): p is FixableProblem => p === 'stuck' || p === 'no-log' || p === 'failed' || p === 'denied'
 
 /**
  * The fixes for a folder Sync couldn't read (live app: the Sync problem
  * dialog): pick the folder again (the picker straight away, no "Allow" first:
  * a stuck folder would hang on it), upload the log instead, or the steps.
  */
-function FolderFixes({ problem }: { problem: 'stuck' | 'no-log' | 'failed' }) {
+function FolderFixes({ problem }: { problem: FixableProblem }) {
   const { logs, sync } = useServices()
   const connect = useConnectFolder()
   const input = useRef<HTMLInputElement>(null)

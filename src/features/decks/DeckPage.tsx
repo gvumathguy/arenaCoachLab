@@ -14,6 +14,7 @@ import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './de
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
+import { HeaderSync } from '../dashboard/SyncButton'
 import { DeckChanges, ExportDeckSheet } from './DeckSheets'
 import { useState } from 'react'
 import '../../components/button.css'
@@ -91,6 +92,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                 <h1>{deck.name}</h1>
               </div>
               <div className="deck-head__actions">
+                <HeaderSync />
                 <button type="button" className="chip chip--sm" onClick={() => setExporting(true)}>Export</button>
                 <Link className="chip chip--sm deck-head__analysis" to={`/app/analysis?deck=${encodeURIComponent(deck.id)}`}>Analysis for this deck</Link>
                 <Link className="btn btn--primary deck-head__ask" to={`/app/coach?deck=${deck.id}&from=deck`}>
