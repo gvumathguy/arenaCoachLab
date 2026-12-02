@@ -3,7 +3,8 @@ import { sanitize } from '../../core/coachQuota'
 import { useAutoSync, useLogFolder, useLogSource, useServices, useSettings, useSyncState } from '../../core/services/appServices'
 import { detectOs } from '../../core/services/logSource'
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
-import { ConnectLog } from './ConnectLog'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { FirstSyncChecklist } from './FirstSyncChecklist'
 import './sync.css'
 
 /** "Watching for new games…" with the last check, while auto-sync watches a folder. */
@@ -20,13 +21,19 @@ export function WatchingForGames() {
   )
 }
 
-/** The empty dashboard on the player's own data: play a game first, with what is connected and whether auto-sync watches it. */
+/**
+ * The empty dashboard on the player's own data: play a game first, with what
+ * is connected and whether auto-sync watches it, then (on a computer) the live
+ * first-sync checklist.
+ */
 export function PlayAGameFirst() {
   const { logs } = useServices()
   const kind = useLogSource()
   const autoSync = useSettings().autoSync
   const folder = useLogFolder()
-  const phone = useMediaQuery(PHONE_QUERY) && !logs.canPickFolder()
+  const mobile = useIsMobile()
+  const narrow = useMediaQuery(PHONE_QUERY)
+  const phone = mobile || (narrow && !logs.canPickFolder())
   const text = phone ? FIRST_GAMES.phone
     : kind === 'folder' && folder.state === 'no-log' ? FIRST_GAMES.noLog(sanitize(folder.name, 80), detectOs() === 'mac')
     : kind === 'folder' ? (autoSync ? FIRST_GAMES.watching(logs.label()) : FIRST_GAMES.folderNoAuto(logs.label()))
@@ -37,7 +44,8 @@ export function PlayAGameFirst() {
       <h2 className="panel-card__h">{FIRST_GAMES.title}</h2>
       <p>{text}</p>
       <WatchingForGames />
-      {!phone && kind !== 'folder' && <ConnectLog compact />}
+      {/* A computer: where each setup step stands, with the fix and a button for the one that needs it. */}
+      {!phone && <FirstSyncChecklist />}
     </div>
   )
 }

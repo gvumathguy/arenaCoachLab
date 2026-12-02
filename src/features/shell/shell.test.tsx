@@ -105,7 +105,7 @@ describe('navigation', () => {
     ['/app/export', /export/i],
     ['/app/overlay', /overlay/i],
     ['/app/settings', /settings/i],
-    ['/app/tutorial', /set up|tutorial/i],
+    ['/app/tutorial', /welcome to arena coach/i],
     ['/app/brain', /brain/i],
   ])('%s has its heading', async (path, name) => {
     renderApp(path)

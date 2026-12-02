@@ -14,6 +14,9 @@ import { DraftPrompt } from '../draftPrompt/DraftPrompt'
 import { PopoutProvider } from '../overlay/popout/PopoutProvider'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
+import { ShellSyncNote } from '../sync/ConnectLog'
+import { HeaderSync } from '../sync/SyncButton'
+import { HeaderSlot } from '../../components/HeaderSlot'
 import { NewVersion } from './NewVersion'
 import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -23,10 +26,19 @@ import { useUser } from '../../core/services/appServices'
 import '../account/account.css'
 import './shell.css'
 
+/** Sync at the right of every section's header (pages with their own `actions` place theirs). */
+const HEADER_SYNC = <HeaderSync />
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme()
   const phone = useMediaQuery(PHONE_QUERY)
-  const group = groupOf(sectionOf(useLocation().pathname))
+  const section = sectionOf(useLocation().pathname)
+  const group = groupOf(section)
+  // A shared public profile isn't the player's own page: no Sync in its header, no sync notes.
+  const own = section !== 'u'
+  // Sync is in every section's header, so what it couldn't do is said on every section
+  // (the dashboard places its own note; the tutorial reports in its step).
+  const syncNotes = own && section !== 'dashboard' && section !== 'tutorial'
   usePointerGlow()
   const mobile = useIsMobile()
   return (
@@ -83,7 +95,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="shell__body">
           {!phone && <Sidebar />}
           <div className="shell__content">
-            <main className="shell__main" data-group={group} style={{ '--section': `var(--grp-${group})` } as CSSProperties}>{children}</main>
+            {syncNotes && <ShellSyncNote />}
+            <main className="shell__main" data-group={group} style={{ '--section': `var(--grp-${group})` } as CSSProperties}>
+              <HeaderSlot.Provider value={own ? HEADER_SYNC : null}>{children}</HeaderSlot.Provider>
+            </main>
         <footer className="footer">
           <p>
             Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards.

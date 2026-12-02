@@ -134,7 +134,8 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
     coach: new FakeCoachService(decks, { delayMs: opts.delayMs }),
     // No saved copy in tests; made-up opponents confirm at once.
     ladders: new InMemoryLadderService(FIXTURE_LADDERS, { confirmDelayMs: 0, isAdmin: () => acc.auth.user()?.admin ?? false }),
-    settings: new LocalSettingsStore(),
+    // Tests start past the first-run tutorial (it would open over every page); its own tests turn it back on.
+    settings: new LocalSettingsStore({ showTutorial: false }),
     brain: { entries: () => BRAIN_ENTRIES },
     cards: new InMemoryCardService(),
     logs: new InMemoryLogSource(),
@@ -221,7 +222,7 @@ export function useSyncPhase() {
 /** Re-renders on any Sync change: phase, problem, last synced time. */
 export function useSyncState() {
   const { sync } = useServices()
-  useSyncExternalStore(sync.subscribe, () => `${sync.phase}|${sync.problem ?? ''}|${sync.lastSyncedAt ?? ''}|${sync.lastAdded}|${sync.detailedLogs ?? ''}`)
+  useSyncExternalStore(sync.subscribe, () => `${sync.phase}|${sync.problem ?? ''}|${sync.lastSyncedAt ?? ''}|${sync.lastAdded}|${sync.detailedLogs ?? ''}|${sync.allowTip ? 1 : 0}|${sync.syncedFrom?.at ?? ''}|${sync.syncedFrom?.tag ?? ''}`)
   return sync
 }
 
