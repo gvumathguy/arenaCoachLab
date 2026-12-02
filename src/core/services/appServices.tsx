@@ -5,7 +5,7 @@ import { setRealClock } from '../clock'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
-import { BrowserLogSource, InMemoryLogSource, type LogSource } from './logSource'
+import { BrowserLogSource, InMemoryLogSource, type FolderState, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
 import { IdbReplayStore, MemoryReplayStore, type ReplayStore } from './replayStore'
@@ -48,7 +48,7 @@ export interface AppServices {
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
   draftMarks: DraftMarksStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
-  autoSync?: AutoSyncState & { start(): void; stop(): void }
+  autoSync?: AutoSyncState & { start(): void; stop(): void; syncNow?(): void; syncOnOpen?(should: boolean): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
   matchEndWatch?: MatchEndWatch
   /** Notices a draft starting (the app only; tests pass one when they need it). */
@@ -227,6 +227,18 @@ export function useLogSource() {
   return useSyncExternalStore(logs.subscribe, logs.kind)
 }
 
+/**
+ * The remembered folder: its state ('no-log' when it holds no Player.log,
+ * 'stuck' when the browser won't answer about it; null without a folder) and
+ * its name. Re-renders when either changes.
+ */
+export function useLogFolder(): { state: FolderState | null; name: string } {
+  const { logs } = useServices()
+  const snap = useSyncExternalStore(logs.subscribe, () => `${logs.kind() === 'folder' ? (logs.folderState?.() ?? 'ok') : ''}|${logs.folderName?.() ?? ''}`)
+  const at = snap.indexOf('|')
+  return { state: (snap.slice(0, at) || null) as FolderState | null, name: snap.slice(at + 1) }
+}
+
 /** Re-renders when the card list loads. */
 export function useCards() {
   const { cards } = useServices()
@@ -289,7 +301,7 @@ export function useLadders() {
 export function useAutoSync(): AutoSyncState | undefined {
   const { autoSync } = useServices()
   const noop = (fn: () => void) => { void fn; return () => {} }
-  useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}` : ''))
+  useSyncExternalStore(autoSync?.subscribe ?? noop, () => (autoSync ? `${autoSync.running}|${autoSync.cycleStart}|${autoSync.paused}|${autoSync.lastError ?? ''}` : ''))
   return autoSync
 }
 

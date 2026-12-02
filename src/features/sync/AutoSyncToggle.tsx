@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { useAutoSync, useLogSource, useServices, useSettings, useSyncPhase, useSyncState } from '../../core/services/appServices'
+import { useAutoSync, useLogFolder, useLogSource, useServices, useSettings, useSyncPhase, useSyncState } from '../../core/services/appServices'
+import { syncWarning } from '../../core/syncProblems'
+
+/** How often the folder is looked at again while it has no Player.log (as the live app's warning does). */
+const RECHECK_MS = 30_000
 
 /** How long ago `iso` was, in words: "just now", "4 min ago", "2 h ago", "yesterday", "3 days ago". */
 export function agoText(iso: string, now: number): string {
@@ -46,19 +50,31 @@ function useNow(every = 30_000) {
  * Auto-sync at a glance under the Sync button: a switch to turn it on or off
  * (the same setting as Settings › Arena log) and when the last sync was.
  * Games arrive when a match ends (the match-end watch); the timed sync is a
- * slow backstop, so there's no countdown.
+ * slow backstop, so there's no countdown. Beside it, a standing warning when
+ * the folder has no Player.log, Chrome won't answer about it, or a sync
+ * (automatic ones too) couldn't read the log.
  */
 export function AutoSyncToggle() {
-  const { settings } = useServices()
+  const { settings, logs } = useServices()
   const auto = useAutoSync()
   const on = useSettings().autoSync
   const folder = useLogSource() === 'folder'
   const phase = useSyncPhase()
-  const { lastSyncedAt } = useSyncState()
+  const { lastSyncedAt, problem } = useSyncState()
   const now = useNow()
+  const logFolder = useLogFolder()
+  const amiss = folder && (logFolder.state === 'no-log' || logFolder.state === 'stuck')
+  // While the folder is missing its log (or Chrome isn't answering), look again
+  // every 30 s (no read, never asks), so the warning goes once Arena writes the log.
+  useEffect(() => {
+    if (!amiss || !logs.check) return
+    const t = setInterval(() => void logs.check?.(), RECHECK_MS)
+    return () => clearInterval(t)
+  }, [amiss, logs])
   if (!auto) return null
   const busy = phase === 'reading' || phase === 'parsing' || phase === 'merging'
   const status = autoSyncStatus({ on, folder, busy, needsPermission: auto.paused === 'permission', lastSyncedAt, now })
+  const warning = busy ? '' : syncWarning({ folderState: folder ? logFolder.state : null, problem, autoError: on ? auto.lastError : null, folder: logFolder.name })
   return (
     <div className={`autosync ${on ? 'is-on' : ''}`}>
       <button type="button" role="switch" aria-checked={on} className="autosync__switch" onClick={() => settings.set({ autoSync: !on })}>
@@ -67,6 +83,7 @@ export function AutoSyncToggle() {
       </button>
       <span className="autosync__state" data-testid="autosync-state">{status}</span>
       {on && !folder && <Link to="/app/settings#arena-log" className="autosync__link">Connect</Link>}
+      {warning && <span className="autosync__warn" role="status" data-testid="autosync-warn">{warning}</span>}
     </div>
   )
 }

@@ -60,7 +60,10 @@ describe('folder guide', () => {
     expect(g).toHaveTextContent('address bar')
     await userEvent.click(within(g).getByRole('button', { name: 'Open the folder picker' }))
     expect(logs.calls).toEqual([{}])
-    expect(await within(g).findByRole('status')).toHaveTextContent('No Player.log in that folder')
+    // A folder without Player.log is kept (auto-sync picks the log up later); the guide says what is missing.
+    const status = await within(g).findByRole('status')
+    expect(status).toHaveTextContent('Arena hasn’t written a game log there yet')
+    expect(status).toHaveTextContent('Wrong folder? Paste the path above into the picker’s address bar.')
   })
   it('Mac: explains Library is blocked, offers upload and the -logFile route starting in Documents', async () => {
     const logs = renderGuide('mac')
