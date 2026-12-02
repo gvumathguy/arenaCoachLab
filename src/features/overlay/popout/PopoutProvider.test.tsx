@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../../test/renderApp'
 import { DraftWatch } from '../../../core/services/draftWatch'
-import { packLine, popServices } from './popTestKit'
+import { doneLine, gameStart, gameState, packLine, popServices, sceneLine } from './popTestKit'
 import { POPOUT_SIZE_KEY } from './PopoutProvider'
 import { copyStyles } from './copyStyles'
 
@@ -93,7 +93,8 @@ describe('pop-out window', () => {
     await act(async () => win.close())
     expect(win.document.body.querySelector('main')).toBeNull()
     expect(JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY)!)).toEqual({ w: 999, h: 300 })
-    expect(await screen.findByRole('button', { name: 'Pop out' })).toBeInTheDocument()
+    // Closed mid-draft: the event is still on, so the button offers to pick it up again (live: "Reopen overlay").
+    expect(await screen.findByRole('button', { name: 'Reopen pop-up' })).toBeInTheDocument()
   })
 
   it('reuses the saved size, clamped to 300–480 × 420–720', async () => {
@@ -112,7 +113,7 @@ describe('pop-out window', () => {
     await user.click(await screen.findByRole('button', { name: 'Pop out' }))
     await user.click(await screen.findByRole('button', { name: 'Close pop-up' }))
     expect(win.closed).toBe(true)
-    expect(await screen.findByRole('button', { name: 'Pop out' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Reopen pop-up' })).toBeInTheDocument()
   })
 
   it('says so when the browser refuses, and keeps the page overlay', async () => {
@@ -222,5 +223,69 @@ describe('copyStyles', () => {
     expect(to.head.querySelector('style')?.textContent).toContain('.x')
     expect(to.head.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe('https://fonts.googleapis.com/css2?family=Urbanist')
     expect(to.head.querySelector('link[rel="preconnect"]')).not.toBeNull()
+  })
+})
+
+// The pop-up through a Limited event's games (live: overlay_controller.dart): the tracker in the
+// window, and the two fades. The log is looked at once a second.
+describe('pop-out window during the event’s games', () => {
+  const soon = { timeout: 3000 }
+  const text = (...lines: string[]) => lines.join('\n') + '\n'
+  const main = (win: ReturnType<typeof fakePip>) => win.document.querySelector('main[aria-label="Draft pop-up"]')
+  /** A window whose user asked for reduced motion: a fade closes it at once. */
+  const stillPip = () => {
+    const win = fakePip()
+    win.matchMedia = (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })
+    return win
+  }
+
+  it('tracker off: the window fades when the event’s first match starts, then closes; Reopen during the match shows the tracker', async () => {
+    const user = userEvent.setup()
+    const { win } = stubPip(stillPip())
+    const svc = popServices([packLine([1, 2], 1, 1, []), doneLine([1, 5, 2])])
+    renderApp('/app/overlay', svc)
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await waitFor(() => expect(main(win)?.textContent).toContain('Draft complete'))
+    await act(async () => svc.logs.append(text(...gameStart())))
+    await waitFor(() => expect(win.closed).toBe(true), soon)
+    // The page offers the pop-up again; opened during the match, it tracks.
+    const again = stubPip()
+    await user.click(await screen.findByRole('button', { name: 'Reopen pop-up' }))
+    await waitFor(() => expect(main(again.win)?.textContent).toContain('5 of 6 cards left'), soon)
+    expect(main(again.win)?.textContent).toContain('Game 1')
+    expect(again.win.closed).toBe(false)
+  })
+
+  it('the fade itself: the window keeps what it showed, marked as fading, until its timer closes it', async () => {
+    const user = userEvent.setup()
+    const { win } = stubPip()
+    const svc = popServices([packLine([1, 2], 1, 1, []), doneLine([1, 5, 2])])
+    renderApp('/app/overlay', svc)
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await waitFor(() => expect(main(win)?.textContent).toContain('Draft complete'))
+    await act(async () => svc.logs.append(text(...gameStart())))
+    await waitFor(() => expect(win.document.body.classList.contains('pop-fading')).toBe(true), soon)
+    expect(win.closed).toBe(false)
+    expect(main(win)?.textContent).toContain('Draft complete')
+  })
+
+  it('tracker on: the window stays through the games and fades when Arena goes back to its home screen', async () => {
+    const user = userEvent.setup()
+    const { win } = stubPip(stillPip())
+    const svc = popServices([sceneLine('Draft'), packLine([1, 2], 1, 1, []), doneLine([1, 5, 2])], { keepTracker: true })
+    renderApp('/app/overlay', svc)
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await waitFor(() => expect(main(win)?.textContent).toContain('Draft complete'))
+    await act(async () => svc.logs.append(text(...gameStart())))
+    await waitFor(() => expect(main(win)?.textContent).toContain('5 of 6 cards left'), soon)
+    expect(win.closed).toBe(false)
+    // The game ends and the player is back on the event page: still up.
+    await act(async () => svc.logs.append(text(gameState(1, [], [], { stage: 'GameStage_GameOver' }), sceneLine('EventLanding'))))
+    await waitFor(() => expect(main(win)?.textContent).toContain('Game 1 · over'), soon)
+    expect(win.closed).toBe(false)
+    await act(async () => svc.logs.append(text(sceneLine('Home'))))
+    await waitFor(() => expect(win.closed).toBe(true), soon)
+    // The event is over: nothing to reopen.
+    expect(await screen.findByRole('button', { name: 'Pop out' })).toBeInTheDocument()
   })
 })

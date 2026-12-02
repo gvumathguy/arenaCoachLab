@@ -128,7 +128,11 @@ describe('matchups, hands, cards', () => {
 
 describe('trends and advice', () => {
   it('covers September to November', () => {
-    expect(monthly(FIXTURE_MATCHES).map((x) => x.month)).toEqual(['2026-09', '2026-10', '2026-11'])
+    // Local months: the demo games run from September 1 to November 30 UTC, so a zone west of UTC starts in August and one east ends in December.
+    const months = monthly(FIXTURE_MATCHES).map((x) => x.month)
+    expect(months).toEqual([...months].sort())
+    expect(months).toEqual(expect.arrayContaining(['2026-09', '2026-10', '2026-11']))
+    expect(monthly(FIXTURE_MATCHES).reduce((n, m) => n + m.games, 0)).toBe(FIXTURE_MATCHES.length)
     const r = rolling(FIXTURE_MATCHES, 20)
     expect(r.length).toBe(FIXTURE_MATCHES.length - 19)
   })

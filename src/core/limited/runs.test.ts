@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIXTURE_RUNS, FIXTURE_MATCHES } from '../fixtures'
 import { realPlayerLog } from '../log/fixtures/realPlayer'
 import type { MatchResult } from '../models'
-import { buildRuns, gamesOfRun, isTrophy, runSlots } from './runs'
+import { buildRuns, gamesByRun, gamesOfRun, isTrophy, runsAmong, runSlots } from './runs'
 
 const data = realPlayerLog().imported()
 const deckOf = (id: string) => data.decks.find((d) => d.id === id)
@@ -83,5 +83,43 @@ describe('a Bo3 match the log leaves undecided', () => {
     expect(buildRuns([g('1', 'A', { won: false }), g('2', 'A', { won: false })], () => undefined)[0]).toMatchObject({ wins: 0, losses: 1 })
     // The opponent left after game 1: Arena says the match is won.
     expect(buildRuns([g('1', 'A', { matchOutcome: 'win' })], () => undefined)[0]).toMatchObject({ wins: 1, losses: 0 })
+  })
+})
+
+describe('runs under a filter (the live app regroups them from the games left)', () => {
+  it('every game shown: the runs as they are', () => {
+    expect(runsAmong(runs, data.matches, data.matches, deckOf)).toBe(runs)
+  })
+  it('the player’s runs are regrouped from the shown games, keeping their ids so they still open', () => {
+    const r = byDeck('draft-1')
+    const its = gamesOfRun(r, data.matches)
+    // Only the run's last three games are in the period.
+    const shown = its.slice(-3)
+    const out = runsAmong(runs, data.matches, shown, deckOf)
+    expect(out).toHaveLength(1)
+    expect(out[0].id).toBe(r.id)
+    expect(out[0].wins + out[0].losses).toBe(3)
+    expect(out[0]).toMatchObject({ status: 'inProgress', active: true })
+    expect(isTrophy(out[0])).toBe(false)
+  })
+  it('demo runs (their games carry the run id) count only the shown games, and keep a prize only when whole', () => {
+    const run = FIXTURE_RUNS.find((x) => x.id === 'run-1')!
+    const all = FIXTURE_MATCHES
+    const its = gamesOfRun(run, all)
+    const part = its.slice(0, 3)
+    const [cut] = runsAmong(FIXTURE_RUNS, all, part, () => undefined)
+    expect(cut.id).toBe('run-1')
+    expect(cut.wins).toBe(part.filter((g) => g.won).length)
+    expect(cut.losses).toBe(part.filter((g) => !g.won).length)
+    expect(cut.gems).toBeUndefined()
+    expect(cut.active).toBe(true)
+    const [whole] = runsAmong(FIXTURE_RUNS, all, its, () => undefined)
+    expect(whole).toEqual(run)
+  })
+  it('gamesByRun gives each run its games in one pass, the same as gamesOfRun', () => {
+    const by = gamesByRun(runs, data.matches)
+    for (const r of runs) expect(by.get(r.id)).toEqual(gamesOfRun(r, data.matches))
+    const demo = gamesByRun(FIXTURE_RUNS, FIXTURE_MATCHES)
+    for (const r of FIXTURE_RUNS) expect(demo.get(r.id) ?? []).toEqual(gamesOfRun(r, FIXTURE_MATCHES))
   })
 })

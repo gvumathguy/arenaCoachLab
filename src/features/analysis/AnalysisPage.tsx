@@ -1,6 +1,5 @@
 import { Link, useLocation, useParams } from 'react-router'
-import { applyFilter } from '../../core/analysis/filters'
-import { useMatches, usePro, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, usePro } from '../../core/services/appServices'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock, ProTag } from '../account/ProLock'
 import { FilterBar } from './FilterBar'
@@ -14,7 +13,7 @@ import { Matchups } from './tabs/Matchups'
 import { Overview } from './tabs/Overview'
 import { Sideboard } from './tabs/Sideboard'
 import { Empty } from './parts'
-import { useFilter } from './useFilter'
+import { FILTER_SCOPES, useFilter, useFiltered } from './useFilter'
 import '../../components/chip.css'
 import './analysis.css'
 
@@ -31,15 +30,16 @@ const TABS = [
   { id: 'cards', label: 'Cards' }, { id: 'games', label: 'Games' }, { id: 'sideboard', label: 'Sideboard' },
 ] as const
 
+const MENUS = ['deck'] as const
+
 export function AnalysisPage() {
   const { tab: raw } = useParams()
   const tab = TABS.find((t) => t.id === raw)?.id ?? 'overview'
   const { search } = useLocation()
-  const { decks } = useServices()
-  const all = decks.listDecks()
+  const all = useDecks()
   const matches = useMatches()
   const [filter, setFilter, resetFilter] = useFilter()
-  const games = applyFilter(matches, filter, all)
+  const { games, options } = useFiltered(matches, filter, all, MENUS)
   const pro = usePro()
   const locked = (id: string) => !pro && !FREE.analysisTabs.includes(id)
 
@@ -50,7 +50,7 @@ export function AnalysisPage() {
         sub="Analysis · filter by period, deck and format"
         art={<PlotArt values={rolling(games, 20).map((r) => r.winRate)} />}
       />
-      <FilterBar filter={filter} set={setFilter} reset={resetFilter} decks={all} />
+      <FilterBar filter={filter} set={setFilter} reset={resetFilter} show={FILTER_SCOPES.analysis.keys} options={options} count={games.length} />
       <div className="a-tabs" role="tablist" aria-label="Analysis">
         {TABS.map((t) => (
           <Link key={t.id} role="tab" aria-selected={t.id === tab} className={`a-tab ${t.id === tab ? 'is-on' : ''}`} to={`/app/analysis/${t.id}${search}`} replace>

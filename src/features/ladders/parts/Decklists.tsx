@@ -12,8 +12,8 @@ import { useServices, useUser } from '../../../core/services/appServices'
 import { YOU_ID } from '../../../core/services/ladderService'
 import { problem, useLadderStatus } from './ladderStatus'
 
-/** The Lab reads no card data for this: the live app's own words for when legality can't be looked up. */
-export const DECKLIST_UNCHECKED = 'Card legality couldn’t be checked here; the organizer can review it.'
+/** No card-legality lookup (owner's decision, 2026-12-02): Arena itself only lets a player build and play legal decks. */
+export const DECKLIST_UNCHECKED = 'Card legality isn’t checked here: Arena only lets you play a deck that’s legal in its format.'
 const SENT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 /**

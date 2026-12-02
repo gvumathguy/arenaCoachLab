@@ -7,6 +7,7 @@ import { InMemoryLogSource } from '../../../core/services/logSource'
 import { InMemoryCardService } from '../../../core/services/cardService'
 import { InMemoryRatingsService } from '../../../core/services/ratingsService'
 import type { SetRatings } from '../../../core/draft/ratingsAggregate'
+import { connect, gsm, playing } from '../../../core/log/fixtures/logBuilders'
 import { PopoutProvider, useAcquireLiveDraft } from './PopoutProvider'
 
 export const EVENT = 'PremierDraft_TST_20260901'
@@ -25,7 +26,23 @@ export const CARDS = [
   { grpId: 6, name: 'Iron Golem', colors: [], typeLine: 'Artifact Creature — Golem', manaValue: 4, manaCost: '{4}' },
   { grpId: 7, name: 'Gloomvault Thief', colors: ['B'], typeLine: 'Creature — Rogue', manaValue: 2, manaCost: '{1}{B}' },
   { grpId: 8, name: 'Deepwell Leviathan', colors: ['U'], typeLine: 'Creature — Leviathan', manaValue: 6, manaCost: '{5}{U}' },
+  { grpId: 9, name: 'Mountain', colors: [], typeLine: 'Basic Land — Mountain', manaValue: 0 },
+  // Another printing of the same land (Arena gives each art its own id).
+  { grpId: 10, name: 'Mountain', colors: [], typeLine: 'Basic Land — Mountain', manaValue: 0 },
 ] as const
+
+// ---- A Limited game in the log (the deck tracker) ----
+
+/** 2 Ridgeline Charger, 1 Emberglass Wyrm, 3 Mountain (two printings). */
+export const GAME_DECK = [1, 1, 5, 9, 9, 10]
+export const zone = (zoneId: number, type: string, ownerSeatId: number, ids: number[]) => ({ zoneId, type: `ZoneType_${type}`, ownerSeatId, objectInstanceIds: ids })
+export const obj = (instanceId: number, grpId: number, ownerSeatId = 1) => ({ instanceId, grpId, ownerSeatId, type: 'GameObjectType_Card' })
+/** One GRE game state of match `m1` (a diff unless `full`). */
+export const gameState = (game: number, zones: object[], objects: object[] = [], info: object = {}, full = false) =>
+  gsm('m1', game, false, { type: full ? 'GameStateType_Full' : 'GameStateType_Diff', zones, gameObjects: objects }, info)
+/** The match starts: the room, the deck, and game 1 with a Charger in hand and five cards in the library. */
+export const gameStart = (event: string = EVENT) => [playing('m1', event), connect(GAME_DECK), gameState(1, [zone(31, 'Hand', 1, [50]), zone(32, 'Library', 1, [1, 2, 3, 4, 5])], [obj(50, 1)], {}, true)]
+export const sceneLine = (to: string) => `[UnityCrossThreadLogger]Client.SceneChange ${JSON.stringify({ fromSceneName: 'X', toSceneName: to })}`
 
 export function ratingsFile(): SetRatings {
   const cards: SetRatings['cards'] = {}
@@ -44,10 +61,12 @@ export function ratingsFile(): SetRatings {
 }
 
 /** Fake services reading `lines` as Player.log (none: no log connected). */
-export function popServices(lines: string[] | null, opts: { pro?: boolean; ratings?: boolean } = {}) {
+export function popServices(lines: string[] | null, opts: { pro?: boolean; ratings?: boolean; keepTracker?: boolean } = {}) {
   const logs = new InMemoryLogSource(lines ? [{ name: 'Player.log', text: lines.join('\n') + '\n' }] : [])
+  const base = createFakeServices({ pro: opts.pro ?? true })
+  if (opts.keepTracker) base.settings.set({ keepTracker: true })
   return {
-    ...createFakeServices({ pro: opts.pro ?? true }),
+    ...base,
     logs,
     cards: new InMemoryCardService(CARDS.map((c) => ({ ...c, colors: [...c.colors] }))),
     ratings: new InMemoryRatingsService(opts.ratings === false ? [] : [ratingsFile()]),
