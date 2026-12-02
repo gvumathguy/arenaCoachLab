@@ -1,0 +1,24 @@
+/* Phone frames for the phone-layout and Coach-entry mockups. On a desktop the screens sit side by side
+   in 375px frames; on a phone (≤560px) each frame is the full width, so the 390 and 430 shots read as the phone. */
+.wide { max-width: 1280px; }
+.intro { padding: 32px 0 8px; max-width: 760px; }
+.intro h1 { margin: 0 0 10px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.025em; }
+.intro p { margin: 0; font-size: 17px; color: var(--ink-muted); }
+.frames { display: grid; grid-template-columns: repeat(3, 375px); justify-content: center; gap: 28px; margin: 28px 0 8px; }
+.phone { margin: 0; }
+.phone figcaption { margin-top: 10px; font-size: 14px; color: var(--ink-muted); text-align: center; }
+.screen { position: relative; height: 780px; overflow: hidden; border-radius: 30px; background: var(--bg); border: 1px solid var(--card-edge); box-shadow: var(--shadow); isolation: isolate; }
+.scr-body { height: 100%; overflow: hidden; padding: 0 16px 96px; }
+.scr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 0 10px; }
+.scr-top .t { font-weight: 700; font-size: 20px; letter-spacing: -.015em; }
+.scr-top .s { font-size: 12px; color: var(--ink-muted); }
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 32px 0 0; }
+.notes h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: -.01em; }
+.notes p, .notes li { font-size: 15px; color: var(--ink-muted); margin: 0 0 6px; }
+.notes ul { margin: 0; padding-left: 18px; }
+@media (max-width: 1240px) { .frames { grid-template-columns: repeat(2, 375px); } }
+@media (max-width: 860px) { .frames { grid-template-columns: minmax(0, 375px); } .notes { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .frames { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .screen { border-radius: 22px; height: 760px; }
+}
