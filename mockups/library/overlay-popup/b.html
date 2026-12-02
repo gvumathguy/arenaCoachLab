@@ -8,11 +8,13 @@
   .b-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .b-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .b-cols .list--yours { padding-top: 0; border-top: 0; padding-left: 8px; border-left: 1px solid var(--line); }
-  .b-cols .lh { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 30px; }
+  .b-cols .lh { justify-content: flex-start; }
   .b-tile { display: grid; gap: 3px; align-content: start; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
   .b-tile--first { border-color: color-mix(in srgb, var(--brass) 55%, transparent); }
   .b-top { display: flex; align-items: baseline; gap: 6px; }
   .b-top .pct { margin-left: auto; }
+  .b-strip .b-top { flex-wrap: wrap; row-gap: 2px; }
+  .b-strip .b-top .pct { margin-left: 0; flex-basis: 100%; }
   .b-rank { font-size: 11px; color: var(--ink-muted); }
   .grade--l { font-size: 22px; }
   .b-name { margin: 0; font: 600 14px/1.25 var(--font-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -159,3 +159,4 @@ body.only .win { box-shadow: none; border-radius: 0; border: 0; }
 .tog[aria-pressed='true'] { border-color: var(--petrol-text); color: var(--petrol-text); }
 .tog svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.8; }
 .pop p { margin: 0; }
+@media (max-width: 400px) { .row .win { zoom: .92; } }
