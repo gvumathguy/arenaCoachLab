@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:emulator": "npx -y firebase-tools@latest emulators:exec --config backend/firebase.json --project demo-arenacoach --only auth,firestore \"vitest run --config vitest.emulator.config.ts\"",
+    "emulators": "npx -y firebase-tools@latest emulators:start --config backend/firebase.json --project demo-arenacoach --only auth,firestore",
     "shots": "npm run build && node scripts/shots.mjs",
     "brain-log": "node scripts/brain-log.mts",
     "ratings": "NODE_USE_ENV_PROXY=1 node scripts/build-ratings.mts",
@@ -18,6 +20,7 @@
     "archetypes": "NODE_USE_ENV_PROXY=1 node scripts/build-archetypes.mts"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

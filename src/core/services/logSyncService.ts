@@ -18,6 +18,9 @@ export type SyncProblem = 'no-source' | 'needs-permission' | 'denied' | 'stuck' 
  */
 const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'denied', 'stuck', 'no-log']
 
+/** How this app names itself in the account's sync history (the live app writes "windows", "web (Chrome)"…). */
+export const SYNC_SOURCE = 'web (Lab)'
+
 /** Arena's Detailed Logs setting as the newest log shows it. */
 export type DetailedLogs = 'on' | 'off' | null
 
@@ -266,7 +269,8 @@ export class LogSyncService implements SyncService {
     const result = await this.step('merging', quiet, async () => {
       await this.cards.resolve(cardIds(parsed))
       const data = importParsed(parsed, this.cards)
-      const added = this.target.importData(data)
+      // Whose log, from where and when: saved with the games when they go to the player's account.
+      const added = this.target.importData({ ...data, sync: { at: new Date().toISOString(), source: SYNC_SOURCE, logsRead: read.files.length, detailedLogsEnabled: parsed.detailedLogsEnabled, playerId: parsed.playerId, playerName: data.playerName } })
       // Replays go to their own store (this browser), not into the saved games.
       if (this.replays && Object.keys(data.replays).length) await this.replays.putMany(data.replays)
       return { data, added }

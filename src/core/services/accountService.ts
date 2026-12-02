@@ -17,11 +17,15 @@ export class AuthError extends Error {}
 /** Sign-in (live app: Firebase Auth, anonymous first, then email, Google or Apple). */
 export interface AuthService {
   user(): AppUser | null
+  /** False when a sign-in is required (the real backend, as in the live app); unset: guests allowed. */
+  readonly guests?: boolean
   continueAsGuest(): AppUser
   createAccount(email: string, password: string): Promise<AppUser>
   signIn(email: string, password: string): Promise<AppUser>
   signInWithGoogle(): Promise<AppUser>
   sendPasswordReset(email: string): Promise<void>
+  /** Adds an email-and-password login to an account made with Google (the real backend only). */
+  setPassword?(password: string): Promise<void>
   signOut(): void
   /** Deletes the account (and, through `onDelete`, the player's data). */
   deleteAccount(): Promise<void>

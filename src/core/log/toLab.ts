@@ -23,7 +23,8 @@ export interface Imported {
   replays: Record<string, GameReplay>
 }
 
-function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
+/** Arena card lines as the Lab's deck entries, named and typed from the card list. */
+export function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
   return list.map(({ grpId, count }) => {
     const c = cards.byId(grpId)
     return c

@@ -43,6 +43,8 @@ export interface ImportData {
   deletedDeckIds?: string[]
   /** Turn-by-turn replays by game id (saved apart from the games: they're big). */
   replays?: Record<string, import('../log/gameLog').GameReplay>
+  /** A Sync from the Arena log: when, from where and whose account (saved with the games when the backend is on). */
+  sync?: import('./backend/liveShape').SyncMeta
 }
 
 /** Arena decks the import shows are gone: deleted in the log, or missing from a full deck list. */
@@ -160,9 +162,10 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 }
 
 /** How much turn-by-turn detail a game record has (your turns counted). */
-const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
+export const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
 
-const KEY = 'acl-player-data-v1'
+export const PLAYER_DATA_KEY = 'acl-player-data-v1'
+const KEY = PLAYER_DATA_KEY
 
 type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
 /**
