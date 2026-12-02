@@ -9,7 +9,7 @@ export interface QuietSync {
   readonly problem?: string | null
 }
 
-/** Where the wait for the next automatic sync is (for the countdown). */
+/** Where the wait for the next automatic sync is. */
 export interface AutoSyncState {
   /** Auto-sync is on (Settings) and its timer is running. */
   readonly running: boolean
@@ -25,11 +25,10 @@ export interface AutoSyncState {
 
 /**
  * Auto-sync: while the page is open and visible, every `intervalMs` (30 min) a
- * quiet Sync. It's a backstop: new games arrive the moment a match ends through
- * the match-end watch, and coming back to the tab syncs at once. A quiet Sync that reads nothing when the log hasn't
- * changed and never asks for permission. Paused while the tab is hidden (Arena
- * in front counts); coming back syncs at once. One timer per wait, so the
- * countdown can follow it exactly (`cycleStart`, `progressAt`).
+ * quiet Sync that reads nothing when the log hasn't changed and never asks for
+ * permission. It's a backstop: new games arrive the moment a match ends through
+ * the match-end watch. Paused while the tab is hidden (Arena in front counts);
+ * coming back syncs at once. One timer per wait (`cycleStart`, `progressAt`).
  */
 export class AutoSync implements AutoSyncState {
   private timer: ReturnType<typeof setTimeout> | null = null

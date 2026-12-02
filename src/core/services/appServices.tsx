@@ -38,7 +38,7 @@ export interface AppServices {
   ratings: RatingsService
   /** Turn-by-turn replays of the player's games (this browser). */
   replays: ReplayStore
-  /** The auto-sync timer, for the countdown (the app only; tests pass one when they need it). */
+  /** The auto-sync timer (the app only; tests pass one when they need it). */
   autoSync?: AutoSyncState & { start(): void; stop(): void }
   /** Syncs the moment a match ends (the app only; tests pass one when they need it). */
   matchEndWatch?: MatchEndWatch
