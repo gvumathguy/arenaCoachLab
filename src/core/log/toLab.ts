@@ -119,26 +119,31 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
     const ev = classifyEvent(m.eventId, { gamesInMatch: Math.max(m.gameResults?.length ?? 0, m.gameWins + m.gameLosses), deckFormat: deck.format, bo })
     const started = m.startedAt ? Date.parse(m.startedAt) : NaN
     const ended = m.endedAt ? Date.parse(m.endedAt) : NaN
-    // Every record carries Arena's match result, so the match counts as Arena says even when a game is missing.
-    const shared = { deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, matchOutcome: m.outcome }
+    // Every record carries Arena's match result (only when the room says it), so the match counts as Arena
+    // says even when a game is missing; without it, the match is worked out from its games.
+    const shared = { deckId: m.deckId, format: ev.format, bo: ev.bo, opponentName: m.opponentName, eventId: m.eventId, eventName: ev.displayName, gameWins: m.gameWins, gameLosses: m.gameLosses, ...(m.matchScopeOutcome ? { matchOutcome: m.matchScopeOutcome } : {}) }
     if (games.length) {
       const byNumber = new Map(games.map((g) => [g.gameNumber, g]))
       const count = Math.max(games[games.length - 1].gameNumber, m.gameResults?.length ?? 0)
-      let prevPlayedAt: string | undefined
+      let prev: MatchResult | undefined
       for (let n = 1; n <= count; n++) {
         const g = byNumber.get(n)
         if (g) {
           const r = gameResult(g, m, games[0], cards)
-          matches.push({ ...r, ...shared })
+          prev = { ...r, ...shared }
+          matches.push(prev)
           replays[r.id] = g.replay
-          prevPlayedAt = r.playedAt
           continue
         }
         // A game the room's results have and the GRE stream lacks (conceded before turn 1): a record from the room.
         const res = m.gameResults?.[n - 1]
         if (!res) continue
-        const playedAt = prevPlayedAt ?? games.find((x) => x.gameNumber > n)?.startedAt ?? m.endedAt ?? m.startedAt ?? new Date(0).toISOString()
-        matches.push({
+        const playedAt = prev?.playedAt ?? games.find((x) => x.gameNumber > n)?.startedAt ?? m.endedAt ?? m.startedAt ?? new Date(0).toISOString()
+        // Who went first: game 1 from the match; later games, the loser of the previous game goes first on
+        // Arena. After a drawn (or unknown) game the log can't say, so it's left unset.
+        const before = prev?.gameNo === n - 1 ? (prev.draw ? 'draw' : prev.won ? 'win' : 'loss') : m.gameResults?.[n - 2]?.outcome
+        const onPlay = n === 1 ? m.onPlay : before === 'loss' ? true : before === 'win' ? false : undefined
+        const filled: MatchResult = {
           ...shared,
           id: gameId(m.matchId, n),
           matchId: m.matchId,
@@ -148,11 +153,12 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
           won: res.outcome === 'win',
           draw: res.outcome === 'draw' || undefined,
           opponentColors: [],
-          onPlay: (n === 1 ? m.onPlay : undefined) ?? false,
+          ...(onPlay != null ? { onPlay } : {}),
           turns: 0,
           ...(res.reason ? { endReason: res.reason } : {}),
-        })
-        prevPlayedAt = playedAt
+        }
+        matches.push(filled)
+        prev = filled
       }
       if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'
       continue
@@ -175,7 +181,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       eventName: ev.displayName,
       gameWins: m.gameWins,
       gameLosses: m.gameLosses,
-      matchOutcome: m.outcome,
+      ...(m.matchScopeOutcome ? { matchOutcome: m.matchScopeOutcome } : {}),
     })
     // A Limited event's deck takes its event's format.
     if (ev.format === 'Limited' && deck.format !== 'Limited') deck.format = 'Limited'

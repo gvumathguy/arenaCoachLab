@@ -13,7 +13,7 @@ function row(g: MatchResult, decks: readonly Deck[]) {
     game: g.gameNo ?? 1,
     result: g.draw ? 'draw' : g.won ? 'win' : 'loss',
     score: g.gameWins != null ? `${g.gameWins}-${g.gameLosses ?? 0}` : '',
-    play: g.onPlay ? 'play' : 'draw',
+    play: g.onPlay == null ? '' : g.onPlay ? 'play' : 'draw',
     opponent: g.opponentArchetype ?? g.opponentName ?? '',
     turns: g.turns || '',
     minutes: g.minutes ?? '',

@@ -2,6 +2,7 @@ import { Bars } from '../../../components/charts/Bars'
 import { Lines } from '../../../components/charts/Lines'
 import { nextSteps } from '../../../core/analysis/advice'
 import { summary } from '../../../core/analysis/summary'
+import { lastTally } from '../../../core/analysis/util'
 import { monthly, rolling } from '../../../core/analysis/trends'
 import type { Deck, MatchResult } from '../../../core/models'
 import { Kpis, pct, Section } from '../parts'
@@ -30,7 +31,7 @@ export function Overview({ games, decks }: { games: MatchResult[]; decks: Deck[]
           {[
             ['On the play', pct(s.onPlay)], ['On the draw', pct(s.onDraw)], ['Game 1 (Bo3)', pct(s.game1)], ['After sideboard', pct(s.postBoard)],
             ['Mulligan rate', pct(s.mulliganRate)], ['Average turns', s.avgTurns == null ? '—' : s.avgTurns.toFixed(1)],
-            ['Streak', s.streak ? `${s.streak.kind}${s.streak.n}` : '—'], ['Last 10', `${s.last10.filter(Boolean).length}–${s.last10.filter((x) => !x).length}`],
+            ['Streak', s.streak ? `${s.streak.kind}${s.streak.n}` : '—'], ['Last 10', lastTally(s.last10)],
           ].map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}
         </dl>
       </Section>

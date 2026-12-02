@@ -265,6 +265,9 @@ export class MtgaLogState {
     }
     if (text.includes('ClientMessageType_SubmitDeckResp')) {
       // The client's answer between games of a Bo3: the 60 it chose for the next game.
+      // Returning here is safe: a client-to-GRE message carries only the client's game action (no rank,
+      // deck list, room state or login data, which the walk below reads), so nothing else is skipped
+      // (see lesson other-log-parser-combined-messages).
       const j = decode(text)
       if (isMap(j)) this.games.client(j)
       return
@@ -561,7 +564,8 @@ export class MtgaLogState {
     const gameResults: { outcome: MatchOutcome; reason?: string }[] = []
     for (const r of results) {
       const winner = isNum(r.winningTeamId) ? r.winningTeamId : undefined
-      const isDraw = r.result === 'ResultType_Draw'
+      // A draw: ResultType_Draw, or winningTeamId 0 (no team won), as GameLogReader reads it.
+      const isDraw = r.result === 'ResultType_Draw' || winner === 0
       if (r.scope === 'MatchScope_Game') {
         const reason = isStr(r.reason) ? r.reason.replace('ResultReason_', '') : undefined
         gameResults.push({ outcome: isDraw || winner == null ? 'draw' : winner === team ? 'win' : 'loss', ...(reason ? { reason } : {}) })
@@ -573,6 +577,7 @@ export class MtgaLogState {
         else if (winner != null) outcome = winner === team ? 'win' : 'loss'
       }
     }
+    const matchScopeOutcome = outcome
     outcome ??= wins > losses ? 'win' : losses > wins ? 'loss' : 'draw'
     let onPlay: boolean | undefined
     if (localSeat != null) {
@@ -583,6 +588,7 @@ export class MtgaLogState {
     return {
       matchId: mb.matchId,
       outcome,
+      ...(matchScopeOutcome ? { matchScopeOutcome } : {}),
       deckId,
       deckName: deckId ? this.decks.get(deckId)?.build().name : undefined,
       opponentName: opponent,

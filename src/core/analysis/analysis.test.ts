@@ -4,6 +4,7 @@ import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../fixtures'
 import type { MatchResult } from '../models'
 import { applyFilter, DEFAULT_FILTER } from './filters'
 import { summary } from './summary'
+import { lastTally } from './util'
 import { matchups } from './matchups'
 import { hands } from './hands'
 import { bestCard, cardStats, troubleCard } from './cards'
@@ -45,6 +46,27 @@ describe('summary', () => {
     expect(s.game1).toBeCloseTo(0) // only the Bo3's game 1 counts
     expect(s.mulliganRate).toBeCloseTo(1 / 5)
     expect(s.streak).toEqual({ kind: 'W', n: 2 })
+  })
+})
+
+describe('summary with draws and games without a kept hand', () => {
+  const at = (i: number) => `2026-11-2${i}T10:00:00Z`
+  it('a draw is a D in the last 10, not an L, and ends a streak', () => {
+    const s = summary([g({ won: true, playedAt: at(1) }), g({ won: false, playedAt: at(2) }), g({ won: false, draw: true, playedAt: at(3) }), g({ won: false, playedAt: at(4) })])
+    expect(s.last10).toEqual(['L', 'D', 'L', 'W'])
+    expect(s.streak).toEqual({ kind: 'L', n: 1 })
+    expect(lastTally(s.last10)).toBe('1–2–1')
+    expect(lastTally(['W', 'L'])).toBe('1–1')
+    expect(summary([g({ won: false, draw: true })]).streak).toBeNull()
+  })
+  it('the mulligan rate counts only games with a kept hand', () => {
+    const s = summary([g({ keptCards: 6 }), g({ keptCards: 7 }), g({ keptCards: undefined, landsInOpener: undefined, turns: 0 })])
+    expect(s.mulliganRate).toBeCloseTo(1 / 2)
+  })
+  it('a game with play/draw unknown stays out of both splits', () => {
+    const s = summary([g({ onPlay: true, won: true }), g({ onPlay: undefined, won: false })])
+    expect(s.onPlay).toBe(1)
+    expect(s.onDraw).toBeNull()
   })
 })
 

@@ -27,6 +27,8 @@ export function MatchPage() {
   const wins = games.filter((x) => x.won).length
   const draws = games.filter((x) => x.draw).length
   const losses = games.length - wins - draws
+  // Arena's result against the game score: the match ended early (someone left between games).
+  const left = outcome === 'win' && wins <= losses ? 'opponent left' : outcome === 'loss' && wins >= losses && wins + losses > 0 ? 'you left' : undefined
   const tl = g.timeline
   const oppColors = [...new Set(games.flatMap((x) => x.opponentColors))]
   const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
@@ -42,7 +44,7 @@ export function MatchPage() {
       <Link className="matchp__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> {deck.name}</Link>
       <PageHeader
         tint={won ? 'win' : outcome === 'draw' ? 'petrol' : 'loss'}
-        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'} {wins}–{losses}{draws ? `–${draws}` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
+        title={<>{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'} {wins}–{losses}{draws ? `–${draws}` : ''}{left ? ` (${left})` : ''} vs {games[0].opponentArchetype ?? games[0].opponentName?.split('#')[0] ?? 'opponent'}</>}
       >
         <div className="matchp__chips">
           <span className="pill">{games[0].bo ?? 'Bo1'}</span>

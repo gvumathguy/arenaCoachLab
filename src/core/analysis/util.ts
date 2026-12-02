@@ -6,6 +6,18 @@ export function rate<T>(xs: readonly T[], fn: (x: T) => boolean): number | null 
 }
 export const won = (m: MatchResult) => m.won
 export const avg = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
+/** A game's result as a letter: W, L, or D for a draw. */
+export type GameLetter = 'W' | 'L' | 'D'
+export const letter = (m: MatchResult): GameLetter => (m.won ? 'W' : m.draw ? 'D' : 'L')
+/** "6–3", or "6–3–1" when there are draws. */
+export function lastTally(ls: readonly GameLetter[]): string {
+  const n = (x: GameLetter) => ls.filter((l) => l === x).length
+  return `${n('W')}–${n('L')}${n('D') ? `–${n('D')}` : ''}`
+}
+/** The dot class for a result (draws are neutral). */
+export const letterClass = (l: GameLetter) => (l === 'W' ? 'is-w' : l === 'D' ? 'is-d' : 'is-l')
+/** A game with a kept hand: one conceded at the mulligan prompt, or filled in from the room's result, has none. */
+export const hasHand = (g: MatchResult) => g.keptCards != null || g.landsInOpener != null
 export const byDate = (a: MatchResult, b: MatchResult) => a.playedAt.localeCompare(b.playedAt)
 
 /** Games grouped into matches (a Bo1 game is its own match), in date order. */

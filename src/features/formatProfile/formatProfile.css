@@ -17,6 +17,7 @@
 .fprof__dots i { width: 10px; height: 10px; border-radius: 3px; }
 .fprof__dots .is-w { background: var(--win); }
 .fprof__dots .is-l { background: var(--loss); }
+.fprof__dots .is-d { background: var(--petrol); }
 .fprof__list { margin: 0; display: grid; gap: var(--space-2); }
 .fprof__list > div { display: flex; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--line); font-size: 14px; }
 .fprof__list dt { color: var(--ink-muted); }

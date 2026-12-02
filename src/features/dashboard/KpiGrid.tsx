@@ -1,6 +1,6 @@
 import type { Deck, MatchResult } from '../../core/models'
 import { summary } from '../../core/analysis/summary'
-import { groupMatches } from '../../core/analysis/util'
+import { groupMatches, lastTally, letterClass } from '../../core/analysis/util'
 import { formatPercent, winRate } from '../../core/stats'
 
 /** The account-wide numbers. Mulligans, mana, play/draw and opponents live on each format's page. */
@@ -17,7 +17,7 @@ export function KpiGrid({ games, decks }: { games: MatchResult[]; decks: Deck[] 
     { lbl: 'Streak', val: s.streak ? `${s.streak.kind}${s.streak.n}` : '—', sub: s.streak ? (s.streak.kind === 'W' ? 'wins in a row' : 'losses in a row') : undefined },
     {
       lbl: 'Last 10',
-      val: `${s.last10.filter(Boolean).length}–${s.last10.filter((x) => !x).length}`,
+      val: lastTally(s.last10),
       sub: undefined,
     },
     { lbl: 'Average game', val: s.avgMinutes == null ? '—' : `${s.avgMinutes.toFixed(1)} min`, sub: s.avgTurns == null ? undefined : `${s.avgTurns.toFixed(1)} turns` },
@@ -29,8 +29,8 @@ export function KpiGrid({ games, decks }: { games: MatchResult[]; decks: Deck[] 
           <span className="kpi__lbl">{t.lbl}</span>
           <span className="kpi__val">{t.val}</span>
           {t.lbl === 'Last 10' ? (
-            <span className="kpi__dots" aria-label={`Last 10, newest first: ${s.last10.map((w) => (w ? 'W' : 'L')).join(' ')}`}>
-              {s.last10.map((w, i) => <i key={i} className={w ? 'is-w' : 'is-l'} title={w ? 'Win' : 'Loss'} />)}
+            <span className="kpi__dots" aria-label={`Last 10, newest first: ${s.last10.join(' ')}`}>
+              {s.last10.map((l, i) => <i key={i} className={letterClass(l)} title={l === 'W' ? 'Win' : l === 'D' ? 'Draw' : 'Loss'} />)}
             </span>
           ) : t.sub && <span className="kpi__sub">{t.sub}</span>}
         </li>

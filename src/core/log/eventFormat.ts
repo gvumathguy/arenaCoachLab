@@ -37,11 +37,11 @@ export function formatFromDeckFormat(deckFormat?: string | null): Format | null 
   return null
 }
 
-/** Bo from the GRE's `gameInfo.matchWinCondition`; undefined when it's missing or unknown. */
+/** Bo from the GRE's `gameInfo.matchWinCondition`: only a 2-of-3 is Bo3; undefined when it's missing or unknown. */
 export function boFromWinCondition(winCondition?: string | null): Bo | undefined {
   if (!winCondition) return undefined
-  if (/Best\d+of\d+/i.test(winCondition)) return /Best1of1/i.test(winCondition) ? 'Bo1' : 'Bo3'
-  if (/SingleElimination/i.test(winCondition)) return 'Bo1'
+  if (/Best2of3/i.test(winCondition)) return 'Bo3'
+  if (/SingleElimination|Best1of1/i.test(winCondition)) return 'Bo1'
   return undefined
 }
 

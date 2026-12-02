@@ -48,6 +48,8 @@ export function MatchEndNotice() {
   // Arena's match result when the games carry it; else from the games (older saves).
   const outcome = g ? (g.matchOutcome ?? (g.bo === 'Bo3' ? (wins > losses ? 'win' : 'loss') : g.won ? 'win' : g.draw ? 'draw' : 'loss')) : 'loss'
   const won = outcome === 'win'
+  // Arena's result against the game score: the match ended early (someone left between games).
+  const left = g?.bo === 'Bo3' ? (won && wins <= losses ? 'opponent left' : outcome === 'loss' && wins >= losses && wins + losses > 0 ? 'you left' : undefined) : undefined
   return (
     <AnimatePresence>
       {g && shown === ended?.at && (
@@ -60,7 +62,7 @@ export function MatchEndNotice() {
           exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }}
           transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
         >
-          <span className="match-end__result">{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{g.bo === 'Bo3' ? ` ${wins}–${losses}` : ''}</span>
+          <span className="match-end__result">{won ? 'Won' : outcome === 'draw' ? 'Drew' : 'Lost'}{g.bo === 'Bo3' ? ` ${wins}–${losses}` : ''}{left ? ` (${left})` : ''}</span>
           <span className="match-end__text">
             Synced the match you just played{g.opponentName ? <> vs <strong>{g.opponentName.split('#')[0]}</strong></> : ''}{deck ? <> with {deck.name}{deck.format !== 'Limited' && deck.format !== 'Brawl' ? ` (${deck.format})` : ''}</> : ''}.
           </span>

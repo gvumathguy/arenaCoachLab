@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { InMemoryCardService } from '../services/cardService'
 import { InMemoryDeckRepository } from '../services/deckRepository'
-import { importOldApp, parseCsv, readOldAppExport } from './oldAppExport'
+import { fromOldAppExport, importOldApp, parseCsv, readOldAppExport } from './oldAppExport'
 import { gameFormat, record } from '../stats'
 import { readZip } from './zip'
 
@@ -109,6 +109,21 @@ describe('importing the old app’s export', () => {
     expect(repo.getDeck('old-app:PickTwoDraft_FRA_20260929')).toMatchObject({ name: 'Pick-Two draft FRA deck', format: 'Limited' })
     expect(fmt('Limited')).toEqual({ wins: 2, losses: 2, draws: 0 })
     expect(record(all)).toEqual({ wins: 5, losses: 3, draws: 0 })
+  })
+  it('a mulligan to four reads as four (no floor at five)', () => {
+    const { matches } = fromOldAppExport({ games: [{ match_id: 'm', game_number: 1, deck_id: 'd', won: true, mulligans: 3 }] }, cards)
+    expect(matches[0].keptCards).toBe(4)
+  })
+  // The live app's export (app/lib/core/export/data_export.dart): `won` is "true won, false lost, empty
+  // unknown", and a match's result is win/loss by decided games, a draw when they tie, and "unknown" when
+  // none is decided; its win rate leaves draws and unknowns out. An empty `won` is never a loss here.
+  it('a game with no result (won empty) is neither a win nor a loss, and a tie of decided games is a draw', () => {
+    const row = (match_id: string, game_number: number, won?: boolean) => ({ match_id, game_number, deck_id: 'd', match_type: 'Bo3', ...(won == null ? {} : { won }) })
+    const { matches } = fromOldAppExport({ games: [row('a', 1), row('b', 1, true), row('b', 2), row('c', 1, true), row('c', 2, false), row('c', 3)] }, cards)
+    expect(matches.find((m) => m.id === 'a')).toMatchObject({ won: false, draw: true })
+    expect(record(matches.filter((m) => m.matchId === 'b'))).toEqual({ wins: 1, losses: 0, draws: 0 }) // 1-0 with an unknown: a win
+    expect(record(matches.filter((m) => m.matchId === 'c'))).toEqual({ wins: 0, losses: 0, draws: 1 }) // 1-1: a draw
+    expect(record(matches).losses).toBe(0)
   })
   it('parses quoted CSV cells and leaves empty ones out', () => {
     expect(parseCsv('a,b,won\n"x ""y"", z",,true\n')).toEqual([{ a: 'x "y", z', won: true }])

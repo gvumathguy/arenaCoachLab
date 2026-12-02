@@ -30,7 +30,10 @@ export type MatchOutcome = 'win' | 'loss' | 'draw'
 /** One completed match parsed from the log. */
 export interface ArenaMatch {
   matchId: string
+  /** The match result: Arena's (the MatchScope_Match entry), else worked out from the game results. */
   outcome: MatchOutcome
+  /** Arena's own match result, only when the room's MatchScope_Match entry says it. */
+  matchScopeOutcome?: MatchOutcome
   deckId?: string
   deckName?: string
   opponentName?: string

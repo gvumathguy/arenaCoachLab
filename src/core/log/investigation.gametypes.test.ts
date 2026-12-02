@@ -412,13 +412,40 @@ describe('conceding', () => {
     )
     expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
     expect(imported.matches.map((m) => m.gameNo)).toEqual([1, 2, 3])
-    expect(imported.matches[1]).toMatchObject({ id: 'm1-g2', matchId: 'm1', won: true, endReason: 'Concede', postBoard: true, turns: 0, bo: 'Bo3', matchOutcome: 'win' })
+    // Arena: the loser of the previous game goes first, so game 2 was on the play.
+    expect(imported.matches[1]).toMatchObject({ id: 'm1-g2', matchId: 'm1', won: true, endReason: 'Concede', postBoard: true, turns: 0, bo: 'Bo3', matchOutcome: 'win', onPlay: true })
     expect(imported.matches[1].keptCards).toBeUndefined()
     expect(imported.matches.every((m) => m.matchOutcome === 'win')).toBe(true)
   })
 
   // Arena: you lose game 1 and the opponent leaves the match before game 2: you win the match (the
   // resultList's MatchScope_Match names you; there may be no second game result).
+  it('Bo3: a game filled in from the room after a drawn game has play/draw unknown', () => {
+    const { imported } = run(
+      auth,
+      setDeck('Traditional_Ladder', 'd1', 'Standard'),
+      playing('m1', 'Traditional_Ladder'),
+      game({ matchId: 'm1', bo3: true, end: end(drawRes('Game')) }),
+      game({ matchId: 'm1', gameNumber: 2, bo3: true, turns: 0, end: null }),
+      game({ matchId: 'm1', gameNumber: 3, bo3: true, end: end(gameRes(1)) }),
+      completed('m1', 'Traditional_Ladder', [drawRes('Game'), gameRes(1, 'Concede'), gameRes(1), matchRes(1)]),
+    )
+    expect(imported.matches.map((m) => m.gameNo)).toEqual([1, 2, 3])
+    expect(imported.matches[1].onPlay).toBeUndefined()
+  })
+
+  it('a filled-in game after a win is on the draw', () => {
+    const { imported } = run(
+      auth,
+      setDeck('Traditional_Ladder', 'd1', 'Standard'),
+      playing('m1', 'Traditional_Ladder'),
+      game({ matchId: 'm1', bo3: true, end: end(gameRes(1)) }),
+      game({ matchId: 'm1', gameNumber: 2, bo3: true, turns: 0, end: null }),
+      completed('m1', 'Traditional_Ladder', [gameRes(1), gameRes(1, 'Concede'), matchRes(1)]),
+    )
+    expect(imported.matches[1]).toMatchObject({ gameNo: 2, won: true, onPlay: false })
+  })
+
   // Was: the one game record (a loss) decided the match. Fixed: matchOutcome (Arena's) decides it.
   it('Bo3: the opponent leaving after game 1 is a match win', () => {
     const { imported } = run(
@@ -443,6 +470,27 @@ describe('draws', () => {
     const { parsed, imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', end: end(drawRes('Game')) }), completed('m1', 'Ladder', [drawRes('Game'), drawRes('Match')]))
     expect(parsed.matches[0].outcome).toBe('draw')
     expect(imported.matches[0]).toMatchObject({ won: false, draw: true })
+  })
+
+  it('a draw that carries only winningTeamId 0 (no ResultType_Draw) is a draw in the room and the game', () => {
+    const zero = (scope: 'Game' | 'Match'): Res => ({ scope: `MatchScope_${scope}`, winningTeamId: 0, reason: 'ResultReason_Game' })
+    const withGre = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', end: end(zero('Game')) }), completed('m1', 'Ladder', [zero('Game'), zero('Match')]))
+    expect(withGre.parsed.matches[0]).toMatchObject({ outcome: 'draw', matchScopeOutcome: 'draw', gameWins: 0, gameLosses: 0 })
+    expect(withGre.parsed.matches[0].gameResults).toEqual([{ outcome: 'draw', reason: 'Game' }])
+    expect(withGre.imported.matches[0]).toMatchObject({ won: false, draw: true, matchOutcome: 'draw' })
+    expect(record(withGre.imported.matches)).toEqual({ wins: 0, losses: 0, draws: 1 })
+    const roomOnly = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), completed('m1', 'Ladder', [zero('Game'), zero('Match')]))
+    expect(roomOnly.imported.matches[0]).toMatchObject({ won: false, draw: true })
+    expect(record(roomOnly.imported.matches)).toEqual({ wins: 0, losses: 0, draws: 1 })
+  })
+
+  it('a match result the parser only worked out (no MatchScope_Match) is not taken as Arena’s', () => {
+    // No decided game in the room (0–0) and no match entry; the GRE game says you won.
+    const undecided: Res = { scope: 'MatchScope_Game', result: 'ResultType_WinLoss', reason: 'ResultReason_Game' }
+    const { parsed, imported } = run(auth, setDeck('Ladder', 'd1', 'Standard'), playing('m1', 'Ladder'), game({ matchId: 'm1', end: end(gameRes(1)) }), completed('m1', 'Ladder', [undecided]))
+    expect(parsed.matches[0].matchScopeOutcome).toBeUndefined()
+    expect(imported.matches[0].matchOutcome).toBeUndefined()
+    expect(record(imported.matches)).toEqual({ wins: 1, losses: 0, draws: 0 })
   })
 
   it('a drawn game with no winning team in the game-over state is a draw', () => {

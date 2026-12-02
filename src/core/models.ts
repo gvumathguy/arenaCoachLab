@@ -28,7 +28,8 @@ export interface MatchResult {
   playedAt: string
   won: boolean
   opponentColors: ManaColor[]
-  onPlay: boolean
+  /** On the play; unset when the log can't say (a game filled in from the room after a drawn game). */
+  onPlay?: boolean
   /** Your turns this game (the length of `timeline` and `landsByTurn`). */
   turns: number
   /** Arena's own turn count (each player's turn counted separately), from a real log. Shown in pairs: see `gameTurn`. */

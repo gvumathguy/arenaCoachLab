@@ -1,9 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { formatProfile, opponentLabel } from '../../core/analysis/formatProfile'
 import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
 import type { MatchResult } from '../../core/models'
 import { renderApp } from '../../test/renderApp'
+import { FormatProfileView } from './FormatProfile'
+import { KpiGrid } from '../dashboard/KpiGrid'
 
 const g = (o: Partial<MatchResult>): MatchResult => ({ id: Math.random().toString(36), deckId: 'd', playedAt: '2026-11-01T00:00:00Z', won: true, opponentColors: [], onPlay: true, turns: 6, ...o })
 
@@ -24,6 +26,24 @@ describe('format profile', () => {
     expect(p.mulligan).toMatchObject({ rate: 0.5, mulled: { games: 1, winRate: 0 } })
     expect(p.mana?.find((m) => m.kind === 'screw')?.share).toBe(0.5)
     expect(p.colors).toEqual([{ color: 'U', share: 0.5 }, { color: 'R', share: 0.5 }])
+  })
+})
+
+describe('draws in the last 10', () => {
+  const games = [g({ won: true, playedAt: '2026-11-01T00:00:00Z' }), g({ won: false, draw: true, playedAt: '2026-11-02T00:00:00Z' }), g({ won: false, playedAt: '2026-11-03T00:00:00Z' })]
+  it('the format profile shows a draw as a neutral dot, not a loss', () => {
+    const p = formatProfile(games, [])
+    expect(p.last10).toEqual(['L', 'D', 'W'])
+    render(<FormatProfileView p={p} name="Standard" />)
+    expect(document.querySelectorAll('.fprof__dots .is-d')).toHaveLength(1)
+    expect(document.querySelectorAll('.fprof__dots .is-l')).toHaveLength(1)
+    expect(screen.getByLabelText('Last 3, newest first: L D W')).toBeInTheDocument()
+  })
+  it('the dashboard Last 10 counts the draw apart', () => {
+    render(<KpiGrid games={games} decks={[]} />)
+    expect(screen.getByText('1–1–1')).toBeInTheDocument()
+    expect(document.querySelectorAll('.kpi__dots .is-d')).toHaveLength(1)
+    expect(screen.getByText('L1')).toBeInTheDocument()
   })
 })
 

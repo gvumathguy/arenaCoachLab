@@ -1,4 +1,5 @@
 import { hands } from '../../../core/analysis/hands'
+import { hasHand } from '../../../core/analysis/util'
 import type { MatchResult } from '../../../core/models'
 import { Kpis, pct, Rate, Section, Table } from '../parts'
 
@@ -8,7 +9,7 @@ export function Hands({ games }: { games: MatchResult[] }) {
   const h = hands(games)
   const kept7 = h.byKept.find((k) => k.kept === 7 && k.onPlay === null)
   // Games with a kept hand (one conceded at the mulligan prompt has none).
-  const withHand = games.filter((g) => g.keptCards != null || g.landsInOpener != null)
+  const withHand = games.filter(hasHand)
   const mull = withHand.filter((g) => (g.keptCards ?? 7) < 7)
   const avgLands = withHand.length ? withHand.reduce((n, g) => n + (g.landsInOpener ?? 0), 0) / withHand.length : null
   const sf = (k: 'screw' | 'flood') => h.screwFlood.find((x) => x.kind === k)!.share

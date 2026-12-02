@@ -1,5 +1,5 @@
 import type { MatchResult } from '../models'
-import { avg, byDate, groupMatches, rate, won } from './util'
+import { avg, byDate, groupMatches, hasHand, letter, rate, won, type GameLetter } from './util'
 import { winRate } from '../stats'
 
 export interface Summary {
@@ -17,19 +17,20 @@ export interface Summary {
   avgMinutes: number | null
   streak: { kind: 'W' | 'L'; n: number } | null
   /** Newest first. */
-  last10: boolean[]
+  last10: GameLetter[]
 }
 
 export function summary(games: readonly MatchResult[]): Summary {
   const sorted = [...games].sort(byDate)
   const matches = groupMatches(games)
   const newest = [...sorted].reverse()
+  // Wins or losses in a row; a draw ends a streak (and the newest game being a draw means none).
   let streak: Summary['streak'] = null
-  if (newest.length) {
-    const kind = newest[0].won ? 'W' : 'L'
+  const first = newest.length ? letter(newest[0]) : 'D'
+  if (first !== 'D') {
     let n = 0
-    while (n < newest.length && newest[n].won === newest[0].won) n++
-    streak = { kind, n }
+    while (n < newest.length && letter(newest[n]) === first) n++
+    streak = { kind: first, n }
   }
   return {
     games: games.length,
@@ -38,13 +39,14 @@ export function summary(games: readonly MatchResult[]): Summary {
     // Over decided matches: a draw is neither a win nor a loss.
     matchWinRate: winRate(games),
     onPlay: rate(games.filter((g) => g.onPlay), won),
-    onDraw: rate(games.filter((g) => !g.onPlay), won),
+    onDraw: rate(games.filter((g) => g.onPlay === false), won),
     game1: rate(games.filter((g) => g.bo === 'Bo3' && g.gameNo === 1), won),
     postBoard: rate(games.filter((g) => g.postBoard), won),
-    mulliganRate: rate(games, (g) => (g.keptCards ?? 7) < 7),
+    // Only games with a kept hand (one conceded at the mulligan prompt, or filled in from the room, has none).
+    mulliganRate: rate(games.filter(hasHand), (g) => (g.keptCards ?? 7) < 7),
     avgTurns: avg(games.filter((g) => g.turns > 0).map((g) => g.turns)),
     avgMinutes: avg(games.flatMap((g) => (g.minutes == null ? [] : [g.minutes]))),
     streak,
-    last10: newest.slice(0, 10).map(won),
+    last10: newest.slice(0, 10).map(letter),
   }
 }

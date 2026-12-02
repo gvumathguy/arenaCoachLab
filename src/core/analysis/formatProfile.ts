@@ -1,6 +1,6 @@
 import { colorLabel, sortColors } from '../mana'
 import { MANA_ORDER, gameLength, type Deck, type ManaColor, type MatchResult } from '../models'
-import { avg, byDate, groupMatches, rate, won } from './util'
+import { avg, byDate, groupMatches, letter, rate, won, type GameLetter } from './util'
 import { record, winRate } from '../stats'
 
 export interface Split {
@@ -37,7 +37,7 @@ export interface FormatProfile {
   avgTurns: number | null
   avgMinutes: number | null
   /** Newest first. */
-  last10: boolean[]
+  last10: GameLetter[]
 }
 
 const split = (gs: readonly MatchResult[]): Split => ({ games: gs.length, winRate: rate(gs, won) })
@@ -88,7 +88,7 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
     bo1: split(games.filter((g) => (g.bo ?? 'Bo1') === 'Bo1')),
     bo3: { games: bo3.length, winRate: winRate(bo3.flat()) },
     onPlay: split(games.filter((g) => g.onPlay)),
-    onDraw: split(games.filter((g) => !g.onPlay)),
+    onDraw: split(games.filter((g) => g.onPlay === false)),
     colors,
     detailed: detail.length,
     mulligan: detail.length ? { rate: mulled.length / detail.length, kept7: split(kept7), mulled: split(mulled) } : null,
@@ -101,6 +101,6 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
     opponents,
     avgTurns: avg(games.map(gameLength).filter((t) => t > 0)),
     avgMinutes: avg(games.map((g) => g.minutes).filter((m): m is number => m != null)),
-    last10: [...sorted].reverse().slice(0, 10).map((g) => g.won),
+    last10: [...sorted].reverse().slice(0, 10).map(letter),
   }
 }

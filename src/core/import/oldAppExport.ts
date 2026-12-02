@@ -182,6 +182,9 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
         deckId,
         ...(format ? { format } : {}),
         playedAt: str(r.ended_at) ?? str(r.started_at) ?? new Date(0).toISOString(),
+        // The old app's `won`: true won, false lost, empty unknown (data_export.dart). Unknown is neither a
+        // win nor a loss; the Lab has no "unknown", so it reads as a draw. A match is then a win or loss by its
+        // decided games and a draw when they tie, as the old app counts it.
         won: r.won === true,
         draw: r.won == null || undefined,
         opponentColors: MANA_ORDER.filter((c) => oppColors.has(c)),
@@ -191,7 +194,7 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
         ...(str(r.end_reason) ? { endReason: String(r.end_reason) } : {}),
         bo: r.match_type === 'Bo3' ? 'Bo3' : r.match_type === 'Bo1' ? 'Bo1' : ev.bo,
         minutes: Number.isFinite(started) && Number.isFinite(ended) && ended > started ? Math.max(1, Math.round((ended - started) / 60000)) : undefined,
-        ...(num(r.mulligans) != null ? { keptCards: Math.max(5, 7 - num(r.mulligans)!) as 7 | 6 | 5 } : {}),
+        ...(num(r.mulligans) != null ? { keptCards: Math.max(0, 7 - num(r.mulligans)!) } : {}),
         ...(num(r.opening_lands) != null ? { landsInOpener: num(r.opening_lands) } : {}),
         drawn: [...new Set((seen.get(k) ?? []).filter((id) => !isLand(id)).map(name))],
         opponentName: str(r.opponent),

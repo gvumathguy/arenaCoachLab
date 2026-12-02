@@ -1,5 +1,5 @@
 import type { MatchResult } from '../models'
-import { rate, won } from './util'
+import { hasHand, rate, won } from './util'
 
 export interface Hands {
   byLands: { lands: number; games: number; winRate: number | null }[]
@@ -10,7 +10,7 @@ export interface Hands {
 
 export function hands(games: readonly MatchResult[]): Hands {
   // Only games with a kept hand: one conceded at the mulligan prompt has none (not "seven with no lands").
-  const withHand = games.filter((g) => g.keptCards != null || g.landsInOpener != null)
+  const withHand = games.filter(hasHand)
   const lands = [...new Set(withHand.map((g) => g.landsInOpener ?? 0))].sort((a, b) => a - b)
   const byKept: Hands['byKept'] = []
   for (const kept of [7, 6, 5] as const) {
