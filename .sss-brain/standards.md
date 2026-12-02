@@ -12,7 +12,7 @@ intent; see the `web-*` lessons. A project's own CLAUDE.md overrides this.
 - Match existing patterns. Make the smallest change that solves the problem.
 - Call out new dependencies, public API changes, and file deletions.
 - Finish with: what changed, how it was verified (or that it wasn't), and risks.
-- Commit and push when the user asks for a change; when it's done, open a pull request and merge it yourself once its checks pass (see Git).
+- Every change, in this order, without asking or waiting between steps: (1) read the lessons for the area (`sss-lessons`); (2) build, with the tester's quick pass (`test-gate`) after each step; (3) `code-review` skill, fix what it finds; (4) commit, push, open the pull request; (5) tester release pass, fix and rerun until PASS; (6) merge it yourself (see Git) and check every commit reached `main`; (7) deploy if the project deploys; (8) brain-sync if brain files changed. Report at the end.
 
 ## Growing the team brain
 The brain lives in every project: `.sss-brain/` (standards, lessons, templates), the skills in `.sss-brain/manifest.txt` and the agents in `.sss-brain/agents.txt`. Projects pull brain changes: a project is updated only when someone working on it wants it (brain-sync skill, this project only), and the session-start note says when its copy is behind. Never change another project's code, branches or pull requests unless someone working on that project asks.
@@ -78,6 +78,7 @@ The brain lives in every project: `.sss-brain/` (standards, lessons, templates),
 - One logical change per commit. Message: the area, then what changed in user-visible terms, e.g. "Ladders: both players confirm a manual result before it counts". No vague or repeated messages ("fixing CI/CD").
 - Pull requests say what changed, why, and how it was tested on each platform. Run the code-review skill first.
 - Claude merges its own pull requests (in the project being worked on and in sssBrain) without waiting for the user, but only after tests, the build and any CI on the pull request pass (and the tester's release pass where a merge deploys). A failing check leaves it open, with the reason in the summary.
+- Merge with the plain command on its own, pinned to the head: `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=merge -f sha=<head sha>` (no pipes, `--jq` or `&&`: the permission allowlist matches only that form). Then `git merge-base --is-ancestor <commit> origin/main` for each commit. Never ask the user to merge; if it's refused, say why and what would allow it.
 - Keep README (folders, quick start), docs/ARCHITECTURE.md (data model), and the deployment checklist current with the change.
 
 ## sss-brain skills

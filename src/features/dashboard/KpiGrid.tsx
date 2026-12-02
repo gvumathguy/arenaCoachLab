@@ -1,5 +1,6 @@
 import type { Deck, MatchResult } from '../../core/models'
 import { summary } from '../../core/analysis/summary'
+import { groupMatches } from '../../core/analysis/util'
 import { formatPercent, winRate } from '../../core/stats'
 
 /** The account-wide numbers. Mulligans, mana, play/draw and opponents live on each format's page. */
@@ -7,12 +8,12 @@ export function KpiGrid({ games, decks }: { games: MatchResult[]; decks: Deck[] 
   const s = summary(games)
   const best = decks
     .map((d) => ({ d, gs: games.filter((g) => g.deckId === d.id) }))
-    .filter((x) => x.gs.length >= 10)
+    .filter((x) => groupMatches(x.gs).length >= 10)
     .sort((a, b) => (winRate(b.gs) ?? 0) - (winRate(a.gs) ?? 0))[0]
   const tiles: { lbl: string; val: React.ReactNode; sub?: string }[] = [
     { lbl: 'Matches', val: `${s.matches}`, sub: `${s.games} games` },
     { lbl: 'Match win rate', val: formatPercent(s.matchWinRate), sub: 'Bo3 counted once' },
-    { lbl: 'Best deck', val: best ? best.d.name : '—', sub: best ? `${formatPercent(winRate(best.gs))} · ${best.gs.length} games` : 'needs 10 games' },
+    { lbl: 'Best deck', val: best ? best.d.name : '—', sub: best ? `${formatPercent(winRate(best.gs))} · ${groupMatches(best.gs).length} matches` : 'needs 10 matches' },
     { lbl: 'Streak', val: s.streak ? `${s.streak.kind}${s.streak.n}` : '—', sub: s.streak ? (s.streak.kind === 'W' ? 'wins in a row' : 'losses in a row') : undefined },
     {
       lbl: 'Last 10',

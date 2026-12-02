@@ -71,7 +71,7 @@ export function FormatProfileView({ p, name }: { p: FormatProfile; name: string 
           {p.last10.map((w, i) => <i key={i} className={w ? 'is-w' : 'is-l'} />)}
         </span>
         <dl className="fprof__list">
-          <div><dt>Match win rate</dt><dd className="num">{formatPercent(p.matchWinRate)} <span className="muted">· {p.matches} matches</span></dd></div>
+          <div><dt>Game win rate</dt><dd className="num">{formatPercent(p.gameWinRate)} <span className="muted">· {p.games} games in {p.matches} {p.matches === 1 ? 'match' : 'matches'}</span></dd></div>
           {p.bo1.games > 0 && <div><dt>Bo1</dt><dd className="num">{formatPercent(p.bo1.winRate)} <span className="muted">· {p.bo1.games} games</span></dd></div>}
           {p.bo3.games > 0 && <div><dt>Bo3</dt><dd className="num">{formatPercent(p.bo3.winRate)} <span className="muted">· {p.bo3.games} matches</span></dd></div>}
           <div><dt>Average game</dt><dd className="num">{p.avgTurns == null ? '—' : `${p.avgTurns.toFixed(1)} turns`}{p.avgMinutes != null ? <span className="muted"> · {p.avgMinutes.toFixed(0)} min</span> : null}</dd></div>

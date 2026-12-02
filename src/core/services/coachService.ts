@@ -70,6 +70,6 @@ export class FakeCoachService implements CoachService {
     if (topic) return topic.answer(name)
     if (!deck) return 'Pick a deck and I can be specific. In general: track why you lose, not just how often, and change one thing at a time.'
     const rate = formatPercent(winRate(this.repo.matchesFor(deck.id)))
-    return `${deck.name} (${colorLabel(deck.colors)}, ${deck.format}) is winning ${rate} of its games. The biggest lever is usually your opening hands, so ask me about mulligans next.`
+    return `${deck.name} (${colorLabel(deck.colors)}, ${deck.format}) is winning ${rate} of its matches. The biggest lever is usually your opening hands, so ask me about mulligans next.`
   }
 }

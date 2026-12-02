@@ -26,7 +26,7 @@ export function BrawlPage() {
             <li key={c.id}>
               <Link to={`/app/brawl/${c.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}><CardArrow />
                 <span className="fcard__top"><span className="fcard__name">{c.name}</span><ManaPips colors={c.colors} size={16} /></span>
-                <span className="fcard__meta">{gs.length} games</span>
+                <span className="fcard__meta">{r.wins + r.losses} {r.wins + r.losses === 1 ? 'match' : 'matches'}</span>
                 <span className="fcard__stats"><span className="num">{r.wins}–{r.losses}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
               </Link>
             </li>
