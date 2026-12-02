@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { clearFilters, filterFromQuery, filterParams, filterToQuery, type FilterKey, type GameFilter } from '../../core/analysis/filters'
+import {
+  applyFilter, clearFilters, dayKey, filterFromQuery, filterOptions, filterParams, filterToQuery,
+  type FilterKey, type FilterOptions, type GameFilter,
+} from '../../core/analysis/filters'
+import { nowMs } from '../../core/clock'
+import type { Commander, Deck, LimitedRun, MatchResult } from '../../core/models'
 import { useSessionState } from '../../hooks/useSessionState'
-import { useServices } from '../../core/services/appServices'
+import { useDecks } from '../../core/services/appServices'
 
 /** A page's filters: which ones it offers, and where the last choice is kept for the session. */
 export interface FilterScope {
@@ -43,14 +48,14 @@ export interface PageFilter {
  * the URL brings back the last one. A URL with its own filter wins and becomes the remembered one.
  * Query parameters that aren't filters (a deck page's `fmt`) are left alone.
  *
- * `deckIds`: the decks this page can filter by (every deck unless given); a deck outside them falls
- * back to all decks.
+ * `deckIds`, `sets`, `commanderIds`: what this page can filter by (every deck unless given; any set or
+ * commander unless given). A value outside them falls back to "all", and the URL is put right.
  */
-export function usePageFilter(scope: FilterScope, opts: { deckIds?: readonly string[] } = {}): PageFilter {
+export function usePageFilter(scope: FilterScope, opts: { deckIds?: readonly string[]; sets?: readonly string[]; commanderIds?: readonly string[] } = {}): PageFilter {
   const { keys } = scope
   const [params, setParams] = useSearchParams()
   const [saved, setSaved] = useSessionState(scope.storage, '', isString)
-  const decks = useServices().decks.listDecks()
+  const decks = useDecks()
   const owned = filterParams(keys)
   const inUrl = owned.some((k) => params.has(k))
   // Only on arrival: no filter in the URL brings back the remembered one. After that the URL alone is the
@@ -59,9 +64,13 @@ export function usePageFilter(scope: FilterScope, opts: { deckIds?: readonly str
   const read = filterFromQuery(restoring ? new URLSearchParams(saved) : params, keys)
   // A deck that isn't here any more (demo/own data switch, deleted in Arena, not played in this format) would filter to nothing.
   const known = (id: string) => (opts.deckIds ? opts.deckIds.includes(id) : decks.some((d) => d.id === id))
-  const filter = read.deckId === 'all' || known(read.deckId) ? read : { ...read, deckId: 'all' }
+  const badDeck = read.deckId !== 'all' && !known(read.deckId)
+  // The same for a set or a commander the page doesn't have (an old or hand-edited link).
+  const badSet = read.set !== 'all' && opts.sets !== undefined && !opts.sets.includes(read.set)
+  const badCommander = read.commander !== 'all' && opts.commanderIds !== undefined && !opts.commanderIds.includes(read.commander)
+  const stale = badDeck || badSet || badCommander
+  const filter = stale ? { ...read, ...(badDeck && { deckId: 'all' }), ...(badSet && { set: 'all' }), ...(badCommander && { commander: 'all' }) } : read
   const query = filterToQuery(filter, keys)
-  const stale = filter !== read
 
   /** The page's query with `f` as its filter; parameters the filter doesn't own stay. */
   const compose = (f: GameFilter) => {
@@ -96,4 +105,22 @@ export function usePageFilter(scope: FilterScope, opts: { deckIds?: readonly str
 export function useFilter(): [GameFilter, (patch: Partial<GameFilter>) => void, () => void] {
   const { filter, set, reset } = usePageFilter(FILTER_SCOPES.analysis)
   return [filter, set, reset]
+}
+
+/**
+ * A page's games under its filter, and what its menus offer, worked out once per change: of the
+ * games, the decks, the runs or commanders, the filter, or the local day (the periods move with it).
+ * `menus`: only the menus the page shows are built.
+ */
+export function useFiltered(games: readonly MatchResult[], filter: GameFilter, decks: readonly Deck[], menus: readonly FilterKey[], extra: { runs?: readonly LimitedRun[]; commanders?: readonly Commander[] } = {}): { games: MatchResult[]; options: FilterOptions } {
+  const key = filterToQuery(filter)
+  const today = dayKey(nowMs())
+  const { runs, commanders } = extra
+  return useMemo(() => {
+    const f = filterFromQuery(new URLSearchParams(key))
+    const ctx = { runs, commanders }
+    return { games: applyFilter(games, f, decks, ctx), options: filterOptions(games, f, decks, ctx, menus) }
+    // `today` is a dependency on purpose: a new day moves "This month" and "Last 30 days".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, key, decks, runs, commanders, menus, today])
 }

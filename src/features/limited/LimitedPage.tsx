@@ -2,12 +2,13 @@ import { CardArrow } from '../../components/CardArrow'
 import { Link } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { deckAccent } from '../../core/mana'
-import { useMatches, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { useMemo } from 'react'
 import { formatProfile } from '../../core/analysis/formatProfile'
-import { gamesOfRun, isTrophy } from '../../core/limited/runs'
-import { applyFilter, filterOptions, isDefaultFilter } from '../../core/analysis/filters'
+import { isTrophy, runsAmong } from '../../core/limited/runs'
+import { isDefaultFilter } from '../../core/analysis/filters'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
-import { FILTER_SCOPES, usePageFilter } from '../analysis/useFilter'
+import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
 import { gameFormat } from '../../core/stats'
 import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../formats.css'
@@ -16,19 +17,27 @@ import { RankHistory } from '../ranks/RankHistory'
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 
+const MENUS = ['set'] as const
+
 export function LimitedPage() {
   const { decks } = useServices()
   const matches = useMatches() // first: re-renders after a Sync, before the runs are read
-  const everyRun = [...decks.listRuns()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-  const all = decks.listDecks()
-  const played = matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === 'Limited')
+  const everyRun = decks.listRuns()
+  const all = useDecks()
+  // `all` stands for the decks `getDeck` reads.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const played = useMemo(() => matches.filter((m) => gameFormat(m, (id) => decks.getDeck(id)) === 'Limited'), [matches, all])
+  const sets = useMemo(() => [...new Set(everyRun.map((r) => r.setName))], [everyRun])
+  const extra = useMemo(() => ({ runs: everyRun }), [everyRun])
   // The live app's Limited filters, less its event type and deck: set, period and match type.
-  const { filter, set, reset } = usePageFilter(FILTER_SCOPES.limited)
-  const ctx = { runs: everyRun }
-  const games = applyFilter(played, filter, all, ctx)
+  const { filter, set, reset } = usePageFilter(FILTER_SCOPES.limited, { sets })
+  const { games, options } = useFiltered(played, filter, all, MENUS, extra)
   const hidden = played.length > 0 && games.length === 0
-  // A run is shown whole (its record is the event's) when any of its games passes the filter.
-  const runs = isDefaultFilter(filter, FILTER_SCOPES.limited.keys) ? everyRun : everyRun.filter((r) => gamesOfRun(r, games).length > 0)
+  const narrowed = !isDefaultFilter(filter, FILTER_SCOPES.limited.keys)
+  // Under a filter the runs are regrouped from the games left, as the live app does: a run the period
+  // cuts counts only its games in the period, in the list and in every total.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const runs = useMemo(() => [...runsAmong(everyRun, played, games, (id) => decks.getDeck(id))].sort((a, b) => b.startedAt.localeCompare(a.startedAt)), [everyRun, played, games])
   const done = runs.filter((r) => !r.active)
   const avgWins = done.length ? done.reduce((n, r) => n + r.wins, 0) / done.length : null
   // The prize is known only where the data has it (demo runs): Arena's log doesn't say.
@@ -39,7 +48,7 @@ export function LimitedPage() {
     <section className="container fmt">
       <FormatHeader title="Limited" profile={p} sub={<>Drafts and sealed · <span className="num">{runs.length}</span> {runs.length === 1 ? 'run' : 'runs'}, <span className="num">{p.games}</span> games</>} />
       <RankStrip ladder="Limited" />
-      <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.limited.keys} options={filterOptions(played, filter, all, ctx)} />
+      <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.limited.keys} options={options} count={games.length} />
       {hidden ? <FilterEmpty /> : <>
       <div className="panel-card">
         <dl className="profile" style={{ gridTemplateColumns: `repeat(${prizes ? 4 : 3}, minmax(0, 1fr))` }}>
@@ -74,6 +83,7 @@ export function LimitedPage() {
       </>}
       <div className="panel-card rank-history-card">
         <h2 className="panel-card__h">Limited rank by season</h2>
+{narrowed && <p className="muted rank-unfiltered">Your Arena rank each season; the filters don’t change it.</p>}
         <RankHistory ladders={['Limited']} table />
       </div>
     </section>

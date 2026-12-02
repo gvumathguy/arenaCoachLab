@@ -15,7 +15,13 @@
 .fbar--filters .sel { min-width: 0; }
 .fbar--filters .sel select { max-width: min(280px, 100%); text-overflow: ellipsis; }
 .fbar--filters .seg button { white-space: nowrap; }
+/* The bar and its phone toggle. On phones the filters fold behind "Filters (n)" so they don't take a third of the screen, and every control is a 44px target. */
+.fbar-wrap { display: grid; gap: var(--space-3); min-width: 0; }
+.fbar__toggle { display: none; }
 @media (max-width: 640px) {
+  .fbar__toggle { display: inline-flex; justify-self: start; min-height: 44px; }
+  .fbar-wrap:not(.is-open) .fbar--filters { display: none; }
+  .fbar--filters .sel select, .fbar--filters .sel input[type='date'], .fbar--filters .seg button, .fbar--filters .fbar__reset { min-height: 44px; }
   .fbar--filters { gap: var(--space-2) var(--space-3); }
   .fbar--filters .sel { flex: 1 1 140px; }
   .fbar--filters .sel select, .fbar--filters .sel input[type='date'] { width: 100%; max-width: none; }

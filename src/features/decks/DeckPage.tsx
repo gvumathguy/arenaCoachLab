@@ -3,7 +3,7 @@ import { DeckSilhouettes } from './DeckLines'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
-import { useDecks, useMatches, useOpponentLabels, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
 import { deckSummary, formatPercent, formatRecord, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
@@ -15,10 +15,9 @@ import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
 import { DeckChanges, ExportDeckSheet } from './DeckSheets'
-import { useState } from 'react'
-import { applyFilter } from '../../core/analysis/filters'
+import { useMemo, useState } from 'react'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
-import { FILTER_SCOPES, usePageFilter } from '../analysis/useFilter'
+import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
 import '../../components/button.css'
 import './decks.css'
 
@@ -27,20 +26,21 @@ const VIEWS = [
   { id: 'sideboard', label: 'Sideboard plans' }, { id: 'list', label: 'Deck list' },
 ] as const
 
+const NO_MENUS = [] as const
+
 export function DeckPage({ deckId }: { deckId: string }) {
   const { decks } = useServices()
   const navigate = useNavigate()
   const { tab: rawTab } = useParams()
   const tab = VIEWS.find((v) => v.id === rawTab)?.id ?? 'overview'
   const suffix = tab === 'overview' ? '' : `/${tab}`
-  useMatches() // re-render after a Sync
-  useDecks() // and after a deck is edited
+  const everyGame = useMatches() // re-render after a Sync
+  const everyDeck = useDecks() // and after a deck is edited
   const deck = decks.getDeck(deckId)!
-  const label = useOpponentLabels()
-  const played = label(decks.matchesFor(deckId))
+  const played = useMemo(() => everyGame.filter((m) => m.deckId === deckId), [everyGame, deckId])
   // The live app's Decks filters: period and match type, shared by every deck. Every number below reads `matches`.
   const { filter, set, reset, search } = usePageFilter(FILTER_SCOPES.decks)
-  const matches = applyFilter(played, filter, decks.listDecks())
+  const { games: matches } = useFiltered(played, filter, everyDeck, NO_MENUS)
   const hidden = played.length > 0 && matches.length === 0
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
@@ -119,7 +119,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
               ))}
             </nav>
 
-            {tab !== 'list' && <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.decks.keys} />}
+            {tab !== 'list' && <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.decks.keys} count={matches.length} />}
             {hidden && tab !== 'list' && <FilterEmpty />}
 
             {tab === 'overview' && (<>

@@ -1,6 +1,6 @@
 import { gameVariant, gamesOfCommander } from '../brawl/commanders'
 import { nowMs } from '../clock'
-import { gamesOfRun } from '../limited/runs'
+import { gamesByRun } from '../limited/runs'
 import { classifyEvent } from '../log/eventFormat'
 import { BRAWL_VARIANTS, type Bo, type BrawlVariant, type Commander, type Deck, type Format, type LimitedRun, type MatchResult } from '../models'
 import { gameFormat } from '../stats'
@@ -78,6 +78,8 @@ const GROUPS: readonly GameFilter['group'][] = ['all', 'constructed', 'limited',
 /** A variant in the URL: `?variant=historic`. */
 const variantSlug = (v: BrawlVariant) => v.split(' ')[0].toLowerCase()
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+/** The longest deck id, set or commander id read from a link. */
+const MAX_TEXT = 80
 
 /** A local day as `yyyy-mm-dd`. */
 export function dayKey(ms: number): string {
@@ -92,13 +94,19 @@ function dayStart(key: string, add = 0): number | null {
   return Number.isFinite(t) && new Date(y, m - 1, d).getMonth() === m - 1 ? t : null
 }
 
+/** A custom range's days, first day first (a range picked or linked backwards is put right). */
+function orderedDays(a: string, b: string): Pick<GameFilter, 'from' | 'to'> {
+  const [from, to] = [a, b].sort()
+  return { from, to }
+}
+
 /** Reads a filter from a query string; unknown values fall back to the default. Only the filters in `keys` are read. */
 export function filterFromQuery(q: URLSearchParams, keys: readonly FilterKey[] = ALL_FILTER_KEYS): GameFilter {
   const pick = <T extends string>(key: string, ok: readonly T[], dflt: T): T => {
     const v = q.get(key) as T | null
     return v !== null && ok.includes(v) ? v : dflt
   }
-  const text = (key: string) => q.get(key)?.trim() || 'all'
+  const text = (key: string) => q.get(key)?.trim().slice(0, MAX_TEXT) || 'all'
   const f: GameFilter = { ...DEFAULT_FILTER }
   const has = (k: FilterKey) => keys.includes(k)
   if (has('bo')) f.bo = pick('bo', BOS, DEFAULT_FILTER.bo)
@@ -109,7 +117,7 @@ export function filterFromQuery(q: URLSearchParams, keys: readonly FilterKey[] =
       const from = q.get('from') ?? '', to = q.get('to') ?? ''
       // As the live app: a custom period without both of its days is all time.
       if (dayStart(from) === null || dayStart(to) === null) f.period = 'all'
-      else Object.assign(f, { from, to })
+      else Object.assign(f, orderedDays(from, to))
     }
   }
   if (has('deck')) f.deckId = text('deck')
@@ -130,8 +138,9 @@ export function filterToQuery(f: GameFilter, keys: readonly FilterKey[] = ALL_FI
   if (has('period') && f.period !== 'all') {
     out.set('period', f.period)
     if (f.period === 'custom') {
-      out.set('from', f.from)
-      out.set('to', f.to)
+      const days = orderedDays(f.from, f.to)
+      out.set('from', days.from)
+      out.set('to', days.to)
     }
   }
   if (has('deck') && f.deckId !== 'all') out.set('deck', f.deckId)
@@ -147,6 +156,33 @@ export function filterToQuery(f: GameFilter, keys: readonly FilterKey[] = ALL_FI
 /** Whether none of the filters in `keys` is set. */
 export function isDefaultFilter(f: GameFilter, keys: readonly FilterKey[] = ALL_FILTER_KEYS): boolean {
   return keys.every((k) => FIELDS[k].every((field) => f[field] === DEFAULT_FILTER[field]))
+}
+
+/** How many of the filters in `keys` are set. */
+export function activeFilters(f: GameFilter, keys: readonly FilterKey[] = ALL_FILTER_KEYS): number {
+  return keys.filter((k) => !isDefaultFilter(f, [k])).length
+}
+
+/**
+ * The period and match type for a link from one filtered page into another (the dashboard into a
+ * format, a deck or Analysis). Both are always named, defaults too, so the page that opens shows the
+ * same games instead of bringing back its own remembered filter.
+ */
+export function carryQuery(f: GameFilter): string {
+  const out = new URLSearchParams(filterToQuery({ ...DEFAULT_FILTER, period: f.period, from: f.from, to: f.to }, ['period']) || 'period=all')
+  out.set('bo', f.bo)
+  return out.toString()
+}
+
+/** What the dashboard's games are, in the menus' words: "all formats", or "Constructed · Last 90 days · Best of 3 · Ranked". */
+export function describeFilter(f: GameFilter): string {
+  const label = <T extends string>(menu: readonly (readonly [T, string])[], v: string) => menu.find(([k]) => k === v)?.[1]
+  return [
+    label(GROUP_MENU, f.group) ?? 'all formats',
+    f.period === 'all' ? undefined : f.period === 'custom' ? `${f.from} to ${f.to}` : label(PERIOD_MENU, f.period),
+    f.bo === 'all' ? undefined : label(BO_MENU, f.bo),
+    label(QUEUE_MENU, f.queue),
+  ].filter(Boolean).join(' · ')
 }
 
 /** `f` with every filter in `keys` back at its default. */
@@ -256,7 +292,10 @@ export function applyFilter(games: readonly MatchResult[], f: GameFilter, decks:
   const deckOf = (id: string) => byId.get(id)
   // Worked out once, and only for the filters that are set.
   let inSet: Set<string> | null = null
-  if (f.set !== 'all') inSet = new Set((ctx.runs ?? []).filter((r) => r.setName === f.set).flatMap((r) => gamesOfRun(r, games)).map((g) => g.id))
+  if (f.set !== 'all') {
+    const by = gamesByRun(ctx.runs ?? [], games)
+    inSet = new Set((ctx.runs ?? []).filter((r) => r.setName === f.set).flatMap((r) => by.get(r.id) ?? []).map((g) => g.id))
+  }
   let withCommander: Set<string> | null = null
   if (f.commander !== 'all') {
     const c = (ctx.commanders ?? []).find((x) => x.id === f.commander)
@@ -303,7 +342,7 @@ export interface FilterOptions {
  * (filter_options.dart): only choices with games under the other filters and the period, with
  * their counts. A menu's own pick doesn't narrow it, and stays listed.
  */
-export function filterOptions(games: readonly MatchResult[], f: GameFilter, decks: readonly Deck[], ctx: FilterContext = {}): FilterOptions {
+export function filterOptions(games: readonly MatchResult[], f: GameFilter, decks: readonly Deck[], ctx: FilterContext = {}, want: readonly FilterKey[] = ['deck', 'variant', 'set', 'commander']): FilterOptions {
   const byId = new Map(decks.map((d) => [d.id, d]))
   const without = (patch: Partial<GameFilter>) => applyFilter(games, { ...f, ...patch }, decks, ctx)
   const counted = (keys: readonly string[]) => {
@@ -312,31 +351,39 @@ export function filterOptions(games: readonly MatchResult[], f: GameFilter, deck
     return n
   }
   const byCount = (a: FilterOption, b: FilterOption) => b.count - a.count || a.label.localeCompare(b.label)
+  const out: FilterOptions = { decks: [], variants: [], sets: [], commanders: [] }
 
-  const perDeck = counted(without({ deckId: 'all' }).map((g) => g.deckId))
-  const deckOptions = [...perDeck].filter(([id]) => byId.has(id)).map(([id, count]) => ({ value: id, label: byId.get(id)!.name, count })).sort(byCount)
-  // The picked deck stays in its menu by name, even when the other filters leave it no games.
-  if (f.deckId !== 'all' && byId.has(f.deckId) && !perDeck.has(f.deckId)) deckOptions.push({ value: f.deckId, label: byId.get(f.deckId)!.name, count: 0 })
-
-  const brawl = without({ variant: 'all' }).filter((g) => gameFormat(g, (id) => byId.get(id)) === 'Brawl')
-  const perVariant = counted(brawl.map((g) => gameVariant(g, byId.get(g.deckId))))
-  const variants = BRAWL_VARIANTS.filter((v) => perVariant.has(v)).map((v) => ({ value: v, label: v, count: perVariant.get(v)! }))
-
-  // Sets count runs, not games, newest first.
-  const anySet = without({ set: 'all' })
-  const sets = new Map<string, { count: number; newest: string }>()
-  for (const r of ctx.runs ?? []) {
-    if (!gamesOfRun(r, anySet).length) continue
-    const s = sets.get(r.setName) ?? { count: 0, newest: '' }
-    sets.set(r.setName, { count: s.count + 1, newest: r.startedAt > s.newest ? r.startedAt : s.newest })
+  if (want.includes('deck')) {
+    const perDeck = counted(without({ deckId: 'all' }).map((g) => g.deckId))
+    out.decks = [...perDeck].filter(([id]) => byId.has(id)).map(([id, count]) => ({ value: id, label: byId.get(id)!.name, count })).sort(byCount)
+    // The picked deck stays in its menu by name, even when the other filters leave it no games.
+    if (f.deckId !== 'all' && byId.has(f.deckId) && !perDeck.has(f.deckId)) out.decks.push({ value: f.deckId, label: byId.get(f.deckId)!.name, count: 0 })
   }
-  const setOptions = [...sets].sort(([a, x], [b, y]) => y.newest.localeCompare(x.newest) || a.localeCompare(b)).map(([value, s]) => ({ value, label: value, count: s.count }))
 
-  const anyCommander = without({ commander: 'all' })
-  const commanders = (ctx.commanders ?? [])
-    .map((c) => ({ value: c.id, label: c.name, count: gamesOfCommander(c, anyCommander, (id) => byId.get(id)).length }))
-    .filter((o) => o.count > 0 || o.value === f.commander)
-    .sort(byCount)
+  if (want.includes('variant')) {
+    const brawl = without({ variant: 'all' }).filter((g) => gameFormat(g, (id) => byId.get(id)) === 'Brawl')
+    const perVariant = counted(brawl.map((g) => gameVariant(g, byId.get(g.deckId))))
+    out.variants = BRAWL_VARIANTS.filter((v) => perVariant.has(v)).map((v) => ({ value: v, label: v, count: perVariant.get(v)! }))
+  }
 
-  return { decks: deckOptions, variants, sets: setOptions, commanders }
+  if (want.includes('set')) {
+    // Sets count runs, not games, newest first.
+    const played = gamesByRun(ctx.runs ?? [], without({ set: 'all' }))
+    const sets = new Map<string, { count: number; newest: string }>()
+    for (const r of ctx.runs ?? []) {
+      if (!played.has(r.id)) continue
+      const s = sets.get(r.setName) ?? { count: 0, newest: '' }
+      sets.set(r.setName, { count: s.count + 1, newest: r.startedAt > s.newest ? r.startedAt : s.newest })
+    }
+    out.sets = [...sets].sort(([a, x], [b, y]) => y.newest.localeCompare(x.newest) || a.localeCompare(b)).map(([value, s]) => ({ value, label: value, count: s.count }))
+  }
+
+  if (want.includes('commander')) {
+    const anyCommander = without({ commander: 'all' })
+    out.commanders = (ctx.commanders ?? [])
+      .map((c) => ({ value: c.id, label: c.name, count: gamesOfCommander(c, anyCommander, (id) => byId.get(id)).length }))
+      .filter((o) => o.count > 0 || o.value === f.commander)
+      .sort(byCount)
+  }
+  return out
 }

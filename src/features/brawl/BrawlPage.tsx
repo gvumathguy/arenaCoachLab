@@ -4,41 +4,48 @@ import { ManaPips } from '../../components/ManaPips'
 import { brawlDecks, gameVariant, gamesOfCommander, variantsPlayed } from '../../core/brawl/commanders'
 import { colorLabel, deckAccent } from '../../core/mana'
 import type { BrawlVariant } from '../../core/models'
-import { useMatches, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { useMemo } from 'react'
 import { deckSize, formatPercent, formatRecord, gameFormat, matchCount, record, visibleDecks, winRate } from '../../core/stats'
 import { formatProfile } from '../../core/analysis/formatProfile'
 import { FormatHeader, FormatProfileView } from '../formatProfile/FormatProfile'
 import '../../components/chip.css'
 import '../formats.css'
-import { applyFilter, filterOptions, isDefaultFilter } from '../../core/analysis/filters'
+import { isDefaultFilter } from '../../core/analysis/filters'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
-import { FILTER_SCOPES, usePageFilter } from '../analysis/useFilter'
+import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
 
 /** The variants on a commander's card (and, lower-cased, in the URL: `?variant=historic`). */
 const SHORT: Record<BrawlVariant, string> = { 'Standard Brawl': 'Standard', 'Historic Brawl': 'Historic', 'Competitive Brawl': 'Competitive' }
 /** The bar's filters: the variant is the chips above the title. */
 const BAR = FILTER_SCOPES.brawl.keys.filter((k) => k !== 'variant')
+const MENUS = ['commander', 'deck'] as const
 
 export function BrawlPage() {
   const { decks } = useServices()
   const matches = useMatches()
   const deckOf = (id: string) => decks.getDeck(id)
   const variantOf = (m: (typeof matches)[number]) => gameVariant(m, deckOf(m.deckId))
-  const all = matches.filter((m) => gameFormat(m, deckOf) === 'Brawl')
-  const everyDeck = decks.listDecks()
+  const everyDeck = useDecks()
+  // `everyDeck` stands for the decks `deckOf` reads.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const all = useMemo(() => matches.filter((m) => gameFormat(m, deckOf) === 'Brawl'), [matches, everyDeck])
+  const deckIds = useMemo(() => [...new Set(all.map((m) => m.deckId))], [all])
+  const everyCommander = decks.listCommanders()
+  const commanderIds = useMemo(() => everyCommander.map((c) => c.id), [everyCommander])
+  const extra = useMemo(() => ({ commanders: everyCommander }), [everyCommander])
   // The live app's Brawl filters: variant, commander, deck, period and queue (Brawl is best of 1 only).
-  const page = usePageFilter(FILTER_SCOPES.brawl, { deckIds: [...new Set(all.map((m) => m.deckId))] })
+  const page = usePageFilter(FILTER_SCOPES.brawl, { deckIds, commanderIds })
   // The variants play differently (60 or 100 cards, casual or ranked): each can be looked at alone.
   const variants = variantsPlayed(all, deckOf)
   const filter = variants.length > 1 ? page.filter : { ...page.filter, variant: 'all' as const }
   const variant = filter.variant === 'all' ? undefined : filter.variant
-  const ctx = { commanders: decks.listCommanders() }
-  const games = applyFilter(all, filter, everyDeck, ctx)
+  const { games, options } = useFiltered(all, filter, everyDeck, MENUS, extra)
   const hidden = all.length > 0 && games.length === 0
   const narrowed = !isDefaultFilter(filter, FILTER_SCOPES.brawl.keys)
   const bDecks = brawlDecks(everyDeck, all).filter((d) => !narrowed || games.some((m) => m.deckId === d.id))
   const p = formatProfile(games, bDecks)
-  const commanders = ctx.commanders
+  const commanders = everyCommander
     .map((c) => ({ c, gs: gamesOfCommander(c, games, deckOf) }))
     .filter((x) => !narrowed || x.gs.length)
   const listed = visibleDecks(bDecks)
@@ -55,7 +62,7 @@ export function BrawlPage() {
           </nav>
         ) : undefined}
       />
-      <FilterBar filter={filter} set={page.set} reset={page.reset} show={BAR} options={filterOptions(all, filter, everyDeck, ctx)} />
+      <FilterBar filter={filter} set={page.set} reset={page.reset} show={BAR} clears={FILTER_SCOPES.brawl.keys} options={options} count={games.length} />
       {hidden ? <FilterEmpty /> : <>
       <FormatProfileView p={p} name={variant ?? 'Brawl'} />
       <h2 className="fmt__h2">Commanders</h2>

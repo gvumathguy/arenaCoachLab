@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { configure, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyFilter, DEFAULT_FILTER, filterOptions, type GameFilter } from '../core/analysis/filters'
+import { applyFilter, dayKey, DEFAULT_FILTER, filterOptions, type GameFilter } from '../core/analysis/filters'
+import { FilterBar } from './analysis/FilterBar'
 import { summary } from '../core/analysis/summary'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RUNS } from '../core/fixtures'
-import { gamesOfRun } from '../core/limited/runs'
+import { gamesOfRun, runsAmong } from '../core/limited/runs'
 import { formatRecord, gameFormat, matchCount, record } from '../core/stats'
 import { renderApp } from '../test/renderApp'
 
@@ -26,6 +27,9 @@ const select = async (label: RegExp) => within(await bar()).getByLabelText(label
 /** The page header's line under the title. */
 const sub = () => document.querySelector('.phead__sub')
 const optionValues = (el: HTMLElement) => within(el).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+
+// These render the whole app; on a loaded machine the first paint can take longer than the default second.
+configure({ asyncUtilTimeout: 5000 })
 
 beforeEach(() => sessionStorage.clear())
 
@@ -70,9 +74,45 @@ describe('Dashboard filters', () => {
     expect(names).not.toContain('Limited')
     expect(names).not.toContain('Brawl')
     const pioneer = within(strip).getByRole('link', { name: /Pioneer/ })
-    expect(pioneer).toHaveAttribute('href', '/app/constructed/Pioneer?bo=Bo3&period=90d')
+    expect(pioneer).toHaveAttribute('href', '/app/constructed/Pioneer?period=90d&bo=Bo3')
     expect(pioneer).toHaveTextContent(formatRecord(record(filtered({ bo: 'Bo3', period: '90d', format: 'Pioneer' }))))
-    expect(screen.getByTestId('stat-games')).toHaveTextContent(`${filtered({ group: 'constructed', bo: 'Bo3', period: '90d' }).length} games · Constructed`)
+    expect(screen.getByTestId('stat-games')).toHaveTextContent(`${filtered({ group: 'constructed', bo: 'Bo3', period: '90d' }).length} games · Constructed · Last 90 days · Best of 3`)
+  })
+
+  it('a link into a format names All time and All too, so that page can’t bring back its own remembered filter', async () => {
+    sessionStorage.setItem('acl-constructed-filter', JSON.stringify('bo=Bo3&period=7d'))
+    renderApp('/app')
+    const pioneer = within(await screen.findByRole('list', { name: 'Your formats' })).getByRole('link', { name: /Pioneer/ })
+    expect(pioneer).toHaveAttribute('href', '/app/constructed/Pioneer?period=all&bo=all')
+    await userEvent.click(pioneer)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pioneer' })).toBeInTheDocument()
+    await waitFor(() => expect(sub()).toHaveTextContent(`${inFormat('Pioneer').length} games with`))
+  })
+
+  it('Your decks lists only the decks with games in the filter', async () => {
+    renderApp('/app?formats=limited')
+    const played = new Set(filtered({ group: 'limited' }).map((g) => g.deckId))
+    const cards = within(await screen.findByRole('list', { name: 'Decks' })).getAllByRole('listitem')
+    expect(played.size).toBeGreaterThan(0)
+    expect(cards).toHaveLength(played.size)
+  })
+
+  it('says the rank history is not filtered', async () => {
+    renderApp('/app?bo=Bo3')
+    expect(await screen.findByText(/the filters don’t change it/i)).toBeInTheDocument()
+  })
+
+  it('announces the new game count, and on phones folds behind a Filters toggle that counts what is set', async () => {
+    renderApp('/app?bo=Bo3&queue=ranked')
+    const n = filtered({ bo: 'Bo3', queue: 'ranked' }).length
+    await waitFor(() => expect(screen.getByTestId('filter-count')).toHaveTextContent(`${n} games match`))
+    expect(screen.getByTestId('filter-count')).toHaveAttribute('aria-live', 'polite')
+    const toggle = within(await bar()).getByRole('button', { name: 'Filters (2)' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(within(await bar()).getByRole('button', { name: 'Clear filters' }))
+    expect(await within(await bar()).findByRole('button', { name: 'Filters' })).toBeInTheDocument()
   })
 
   it('says when the filters hide every game, and Clear filters brings them back', async () => {
@@ -180,6 +220,34 @@ describe('Limited filters', () => {
     expect(screen.getByText('Finished runs').nextElementSibling).toHaveTextContent(`${runs.filter((r) => !r.active).length}`)
   })
 
+  it('a period that cuts a run counts only that run’s games in the period (runs are regrouped, as the live app does)', async () => {
+    const run = FIXTURE_RUNS.find((r) => r.id === 'run-1')!
+    const its = gamesOfRun(run, base)
+    // From the run's first day to the day before its last game: the run is cut, in any time zone.
+    const from = dayKey(Date.parse(its[0].playedAt))
+    const to = dayKey(Date.parse(its.at(-1)!.playedAt) - 86_400_000)
+    const games = filtered({ period: 'custom', from, to }, base)
+    const runs = runsAmong(FIXTURE_RUNS, base, games, deckOf)
+    const cut = runs.find((r) => r.id === run.id)!
+    expect(cut.wins + cut.losses).toBeGreaterThan(0)
+    expect(cut.wins + cut.losses).toBeLessThan(run.wins + run.losses)
+    renderApp(`/app/limited?period=custom&from=${from}&to=${to}`)
+    await waitFor(() => expect(sub()).toHaveTextContent(`${runs.length} run${runs.length === 1 ? '' : 's'}, ${games.length} games`))
+    const cards = within(screen.getByRole('list', { name: 'Runs' })).getAllByRole('listitem')
+    expect(cards).toHaveLength(runs.length)
+    expect(within(screen.getByRole('list', { name: 'Runs' })).getByRole('link', { name: new RegExp(`${cut.wins}–${cut.losses}`) })).toHaveAttribute('href', '/app/limited/run-1')
+    expect(screen.getByText('Finished runs').nextElementSibling).toHaveTextContent(`${runs.filter((r) => !r.active).length}`)
+    expect(screen.getByText('Trophies').nextElementSibling).toHaveTextContent('0')
+    // The cut run's prize isn't counted as won in this period.
+    expect(screen.queryByText('Gems won')).toBeNull()
+  })
+
+  it('a set that isn’t one of the runs’ falls back to all sets', async () => {
+    renderApp('/app/limited?set=NOPE')
+    expect(await select(/^set$/i)).toHaveValue('all')
+    await waitFor(() => expect(sub()).toHaveTextContent(`${FIXTURE_RUNS.length} runs`))
+  })
+
   it('says when the filters hide every game', async () => {
     renderApp(`/app/limited?${NOTHING}`)
     expect(await screen.findByText(/no games match these filters/i)).toBeInTheDocument()
@@ -214,6 +282,12 @@ describe('Brawl filters', () => {
     expect(within(screen.getByRole('list', { name: 'Brawl decks' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
+  it('a commander that isn’t one of yours falls back to all commanders', async () => {
+    renderApp('/app/brawl?cmdr=nobody')
+    expect(await select(/commander/i)).toHaveValue('all')
+    expect(within(screen.getByRole('list', { name: 'Commanders' })).getAllByRole('listitem')).toHaveLength(FIXTURE_COMMANDERS.length)
+  })
+
   it('says when the filters hide every game', async () => {
     renderApp(`/app/brawl?${NOTHING}`)
     expect(await screen.findByText(/no games match these filters/i)).toBeInTheDocument()
@@ -239,12 +313,20 @@ describe('Deck page filters', () => {
   })
 
   it('switching deck or view keeps the filter, and the format chips keep theirs', async () => {
-    renderApp(`/app/decks/${id}?bo=Bo3`)
-    expect(await screen.findByRole('link', { name: 'Suggestions' })).toHaveAttribute('href', `/app/decks/${id}/suggestions?bo=Bo3`)
-    await userEvent.click(screen.getByRole('tab', { name: /mindsilt/i }))
-    expect(await screen.findByRole('heading', { level: 1, name: /mindsilt/i })).toBeInTheDocument()
-    expect(within(await bar()).getByRole('button', { name: 'Best of 3' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('deck-record')).toHaveTextContent(formatRecord(record(filtered({ bo: 'Bo3', deckId: 'mindsilt' }))))
+    renderApp(`/app/decks/${id}?bo=Bo3&fmt=Standard`)
+    expect(await screen.findByRole('link', { name: 'Suggestions' })).toHaveAttribute('href', `/app/decks/${id}/suggestions?fmt=Standard&bo=Bo3`)
+    await userEvent.click(screen.getByRole('tab', { name: /ember rush/i }))
+    // The panel that is leaving can still be in the page (Motion's exit), so look at the newest one.
+    const games = filtered({ bo: 'Bo3', deckId: 'ember-rush' })
+    await waitFor(() => {
+      const panel = [...document.querySelectorAll<HTMLElement>('.deck-panel')].at(-1)!
+      expect(within(panel).getByRole('heading', { level: 1 })).toHaveTextContent(/ember rush/i)
+      expect(within(panel).getByRole('button', { name: 'Best of 3' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(panel).getByRole('link', { name: 'Suggestions' })).toHaveAttribute('href', '/app/decks/ember-rush/suggestions?fmt=Standard&bo=Bo3')
+      // Ember Rush has no Bo3 games: the panel says so instead of a 0–0 record.
+      expect(games).toHaveLength(0)
+      expect(within(panel).getByText(/no games match these filters/i)).toBeInTheDocument()
+    }, { timeout: 4000 })
   })
 
   it('says when the filters hide every game, and keeps the decklist', async () => {
@@ -264,5 +346,20 @@ describe('Analysis periods', () => {
     expect(await screen.findByRole('heading', { level: 1, name: `${filtered({ period: 'thisMonth' }).length} games` })).toBeInTheDocument()
     await userEvent.selectOptions(await select(/period/i), 'custom')
     expect(await select(/^from$/i)).toBeInTheDocument()
+  })
+})
+
+describe('FilterBar', () => {
+  it('Clear filters is on for everything it clears, a filter shown outside the bar too (Brawl’s variant chips)', async () => {
+    const filter = { ...DEFAULT_FILTER, variant: 'Historic Brawl' as const }
+    const reset = () => { cleared++ }
+    let cleared = 0
+    const { rerender } = render(<FilterBar filter={filter} set={() => {}} reset={reset} show={['period']} />)
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeDisabled()
+    rerender(<FilterBar filter={filter} set={() => {}} reset={reset} show={['period']} clears={['period', 'variant']} />)
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(cleared).toBe(1)
   })
 })

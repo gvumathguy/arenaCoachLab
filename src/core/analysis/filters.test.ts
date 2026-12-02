@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Commander, Deck, LimitedRun, MatchResult } from '../models'
 import {
-  applyFilter, DEFAULT_FILTER, DEFAULT_SEASON_DAY, dayKey, filterFromQuery, filterOptions, filterToQuery,
+  activeFilters, applyFilter, carryQuery, DEFAULT_FILTER, DEFAULT_SEASON_DAY, dayKey, describeFilter, filterFromQuery, filterOptions, filterToQuery,
   gameQueue, isDefaultFilter, PERIOD_MENU, periodRange, type GameFilter,
 } from './filters'
+import { monthly } from './trends'
 
 /**
  * Every date here is built from local calendar parts (`new Date(y, m, d, h)`), so the
@@ -230,5 +231,46 @@ describe('filter query strings (every filter)', () => {
   it('reads the live app’s period names', () => {
     const read = (p: string) => filterFromQuery(new URLSearchParams(`period=${p}`)).period
     expect([read('thisMonth'), read('season'), read('previousSeason'), read('last30'), read('last90'), read('allTime')]).toEqual(['thisMonth', 'season', 'previousSeason', '30d', '90d', 'all'])
+  })
+})
+
+describe('review fixes', () => {
+  it('a link out of the dashboard always names its period and match type, so the page it opens can’t bring back its own', () => {
+    expect(carryQuery(DEFAULT_FILTER)).toBe('period=all&bo=all')
+    expect(carryQuery(f({ period: '30d', bo: 'Bo3', queue: 'ranked' }))).toBe('period=30d&bo=Bo3')
+    expect(carryQuery(f({ period: 'custom', from: '2026-10-01', to: '2026-10-05' }))).toBe('period=custom&from=2026-10-01&to=2026-10-05&bo=all')
+    // Explicit defaults read back as the defaults.
+    expect(filterFromQuery(new URLSearchParams('period=all&bo=all'))).toEqual(DEFAULT_FILTER)
+  })
+  it('a custom range written backwards is put the right way round, read or written', () => {
+    expect(filterFromQuery(new URLSearchParams('period=custom&from=2026-10-07&to=2026-10-05'))).toEqual(f({ period: 'custom', from: '2026-10-05', to: '2026-10-07' }))
+    expect(filterToQuery(f({ period: 'custom', from: '2026-10-07', to: '2026-10-05' }))).toBe('period=custom&from=2026-10-05&to=2026-10-07')
+  })
+  it('text values from a link are capped at 80 characters', () => {
+    const long = 'x'.repeat(200)
+    const read = filterFromQuery(new URLSearchParams(`deck=${long}&set=${long}&cmdr=${long}`))
+    expect([read.deckId.length, read.set.length, read.commander.length]).toEqual([80, 80, 80])
+  })
+  it('counts the filters that are set, among a page’s own', () => {
+    expect(activeFilters(DEFAULT_FILTER, ['period', 'bo'])).toBe(0)
+    expect(activeFilters(f({ period: '30d', bo: 'Bo3', deckId: 'x' }), ['period', 'bo'])).toBe(2)
+    expect(activeFilters(f({ period: '30d', bo: 'Bo3', deckId: 'x' }), ['period', 'bo', 'deck'])).toBe(3)
+  })
+  it('describes what the dashboard’s games are', () => {
+    expect(describeFilter(DEFAULT_FILTER)).toBe('all formats')
+    expect(describeFilter(f({ group: 'constructed', period: '90d', bo: 'Bo3', queue: 'ranked' }))).toBe('Constructed · Last 90 days · Best of 3 · Ranked')
+    expect(describeFilter(f({ period: 'custom', from: '2026-10-01', to: '2026-10-05' }))).toBe('all formats · 2026-10-01 to 2026-10-05')
+  })
+  it('builds only the menus asked for', () => {
+    const at = local(2026, 11, 10, 12)
+    const games = [game(at, { id: 'only' })]
+    const o = filterOptions(games, DEFAULT_FILTER, DECKS, { now: at }, ['deck'])
+    expect(o.decks).toHaveLength(1)
+    expect(o).toMatchObject({ variants: [], sets: [], commanders: [] })
+    expect(filterOptions(games, DEFAULT_FILTER, DECKS, { now: at }, []).decks).toEqual([])
+  })
+  it('months are the player’s local months, like the periods', () => {
+    const games = [game(local(2026, 10, 31, 23, 59)), game(local(2026, 11, 1, 0, 0)), game(local(2026, 11, 30, 23, 59))]
+    expect(monthly(games).map((m) => [m.month, m.games])).toEqual([['2026-10', 1], ['2026-11', 2]])
   })
 })
