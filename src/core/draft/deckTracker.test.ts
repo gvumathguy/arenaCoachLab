@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MatchGameState } from '../log/matchLog'
-import { TRACKER_DRAWS, drawOdds, trackerView } from './deckTracker'
+import { TRACKER_DRAWS, drawOdds, faceResolver, trackerView } from './deckTracker'
 
 const CARDS: Record<number, { name: string; typeLine: string; manaValue: number; colors: ('W' | 'U' | 'B' | 'R' | 'G')[]; manaCost?: string }> = {
   1: { name: 'Plains', typeLine: 'Basic Land — Plains', manaValue: 0, colors: [] },
@@ -14,7 +14,7 @@ const game = (deck: [number, number][], remaining: [number, number][], libraryCo
   const d = new Map(deck)
   const r = new Map(remaining)
   const total = (m: Map<number, number>) => [...m.values()].reduce((a, b) => a + b, 0)
-  return { matchId: 'm1', eventId: 'PremierDraft_TST_20260901', gameNumber: 1, deck: d, remaining: r, libraryCount, deckSize: total(d), left: libraryCount ?? total(r), over: false, ...extra }
+  return { matchId: 'm1', eventId: 'PremierDraft_TST_20260901', gameNumber: 1, deck: d, remaining: r, libraryCount, deckSize: total(d), left: libraryCount ?? total(r), unaccounted: libraryCount == null ? 0 : total(r) - libraryCount, over: false, ...extra }
 }
 
 describe('drawOdds', () => {
@@ -62,8 +62,47 @@ describe('trackerView', () => {
     expect([v.left, v.gameNumber, v.over]).toEqual([3, 2, true])
   })
 
+  it('exact when the cards counted as left match Arena’s library count', () => {
+    const v = trackerView(game([[1, 2], [3, 2]], [[1, 2], [3, 1]], 3), card)
+    expect(v.approximate).toBe(false)
+  })
+
+  it('more cards counted as left than Arena says are in the library: odds over the larger number, marked approximate, never a false 100%', () => {
+    // One card of ours is out of the library unseen (face down, say): 4 counted, 3 in the library.
+    const v = trackerView(game([[1, 2], [3, 2]], [[1, 2], [3, 2]], 3), card)
+    expect(v.approximate).toBe(true)
+    expect(v.left).toBe(3)
+    expect(v.rows[0].odds).toBeCloseTo(2 / 4, 10)
+    expect(v.landOdds).toBeCloseTo(2 / 4, 10)
+    // The only card counted, with fewer in the library than counted: still not "certain".
+    const one = trackerView(game([[3, 3]], [[3, 3]], 2), card)
+    expect(one.rows[0].odds).toBe(1) // every card left is this card, whichever are missing
+    const two = trackerView(game([[1, 1], [3, 3]], [[1, 1], [3, 3]], 3), card)
+    expect(two.rows[0].odds).toBeCloseTo(3 / 4, 10)
+  })
+
+  it('fewer counted than Arena’s count (a copy mistaken for a card) is approximate too', () => {
+    const v = trackerView(game([[1, 2], [3, 2]], [[1, 1], [3, 1]], 3), card)
+    expect(v.approximate).toBe(true)
+  })
+
   it('an empty library: no odds', () => {
     const v = trackerView(game([[3, 2]], [], 0), card)
     expect([v.left, v.landOdds, v.rows[0].odds, v.rows[0].within]).toEqual([0, 0, 0, 0])
   })
 })
+
+describe('faceResolver', () => {
+  const names: Record<number, string> = { 10: 'Fable of the Mirror-Breaker // Reflection of Kiki-Jiki', 11: 'Reflection of Kiki-Jiki', 12: 'Brazen Borrower', 13: 'Brazen Borrower // Petty Theft', 14: 'Shock' }
+  const face = faceResolver((id) => (names[id] ? { name: names[id] } : undefined))
+  it('finds the deck card a face belongs to by name: a back face, a whole card named by one half, and the same name under another id', () => {
+    expect(face(11, new Map([[10, 1]]))).toBe(10)
+    expect(face(13, new Map([[12, 2]]))).toBe(12)
+    expect(face(12, new Map([[13, 2]]))).toBe(13)
+  })
+  it('gives nothing for a card that is not in the deck, or one the list does not know', () => {
+    expect(face(14, new Map([[10, 1]]))).toBeUndefined()
+    expect(face(99, new Map([[10, 1]]))).toBeUndefined()
+  })
+})
+

@@ -7,7 +7,7 @@ import { Listeners } from './listeners'
  * What the overlay shows now: the draft views (packs, waiting, the finished
  * build), "waiting for your next game" after Complete, or the deck tracker.
  */
-export type OverlayStage = 'draft' | 'waiting-game' | 'tracking'
+export type OverlayStage = 'draft' | 'waiting-game' | 'tracking' | 'game-unknown'
 
 /** How long the pop-up takes to fade out before it closes (as in the live app). */
 export const FADE_MS = 3000
@@ -19,6 +19,8 @@ export interface FlowInput {
   scene: string | null
   /** The game reader has looked at the log since it (re)started, so `game` and `scene` are current. */
   caughtUp: boolean
+  /** A game is under way whose start (the deck list) is out of the log's reach: it can't be tracked. */
+  missingStart: boolean
   /** Settings: keep the deck tracker during games. */
   keepTracker: boolean
   /** The plan includes the overlay (the tracker is part of it, as in the live app). */
@@ -134,7 +136,7 @@ export class OverlayFlow {
     return g.matchId === this.tracked ? g : null
   }
 
-  private run({ draft: s, game, scene, caughtUp, keepTracker, entitled }: FlowInput) {
+  private run({ draft: s, game, scene, caughtUp, missingStart, keepTracker, entitled }: FlowInput) {
     // Fading out: what is on screen stays until the window has closed.
     if (this.fading) return
     const g = this.trackable(game)
@@ -167,6 +169,12 @@ export class OverlayFlow {
     }
 
     const draftOver = !s || s.complete
+    // A game of the event that was joined after its start: say why there is no tracker (only where one would show).
+    const limitedGame = !!game && !game.over && classifyEvent(game.eventId).limitedPool
+    if (!g && missingStart && draftOver && entitled && keepTracker && (this.inEvent || limitedGame)) {
+      this.setStage('game-unknown', null)
+      return
+    }
     if (g && draftOver) {
       this.inEvent = true
       if (entitled && (keepTracker || this.optIn === g.matchId)) {

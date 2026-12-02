@@ -34,6 +34,13 @@ describe('InMemoryLogSource.tail', () => {
     logs.useFiles([{ name: 'Player.log', text: 'new\n' }])
     expect(await logs.tail('t')).toEqual({ text: 'new\n', reset: true })
   })
+  it('far behind, it starts again from the end; `restart` reads again from further back', async () => {
+    const logs = source('one')
+    await logs.tail('t', { backlog: 16 })
+    logs.append('aaaaaaaaaa\nbbbbbbbbbb\ncccc\n')
+    expect(await logs.tail('t', { backlog: 16 })).toEqual({ text: 'cccc\n', reset: true })
+    expect(await logs.tail('t', { backlog: 24, restart: true })).toEqual({ text: 'bbbbbbbbbb\ncccc\n', reset: true })
+  })
   it('no log: null', async () => {
     expect(await new InMemoryLogSource().tail('t')).toBeNull()
   })
@@ -97,6 +104,46 @@ describe('LiveGame', () => {
     logs.useFiles([{ name: 'Player.log', text: 'Arena starting\n' }])
     await live.tick()
     expect(live.game()).toBeNull()
+  })
+
+  // A long game: its start (the room, the deck list, the first full state) is far back in the log.
+  const filler = (n: number) => Array.from({ length: n }, (_, i) => state(1, [zone(31, 'Hand', 1, [50, 60 + (i % 2)])], [obj(60 + (i % 2), 300)]))
+  const lastDraw = state(1, [zone(31, 'Hand', 1, [50, 51]), zone(32, 'Library', 1, [2, 3, 4])], [obj(51, 300)])
+
+  it('a game whose start is further back than the first look reads further back and finds it', async () => {
+    const logs = source(...start, ...filler(40), lastDraw)
+    const live = new LiveGame(logs, 1000, 'tracker', { backlog: 2000, deepBacklog: 1_000_000 })
+    await live.tick()
+    expect(live.game()?.deck.size).toBe(3)
+    expect(live.game()?.left).toBe(3)
+    expect(live.missingStart).toBe(false)
+    // It then follows the log from where it is, as usual.
+    logs.append(text(state(1, [zone(32, 'Library', 1, [3, 4])])))
+    await live.tick()
+    expect(live.game()?.left).toBe(2)
+  })
+
+  it('a start that is out of reach: no list, and it says the start is missing until the next game', async () => {
+    const logs = source(...start, ...filler(200), lastDraw)
+    const live = new LiveGame(logs, 1000, 'tracker', { backlog: 2000, deepBacklog: 6000 })
+    await live.tick()
+    expect(live.game()?.deck.size ?? 0).toBe(0)
+    expect(live.missingStart).toBe(true)
+    // The next match is read from its start: tracked, nothing missing.
+    logs.append(text(playing('m2', EVENT), connect(DECK), gsm('m2', 1, true, { type: 'GameStateType_Full', zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])], gameObjects: [] })))
+    await live.tick()
+    expect(live.game()?.left).toBe(5)
+    expect(live.missingStart).toBe(false)
+  })
+
+  it('a long first look is read in parts, with a pause between them, and ends in the same place', async () => {
+    const logs = source(...start, ...filler(40), lastDraw)
+    let pauses = 0
+    const live = new LiveGame(logs, 1000, 'tracker', { chunkLines: 10, pause: async () => void pauses++ })
+    await live.tick()
+    expect(pauses).toBeGreaterThan(5)
+    expect(live.game()?.left).toBe(3)
+    expect(live.game()?.remaining).toEqual(new Map([[100, 1], [200, 1], [300, 1]]))
   })
 
   it('a source that cannot be followed (no log, or one without tail) leaves it empty', async () => {

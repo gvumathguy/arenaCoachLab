@@ -51,6 +51,29 @@ describe('deck tracker in the pop-up', () => {
     expect(within(screen.getByRole('region', { name: 'Deck tracker' })).getByText((_, el) => el?.tagName === 'P' && el.textContent === '6 of 6 cards left')).toBeInTheDocument()
   })
 
+  it('says the odds assume a shuffled library, and marks them approximate when a card of yours is unaccounted for', async () => {
+    const svc = popServices(gameStart(), { keepTracker: true })
+    renderWithDraft(svc, <PopoutPanel />)
+    const tracker = await screen.findByRole('region', { name: 'Deck tracker' })
+    expect(within(tracker).getByText(/Odds assume a shuffled library/)).toBeInTheDocument()
+    expect(tracker).not.toHaveTextContent('~')
+    // A card of ours on the battlefield under an id the deck list doesn't have: 5 counted, 4 in the library.
+    await act(async () => svc.logs.append(text(gameState(1, [zone(28, 'Battlefield', 1, [70]), zone(32, 'Library', 1, [2, 3, 4, 5])], [obj(70, 777)]))))
+    expect(await within(tracker).findByText((_, el) => el?.tagName === 'P' && el.textContent === '4 of 6 cards left', undefined, soon)).toBeInTheDocument()
+    expect(within(tracker).getByText(/1 card of yours is unaccounted for/)).toBeInTheDocument()
+    const rows = within(tracker).getAllByRole('row').slice(1)
+    expect(within(rows[2]).getByText('~60%')).toBeInTheDocument()
+  })
+
+  it('a game joined after its start says why it cannot be tracked', async () => {
+    // Game states for our seat, but no deck list (Arena's ConnectResp is out of reach).
+    const lines = gameStart().filter((l) => !l.includes('ConnectResp'))
+    renderWithDraft(popServices(lines, { keepTracker: true }), <PopoutPanel />)
+    expect(await screen.findByText('Can’t track this game')).toBeInTheDocument()
+    expect(screen.getByText(/Join the game from the start to track it/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Deck tracker' })).toBeNull()
+  })
+
   it('switch off: no tracker in the panel', async () => {
     renderWithDraft(popServices(gameStart()), <PopoutPanel />)
     expect(await screen.findByText('Waiting for a draft')).toBeInTheDocument()
@@ -83,9 +106,11 @@ describe('deck tracker in the pop-up', () => {
   it('Complete with the switch off says the window will fade at the first match', async () => {
     const user = userEvent.setup()
     renderWithDraft(popServices([packLine([1, 2], 1, 1, []), doneLine([1, 5, 2])]), <PopoutPanel />)
+    // Said before the match, on the finished build too.
+    expect(await screen.findByText(/This window closes when your first match starts/)).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Complete' }))
     expect(screen.getByText('Waiting for your next game')).toBeInTheDocument()
-    expect(screen.getByText(/fades away when your first match starts/)).toBeInTheDocument()
+    expect(screen.getByText(/This window closes when your first match starts/)).toBeInTheDocument()
   })
 })
 

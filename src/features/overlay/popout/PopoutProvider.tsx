@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { LiveDraft, type Scheduler } from '../../../core/services/liveDraft'
+import { faceResolver } from '../../../core/draft/deckTracker'
 import { LiveGame } from '../../../core/services/liveGame'
 import { FADE_MS, OverlayFlow } from '../../../core/services/overlayFlow'
 import { useServices } from '../../../core/services/appServices'
@@ -115,10 +116,11 @@ const windowTimers = (w: Window): Scheduler => ({ setInterval: (fn, ms) => w.set
  * pop-up is open the timers run on the pop-up's window, which stays visible.
  */
 export function PopoutProvider({ children }: { children: ReactNode }) {
-  const { logs, settings, billing } = useServices()
+  const { logs, settings, billing, cards } = useServices()
   const { theme } = useTheme()
   const live = useMemo(() => new LiveDraft(logs), [logs])
-  const game = useMemo(() => new LiveGame(logs), [logs])
+  // Another face of a card (a back face, an adventure) is found in the deck by the card list's names.
+  const game = useMemo(() => new LiveGame(logs, 1000, 'tracker', { faceOf: faceResolver((id) => cards.byId(id)) }), [logs, cards])
   // One flow per log source: a new source starts a new event.
   const flow = useMemo(() => new OverlayFlow(), [logs])
   const [pip, setPip] = useState<Window | null>(null)
@@ -151,7 +153,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
 
   // The flow follows the draft, the game, the switch in Settings and the plan.
   useEffect(() => {
-    const run = () => flow.step({ draft: live.state(), game: game.game(), scene: game.scene(), caughtUp: game.ready, keepTracker: settings.get().keepTracker === true, entitled: billing.has('limited_overlay') })
+    const run = () => flow.step({ draft: live.state(), game: game.game(), scene: game.scene(), caughtUp: game.ready, missingStart: game.missingStart, keepTracker: settings.get().keepTracker === true, entitled: billing.has('limited_overlay') })
     run()
     const offs = [live.subscribe(run), game.subscribe(run), settings.subscribe(run), billing.subscribe(run)]
     return () => offs.forEach((off) => off())

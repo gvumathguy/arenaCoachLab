@@ -13,22 +13,36 @@ class FakeFile {
   slices: [number, number][] = []
   /** Whole-file reads. */
   reads = 0
+  /** Reads of a byte range wait for this (a slow disk). */
+  gate?: Promise<void>
+  /** Reads of a byte range never answer. */
+  hangSlice = false
+  /** The file as bytes, for text that isn't one byte a character (else `body`). */
+  bytes?: Uint8Array
   constructor(name: string, body: string, lastModified = 1) {
     this.name = name
     this.body = body
     this.lastModified = lastModified
   }
   get size() {
-    return this.body.length
+    return this.bytes ? this.bytes.length : this.body.length
   }
   async text() {
     this.reads++
     return this.body
   }
   slice(a: number, b: number) {
-    this.slices.push([a, b])
-    const part = this.body.slice(a, b)
-    return { text: async () => part }
+    // The first bytes are read on every look (to tell a replaced log); only the others are recorded.
+    if (a > 0 || b > 256) this.slices.push([a, b])
+    const part = this.bytes ? this.bytes.slice(a, b) : new TextEncoder().encode(this.body.slice(a, b))
+    const wait = async () => {
+      if (this.hangSlice) await never()
+      if (this.gate) await this.gate
+    }
+    return {
+      text: async () => (await wait(), new TextDecoder().decode(part)),
+      arrayBuffer: async () => (await wait(), part.buffer.slice(part.byteOffset, part.byteOffset + part.byteLength) as ArrayBuffer),
+    }
   }
 }
 
@@ -370,6 +384,109 @@ describe('BrowserLogSource: reading', () => {
     expect(await src.tail('tracker')).toEqual({ text: 'new\n', reset: true })
     // A short log is read whole on the first look.
     expect(await src.tail('other')).toEqual({ text: 'new\n', reset: true })
+  })
+
+  it('tail: the folder changed while a read was under way: the old read is dropped and the new log starts clean', async () => {
+    const { dir, src } = await connected()
+    const old = dir.files.get('Player.log')!
+    old.body = 'old log, long enough to be well past the new one\n'.repeat(4)
+    let release!: () => void
+    old.gate = new Promise<void>((r) => (release = r))
+    const first = src.tail('tracker')
+    await tick()
+    // The player picks another folder before the read answers.
+    const other = new FakeDir('MTGA 2')
+    other.file('Player.log', 'new\n')
+    playerPicks(other)
+    expect(await src.pickFolder()).toBe('ok')
+    release()
+    expect(await first).toBeNull()
+    // Not "nothing new since byte 200": the new folder's log, from its start.
+    expect(await src.tail('tracker')).toEqual({ text: 'new\n', reset: true })
+  })
+
+  it('tail: a disconnect while a later read was under way leaves nothing behind', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    await src.tail('tracker')
+    dir.append('Player.log', 'more\n')
+    let release!: () => void
+    f.gate = new Promise<void>((r) => (release = r))
+    const read = src.tail('tracker')
+    await tick()
+    src.disconnect()
+    release()
+    expect(await read).toBeNull()
+  })
+
+  it('peek: the folder changed while it was looking: the old size is not kept for the new folder', async () => {
+    const { dir, src } = await connected()
+    dir.files.get('Player.log')!.body = 'x'.repeat(50)
+    await src.peek('match-end')
+    dir.append('Player.log', 'old news\n')
+    const stale = src.peek('match-end')
+    const other = new FakeDir('MTGA 2')
+    other.file('Player.log', 'y'.repeat(80))
+    playerPicks(other)
+    expect(await src.pickFolder()).toBe('ok')
+    expect(await stale).toBeNull()
+    // The first look at the new folder only remembers where its log ends.
+    expect(await src.peek('match-end')).toBeNull()
+    other.append('Player.log', 'MatchCompleted\n')
+    expect(await src.peek('match-end')).toBe('MatchCompleted\n')
+  })
+
+  it('tail: a read that never answers gives up, says the folder is stuck, and keeps its place', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    await src.tail('tracker')
+    dir.append('Player.log', 'draw\n')
+    f.hangSlice = true
+    expect(await src.tail('tracker')).toBeNull()
+    expect(src.folderState()).toBe('stuck')
+    // Chrome answers again: the same bytes are read.
+    f.hangSlice = false
+    await src.check()
+    expect(src.folderState()).toBe('ok')
+    expect(await src.tail('tracker')).toEqual({ text: 'draw\n', reset: false })
+  })
+
+  it('tail: far behind (a long sleep, a throttled tab) it starts again from the end instead of reading everything missed', async () => {
+    const { dir, src } = await connected()
+    await src.tail('tracker', { backlog: 16 })
+    dir.append('Player.log', 'aaaaaaaaaa\nbbbbbbbbbb\ncccc\n')
+    expect(await src.tail('tracker', { backlog: 16 })).toEqual({ text: 'cccc\n', reset: true })
+    // Within reach it carries on as usual.
+    dir.append('Player.log', 'dd\n')
+    expect(await src.tail('tracker', { backlog: 16 })).toEqual({ text: 'dd\n', reset: false })
+  })
+
+  it('tail: a different log that is not shorter (Arena restarted) is told by its first bytes and read afresh', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    await src.tail('tracker')
+    f.body = 'another session, longer than the first one\n'
+    expect(await src.tail('tracker')).toEqual({ text: 'another session, longer than the first one\n', reset: true })
+  })
+
+  it('tail: `restart` reads again from further back', async () => {
+    const { dir, src } = await connected()
+    dir.files.get('Player.log')!.body = 'aaaaaaaaaa\nbbbbbbbbbb\ncccc\n'
+    expect(await src.tail('tracker', { backlog: 8 })).toEqual({ text: 'cccc\n', reset: true })
+    expect(await src.tail('tracker', { backlog: 20, restart: true })).toEqual({ text: 'bbbbbbbbbb\ncccc\n', reset: true })
+    expect(await src.tail('tracker')).toBeNull()
+  })
+
+  it('tail: a character cut between two reads comes out whole', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    const all = new TextEncoder().encode('Lim-Dûl’s Vault\n')
+    f.bytes = all.slice(0, 6) // ends inside "û"
+    const a = await src.tail('tracker')
+    f.bytes = all
+    const b = await src.tail('tracker')
+    expect((a?.text ?? '') + (b?.text ?? '')).toBe('Lim-Dûl’s Vault\n')
+    expect(b?.reset).toBe(false)
   })
 
   it('tail waits for permission without asking, and reads nothing from uploaded files', async () => {

@@ -11,9 +11,9 @@ const draft = (over: Partial<DraftState> = {}): DraftState => ({ sealed: false, 
 const done = draft({ complete: true, pack: [], picked: [1, 2, 3] })
 const game = (over: Partial<MatchGameState> = {}): MatchGameState => {
   const deck = new Map([[1, 17], [2, 23]])
-  return { matchId: 'm1', eventId: EVENT, gameNumber: 1, deck, remaining: deck, libraryCount: 33, deckSize: 40, left: 33, over: false, ...over }
+  return { matchId: 'm1', eventId: EVENT, gameNumber: 1, deck, remaining: deck, libraryCount: 33, deckSize: 40, left: 33, unaccounted: 0, over: false, ...over }
 }
-const input = (over: Partial<FlowInput> = {}): FlowInput => ({ draft: null, game: null, scene: null, caughtUp: true, keepTracker: true, entitled: true, ...over })
+const input = (over: Partial<FlowInput> = {}): FlowInput => ({ draft: null, game: null, scene: null, caughtUp: true, missingStart: false, keepTracker: true, entitled: true, ...over })
 /** A flow with the pop-up open. */
 const opened = () => {
   const f = new OverlayFlow()
@@ -151,6 +151,31 @@ describe('OverlayFlow', () => {
     f.windowOpened()
     f.step(input({ draft: draft(), scene: 'Home' }))
     expect(f.fading).toBeNull()
+  })
+
+  it('a game joined after its start (no deck list in reach) says why it is not tracked, during a Limited event', () => {
+    const f = opened()
+    f.step(input({ draft: draft() }))
+    f.step(input({ draft: done }))
+    const blind = game({ deck: new Map(), deckSize: 0, remaining: new Map() })
+    f.step(input({ game: blind, missingStart: true }))
+    expect([f.stage, f.fading]).toEqual(['game-unknown', null])
+    // The next game is read from its start.
+    f.step(input({ game: game({ gameNumber: 2 }) }))
+    expect(f.stage).toBe('tracking')
+  })
+
+  it('a game with its start missing shows nothing outside a Limited event, without the plan, or with the tracker not wanted', () => {
+    const blind = game({ eventId: '', deck: new Map(), deckSize: 0, remaining: new Map() })
+    const a = new OverlayFlow()
+    a.step(input({ game: blind, missingStart: true }))
+    expect(a.stage).toBe('draft') // could be any game: the overlay is for Limited events
+    const b = new OverlayFlow()
+    b.step(input({ game: game({ deck: new Map(), deckSize: 0 }), missingStart: true, entitled: false }))
+    expect(b.stage).toBe('draft')
+    const c = new OverlayFlow()
+    c.step(input({ game: game({ deck: new Map(), deckSize: 0 }), missingStart: true, keepTracker: false }))
+    expect(c.stage).toBe('draft')
   })
 
   it('Reopen is offered only when the pop-up was open during the event and then closed', () => {

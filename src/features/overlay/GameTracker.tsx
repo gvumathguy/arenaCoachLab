@@ -31,7 +31,7 @@ export function GameTracker({ game, names = 'plain' }: { game: MatchGameState; n
         <div className="trk-bar" aria-hidden="true"><i style={{ width: `${Math.round(share * 100)}%` }} /></div>
         <span>Spells <b>{v.spells}</b></span>
       </div>
-      <p className="trk-land">Land next draw <b>{pct(v.landOdds)}</b> · within {v.draws} draws <b>{pct(v.landWithin)}</b></p>
+      <p className="trk-land">Land next draw <b>{pct(v.landOdds, v.approximate)}</b> · within {v.draws} draws <b>{pct(v.landWithin, v.approximate)}</b></p>
       <div className="trk-scroll">
         <table className="trk-table">
           <thead>
@@ -52,26 +52,43 @@ export function GameTracker({ game, names = 'plain' }: { game: MatchGameState; n
                     {!r.land && <PopColours colours={r.colors} />}
                   </span>
                 </th>
-                <td>{r.left ? pct(r.odds) : '–'}</td>
-                <td>{r.left ? pct(r.within) : '–'}</td>
+                <td>{r.left ? pct(r.odds, v.approximate) : '–'}</td>
+                <td>{r.left ? pct(r.within, v.approximate) : '–'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {v.over && <p className="trk-note">Game over. The count starts again when the next game begins.</p>}
+      {v.approximate && <p className="trk-note">{approximateNote(game.unaccounted)}</p>}
+      <p className="trk-note">Odds assume a shuffled library: after a scry or a tutor you know more than this does.</p>
     </section>
   )
 }
 
+/** Why the odds carry a "~": the cards counted as left don't add up to Arena's library count. */
+function approximateNote(unaccounted: number): string {
+  if (unaccounted > 0) return `~ Odds are approximate: ${unaccounted} ${unaccounted === 1 ? 'card of yours is' : 'cards of yours are'} unaccounted for (out of your library where the log doesn’t show which).`
+  return '~ Odds are approximate: your cards in play don’t add up to your list (a copy or another face of a card).'
+}
+
+/** A game of the event joined after its start: why there is no tracker. */
+export const GAME_UNKNOWN = {
+  title: 'Can’t track this game',
+  body: 'Its start, with your deck list, is too far back in Arena’s log. Join the game from the start to track it; your next game will be tracked.',
+} as const
+
 /** "Game 2", "Game 2 · over": the header line above the tracker. */
 export const gameLabel = (g: MatchGameState) => `Game ${g.gameNumber}${g.over ? ' · over' : ''}`
+
+/** Said before the first match when the tracker is off (or not in the plan), so the window closing is no surprise. */
+export const CLOSES_AT_MATCH = 'This window closes when your first match starts.'
 
 /** After Complete (or between the event's matches): what happens next, by the switch and the plan. */
 export function waitingForGameNote(tracks: boolean): string {
   return tracks
     ? 'The deck tracker starts as soon as a game of this event begins. This window fades away when you go back to Arena’s home screen.'
-    : 'Good luck. This window fades away when your first match starts.'
+    : `Good luck. ${CLOSES_AT_MATCH}`
 }
 
 /** The switch is on and the plan includes the overlay: the event's games are tracked. */

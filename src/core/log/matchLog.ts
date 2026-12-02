@@ -47,7 +47,7 @@ export interface MatchGameState {
   eventId: string
   /** 1 for game 1; 2 and 3 in a best-of-three. */
   gameNumber: number
-  /** Card id → copies in the deck this game (after sideboarding). */
+  /** Card id → copies in the deck this game (after sideboarding). Empty when the game's start wasn't read. */
   deck: ReadonlyMap<number, number>
   /** Card id → copies still in the library (cards with none left are absent). */
   remaining: ReadonlyMap<number, number>
@@ -56,13 +56,43 @@ export interface MatchGameState {
   deckSize: number
   /** Cards left: Arena's count when known, else the deck less those seen. */
   left: number
+  /**
+   * How far the cards counted as left are from Arena's library count (0 when
+   * they agree or Arena hasn't said). Above 0: a card of the player's is out
+   * of the library where it can't be told which (face down, or under an id
+   * the list doesn't have). Below 0: something was counted that never was in
+   * the library. Either way the odds are approximate.
+   */
+  unaccounted: number
   /** The game ended (it stays on screen until the next one starts). */
   over: boolean
+}
+
+export interface MatchLogOptions {
+  /**
+   * The deck card a card id seen in play belongs to, when it isn't in the deck
+   * under that id (another face of a card, by the card list's names).
+   */
+  faceOf?: (grpId: number, deck: ReadonlyMap<number, number>) => number | undefined
 }
 
 /** The player's own cards in these zones are known to be out of the library. */
 const OUTSIDE = new Set(['ZoneType_Hand', 'ZoneType_Battlefield', 'ZoneType_Graveyard', 'ZoneType_Exile', 'ZoneType_Stack'])
 const SCENE = 'Client.SceneChange '
+
+interface Obj {
+  grp: number
+  /** The printed card's id, when Arena shows another face under `grp`. */
+  overlay?: number
+  owner: number
+  /** A card (not a token or an ability), and not a copy of one. */
+  card: boolean
+}
+
+function differs(a: MatchGameState | null, b: MatchGameState | null): boolean {
+  if (!a || !b) return a !== b
+  return a.matchId !== b.matchId || a.gameNumber !== b.gameNumber || a.libraryCount !== b.libraryCount || a.over !== b.over || a.eventId !== b.eventId || !same(a.remaining, b.remaining) || !same(a.deck, b.deck)
+}
 
 /**
  * Feed it log lines. `game` is the game in progress (or the last one), reset
@@ -79,11 +109,21 @@ export class MatchLogReader {
   private seat: number | undefined
   private gameNumber = 0
   private deck: Map<number, number> = new Map()
+  /** The list submitted between games (sideboarding): the next game's deck, from when that game starts. */
+  private nextDeck: Map<number, number> | null = null
   private isOver = false
-  /** Instance id → the card, its owner, and whether it is a card (not a token or an ability). */
-  private objects = new Map<number, { grp: number; owner: number; card: boolean }>()
+  /** A game state arrived before any said which game it is: the game began before the part of the log read. */
+  private headless = false
+  /** Something `game` depends on changed in this batch of lines. */
+  private dirty = false
+  private objects = new Map<number, Obj>()
   /** Zone id → its type, owner and the instances in it. */
   private zones = new Map<number, { type: string; owner?: number; ids: number[] }>()
+  private readonly faceOf?: MatchLogOptions['faceOf']
+
+  constructor(opts: MatchLogOptions = {}) {
+    this.faceOf = opts.faceOf
+  }
 
   get game(): MatchGameState | null {
     return this.current
@@ -91,9 +131,19 @@ export class MatchLogReader {
   get scene(): string | null {
     return this.lastScene
   }
+  /**
+   * A game is under way but its start (Arena's ConnectResp with the deck list,
+   * or the first state that numbers the game) was not in what was read, so it
+   * can't be tracked. Reading further back may find it.
+   */
+  get missingStart(): boolean {
+    if (this.gameNumber === 0) return this.headless
+    return !this.isOver && (this.deck.size === 0 || this.seat == null)
+  }
 
-  /** Reads `lines`; returns whether `game` or `scene` changed. */
+  /** Reads `lines`; returns whether `game` or `scene` changed. The game is worked out once, after the last line. */
   feed(lines: Iterable<string>): boolean {
+    const before = this.current
     let changed = false
     for (const line of lines) {
       try {
@@ -108,27 +158,29 @@ export class MatchLogReader {
         }
         for (const block of this.scanner.feed(line)) {
           const j = decode(block)
-          if (j && this.apply(j, block.includes('submitDeckResp'))) changed = true
+          if (j) this.apply(j, block.includes('submitDeckResp'))
         }
       } catch {
         /* skip the line */
       }
     }
-    return changed
+    if (this.dirty) {
+      this.dirty = false
+      this.current = this.snapshot()
+    }
+    return differs(before, this.current) || changed
   }
 
-  private apply(j: Json, submit: boolean): boolean {
-    let changed = false
+  private apply(j: Json, submit: boolean) {
     const room = j.matchGameRoomStateChangedEvent
-    if (isMap(room)) changed = this.room(room) || changed
+    if (isMap(room)) this.room(room)
     const gre = j.greToClientEvent
     if (isMap(gre)) {
-      for (const m of arr(gre.greToClientMessages)) if (isMap(m)) changed = this.gre(m) || changed
+      for (const m of arr(gre.greToClientMessages)) if (isMap(m)) this.gre(m)
     }
     // Sideboarding (best-of-three): the deck the client submits for the next
     // game, wherever its message nests it (the payload is sometimes a JSON string).
     if (submit && !isMap(room) && !isMap(gre)) this.submitted(j, 0)
-    return changed
   }
 
   private submitted(v: unknown, depth: number) {
@@ -138,16 +190,31 @@ export class MatchLogReader {
     const resp = v.submitDeckResp
     const cards = isMap(resp) && isMap(resp.deck) ? count(resp.deck.deckCards) : null
     if (cards?.size) {
-      this.deck = cards
+      this.submit(cards)
       return
     }
     for (const x of Object.values(v)) if (isMap(x) || typeof x === 'string') this.submitted(x, depth + 1)
   }
 
-  private room(room: Json): boolean {
+  /**
+   * A deck list from the log. After a finished game it is the next game's (or
+   * the next match's): it takes effect when that starts, so the finished game
+   * keeps the list it was played with. Otherwise it is the list now (before
+   * the first game, or when the next game began with no game-over state first).
+   */
+  private submit(cards: Map<number, number>) {
+    if (this.gameNumber > 0 && this.isOver) {
+      this.nextDeck = cards
+      return
+    }
+    this.deck = cards
+    this.nextDeck = null
+    if (this.gameNumber > 0) this.dirty = true
+  }
+
+  private room(room: Json) {
     const info = room.gameRoomInfo
-    if (!isMap(info)) return false
-    let changed = false
+    if (!isMap(info)) return
     const config = info.gameRoomConfig
     if (isMap(config)) {
       const id = config.matchId
@@ -155,57 +222,69 @@ export class MatchLogReader {
         this.matchId = id
         this.gameNumber = 0
         this.isOver = false
-        changed = this.current != null
+        this.headless = false
+        // (Arena's ConnectResp, which carries the deck, can come before the room names the match.)
+        if (this.nextDeck) this.deck = this.nextDeck
+        this.nextDeck = null
         this.current = null
-        // (The deck stays: Arena's ConnectResp, which carries it, can come before the room names the match.)
+        this.dirty = false
         this.events.clear()
       }
       // Each seat's event (ours is known once ConnectResp names our seat).
       for (const p of arr(config.reservedPlayers)) {
         if (!isMap(p)) continue
         const seat = int(p.systemSeatId)
-        if (seat != null && typeof p.eventId === 'string') this.events.set(seat, p.eventId)
+        if (seat != null && typeof p.eventId === 'string') {
+          this.events.set(seat, p.eventId)
+          if (this.gameNumber > 0) this.dirty = true
+        }
       }
     }
-    if (info.stateType === 'MatchGameRoomStateType_MatchCompleted' && this.current && !this.current.over) {
+    if (info.stateType === 'MatchGameRoomStateType_MatchCompleted' && this.gameNumber > 0 && !this.isOver) {
       this.isOver = true
-      this.current = this.snapshot()
-      return true
+      this.dirty = true
     }
-    return changed
   }
 
-  private gre(m: Json): boolean {
+  private gre(m: Json) {
     const type = m.type
     if (type === 'GREMessageType_ConnectResp') {
       const seat = int(arr(m.systemSeatIds)[0])
       if (seat != null) this.seat = seat
       const resp = m.connectResp
       const cards = isMap(resp) && isMap(resp.deckMessage) ? count(resp.deckMessage.deckCards) : null
-      if (cards?.size) this.deck = cards
-      return false
+      if (cards?.size) this.submit(cards)
+      return
     }
     if (type === 'GREMessageType_SubmitDeckReq') {
       // Arena asks for the next game's deck with the list it has; the client's answer replaces it.
       const req = m.submitDeckReq
       const cards = isMap(req) && isMap(req.deck) ? count(req.deck.deckCards) : null
-      if (cards?.size) this.deck = cards
-      return false
+      if (cards?.size) this.submit(cards)
+      return
     }
-    if (type !== 'GREMessageType_GameStateMessage' && type !== 'GREMessageType_QueuedGameStateMessage') return false
+    if (type !== 'GREMessageType_GameStateMessage' && type !== 'GREMessageType_QueuedGameStateMessage') return
     const gs = m.gameStateMessage
-    if (!isMap(gs)) return false
+    if (!isMap(gs)) return
+    // A message sent to one seat is ours (the seat is also in ConnectResp, which may be out of reach).
+    const seats = arr(m.systemSeatIds)
+    if (seats.length === 1 && int(seats[0]) != null) this.seat = int(seats[0])
     const info = isMap(gs.gameInfo) ? gs.gameInfo : null
     const n = info ? int(info.gameNumber) : undefined
-    // A new game (game 2 or 3 too): start counting again.
+    // A new game (game 2 or 3 too): start counting again, on the list submitted for it.
     if (n != null && n !== this.gameNumber) {
       this.gameNumber = n
       this.isOver = false
       this.objects.clear()
       this.zones.clear()
+      if (this.nextDeck) this.deck = this.nextDeck
+      this.nextDeck = null
       if (info && typeof info.matchID === 'string' && info.matchID) this.matchId = info.matchID
     }
-    if (this.gameNumber === 0) return false
+    if (this.gameNumber === 0) {
+      this.headless = true
+      return
+    }
     if (gs.type === 'GameStateType_Full') {
       this.objects.clear()
       this.zones.clear()
@@ -220,7 +299,9 @@ export class MatchLogReader {
       const grp = int(o.grpId)
       const owner = int(o.ownerSeatId)
       if (id == null || grp == null || owner == null) continue
-      this.objects.set(id, { grp, owner, card: o.type === 'GameObjectType_Card' })
+      const overlay = int(o.overlayGrpId)
+      // A copy (of a spell on the stack, say) never was in the library.
+      this.objects.set(id, { grp, overlay: overlay || undefined, owner, card: o.type === 'GameObjectType_Card' && o.isCopy !== true })
     }
     for (const z of arr(gs.zones)) {
       if (!isMap(z)) continue
@@ -230,10 +311,14 @@ export class MatchLogReader {
     }
     // Once over, a game stays over (Arena keeps sending states for it) until the next one starts.
     if (info && (info.stage === 'GameStage_GameOver' || info.matchState === 'MatchState_GameComplete')) this.isOver = true
-    const before = this.current
-    const next = this.snapshot()
-    this.current = next
-    return !before || before.gameNumber !== next.gameNumber || before.libraryCount !== next.libraryCount || before.over !== next.over || !same(before.remaining, next.remaining) || !same(before.deck, next.deck)
+    this.dirty = true
+  }
+
+  /** The deck's id for a card seen in play: its own, the printed card's (another face is showing), or the card list's answer. */
+  private deckId(o: Obj): number {
+    if (this.deck.has(o.grp)) return o.grp
+    if (o.overlay != null && this.deck.has(o.overlay)) return o.overlay
+    return this.faceOf?.(o.grp, this.deck) ?? o.grp
   }
 
   private snapshot(): MatchGameState {
@@ -249,9 +334,10 @@ export class MatchLogReader {
         if (!OUTSIDE.has(z.type)) continue
         for (const id of z.ids) {
           const o = this.objects.get(id)
-          // The player's own cards (not tokens, not the opponent's).
+          // The player's own cards (not tokens, not copies, not the opponent's).
           if (!o || o.owner !== seat || !o.card) continue
-          seen.set(o.grp, (seen.get(o.grp) ?? 0) + 1)
+          const card = this.deckId(o)
+          seen.set(card, (seen.get(card) ?? 0) + 1)
         }
       }
     }
@@ -261,6 +347,7 @@ export class MatchLogReader {
       if (left > 0) remaining.set(id, left)
     }
     const firstEvent = this.events.values().next()
+    const counted = sum(remaining)
     return {
       matchId: this.matchId,
       eventId: (seat != null ? this.events.get(seat) : undefined) ?? (firstEvent.done ? '' : firstEvent.value),
@@ -269,7 +356,8 @@ export class MatchLogReader {
       remaining,
       libraryCount: library,
       deckSize: sum(this.deck),
-      left: library ?? sum(remaining),
+      left: library ?? counted,
+      unaccounted: library == null || this.deck.size === 0 ? 0 : counted - library,
       over: this.isOver,
     }
   }

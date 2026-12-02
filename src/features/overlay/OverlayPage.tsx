@@ -14,7 +14,7 @@ import { ManaCost } from '../decks/DeckList'
 import { ConnectLog } from '../sync/ConnectLog'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
-import { GameTracker, KeepTrackerSwitch, gameLabel, useTracksGames, waitingForGameNote } from './GameTracker'
+import { GAME_UNKNOWN, GameTracker, KeepTrackerSwitch, gameLabel, useTracksGames, waitingForGameNote } from './GameTracker'
 import { RatingsCredit } from './RatingsCredit'
 import { useDraftModel } from './useDraftModel'
 import { useAcquireLiveDraft, useLiveDraft, useOverlayFlow, usePopout } from './popout/PopoutProvider'
@@ -88,6 +88,7 @@ function LiveOverlay({ full }: { full: boolean }) {
       </div>
     )
   }
+  if (flow.stage === 'game-unknown') return <div className="panel-card"><p className="badge badge--live">Watching</p><p><strong>{GAME_UNKNOWN.title}.</strong> {GAME_UNKNOWN.body}</p></div>
   if (flow.stage === 'waiting-game') return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for your next game. {waitingForGameNote(tracks).replace(/This window/g, 'The pop-up')}</p></div>
   if (!s) return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div>
   const picked = model.picks

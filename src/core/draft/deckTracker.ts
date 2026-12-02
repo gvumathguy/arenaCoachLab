@@ -66,6 +66,12 @@ export interface TrackerView {
   landOdds: number
   landWithin: number
   draws: number
+  /**
+   * The cards counted as left don't add up to Arena's library count (a card
+   * out of sight, or under an id the list can't place): the odds are close,
+   * not exact, and are shown with "~".
+   */
+  approximate: boolean
   /** Every card of the deck, by mana value then name, lands last. */
   rows: TrackerRow[]
 }
@@ -91,16 +97,39 @@ export function trackerView(g: MatchGameState, card: (grpId: number) => TrackerC
     }
   }
   const rows = [...byName.values()]
+  // The odds are over the larger of Arena's library count and the cards counted as left:
+  // when a card is unaccounted for, nothing reads as certain that isn't.
+  const pool = Math.max(g.left, lands + spells)
   for (const r of rows) {
-    r.odds = drawOdds(r.left, g.left)
-    r.within = drawOdds(r.left, g.left, draws)
+    r.odds = drawOdds(r.left, pool)
+    r.within = drawOdds(r.left, pool, draws)
   }
   rows.sort((a, b) => Number(a.land) - Number(b.land) || a.manaValue - b.manaValue || a.name.localeCompare(b.name))
-  return { gameNumber: g.gameNumber, over: g.over, left: g.left, deckSize: g.deckSize, lands, spells, landOdds: drawOdds(lands, g.left), landWithin: drawOdds(lands, g.left, draws), draws, rows }
+  return { gameNumber: g.gameNumber, over: g.over, left: g.left, deckSize: g.deckSize, lands, spells, landOdds: drawOdds(lands, pool), landWithin: drawOdds(lands, pool, draws), draws, approximate: g.unaccounted !== 0, rows }
 }
 
-/** "41%"; a chance that rounds to 0 but isn't shows "<1%". */
-export function pct(x: number): string {
+/** "41%"; a chance that rounds to 0 but isn't shows "<1%". `approximate`: "~41%". */
+export function pct(x: number, approximate = false): string {
   const n = Math.round(x * 100)
-  return n === 0 && x > 0 ? '<1%' : `${n}%`
+  return `${approximate ? '~' : ''}${n === 0 && x > 0 ? '<1%' : `${n}%`}`
+}
+
+/**
+ * Finds the deck card that a card id seen in play belongs to, by the card
+ * list's names: the same name under another id, or one face of a card whose
+ * full name is "Front // Back" (either way round). For `MatchLogReader`.
+ */
+export function faceResolver(card: (grpId: number) => { name: string } | undefined) {
+  const faces = (name: string) => name.split(' // ')
+  return (grpId: number, deck: ReadonlyMap<number, number>): number | undefined => {
+    const name = card(grpId)?.name
+    if (!name) return undefined
+    const mine = faces(name)
+    for (const id of deck.keys()) {
+      const theirs = card(id)?.name
+      if (!theirs) continue
+      if (theirs === name || faces(theirs).includes(name) || mine.includes(theirs)) return id
+    }
+    return undefined
+  }
 }

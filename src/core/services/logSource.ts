@@ -32,6 +32,8 @@ export interface LogTail {
 export const TAIL_BACKLOG = 8 * 1024 * 1024
 /** `text` from its first line start (the first look began mid-line). */
 const fromLineStart = (text: string) => text.slice(text.indexOf('\n') + 1)
+/** How much of the log's start is compared between looks, to tell a replaced log that isn't shorter. */
+const HEAD_BYTES = 256
 
 /**
  * How the remembered folder is doing. `no-log`: it holds no Player.log (Arena
@@ -88,10 +90,12 @@ export interface LogSource {
    * Follows Player.log for `reader` (the deck tracker): the first look gives the
    * end of the log (at most `backlog`, from the start of a line) with `reset`;
    * later looks give only what Arena added. A fresh log (Arena restarted) is
-   * read from its start, with `reset` again. null when there is nothing new or
-   * the log can't be read now.
+   * read from its start, with `reset` again; so is a reader more than `backlog`
+   * behind (it starts again from the end). `restart`: read the end again now,
+   * as on a first look (with a larger `backlog`, to reach further back). null
+   * when there is nothing new or the log can't be read now.
    */
-  tail?(reader: string, opts?: { backlog?: number }): Promise<LogTail | null>
+  tail?(reader: string, opts?: { backlog?: number; restart?: boolean }): Promise<LogTail | null>
   /** The remembered folder's state; null without a folder. */
   folderState?(): FolderState | null
   /** The remembered folder's own name ("MTGA Logs"); '' without one. */
@@ -162,14 +166,15 @@ export class InMemoryLogSource implements LogSource {
   }
   /** Where each reader's `tail` is in Player.log (cleared when the files are replaced). */
   private tails = new Map<string, number>()
-  async tail(reader: string, opts: { backlog?: number } = {}): Promise<LogTail | null> {
+  async tail(reader: string, opts: { backlog?: number; restart?: boolean } = {}): Promise<LogTail | null> {
     const last = this.files[this.files.length - 1] as LogText | undefined
     if (!last || typeof last.text !== 'string') return null
     const text = last.text
-    const at = this.tails.get(reader)
+    const backlog = opts.backlog ?? TAIL_BACKLOG
+    const at = opts.restart ? undefined : this.tails.get(reader)
     this.tails.set(reader, text.length)
-    if (at != null && at <= text.length) return at === text.length ? null : { text: text.slice(at), reset: false }
-    const from = Math.max(0, text.length - (opts.backlog ?? TAIL_BACKLOG))
+    if (at != null && at <= text.length && text.length - at <= backlog) return at === text.length ? null : { text: text.slice(at), reset: false }
+    const from = Math.max(0, text.length - backlog)
     return { text: from > 0 ? fromLineStart(text.slice(from)) : text, reset: true }
   }
 }
@@ -419,41 +424,76 @@ export class BrowserLogSource implements LogSource {
     if ((e as { name?: string } | null)?.name === 'NotFoundError' && this.state === 'ok') await this.check()
   }
 
+  /** Still the source a read began on: after a folder change or a disconnect, what was read is about another log. */
+  private same(gen: number, folder: DirHandle | null) {
+    return this.gen === gen && this.folder === folder
+  }
+
   async peek(reader: string): Promise<string | null> {
+    const gen = this.gen
+    const folder = this.folder
     const f = await this.playerLog()
-    if (!f) return null
+    if (!f || !this.same(gen, folder)) return null
     try {
       const at = this.sizes.get(reader)
       this.sizes.set(reader, f.size)
       // First look, or Arena started a fresh log: just remember where it ends.
       if (at == null || f.size < at || f.size === at) return null
-      return await f.slice(at, f.size).text()
+      const text = await f.slice(at, f.size).text()
+      return this.same(gen, folder) ? text : null
     } catch (e) {
-      await this.gone(e)
+      if (this.same(gen, folder)) await this.gone(e)
       return null
     }
   }
 
-  private tails = new Map<string, number>()
-  async tail(reader: string, opts: { backlog?: number } = {}): Promise<LogTail | null> {
+  /** Where each reader's `tail` is: the byte it has read to, the log's first bytes then, and its decoder (a character can be cut between two reads). */
+  private tails = new Map<string, { at: number; head: Uint8Array; decoder: TextDecoder }>()
+
+  /** Bytes `from`–`to` of `f`, or STUCK when the browser doesn't answer in time. */
+  private range(f: File, from: number, to: number) {
+    return within(f.slice(from, to).arrayBuffer(), this.filesMs)
+  }
+
+  async tail(reader: string, opts: { backlog?: number; restart?: boolean } = {}): Promise<LogTail | null> {
+    // The source as it is before the first wait: a read that ends on another folder (or none) is dropped whole.
+    const gen = this.gen
+    const folder = this.folder
     const f = await this.playerLog()
-    if (!f) return null
+    if (!f || !this.same(gen, folder)) return null
     try {
-      const at = this.tails.get(reader)
-      if (at === f.size) return null
-      // Read first, then move the mark: a read that fails is tried again from the same place.
-      if (at != null && at < f.size) {
-        const text = await f.slice(at, f.size).text()
-        this.tails.set(reader, f.size)
-        return { text, reset: false }
+      const backlog = opts.backlog ?? TAIL_BACKLOG
+      const mark = opts.restart ? undefined : this.tails.get(reader)
+      if (mark && mark.at === f.size) return null
+      const stuck = () => {
+        // Nothing moves: the next look reads the same bytes.
+        if (this.same(gen, folder)) this.setState('stuck')
+        return null
       }
-      // The first look, or the log shrank (Arena started a fresh one): its end, from a line start.
-      const from = Math.max(0, f.size - (opts.backlog ?? TAIL_BACKLOG))
-      const text = await f.slice(from, f.size).text()
-      this.tails.set(reader, f.size)
+      const headBytes = await this.range(f, 0, Math.min(HEAD_BYTES, f.size))
+      if (headBytes === STUCK) return stuck()
+      const head = new Uint8Array(headBytes)
+      // The log still begins as it did (compared as bytes, over what there was of it then).
+      const sameStart = (was: Uint8Array) => was.length <= head.length && was.every((b, i) => head[i] === b)
+      // Carries on only from the same log (not shorter, the same first bytes) and when not too far behind.
+      const carryOn = !!mark && f.size > mark.at && f.size - mark.at <= backlog && sameStart(mark.head)
+      const from = carryOn ? mark.at : Math.max(0, f.size - backlog)
+      const bytes = await this.range(f, from, f.size)
+      if (bytes === STUCK) return stuck()
+      if (!this.same(gen, folder)) return null
+      if (carryOn) {
+        const text = mark.decoder.decode(bytes, { stream: true })
+        mark.at = f.size
+        mark.head = head
+        return text ? { text, reset: false } : null
+      }
+      // The first look, a fresh log (Arena restarted) or too far behind: its end, from a line start.
+      const decoder = new TextDecoder()
+      const text = decoder.decode(bytes, { stream: true })
+      this.tails.set(reader, { at: f.size, head, decoder })
       return { text: from > 0 ? fromLineStart(text) : text, reset: true }
     } catch (e) {
-      await this.gone(e)
+      if (this.same(gen, folder)) await this.gone(e)
       return null
     }
   }

@@ -112,7 +112,12 @@ describe('MatchLogReader', () => {
     // Between games Arena asks for the deck (the old list) and the client answers with the new one: the 200 out, a 400 in.
     const req = gre({ type: 'GREMessageType_SubmitDeckReq', systemSeatIds: [1], submitDeckReq: { deck: { deckCards: DECK, sideboardCards: [400] } } })
     const resp = `${T}: Me to Match: ClientToGremessage\n${JSON.stringify({ requestId: 9, clientToMatchServiceMessageType: 'ClientToMatchServiceMessageType_ClientToGREMessage', payload: { type: 'ClientMessageType_SubmitDeckResp', submitDeckResp: { deck: { deckCards: [100, 100, 400, 300, 300], sideboardCards: [200] } } } })}`
-    feed(r, req, resp, state(2, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])] }))
+    feed(r, req, resp)
+    // Until game 2 starts, the finished game keeps the list it was played with.
+    expect(r.game!.gameNumber).toBe(1)
+    expect(r.game!.deck).toEqual(new Map([[100, 2], [200, 1], [300, 2]]))
+    expect(r.game!.remaining).toEqual(new Map([[300, 1]]))
+    feed(r, state(2, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])] }))
     const g = r.game!
     expect([g.gameNumber, g.over, g.left]).toEqual([2, false, 5])
     expect(g.remaining).toEqual(new Map([[100, 2], [400, 1], [300, 2]]))
@@ -128,6 +133,65 @@ describe('MatchLogReader', () => {
     expect([g.gameNumber, g.over, g.left]).toEqual([3, false, 4])
     expect(g.deck).toEqual(new Map([[100, 1], [200, 1], [400, 1], [300, 2]]))
     expect(g.remaining).toEqual(new Map([[100, 1], [200, 1], [300, 2]]))
+  })
+
+  it('a list submitted just after the next game began (no game-over state in between) is that game’s list', () => {
+    const r = new MatchLogReader()
+    feed(r, playing('m1', 'TradDraft_DSK_20240924'), connect(DECK), state(1, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])] }), state(1, { info: { stage: 'GameStage_GameOver' } }))
+    feed(r, state(2, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])] }))
+    const resp = `${T}: Me to Match: ClientToGremessage\n${JSON.stringify({ payload: { type: 'ClientMessageType_SubmitDeckResp', submitDeckResp: { deck: { deckCards: [100, 100, 400, 300, 300] } } } })}`
+    expect(feed(r, resp)).toBe(true)
+    expect(r.game!.remaining).toEqual(new Map([[100, 2], [400, 1], [300, 2]]))
+  })
+
+  it('other faces and copies: a card under its other id counts once as the deck’s card; a copy on the stack is not a card of the deck', () => {
+    const r = new MatchLogReader({ faceOf: (grp, deck) => (grp === 201 && deck.has(200) ? 200 : undefined) })
+    feed(
+      r,
+      playing('m1', EVENT),
+      connect(DECK),
+      state(1, {
+        full: true,
+        zones: [zone(32, 'Library', 1, [1, 2]), zone(28, 'Battlefield', null, [60, 61]), zone(27, 'Stack', null, [62, 63])],
+        objects: [
+          // Arena shows the face in play under grpId and keeps the printed card in overlayGrpId.
+          { ...obj(60, 101, 1), overlayGrpId: 100 },
+          // A face the log names only by its own id: the card list says which card it belongs to.
+          obj(61, 201, 1),
+          // A spell and its copy: the copy never was in the library.
+          obj(62, 100, 1),
+          { ...obj(63, 100, 1), isCopy: true },
+        ],
+      }),
+    )
+    const g = r.game!
+    expect(g.remaining).toEqual(new Map([[300, 2]]))
+    expect(g.unaccounted).toBe(0)
+  })
+
+  it('a card of ours the list cannot place leaves the count one over Arena’s: the game says so', () => {
+    const r = new MatchLogReader()
+    feed(r, playing('m1', EVENT), connect(DECK), state(1, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4]), zone(28, 'Battlefield', null, [60])], objects: [obj(60, 777, 1)] }))
+    const g = r.game!
+    expect([...g.remaining.values()].reduce((a, b) => a + b, 0)).toBe(5)
+    expect(g.left).toBe(4)
+    expect(g.unaccounted).toBe(1)
+  })
+
+  it('joined after the start: the seat comes from the game states, the list is unknown, and the reader says the start is missing', () => {
+    const r = new MatchLogReader()
+    // No room, no ConnectResp: only a diff without the game number, then one with it.
+    feed(r, gre({ type: 'GREMessageType_GameStateMessage', systemSeatIds: [1], gameStateMessage: { type: 'GameStateType_Diff', zones: [zone(32, 'Library', 1, [1, 2, 3])] } }))
+    expect(r.game).toBeNull()
+    expect(r.missingStart).toBe(true)
+    feed(r, state(1, { zones: [zone(32, 'Library', 1, [1, 2])] }))
+    const g = r.game!
+    expect([g.deck.size, g.libraryCount, g.left]).toEqual([0, 2, 2])
+    expect(r.missingStart).toBe(true)
+    // With the list (a game read from its start) nothing is missing.
+    const whole = new MatchLogReader()
+    feed(whole, playing('m1', EVENT), connect(DECK), state(1, { full: true, zones: [zone(32, 'Library', 1, [1, 2, 3, 4, 5])] }))
+    expect(whole.missingStart).toBe(false)
   })
 
   it('the game ends on Arena’s game-over state, or when the room says the match is complete (a concession)', () => {

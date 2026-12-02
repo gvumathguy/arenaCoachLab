@@ -13,7 +13,7 @@ import { LATE_FROM_PICK, colourLetters, reasonFor, type Ranked } from '../../../
 import { MANA_ORDER } from '../../../core/models'
 import { copyText } from '../../../core/download'
 import type { DraftState } from '../../../core/log/draftLog'
-import { GameTracker, gameLabel, useTracksGames, waitingForGameNote } from '../GameTracker'
+import { CLOSES_AT_MATCH, GAME_UNKNOWN, GameTracker, gameLabel, useTracksGames, waitingForGameNote } from '../GameTracker'
 import { RatingsCredit } from '../RatingsCredit'
 import { useDraftModel, type DraftModel } from '../useDraftModel'
 import { useHostWindow, useLiveDraft, useOverlayFlow } from './PopoutProvider'
@@ -135,6 +135,16 @@ export function PopoutPanel() {
         <GameTracker game={tracked} />
       </>
     )
+  } else if (flow.stage === 'game-unknown') {
+    body = (
+      <>
+        <PopHeader where="Limited event" fresh={false} live={liveKind} />
+        <div className="pop-wait">
+          <h1 className="pop-title">{GAME_UNKNOWN.title}</h1>
+          <p className="pop-meta">{GAME_UNKNOWN.body}</p>
+        </div>
+      </>
+    )
   } else if (flow.stage === 'waiting-game') {
     body = (
       <>
@@ -209,7 +219,7 @@ export function PopoutPanel() {
       {fresh && <div key={fresh} className="pop-sweep" aria-hidden="true" />}
       <div className="pop-main">{body}</div>
       {/* The ratings credit goes with the pick ranking; the tracker shows no ratings. */}
-      {!tracked && flow.stage !== 'waiting-game' && (
+      {flow.stage === 'draft' && (
         <footer className="pop-foot">
           <RatingsCredit compact ratings={model.ratings} set={s?.setCode} />
         </footer>
@@ -399,6 +409,7 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
             <button type="button" className="pop-link" onClick={() => toLab('/app/overlay')}>Open the full build in the Lab</button>
             {/* Built it in Arena: on to the event's games (live: "Complete: start tracking games"). */}
             <button type="button" className="pop-btn-line" onClick={onComplete}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>
+            {!tracks && <p className="pop-hint">{CLOSES_AT_MATCH}</p>}
           </>
         )}
       </div>
