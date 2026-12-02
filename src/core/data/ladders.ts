@@ -1,4 +1,4 @@
-import type { Ladder, LadderMatch, LadderPlayer, ManaColor } from '../models'
+import type { Ladder, LegacyLadderMatch, LadderPlayer, ManaColor } from '../models'
 import { int, mulberry32, pick } from '../rand'
 
 const HANDLES = ['Ashmere', 'Brinewick', 'Coalfen', 'Dunmarrow', 'Emberlyn', 'Fernhollow', 'Galecrest', 'Hearthmoor', 'Ivystone', 'Juniperwell', 'Kestwyn', 'Larkspire', 'Mirebrook', 'Nettlefield', 'Oakhurst', 'Pellmoor', 'Quillfen', 'Rookwater']
@@ -18,7 +18,7 @@ export function makeLadder(id: string, name: string, season: string, seed: numbe
       return { id: `${id}-p${i}`, name: `${h}#${int(rand, 1000, 9999)}`, rating: int(rand, 1350, 1700), deckName: d.name, colors: d.colors }
     }),
   ]
-  const matches: LadderMatch[] = []
+  const matches: LegacyLadderMatch[] = []
   const start = Date.parse(startIso)
   for (let i = 0; i < 30; i++) {
     const a = base[Math.floor(rand() * base.length)]
