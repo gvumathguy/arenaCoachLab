@@ -172,7 +172,13 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
       const started = str(r.started_at) ? Date.parse(String(r.started_at)) : NaN
       const ended = str(r.ended_at) ? Date.parse(String(r.ended_at)) : NaN
       const oppColors = new Set<ManaColor>()
-      for (const id of opp.get(k) ?? []) if (!isLand(id)) for (const c of cards.byId(id)?.colors ?? []) oppColors.add(c)
+      const oppNames = new Set<string>()
+      for (const id of opp.get(k) ?? []) {
+        const c = cards.byId(id)
+        if (!c || isLand(id)) continue
+        for (const col of c.colors) oppColors.add(col)
+        oppNames.add(c.name)
+      }
       const ev = classifyEvent(str(r.event), { gamesInMatch: rows.length })
       games.push({
         id: gameId(matchId, n),
@@ -188,6 +194,7 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
         won: r.won === true,
         draw: r.won == null || undefined,
         opponentColors: MANA_ORDER.filter((c) => oppColors.has(c)),
+        ...(oppNames.size ? { opponentCards: [...oppNames].sort() } : {}),
         onPlay: r.on_play === true,
         turns: num(r.my_turns) ?? 0,
         ...(num(r.turns) ? { gameTurns: num(r.turns) } : {}),
@@ -222,8 +229,13 @@ export async function importOldApp(
   for (const r of [...(t.deckLists ?? []), ...(t.cardsPerGame ?? [])]) if (typeof r.card_id === 'number') ids.add(r.card_id)
   await cards.resolve([...ids])
   const data = fromOldAppExport(t, cards)
-  const have = new Set(repo.allMatches().map((m) => m.id))
-  const matches = data.matches.filter((m) => !have.has(m.id))
+  // Games the Lab lacks; a game it has without the opponent's cards keeps everything it knew and gains only those.
+  const have = new Map(repo.allMatches().map((m) => [m.id, m]))
+  const matches = data.matches.flatMap((m) => {
+    const old = have.get(m.id)
+    if (!old) return [m]
+    return !old.opponentCards && m.opponentCards ? [{ ...old, opponentCards: m.opponentCards }] : []
+  })
   const decks = data.decks.filter((d) => !repo.getDeck(d.id) && matches.some((m) => m.deckId === d.id))
   const added = repo.importData?.({ decks, matches }) ?? 0
   return { added, decks: decks.length, total: data.matches.length }

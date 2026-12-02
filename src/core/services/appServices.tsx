@@ -175,14 +175,28 @@ export function useArchetypes() {
 
 /**
  * Names opponents' decks by archetype (MTGTop8 names) where the cards they
- * showed match one; other games keep their label. For games read straight
- * from the repository (`useMatches` already does this).
+ * showed match one, else by colors and play style (from the card list's types
+ * and costs); other games keep their label. For games read straight from the
+ * repository (`useMatches` already does this).
  */
 export function useOpponentLabels(): (games: MatchResult[]) => MatchResult[] {
-  const { decks } = useServices()
+  const { decks, cards } = useServices()
   const index = useArchetypes()
-  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format), [index, decks])
+  // The card list is big: ask for it once the page is idle, and label with it from the moment it has loaded
+  // (not again for every later batch of looked-up cards). Pages opened afterwards have it from the start.
+  const [loaded, setLoaded] = useState(() => CARDS_LOADED.has(cards))
+  useEffect(() => {
+    if (CARDS_LOADED.has(cards)) return
+    let on = true
+    const start = () => void cards.ready().then(() => { CARDS_LOADED.add(cards); if (on) setLoaded(true) })
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(start, { timeout: 2000 }) : undefined
+    const timer = idle === undefined ? setTimeout(start, 0) : undefined
+    return () => { on = false; if (idle !== undefined) cancelIdleCallback(idle); clearTimeout(timer) }
+  }, [cards])
+  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format, loaded ? cards.byName : undefined), [index, decks, cards, loaded])
 }
+/** Card services whose list has loaded. */
+const CARDS_LOADED = new WeakSet<object>()
 
 /** Re-renders when deck data changes; returns all matches (a new array per change), opponents named by archetype. */
 export function useMatches() {
