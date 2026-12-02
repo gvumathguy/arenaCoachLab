@@ -2,7 +2,8 @@ import { AnimatedNumber } from '../../components/AnimatedNumber'
 import type { MatchResult } from '../../core/models'
 import { matchCount, record, winRate } from '../../core/stats'
 
-export function StatTiles({ matches }: { matches: MatchResult[] }) {
+/** `scope`: what the games are ("all formats", or the Formats filter's pick). */
+export function StatTiles({ matches, scope = 'all formats' }: { matches: MatchResult[]; scope?: string }) {
   const r = record(matches)
   const rate = winRate(matches) ?? 0
   return (
@@ -10,7 +11,7 @@ export function StatTiles({ matches }: { matches: MatchResult[] }) {
       <div className="tile">
         <dt>Matches tracked</dt>
         <dd className="tile__num num" data-testid="stat-matches"><AnimatedNumber value={matchCount(r)} /></dd>
-        <dd className="tile__note" data-testid="stat-games">{matches.length} {matches.length === 1 ? 'game' : 'games'} · all formats</dd>
+        <dd className="tile__note" data-testid="stat-games">{matches.length} {matches.length === 1 ? 'game' : 'games'} · {scope}</dd>
       </div>
       <div className="tile">
         <dt>Record</dt>

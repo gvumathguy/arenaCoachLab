@@ -9,7 +9,7 @@ import type { MatchResult } from '../../core/models'
 import { formatPercent } from '../../core/stats'
 
 /** One tile per Analysis tab, each with the number that tab leads with. */
-export function YourGames({ games }: { games: MatchResult[] }) {
+export function YourGames({ games, carry = '' }: { games: MatchResult[]; carry?: string }) {
   const s = summary(games)
   const m = matchups(games)
   const h = hands(games)
@@ -26,7 +26,7 @@ export function YourGames({ games }: { games: MatchResult[] }) {
     <ul className="yg" aria-label="Your games">
       {tiles.map((t) => (
         <li key={t.tab}>
-          <Link to={`/app/analysis/${t.tab}`} className="yg__tile card-link"><CardArrow />
+          <Link to={`/app/analysis/${t.tab}${carry}`} className="yg__tile card-link"><CardArrow />
             <span className="yg__lbl">{t.lbl}</span>
             <span className="yg__val">{t.val}</span>
             <span className="yg__sub">{t.sub}</span>
