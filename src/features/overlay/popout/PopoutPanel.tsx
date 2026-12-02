@@ -19,8 +19,6 @@ import { useHostWindow, useLiveDraft } from './PopoutProvider'
 import { Chevron, PopAnnouncer, PopColours, PopCurve, PopHeader, PopHero, PopLane, PopLive, PopRow, PopTracker, YoursLine, type LiveKind } from './PopParts'
 
 type View = 'pack' | 'picks' | 'all'
-/** No read for this long: the Live dot turns to Paused (a throttled tab). */
-const PAUSED_AFTER_MS = 5000
 const CHIP_MS = 6000
 const ANNOUNCE_DELAY_MS = 400
 
@@ -37,17 +35,10 @@ export function PopoutPanel() {
   const [view, setView] = useState<View>('pack')
   const [fresh, setFresh] = useState<string | null>(null)
   const [spoken, setSpoken] = useState('')
-  const [now, setNow] = useState(() => Date.now())
   const picksBtn = useRef<HTMLButtonElement>(null)
   const allBtn = useRef<HTMLButtonElement>(null)
   const backBtn = useRef<HTMLButtonElement>(null)
   const returnTo = useRef<'picks' | 'all' | null>(null)
-
-  // The Paused check, once a second on the pop-up's own timer.
-  useEffect(() => {
-    const t = host.setInterval(() => setNow(Date.now()), 1000)
-    return () => host.clearInterval(t)
-  }, [host])
 
   const pair = s && !s.complete && s.pack.length ? `${s.packNumber}-${s.pickNumber}` : null
   const locked = !!s && !s.sealed && !s.complete && !entitled && !FREE.overlayPicks.includes(s.pickNumber) && s.pack.length > 0
@@ -65,7 +56,8 @@ export function PopoutPanel() {
     }
     if (prev === undefined || pair === prev) return
     setFresh(pair)
-    setView('pack')
+    // The Pack view lists cards that are gone now; Your picks stays open (it is still true).
+    setView((v) => (v === 'all' ? 'pack' : v))
     const t = host.setTimeout(() => setFresh((f) => (f === pair ? null : f)), CHIP_MS)
     return () => host.clearTimeout(t)
   }, [pair, host])
@@ -115,8 +107,8 @@ export function PopoutPanel() {
     window.focus()
   }
 
-  const readRecently = live.lastReadAt != null && now - live.lastReadAt < PAUSED_AFTER_MS
-  const liveKind: LiveKind = s?.complete ? 'done' : live.status === 'watching' && readRecently ? 'live' : 'paused'
+  // 'auto': Live or Paused by how recently the log was read, checked in PopLive's own timer.
+  const liveKind: LiveKind = s?.complete ? 'done' : live.status === 'watching' ? 'auto' : 'paused'
   const where = !s ? 'Draft' : s.sealed ? 'Sealed pool' : s.complete ? 'Draft complete' : `Pack ${s.packNumber} · pick ${s.pickNumber}`
 
   let body: React.ReactNode

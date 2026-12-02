@@ -1,5 +1,6 @@
 /** Small pieces of the draft pop-up. Plain CSS motion only: nothing here imports Motion (see popout.css). */
-import { forwardRef } from 'react'
+import { forwardRef, useEffect, useState } from 'react'
+import { useHostWindow, useLiveDraft } from './PopoutProvider'
 import type { ManaColor } from '../../../core/models'
 import { curveCounts, fitLabel, type Fit, type Ranked } from '../../../core/draft/draftPicks'
 import type { DraftModel } from '../useDraftModel'
@@ -78,8 +79,13 @@ export function PopRow({ card, rank, model, right, className = '', enterStep }: 
   )
 }
 
-export type LiveKind = 'live' | 'done' | 'paused'
+/** 'auto' = watching: Live while reads keep coming, Paused after 5s without one. */
+export type LiveKind = 'live' | 'done' | 'paused' | 'auto'
+/** No read for this long: the Live dot turns to Paused (a throttled tab). */
+export const PAUSED_AFTER_MS = 5000
+
 export function PopLive({ kind }: { kind: LiveKind }) {
+  if (kind === 'auto') return <PopLiveAuto />
   const label = kind === 'live' ? 'Live' : kind === 'done' ? 'Done' : 'Paused'
   return (
     <span className={`pop-live pop-live--${kind}`} title={kind === 'live' ? 'Reads the log every second' : undefined}>
@@ -87,6 +93,19 @@ export function PopLive({ kind }: { kind: LiveKind }) {
       {label}
     </span>
   )
+}
+
+/** The once-a-second Paused check lives here, so only the dot re-renders, on the pop-up's own timer. */
+function PopLiveAuto() {
+  const live = useLiveDraft()
+  const host = useHostWindow()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = host.setInterval(() => setNow(Date.now()), 1000)
+    return () => host.clearInterval(t)
+  }, [host])
+  const recent = live.lastReadAt != null && now - live.lastReadAt < PAUSED_AFTER_MS
+  return <PopLive kind={recent ? 'live' : 'paused'} />
 }
 
 export function PopHeader({ where, fresh, live }: { where: string; fresh: boolean; live: LiveKind }) {

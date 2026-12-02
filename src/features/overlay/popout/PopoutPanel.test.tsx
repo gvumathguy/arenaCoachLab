@@ -91,6 +91,21 @@ describe('draft pop-up states', () => {
     await waitFor(() => expect(svc.draftMarks.get(`${EVENT}#1`)?.packSize).toBe(15))
   })
 
+  it('a new pick leaves Your picks open but closes the Pack view (its cards are gone)', async () => {
+    const user = userEvent.setup()
+    const first = packLine([2, 3, 5, 6], 1, 2, [1])
+    const svc = popServices([first])
+    renderWithDraft(svc, <PopoutPanel />)
+    await user.click(await screen.findByRole('button', { name: /Your picks/ }))
+    await act(async () => { svc.logs.useFiles([{ name: 'Player.log', text: [first, packLine([8, 4, 6], 1, 3, [1, 5])].join('\n') + '\n' }]) })
+    expect(await screen.findByRole('button', { name: /Pack 1 · pick 3/ }, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByText('Your picks')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Pack 1 · pick 3/ }))
+    await user.click(screen.getByRole('button', { name: /All 3/ }))
+    await act(async () => { svc.logs.useFiles([{ name: 'Player.log', text: [first, packLine([8, 4, 6], 1, 3, [1, 5]), packLine([4, 6], 1, 4, [1, 5, 8])].join('\n') + '\n' }]) })
+    expect(await screen.findByRole('region', { name: /Best overall/ }, { timeout: 3000 })).toBeInTheDocument()
+  })
+
   it('opens the Pack view from All, and Escape returns focus to it', async () => {
     const user = userEvent.setup()
     renderWithDraft(popServices([packLine([2, 3, 5, 6], 1, 2, [1])]), <PopoutPanel />)
