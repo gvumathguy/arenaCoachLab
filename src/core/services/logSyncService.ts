@@ -10,7 +10,10 @@ import type { SyncPhase, SyncService } from './syncService'
 import type { ReplayStore } from './replayStore'
 
 /** Why the last Sync didn't save anything. */
-export type SyncProblem = 'no-source' | 'needs-permission' | 'no-detailed-logs' | 'empty' | 'failed'
+export type SyncProblem = 'no-source' | 'needs-permission' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed'
+
+/** Problems with reading the folder itself: over as soon as a read gets through. */
+const READ_PROBLEMS: readonly (SyncProblem | null)[] = ['needs-permission', 'stuck', 'no-log', 'failed']
 
 /** Arena's Detailed Logs setting as the newest log shows it. */
 export type DetailedLogs = 'on' | 'off' | null
@@ -99,9 +102,12 @@ export class LogSyncService implements SyncService {
 
   private start(quiet: boolean) {
     if (this.inFlight) return this.inFlight
-    this.inFlight = this.run(quiet).finally(() => {
-      this.inFlight = null
-    })
+    this.inFlight = this.run(quiet)
+      // Errors are shown, never thrown: a Sync that broke while parsing or saving ends as "failed", not stuck on its last step.
+      .catch((e) => this.fail('failed', e instanceof Error ? e.message : String(e), quiet))
+      .finally(() => {
+        this.inFlight = null
+      })
     return this.inFlight
   }
 
@@ -153,9 +159,17 @@ export class LogSyncService implements SyncService {
 
   private async run(quiet: boolean): Promise<{ added: number }> {
     const read = await this.step('reading', quiet, () => this.source.read({ quiet }))
-    if (read.kind === 'unchanged') return { added: 0 }
+    if (read.kind === 'unchanged') {
+      // The folder answered: whatever stopped the last read is over.
+      if (READ_PROBLEMS.includes(this.problem)) {
+        this.problem = null
+        this.listeners.notify()
+      }
+      return { added: 0 }
+    }
     if (read.kind === 'no-source') return this.fail('no-source', '', quiet)
     if (read.kind === 'needs-permission') return this.fail('needs-permission', '', quiet)
+    if (read.kind === 'stuck' || read.kind === 'no-log') return this.fail(read.kind, '', quiet)
     if (read.kind === 'failed') return this.fail('failed', read.message, quiet)
 
     const parsed = await this.step('parsing', quiet, async () => {

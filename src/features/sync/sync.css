@@ -83,5 +83,7 @@
 .autosync__switch:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 6px; }
 .autosync__state { font-variant-numeric: tabular-nums; }
 .autosync__link { color: var(--petrol-text); }
+.autosync__warn { flex-basis: 100%; max-width: 46ch; color: var(--warn); font-weight: 600; }
+.sync-problem__safe { font-size: 14px; }
 @media (max-width: 560px) { .autosync__switch { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .autosync__track, .autosync__knob { transition: none; } }
