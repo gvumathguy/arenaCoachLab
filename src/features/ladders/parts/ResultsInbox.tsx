@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nowMs } from '../../../core/clock'
-import { logAgainstLadder, type FoundMatch } from '../../../core/ladders/ladderLog'
+import { fitsLadder, logAgainstLadder, type FoundMatch } from '../../../core/ladders/ladderLog'
 import { ladderEntriesLine } from '../../../core/ladders/matchNote'
 import { entered, involves, resultBy } from '../../../core/ladders/rules'
 import type { Ladder, LadderMatch } from '../../../core/models'
@@ -9,7 +9,6 @@ import { YOU_ID } from '../../../core/services/ladderService'
 import { EnterResultSheet } from './EnterResultSheet'
 import { useLadderStatus } from './ladderStatus'
 import { logReport, logResultLine, matchLine, safe, useLog, useNames, when } from './memberShared'
-import { useRunsLadder } from './useRunsLadder'
 
 /**
  * What needs you on this ladder (the live ladder page's three lists):
@@ -28,9 +27,11 @@ export function ResultsInbox({ ladder }: { ladder: Ladder }) {
   const { run } = useLadderStatus()
   const log = useLog()
   const nameOf = useNames(ladder)
-  const runs = useRunsLadder(ladder)
-  const now = nowMs()
+  // To the minute: the lists below only change when the ladder or your log does.
+  const now = Math.floor(nowMs() / 60_000) * 60_000
   const [entering, setEntering] = useState<LadderMatch | null>(null)
+  // Which of two same-named players a found match was against (by Arena match id).
+  const [picks, setPicks] = useState<Record<string, string>>({})
 
   // Arena matches this page already added for you (once each), the ones
   // that couldn't be, and the results already confirmed or taken back.
@@ -41,48 +42,65 @@ export function ResultsInbox({ ladder }: { ladder: Ladder }) {
   // A taken-back result is added again on the next pass.
   const [, setPass] = useState(0)
 
+  // Results are for approved players: someone still waiting has nothing to decide.
+  const playing = ladder.players.some((p) => p.id === YOU_ID && p.status === 'active')
   const { found } = useMemo(() => logAgainstLadder(ladder, log, now, YOU_ID, nameOf), [ladder, log, now, nameOf])
-  const toConfirm = ladder.matches.filter((m) => m.status === 'pending' && m.opponentId === YOU_ID)
-  const myDisputes = ladder.matches.filter((m) => m.status === 'disputed' && involves(m, YOU_ID))
+  const toConfirm = playing ? ladder.matches.filter((m) => m.status === 'pending' && m.opponentId === YOU_ID) : []
+  const myDisputes = playing ? ladder.matches.filter((m) => m.status === 'disputed' && involves(m, YOU_ID)) : []
 
+  // Runs after every render on purpose (no dependency list): each step is
+  // made once-only by the refs above, which also survive StrictMode's second
+  // run of the effect, so a repaint or a second pass never repeats a write.
   useEffect(() => {
-    // Both logs agree: confirmed without a tap.
+    if (!playing) return
+    // Both logs agree (who won and the score): confirmed without a tap.
     for (const m of ladder.matches) {
       if (m.status !== 'pending' || m.opponentId !== YOU_ID || !m.arenaMatchId || confirmed.current.has(m.id)) continue
-      const mine = log.byId.get(m.arenaMatchId)?.won
-      if (mine == null || mine !== (m.winnerId === YOU_ID)) continue
+      const mine = log.byId.get(m.arenaMatchId)
+      if (!mine || mine.won === null || mine.won !== (m.winnerId === YOU_ID) || mine.score !== m.score) continue
       confirmed.current.add(m.id)
       void ladders.confirm(ladder.id, m.id, true).catch(() => {})
     }
-    // Added while the match was still being played, or your finished log shows
-    // it differently: taken back, to be added again right. For the one who
-    // added it and those who run the ladder; a result a mod corrected stands.
+    // A result you added while the match was still being played, or that your
+    // finished log now shows differently: taken back and added again right.
+    // Only your own reports (never the other player's, whoever runs the
+    // ladder), never one a mod corrected, and only while the right result can
+    // go straight back on: the ladder takes results and the log match fits.
     for (const m of ladder.matches) {
       const id = m.arenaMatchId
-      if (!id || !involves(m, YOU_ID) || corrected.current.has(m.id) || m.editedBy) continue
-      if (m.reporterId !== YOU_ID && !runs) continue
+      if (!id || m.reporterId !== YOU_ID || corrected.current.has(m.id) || m.editedBy) continue
       const mine = log.byId.get(id)
       if (!mine || mine.won === null) continue
       if ((m.winnerId === YOU_ID) === mine.won && m.score === mine.score) continue
+      if (!fitsLadder(ladder, mine, now)) continue
       corrected.current.add(m.id)
-      void ladders.deleteMatch(ladder.id, m.id).then(() => {
-        reported.current.delete(id)
+      const again = logReport(mine, m.opponentId)
+      // Marked before the delete: its repaint must not add the match a second time.
+      reported.current.add(id)
+      void ladders.deleteMatch(ladder.id, m.id).then(async () => {
+        try {
+          await ladders.reportMatch(ladder.id, again)
+        } catch {
+          // Refused after all: it stays under "Found in your Arena log" to add by hand.
+          setFailed((s) => new Set(s).add(id))
+        }
         setPass((n) => n + 1)
       }, () => {})
     }
     // Direct Challenges against ladder players add themselves; any that fail
-    // stay listed below with an Add result button.
+    // stay listed below with an Add result button. One that two players could
+    // own is never added by itself.
     for (const f of found) {
       const id = f.match.matchId
-      if (reported.current.has(id)) continue
+      if (f.candidates || reported.current.has(id)) continue
       reported.current.add(id)
       void ladders.reportMatch(ladder.id, logReport(f.match, f.opponent.id)).catch(() => setFailed((s) => new Set(s).add(id)))
     }
   })
 
-  const foundShown = found.filter((f) => failed.has(f.match.matchId))
-  const addFound = (f: FoundMatch) =>
-    void run(() => ladders.reportMatch(ladder.id, logReport(f.match, f.opponent.id)), `Result added. It closes as soon as ${nameOf(f.opponent.id)}’s log confirms it.`)
+  const foundShown = found.filter((f) => f.candidates || failed.has(f.match.matchId))
+  const addFound = (f: FoundMatch, opponentId: string) =>
+    void run(() => ladders.reportMatch(ladder.id, logReport(f.match, opponentId)), `Result added. It closes as soon as ${nameOf(opponentId)}’s log confirms it.`)
 
   const enter = (m: LadderMatch, result: { winnerId: string; score: string }) => {
     setEntering(null)
@@ -101,14 +119,27 @@ export function ResultsInbox({ ladder }: { ladder: Ladder }) {
           <ul className="lmatches" aria-labelledby={ids.found}>
             {foundShown.map((f) => {
               const deck = decks.getDeck(f.match.deckId)?.name
+              const picked = f.candidates ? f.candidates.find((p) => p.id === picks[f.match.matchId]) : f.opponent
               return (
-                <li key={f.match.matchId} className="lmatch ladder-item">
+                <li key={`${f.match.matchId}|${f.opponent.id}`} className="lmatch ladder-item">
                   <div className="ladder-item__text">
-                    <span>{logResultLine(f.match, nameOf(f.opponent.id))}</span>
+                    <span>{logResultLine(f.match, f.candidates ? safe(f.match.opponent) : nameOf(f.opponent.id))}</span>
                     <span className="ladder-item__sub">{[f.match.formatLabel, deck ? safe(deck, 60) : null, f.match.playedAt !== null ? when(f.match.playedAt) : null].filter(Boolean).join(' · ')}</span>
+                    {f.candidates && (
+                      <>
+                        <span className="ladder-item__sub">{f.candidates.length === 2 ? 'Two' : 'Several'} players on this ladder go by this Arena name. Pick the one you played.</span>
+                        <label className="field ladder-item__pick">
+                          <span>Which opponent?</span>
+                          <select value={picks[f.match.matchId] ?? ''} onChange={(e) => setPicks((p) => ({ ...p, [f.match.matchId]: e.target.value }))}>
+                            <option value="">Choose a player</option>
+                            {f.candidates.map((p) => <option key={p.id} value={p.id}>{nameOf(p.id)}</option>)}
+                          </select>
+                        </label>
+                      </>
+                    )}
                   </div>
                   <div className="ladder-item__actions">
-                    <button type="button" className="chip chip--sm connect__primary" onClick={() => addFound(f)}>Add result</button>
+                    <button type="button" className="chip chip--sm connect__primary" disabled={!picked} onClick={() => picked && addFound(f, picked.id)}>Add result</button>
                   </div>
                 </li>
               )

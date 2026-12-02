@@ -15,6 +15,8 @@ export interface LogMatch {
   matchId: string
   /** The opponent's in-game name as the log has it (tag dropped). */
   opponent: string
+  /** The same name with its "#12345" tag, when the log carries one. */
+  opponentFull: string
   /** Its games, in order. */
   games: MatchResult[]
   /** When its last game was played (ms); null when the log has no time. */
@@ -71,7 +73,8 @@ export function ladderFormatTakes(wanted: string, m: Pick<LogMatch, 'format' | '
 function toLogMatch(matchId: string, unsorted: MatchResult[]): LogMatch | null {
   const games = [...unsorted].sort((a, b) => (a.gameNo ?? 0) - (b.gameNo ?? 0) || Date.parse(a.playedAt) - Date.parse(b.playedAt))
   const first = games[0]
-  const opponent = (first.opponentName ?? '').split('#')[0].trim()
+  const opponentFull = (first.opponentName ?? '').trim()
+  const opponent = opponentFull.split('#')[0].trim()
   if (!opponent) return null
   const wins = games.filter((g) => g.won && !g.draw).length
   const losses = games.filter((g) => !g.won && !g.draw).length
@@ -93,7 +96,7 @@ function toLogMatch(matchId: string, unsorted: MatchResult[]): LogMatch | null {
   const times = games.map((g) => Date.parse(g.playedAt)).filter(Number.isFinite)
   const format = first.format ?? null
   return {
-    matchId, opponent, games, playedAt: times.length ? Math.max(...times) : null, wins, losses, won, bestOf3, score,
+    matchId, opponent, opponentFull, games, playedAt: times.length ? Math.max(...times) : null, wins, losses, won, bestOf3, score,
     direct: isDirectGame(first), format, formatLabel: exactFormat(first) ?? format ?? 'another format', deckId: first.deckId,
   }
 }
@@ -198,18 +201,33 @@ export function logMatchNote(l: LadderSettings, m: LogMatch, now: number, oppone
 /** A log match against a ladder player that can be added. */
 export interface FoundMatch {
   match: LogMatch
+  /** Who it was against (the first candidate when the log can't say which). */
   opponent: LadderEntry
+  /**
+   * Set when several active players go by the log's Arena name (the tag
+   * dropped: Ben#111 and Ben#222) and the log doesn't say which: the player
+   * picks, and it is never added by itself.
+   */
+  candidates?: LadderEntry[]
 }
 /** A log match against a ladder player that wasn't added, and why. */
 export interface NotAddedMatch extends FoundMatch {
   note: LadderMatchNote
 }
 
+/** Log match `m` can be added to `l` now: a finished Direct Challenge that fits, while the ladder takes results. */
+export const fitsLadder = (l: LadderSettings, m: LogMatch, now: number) => takesMatches(l, now) && m.direct && logMatchProblem(l, m, now) === null
+
+const fullKey = (name: string) => name.trim().toLowerCase()
+
 /**
  * Your log against one ladder (the live ladder page): Direct Challenges
  * against its active players that aren't on it yet and can be added (`found`,
  * only while the ladder takes results), and the matches that can't, with why
- * (`notAdded`). Both empty unless `me` is an active player.
+ * (`notAdded`). Both empty unless `me` is an active player. Each log match
+ * appears once: players are matched on the full name with its tag where the
+ * log has one, else on the name alone, and a match two players could own
+ * carries them as `candidates`.
  */
 export function logAgainstLadder(
   l: LadderSettings & { players: readonly LadderEntry[]; matches: readonly LadderMatch[] },
@@ -223,14 +241,26 @@ export function logAgainstLadder(
   if (!l.players.some((p) => p.id === me && p.status === 'active')) return { found, notAdded }
   const reported = new Set(l.matches.map((m) => m.arenaMatchId).filter((id): id is string => !!id))
   const since = Date.parse(l.startsAt)
-  const takes = takesMatches(l, now)
-  for (const opponent of l.players) {
-    if (opponent.status !== 'active' || opponent.id === me) continue
-    for (const match of narrow(log.against(opponent.arenaName ?? opponent.name), { since, directOnly: false })) {
+  const byName = new Map<string, LadderEntry[]>()
+  for (const p of l.players) {
+    if (p.status !== 'active' || p.id === me) continue
+    const key = arenaKey(p.arenaName ?? p.name)
+    const list = byName.get(key)
+    if (list) list.push(p)
+    else byName.set(key, [p])
+  }
+  for (const [key, players] of byName) {
+    for (const match of narrow(log.against(key), { since, directOnly: false })) {
       if (reported.has(match.matchId)) continue
-      if (takes && match.direct && logMatchProblem(l, match, now) === null) found.push({ match, opponent })
-      const note = logMatchNote(l, match, now, nameOf(opponent.id))
-      if (note) notAdded.push({ match, opponent, note })
+      let who = players
+      if (who.length > 1) {
+        const exact = who.filter((p) => fullKey(p.name) === fullKey(match.opponentFull))
+        if (exact.length === 1) who = exact
+      }
+      const base: FoundMatch = who.length > 1 ? { match, opponent: who[0], candidates: who } : { match, opponent: who[0] }
+      if (fitsLadder(l, match, now)) found.push(base)
+      const note = logMatchNote(l, match, now, who.length > 1 ? match.opponent : nameOf(who[0].id))
+      if (note) notAdded.push({ ...base, note })
     }
   }
   return { found, notAdded }

@@ -1,11 +1,15 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DAY_MS, NOW_MS } from '../../core/clock'
 import type { LadderEntry, LadderMatch, LadderRecord, MatchResult } from '../../core/models'
-import { createFakeServices } from '../../core/services/appServices'
+import { createFakeServices, ServicesProvider } from '../../core/services/appServices'
 import { InMemoryLadderService, YOU_ID, type LadderServiceOptions } from '../../core/services/ladderService'
+import { AppRoutes } from '../../routes'
 import { renderApp } from '../../test/renderApp'
+import { safe, when, whenZone } from './parts/memberShared'
 
 // The player side of a ladder: join and leave, adding results (by hand and
 // from the Arena log), confirming, disputes and a mod's corrections.
@@ -423,5 +427,125 @@ describe('the matches list says why each match counts', () => {
     open(ladder({ players: [you(), rook, dirty], matches: [match({ id: 'g1', reporterId: 'gone', opponentId: 'ivy', winnerId: 'ivy', status: 'confirmed' })] }))
     const row = await screen.findByRole('button', { name: /Ivystone#2040 beat Former player/ })
     expect(row).toHaveTextContent('Not counted: Former player left the ladder')
+  })
+})
+
+describe('review fixes: the automatic steps are guarded', () => {
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+  it('a paused ladder: a result your log disagrees with is not taken back (it could not be added again)', async () => {
+    const early = match({ id: 'r1', reporterId: YOU_ID, opponentId: 'rook', winnerId: YOU_ID, score: '2-0', status: 'confirmed', arenaMatchId: 'am-p' })
+    const { stored } = open(ladder({ status: 'paused', matches: [early] }), { games: bo3('am-p', [true, false, false]) })
+    await screen.findByRole('heading', { name: 'Matches' })
+    await settle()
+    expect(stored().matches.map((m) => m.id)).toEqual(['r1'])
+  })
+  it('a paused ladder adds nothing from the log; a locked one still does; an ended one does nothing', async () => {
+    const paused = open(ladder({ status: 'paused' }), { games: bo3('am-a', [true, true]) })
+    await screen.findByRole('heading', { name: 'Matches' })
+    await settle()
+    expect(paused.stored().matches).toHaveLength(0)
+    paused.unmount()
+    const locked = open(ladder({ locked: true }), { games: bo3('am-b', [true, true]) })
+    await waitFor(() => expect(locked.stored().matches).toHaveLength(1))
+    locked.unmount()
+    const theirs = match({ id: 'p1', arenaMatchId: 'am-c', winnerId: 'rook', score: '2-0' })
+    const ended = open(ladder({ status: 'ended', matches: [theirs] }), { games: [...bo3('am-c', [false, false]), ...bo3('am-d', [true, true])] })
+    await screen.findByRole('heading', { name: 'Matches' })
+    await settle()
+    expect(ended.stored().matches).toHaveLength(1)
+    expect(ended.stored().matches[0].status).toBe('pending')
+  })
+  it('only a result you added yourself is taken back: a mod’s log never deletes the other player’s report', async () => {
+    const theirs = match({ id: 'r2', reporterId: 'rook', opponentId: YOU_ID, winnerId: 'rook', score: '2-0', status: 'confirmed', arenaMatchId: 'am-m' })
+    const { stored } = open(ladder({ ownerId: YOU_ID, ownerName: YOU, matches: [theirs] }), { games: bo3('am-m', [true, true]) })
+    await screen.findByRole('heading', { name: 'Matches' })
+    await settle()
+    expect(stored().matches.map((m) => m.id)).toEqual(['r2'])
+  })
+  it('both logs must agree on the score too before a result confirms itself', async () => {
+    const theirs = match({ id: 'p1', arenaMatchId: 'am-s', winnerId: 'rook', score: '2-0' })
+    const { stored } = open(ladder({ matches: [theirs] }), { games: bo3('am-s', [false, true, false]) })
+    expect(await screen.findByRole('list', { name: 'Confirm your results' })).toBeInTheDocument()
+    await settle()
+    expect(stored().matches[0].status).toBe('pending')
+  })
+  it('nothing is added twice under StrictMode or on repaints', async () => {
+    const services = createFakeServices({ stepMs: 0, delayMs: 0 })
+    const svc = new InMemoryLadderService([ladder()], { confirmDelayMs: 0 })
+    services.ladders = svc
+    services.decks.addMatches(bo3('am-x', [true, true]))
+    const report = vi.spyOn(svc, 'reportMatch')
+    render(
+      <StrictMode>
+        <ServicesProvider services={services}>
+          <MemoryRouter initialEntries={['/app/ladders/cup']}><AppRoutes /></MemoryRouter>
+        </ServicesProvider>
+      </StrictMode>,
+    )
+    await waitFor(() => expect(svc.get('cup')!.matches).toHaveLength(1))
+    act(() => services.decks.addMatches([game({ id: 'noise', opponentName: 'Nobody#1' })]))
+    await settle()
+    expect(svc.get('cup')!.matches).toHaveLength(1)
+    expect(report).toHaveBeenCalledTimes(1)
+  })
+  it('a match won on a concession at 1–1 is added as 2–1, for either side', async () => {
+    const won = open(ladder(), { games: bo3('am-w', [true, false], { matchOutcome: 'win' }) })
+    await waitFor(() => expect(won.stored().matches[0]).toMatchObject({ winnerId: YOU_ID, score: '2-1' }))
+    won.unmount()
+    const lost = open(ladder(), { games: bo3('am-l', [true, false], { matchOutcome: 'loss' }) })
+    await waitFor(() => expect(lost.stored().matches[0]).toMatchObject({ winnerId: 'rook', score: '2-1' }))
+  })
+})
+
+describe('review fixes: two ladder players on one Arena name', () => {
+  const ben1: LadderEntry = { ...rook, id: 'ben1', name: 'Ben#111', arenaName: 'Ben' }
+  const ben2: LadderEntry = { ...rook, id: 'ben2', name: 'Ben#222', arenaName: 'Ben' }
+  it('the log’s full name with its tag picks the right one', async () => {
+    const { stored } = open(ladder({ players: [you(), ben1, ben2] }), { games: bo3('am-t', [true, true], { opponentName: 'Ben#222' }) })
+    await waitFor(() => expect(stored().matches).toHaveLength(1))
+    expect(stored().matches[0].opponentId).toBe('ben2')
+  })
+  it('when the log can’t say which, it is not added by itself: you pick the opponent', async () => {
+    const { stored } = open(ladder({ players: [you(), ben1, ben2] }), { games: bo3('am-u', [true, true], { opponentName: 'Ben' }) })
+    const found = await screen.findByRole('list', { name: 'Found in your Arena log' })
+    expect(within(found).getAllByRole('listitem')).toHaveLength(1)
+    expect(found).toHaveTextContent('Won 2–0 vs Ben')
+    expect(found).toHaveTextContent('Two players on this ladder go by this Arena name.')
+    expect(stored().matches).toHaveLength(0)
+    expect(within(found).getByRole('button', { name: 'Add result' })).toBeDisabled()
+    await userEvent.selectOptions(within(found).getByLabelText('Which opponent?'), 'ben2')
+    await userEvent.click(within(found).getByRole('button', { name: 'Add result' }))
+    await waitFor(() => expect(stored().matches).toHaveLength(1))
+    expect(stored().matches[0]).toMatchObject({ opponentId: 'ben2', arenaMatchId: 'am-u' })
+  })
+})
+
+describe('review fixes: smaller things', () => {
+  it('someone still waiting for approval sees nothing to confirm or sort out, and nothing confirms itself', async () => {
+    const theirs = match({ id: 'p1', arenaMatchId: 'am-n', winnerId: 'rook', score: '2-0' })
+    const dispute = match({ id: 'd1', reporterId: YOU_ID, opponentId: 'rook', winnerId: YOU_ID, score: '2-0', status: 'disputed', claimWinnerId: 'rook', claimScore: '2-1' })
+    const { stored } = open(ladder({ access: 'approve', players: [you({ status: 'pending' }), rook, ivy], matches: [theirs, dispute] }), { games: bo3('am-n', [false, false]) })
+    await screen.findByRole('heading', { name: 'Matches' })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.queryByRole('list', { name: 'Confirm your results' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Results to sort out' })).not.toBeInTheDocument()
+    expect(stored().matches[0].status).toBe('pending')
+  })
+  it('Enter your result starts with no winner picked, and Save waits for one', async () => {
+    open(ladder({ matches: [match({ id: 'p1' })] }))
+    await userEvent.click(within(await screen.findByRole('list', { name: 'Confirm your results' })).getByRole('button', { name: 'Different result' }))
+    const dlg = screen.getByRole('dialog', { name: 'Enter your result' })
+    expect(within(dlg).getByRole('radio', { name: YOU })).not.toBeChecked()
+    expect(within(dlg).getByRole('radio', { name: 'Rookwater#4411' })).not.toBeChecked()
+    expect(within(dlg).getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.click(within(dlg).getByRole('radio', { name: YOU }))
+    expect(within(dlg).getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+  it('names lose text-direction overrides before they show', () => {
+    expect(safe('Ro‮ok⁦wa⁩ter')).toBe('Rookwater')
+  })
+  it('the season start in the late-join warning names its time zone', () => {
+    expect(whenZone(NOW_MS)).not.toBe(when(NOW_MS))
+    expect(whenZone(NOW_MS).startsWith(when(NOW_MS))).toBe(true)
   })
 })

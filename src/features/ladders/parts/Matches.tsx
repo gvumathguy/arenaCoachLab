@@ -31,7 +31,8 @@ export function Matches({ ladder }: { ladder: Ladder }) {
   const log = useLog()
   const nameOf = useNames(ladder)
   const runs = useRunsLadder(ladder)
-  const now = nowMs()
+  // To the minute, so the lists are worked out again only when something changes.
+  const now = Math.floor(nowMs() / 60_000) * 60_000
   const [openId, setOpenId] = useState<string | null>(null)
   const [editing, setEditing] = useState<LadderMatch | null>(null)
   const [skipped, setSkipped] = useState<NotAddedMatch | null>(null)
@@ -99,7 +100,7 @@ export function Matches({ ladder }: { ladder: Ladder }) {
           <h3 className="ladder-admin__h ladder-skipped__h" id={`skipped-${ladder.id}`}>From your Arena log, not added</h3>
           <ul className="lmatches" aria-labelledby={`skipped-${ladder.id}`}>
             {notAdded.slice(0, NOT_ADDED_SHOWN).map((s) => (
-              <li key={s.match.matchId} className="ladder-row ladder-row--skipped">
+              <li key={`${s.match.matchId}|${s.opponent.id}`} className="ladder-row ladder-row--skipped">
                 <button type="button" className="ladder-row__main" title={noteHover(s.note)} onClick={() => setSkipped(s)}>
                   <NoteMark look="out" />
                   <span className="ladder-row__text">
@@ -125,7 +126,8 @@ export function Matches({ ladder }: { ladder: Ladder }) {
 
 /** "You beat Rookwater", from your side of a log match. */
 const skippedLine = (s: NotAddedMatch, nameOf: (id: string) => string) => {
-  const opp = nameOf(s.opponent.id)
+  // Two players on one Arena name: the log's own name, since it can't say which.
+  const opp = s.candidates ? safe(s.match.opponent) : nameOf(s.opponent.id)
   return s.match.won === null ? `vs ${opp}` : s.match.won ? `You beat ${opp}` : `${opp} beat you`
 }
 

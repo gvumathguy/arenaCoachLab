@@ -34,7 +34,8 @@ function Form({ ladder, match: m, mode, onClose, onSave, onRemove }: { ladder: L
   const nameOf = useNames(ladder)
   const player = mode === 'player'
   const start = player ? resultBy(m, YOU_ID) : { winnerId: m.winnerId, score: m.score }
-  const [winner, setWinner] = useState(start?.winnerId ?? (player ? YOU_ID : m.winnerId))
+  // A player with no entry yet picks the winner themselves: nothing is chosen for them.
+  const [winner, setWinner] = useState(start?.winnerId ?? '')
   const [score, setScore] = useState(ladder.bestOf === 3 ? (start?.score === '2-0' ? '2-0' : '2-1') : '1-0')
   const changed = player || winner !== m.winnerId || score !== m.score
   return (
@@ -49,7 +50,7 @@ function Form({ ladder, match: m, mode, onClose, onSave, onRemove }: { ladder: L
       <div className="sheet__actions">
         {!player && onRemove && <button type="button" className="chip chip--sm settings__yes grow" onClick={() => onRemove(m)}>Remove match</button>}
         <button type="button" className="chip chip--sm" onClick={onClose}>Cancel</button>
-        <button type="button" className="chip chip--sm connect__primary" disabled={!changed && m.status === 'confirmed'} onClick={() => onSave(m, { winnerId: winner, score })}>Save</button>
+        <button type="button" className="chip chip--sm connect__primary" disabled={!winner || (!changed && m.status === 'confirmed')} onClick={() => onSave(m, { winnerId: winner, score })}>Save</button>
       </div>
     </>
   )

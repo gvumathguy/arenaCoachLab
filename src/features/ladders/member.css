@@ -31,6 +31,8 @@
 .ladder-item { grid-template-columns: minmax(0, 1fr); }
 .ladder-item__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
 .ladder-item__sub { font-size: 14px; color: var(--ink-muted); }
+.ladder-item__pick { margin-top: var(--space-2); max-width: 320px; }
+.ladder-item__pick select { min-width: 0; max-width: 100%; }
 .ladder-item__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; min-width: 0; }
 /* A long name wraps inside its button instead of pushing it out of the card. */
 .ladder-item__actions .chip { max-width: 100%; min-width: 0; padding-block: 6px; text-align: left; overflow-wrap: anywhere; }

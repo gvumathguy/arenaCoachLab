@@ -7,7 +7,7 @@ import { currentRank } from '../../../core/ranks'
 import { useServices } from '../../../core/services/appServices'
 import { YOU_ID } from '../../../core/services/ladderService'
 import { useLadderStatus } from './ladderStatus'
-import { safe, when } from './memberShared'
+import { safe, whenZone } from './memberShared'
 
 /**
  * Your place on the ladder (the live app's Join button): join an open ladder
@@ -51,7 +51,7 @@ export function JoinLeave({ ladder }: { ladder: Ladder }) {
   const days = daysLateAt(ladder, now)
   const perDay = clampLatePct(ladder.latePenaltyPct)
   const wager = ladder.scoring === 'wager'
-  const started = when(playStarts(ladder))
+  const started = whenZone(playStarts(ladder))
 
   const join = () => {
     setAsking(null)
