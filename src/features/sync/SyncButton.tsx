@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useServices, useSyncPhase, useSyncState } from '../../core/services/appServices'
 import type { SyncPhase } from '../../core/services/syncService'
 import { ALLOW_EVERY_VISIT_TIP } from '../../core/syncProblems'
-import { AutoSyncToggle, SyncStanding } from '../sync/AutoSyncToggle'
-import '../sync/sync.css'
+import { AutoSyncToggle, SyncStanding } from './AutoSyncToggle'
+import './sync.css'
 
 const STEPS: { phase: SyncPhase; label: string }[] = [
   { phase: 'reading', label: 'Reading Player.log' },
@@ -79,7 +79,12 @@ export function SyncButton({ compact = false }: { compact?: boolean } = {}) {
           )}
         </AnimatePresence>
       </p>}
-      {allowTip && <p className="sync__tip">{ALLOW_EVERY_VISIT_TIP}</p>}
+      {allowTip && (
+        <p className="sync__tip">
+          <span>{ALLOW_EVERY_VISIT_TIP}</span>
+          <button type="button" className="sync__tip-x" aria-label="Close tip" onClick={() => sync.dismissAllowTip?.()}>×</button>
+        </p>
+      )}
       {compact ? <SyncStanding /> : <AutoSyncToggle />}
     </div>
   )

@@ -23,6 +23,8 @@ export interface SyncService {
   syncedFrom?: import('./logSyncService').SyncedFrom | null
   /** Real Sync only: the one-time "Allow on every visit" tip is due. */
   allowTip?: boolean
+  /** Real Sync only: the player closed that tip. */
+  dismissAllowTip?(): void
   /** Real Sync only: sync dropped or uploaded files. */
   syncFiles?(files: File[] | import('./logSource').LogText[]): Promise<{ added: number }>
   subscribe(fn: () => void): () => void

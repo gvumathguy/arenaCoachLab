@@ -44,6 +44,17 @@ export interface SyncedFrom {
 const FROM_KEY = 'acl-synced-from'
 const ALLOW_TIP_KEY = 'acl-hint-allow-every-visit'
 
+const optionalText = (v: unknown): v is string | undefined => v === undefined || typeof v === 'string'
+/** A saved `SyncedFrom`, or null when what is stored isn't one (an older build, edited storage). */
+function savedFrom(v: unknown): SyncedFrom | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const f = v as Record<string, unknown>
+  if (typeof f.at !== 'string' || Number.isNaN(Date.parse(f.at))) return null
+  if (typeof f.logs !== 'number' || !Number.isFinite(f.logs)) return null
+  if (!optionalText(f.tag) || !optionalText(f.id)) return null
+  return { at: f.at, logs: f.logs, ...(f.tag === undefined ? {} : { tag: f.tag }), ...(f.id === undefined ? {} : { id: f.id }) }
+}
+
 /** Lets the page paint while a big log is parsed. */
 const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0))
 
@@ -102,8 +113,7 @@ export class LogSyncService implements SyncService {
       this.lastSyncedAt = localStorage.getItem('acl-last-sync')
       const d = localStorage.getItem('acl-detailed-logs')
       this.detailedLogs = d === 'on' || d === 'off' ? d : null
-      const from = JSON.parse(localStorage.getItem(FROM_KEY) ?? 'null') as SyncedFrom | null
-      this.syncedFrom = from && typeof from.at === 'string' ? from : null
+      this.syncedFrom = savedFrom(JSON.parse(localStorage.getItem(FROM_KEY) ?? 'null'))
     } catch {
       /* none */
     }
@@ -207,6 +217,12 @@ export class LogSyncService implements SyncService {
     this.problemDetail = detail
     this.set('idle')
     return { added: 0 }
+  }
+
+  dismissAllowTip() {
+    if (!this.allowTip) return
+    this.allowTip = false
+    this.listeners.notify()
   }
 
   /** The one-time "Allow on every visit" tip is due: the browser just asked, and it hasn't been shown in this browser. */

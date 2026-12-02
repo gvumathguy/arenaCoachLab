@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { CONFIG, STAYS_IN_BROWSER } from '../../core/config'
 import { sanitize } from '../../core/coachQuota'
 import { AUTO_SYNC_PLACE } from '../../core/firstSync'
 import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
@@ -21,12 +22,10 @@ export const TUTORIAL_STEPS = 6
 export const TUTORIAL_AUTO_SYNC_ON = `Auto-sync is now on. New games arrive when a match ends, while this tab is open. You can turn it off or change the folder in ${AUTO_SYNC_PLACE}.`
 
 function Title({ title, sub }: { title: string; sub: string }) {
-  const h = useRef<HTMLHeadingElement>(null)
-  // A new step starts at its title (keyboard and screen readers follow Next).
-  useEffect(() => h.current?.focus({ preventScroll: true }), [])
+  // The title can take focus: a new step starts there (see TutorialPage).
   return (
     <header className="tutorial__title">
-      <h1 ref={h} tabIndex={-1}>{title}</h1>
+      <h1 tabIndex={-1}>{title}</h1>
       <p className="muted">{sub}</p>
     </header>
   )
@@ -42,11 +41,11 @@ function WelcomeStep() {
       <Title title="Welcome to Arena Coach" sub="Arena Coach turns your Arena games into stats and tips for your decks. Setup takes about a minute." />
       <div className="tutorial__card tutorial__card--warn">
         <h2>Syncing works on a PC or Mac only</h2>
-        <p>Arena saves the game log Arena Coach reads only on Windows and Mac computers. Games played on a phone or tablet can’t be synced, because those devices don’t keep the log. You can still open your stats on any device once you’ve synced from a computer.</p>
+        <p>Arena saves the game log Arena Coach reads only on Windows and Mac computers. Games played on a phone or tablet can’t be synced, because those devices don’t keep the log. {CONFIG.accountSync ? 'You can still open your stats on any device once you’ve synced from a computer.' : STAYS_IN_BROWSER}</p>
       </div>
       <div className="tutorial__card">
         <h2>Free, with optional plans</h2>
-        <p>Syncing, your dashboard, your decks and every match are free. Plans add deeper analysis, the draft overlay on every pick, more Coach questions, no ads and exports of your data.</p>
+        <p>{CONFIG.accountSync ? 'Every stat, chart and tip is free. Plans add no ads, an AI coach that knows your games, and exports of your data.' : 'Arena Coach is free to use. In this test version plans, ads and the Coach are stand-ins: nothing is charged.'}</p>
       </div>
     </>
   )
@@ -103,20 +102,29 @@ function SyncStep({ onConnected }: { onConnected: () => void }) {
   const [note, setNote] = useState('')
   const mac = detectOs() === 'mac'
   const canFolder = logs.canPickFolder()
-  const moveOn = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(moveOn.current), [])
+  // The result stays on screen; Continue moves on once the log is connected.
+  const [ok, setOk] = useState(false)
+  // A Connect or an upload can outlast this step (the player pressed Next): then it has nowhere to report.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   async function run(work: () => Promise<{ ok: boolean; text: string }>) {
     if (busy) return
     setBusy(true)
     setNote('')
+    setOk(false)
     try {
       const r = await work()
+      if (!mounted.current) return
       setNote(r.text)
-      // Connected: on to what the player will see (a moment to read the result first).
-      if (r.ok) moveOn.current = setTimeout(onConnected, 1500)
+      setOk(r.ok)
     } finally {
-      setBusy(false)
+      if (mounted.current) setBusy(false)
     }
   }
 
@@ -155,7 +163,7 @@ function SyncStep({ onConnected }: { onConnected: () => void }) {
   let body: ReactNode
   if (mobile) {
     sub = 'Arena’s game log is on the computer where you play.'
-    body = <Points><li>Open Arena Coach on that computer, sign in with this account and connect the log there. Your stats then show up here too.</li></Points>
+    body = <Points><li>{CONFIG.accountSync ? 'Open Arena Coach on that computer, sign in with this account and connect the log there. Your stats then show up here too.' : STAYS_IN_BROWSER}</li></Points>
   } else if (canFolder && !mac) {
     sub = 'Connect the MTGA folder once. After that, new games sync by themselves when a match ends.'
     body = <><FolderGuide os="windows" picker={false} />{connectButton('Connect the MTGA folder')}</>
@@ -203,6 +211,7 @@ function SyncStep({ onConnected }: { onConnected: () => void }) {
         </p>
       )}
       <p className="tutorial__note" role="status" data-testid="tutorial-connect-note">{note}</p>
+      {ok && <button type="button" className="btn btn--primary tutorial__wide" onClick={onConnected}>Continue</button>}
       <p className="muted tutorial__small">Your log is read in this browser and never uploaded.</p>
     </>
   )
@@ -236,7 +245,7 @@ function TrackStep() {
       </ul>
       <div className="tutorial__card">
         <h2>Better data, better advice</h2>
-        <p>Arena Coach learns from your games. Suggestions, stats and Coach answers are only as good as the data behind them, so the more you play and sync, the sharper they get. Early numbers from a handful of games can swing a lot.</p>
+        <p>Arena Coach learns from your games. {CONFIG.accountSync ? 'Suggestions, stats and Coach answers' : 'Suggestions and stats'} are only as good as the data behind them, so the more you play and sync, the sharper they get. Early numbers from a handful of games can swing a lot.</p>
       </div>
     </>
   )
@@ -269,7 +278,7 @@ function SuggestionsStep() {
 
 // ---------------------------------------------------------------- 6
 
-function StartStep({ onFinish }: { onFinish: () => void }) {
+function StartStep({ onFinish, done }: { onFinish: () => void; done: string }) {
   const mobile = useIsMobile()
   const ready = useLogSource() === 'folder'
   return (
@@ -277,14 +286,14 @@ function StartStep({ onFinish }: { onFinish: () => void }) {
       <Title
         title="You’re ready"
         sub={mobile
-          ? 'Connect Arena’s game log on the computer where you play, then check back here.'
+          ? (CONFIG.accountSync ? 'Connect Arena’s game log on the computer where you play, then check back here.' : STAYS_IN_BROWSER)
           : ready
             ? 'Play a game in Arena. It shows up on your dashboard when the match ends.'
             : 'Play a game, then press Sync on the dashboard to connect or upload Arena’s game log.'}
       />
       {/* Where each setup step stands, live. */}
       {!mobile && <FirstSyncChecklist showTitle={false} />}
-      <button type="button" className="btn btn--primary tutorial__wide" onClick={onFinish}>Go to my dashboard</button>
+      <button type="button" className="btn btn--primary tutorial__wide" onClick={onFinish}>{done}</button>
       <p className="muted tutorial__small">You can replay this from Settings › Show setup tutorial.</p>
     </>
   )
@@ -302,19 +311,32 @@ export function TutorialPage() {
   const unseen = useSettings().showTutorial
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
+  // Opened by itself over a page: Skip and the last step go back there.
+  const from = (useLocation().state as { from?: unknown } | null)?.from
+  const back = typeof from === 'string' && from.startsWith('/app') && !from.startsWith('/app/tutorial') ? from : '/app'
+  const body = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+  const go = (i: number) => {
+    moved.current = true
+    setStep(i)
+  }
+  // A new step starts at its title (keyboard and screen readers follow Next); the page itself opens without moving focus.
+  useEffect(() => {
+    if (moved.current) body.current?.querySelector('h1')?.focus({ preventScroll: true })
+  }, [step])
   // Shown: it doesn't open by itself again in this browser.
   useEffect(() => {
     if (unseen) settings.set({ showTutorial: false })
   }, [unseen, settings])
   const last = step === TUTORIAL_STEPS - 1
-  const finish = () => navigate('/app')
+  const finish = () => navigate(back)
   const steps = [
     <WelcomeStep key={0} />,
     <DetailedLogsStep key={1} />,
-    <SyncStep key={2} onConnected={() => setStep((s) => (s === 2 ? 3 : s))} />,
+    <SyncStep key={2} onConnected={() => go(3)} />,
     <TrackStep key={3} />,
     <SuggestionsStep key={4} />,
-    <StartStep key={5} onFinish={finish} />,
+    <StartStep key={5} onFinish={finish} done={back === '/app' ? 'Go to my dashboard' : 'Done'} />,
   ]
   return (
     <section className="container tutorial" aria-label="Setup tutorial">
@@ -322,18 +344,18 @@ export function TutorialPage() {
         <p className="tutorial__count">Welcome · {step + 1} of {TUTORIAL_STEPS}</p>
         {!last && <button type="button" className="connect__link" onClick={finish}>Skip</button>}
       </div>
-      <div className="tutorial__step" key={step}>{steps[step]}</div>
+      <div className="tutorial__step" key={step} ref={body}>{steps[step]}</div>
       <nav className="tutorial__nav" aria-label="Tutorial steps">
         <span className="tutorial__side">
-          {step > 0 && <button type="button" className="chip chip--sm" onClick={() => setStep(step - 1)}>Back</button>}
+          {step > 0 && <button type="button" className="chip chip--sm" onClick={() => go(step - 1)}>Back</button>}
         </span>
         <span className="tutorial__dots">
           {Array.from({ length: TUTORIAL_STEPS }, (_, i) => (
-            <button key={i} type="button" className="tutorial__dot" aria-label={`Step ${i + 1} of ${TUTORIAL_STEPS}`} aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}><i /></button>
+            <button key={i} type="button" className="tutorial__dot" aria-label={`Step ${i + 1} of ${TUTORIAL_STEPS}`} aria-current={i === step ? 'step' : undefined} onClick={() => go(i)}><i /></button>
           ))}
         </span>
         <span className="tutorial__side tutorial__side--end">
-          {!last && <button type="button" className="btn btn--primary" onClick={() => setStep(step + 1)}>Next</button>}
+          {!last && <button type="button" className="btn btn--primary" onClick={() => go(step + 1)}>Next</button>}
         </span>
       </nav>
     </section>

@@ -14,7 +14,7 @@ import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './de
 import { RecentMatches } from './RecentMatches'
 import { FullList, SideboardPlans, Suggestions } from './DeckViews'
 import { WinRing } from './WinRing'
-import { HeaderSync } from '../dashboard/SyncButton'
+import { HeaderSync } from '../sync/SyncButton'
 import { DeckChanges, ExportDeckSheet } from './DeckSheets'
 import { useState } from 'react'
 import '../../components/button.css'

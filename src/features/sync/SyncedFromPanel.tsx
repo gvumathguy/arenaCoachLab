@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sanitize } from '../../core/coachQuota'
+import { CONFIG, STAYS_IN_BROWSER } from '../../core/config'
 import { useDataSource, useDecks, useServices, useSyncState, useUser } from '../../core/services/appServices'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { agoText } from './AutoSyncToggle'
@@ -35,15 +36,16 @@ export function SyncedFromPanel() {
       {!from && (
         <p className="muted">
           {mobile
-            ? 'Sync on the PC or Mac where you play; the Arena account it reads shows up here.'
+            ? (CONFIG.accountSync ? 'Sync on the PC or Mac where you play; the Arena account it reads shows up here.' : STAYS_IN_BROWSER)
             : 'After your first sync you’ll see the Arena tag and Wizards account ID found in the log, so you know exactly whose games were saved.'}
         </p>
       )}
       <dl className="synced-from__rows">
         {from && (
           <>
-            <div><dt>Arena tag</dt><dd>{from.tag ? sanitize(from.tag, 80) : 'Unknown (no login in this log)'}</dd></div>
-            <div><dt>Wizards account ID</dt><dd className="synced-from__id">{from.id ? sanitize(from.id, 80) : '—'}</dd></div>
+            {/* Whose account it is belongs with the player's own games, never beside the demo's. */}
+            {mine && <div><dt>Arena tag</dt><dd>{from.tag ? sanitize(from.tag, 80) : 'Unknown (no login in this log)'}</dd></div>}
+            {mine && <div><dt>Wizards account ID</dt><dd className="synced-from__id">{from.id ? sanitize(from.id, 80) : '—'}</dd></div>}
             <div><dt>Captured on</dt><dd>This browser · {agoText(from.at, Math.max(now, Date.parse(from.at)))} · {count(from.logs, 'log file')}</dd></div>
             {mine && (
               <div>

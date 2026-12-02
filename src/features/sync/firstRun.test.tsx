@@ -75,7 +75,7 @@ describe('first-run tutorial', () => {
     expect(screen.getByText(/this opens the Mana section for that deck/)).toBeInTheDocument()
   })
 
-  it('step 3 connects the folder there and reports what the first sync found, then moves on', async () => {
+  it('step 3 connects the folder there and reports what the first sync found', async () => {
     const logs = new TestFolder({ connected: false })
     const services = syncServices(logs)
     services.settings.set({ autoSync: false })
@@ -88,7 +88,6 @@ describe('first-run tutorial', () => {
     expect(note).toHaveTextContent('Auto-sync is now on.')
     expect(screen.getByText('Connected: MTGA Logs')).toBeInTheDocument()
     expect(services.settings.get().autoSync).toBe(true)
-    expect(await screen.findByRole('heading', { level: 1, name: 'What you’ll see' }, { timeout: 4000 })).toBeInTheDocument()
   })
 
   it('step 3 says so when no folder was chosen, and when the folder has no log yet', async () => {
@@ -282,9 +281,9 @@ describe('Sync in every section header', () => {
   it('a sync problem found on another page is explained there, with its fixes', async () => {
     renderApp('/app/settings', syncServices(new TestFolder({ state: 'stuck' })))
     await userEvent.click(within(await screen.findByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Chrome isn’t answering about your log folder')
-    expect(within(alert).getByRole('button', { name: 'Pick the folder again' })).toBeInTheDocument()
+    const note = await screen.findByTestId('shell-sync-note')
+    expect(note).toHaveTextContent('Chrome isn’t answering about your log folder')
+    expect(within(note).getByRole('button', { name: 'Pick the folder again' })).toBeInTheDocument()
   })
 })
 

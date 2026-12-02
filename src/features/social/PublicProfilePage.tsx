@@ -20,14 +20,14 @@ export function PublicProfilePage() {
   if (!p) {
     return (
       <section className="container fmt">
-        <PageHeader title="Not shared" sub="Arena Coach profile" sync={false} />
+        <PageHeader title="Not shared" sub="Arena Coach profile" />
         <p className="muted">This profile isn’t shared, or the link was replaced.</p>
       </section>
     )
   }
   return (
     <section className="container fmt">
-      <PageHeader sync={false} title={p.displayName} sub={<>Arena Coach profile · updated {new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</>} tint="petrol" />
+      <PageHeader title={p.displayName} sub={<>Arena Coach profile · updated {new Date(p.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</>} tint="petrol" />
       {p.record && (
         <div className="profile__stats">
           <div className="panel-card"><p className="muted">Win rate</p><p className="profile__big num">{formatPercent(p.record.winRate)}</p></div>

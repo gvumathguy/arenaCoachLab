@@ -1,4 +1,5 @@
 import { sanitize } from './coachQuota'
+import { CONFIG, STAYS_IN_BROWSER } from './config'
 import { LOG_PATHS } from './services/logSource'
 
 /**
@@ -42,6 +43,8 @@ export interface SetupFacts {
   games?: number
   /** Why the last sync couldn't read the log. */
   syncError?: string
+  /** Synced games follow the account to other devices (default: `CONFIG.accountSync`). */
+  accountSync?: boolean
 }
 
 /** Where auto-sync and the folder are changed. */
@@ -82,7 +85,9 @@ export function firstSyncSteps(f: SetupFacts): SetupItem[] {
       title: 'Open Arena Coach on your computer',
       state: 'failed',
       detail: 'Arena keeps its game log only on a Windows PC or a Mac, so phones and tablets can’t sync.',
-      fix: 'On the computer where you play Arena, go to arenacoach.io in Google Chrome and sign in with this account. Your games then show up here too.',
+      fix: (f.accountSync ?? CONFIG.accountSync)
+        ? 'On the computer where you play Arena, go to arenacoach.io in Google Chrome and sign in with this account. Your games then show up here too.'
+        : STAYS_IN_BROWSER,
     })
   } else if (!folderSupported) {
     items.push({

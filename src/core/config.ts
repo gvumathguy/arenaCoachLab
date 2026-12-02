@@ -8,4 +8,14 @@ export const CONFIG = {
    * connect it once more: the reconnect banner says why.
    */
   siteMoved: false,
+  /**
+   * Synced games are saved to the player's account and show on every device
+   * (needs the backend). While false they stay in the browser that synced
+   * them, and the copy that promises otherwise (other devices, signing in to
+   * see them, plans and Coach as real things) is replaced by an honest line.
+   */
+  accountSync: false,
 }
+
+/** Said wherever the live app promises stats on other devices, while `CONFIG.accountSync` is off. */
+export const STAYS_IN_BROWSER = 'In this test version your stats stay in this browser; sync on the computer where you play.'

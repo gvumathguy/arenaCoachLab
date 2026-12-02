@@ -2,7 +2,8 @@ import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
-import { useDecks, useServices, useSettings } from './core/services/appServices'
+import { useEffect } from 'react'
+import { useDataSource, useDecks, useServices, useSettings } from './core/services/appServices'
 import { visibleDecks } from './core/stats'
 import { NoDecks } from './features/decks/NoDecks'
 import { CoachPage } from './features/coach/CoachPage'
@@ -103,9 +104,17 @@ export function AppRoutes() {
   const location = useLocation()
   const dir = useFlowDirection(depthOf(location.pathname))
   // First visit in this browser: the setup tutorial opens by itself, once (it marks itself shown).
-  // Never over a shared public profile: that visitor isn't setting anything up.
-  const firstRun = useSettings().showTutorial && location.pathname !== '/app/tutorial' && !location.pathname.startsWith('/app/u/')
-  if (firstRun) return <AppShell><Navigate to="/app/tutorial" replace /></AppShell>
+  // Only over the dashboard: a link to a match, a deck, a ladder or a shared profile opens what it names.
+  // Never for a player whose games are already in (they set up before the tutorial existed): the flag is just cleared.
+  const { settings, decks } = useServices()
+  const unseen = useSettings().showTutorial
+  const returning = useDataSource() === 'player' && decks.allMatches().length > 0
+  useEffect(() => {
+    if (unseen && returning) settings.set({ showTutorial: false })
+  }, [unseen, returning, settings])
+  if (unseen && !returning && location.pathname === '/app') {
+    return <AppShell><Navigate to="/app/tutorial" replace state={{ from: `${location.pathname}${location.search}` }} /></AppShell>
+  }
 
   return (
     <AppShell>

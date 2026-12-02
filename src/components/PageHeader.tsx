@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { HeaderSync } from '../features/dashboard/SyncButton'
+import { useContext, type CSSProperties, type ReactNode } from 'react'
+import { HeaderSlot } from './HeaderSlot'
 import './pageHeader.css'
 
 /** Preset washes for pages whose character is a mood rather than colors from the data. */
@@ -27,14 +27,16 @@ export function PageHeader({ title, sub, lede, nav, wash, tint, art, backdrop, a
   art?: ReactNode
   /** A full-width piece behind the whole header (the dashboard's field of games, a format's ribbons). */
   backdrop?: ReactNode
-  /** What sits at the right. Without it, the header carries Sync (as every section's header does in the live app). */
+  /** What sits at the right. Without it, the header carries what the app shell put in `HeaderSlot`: Sync, as every section's header does in the live app. */
   actions?: ReactNode
-  /** False on pages that aren't the player's own (a shared public profile): no Sync. */
+  /** False: nothing from the shell at the right (no Sync). */
   sync?: boolean
   children?: ReactNode
   className?: string
 }) {
   const bg = wash ?? (tint ? TINT[tint] : undefined)
+  const slot = useContext(HeaderSlot)
+  const right = actions ?? (sync ? slot : null)
   return (
     <header className={`phead ${bg ? 'has-wash' : ''} ${className ?? ''}`} style={bg ? ({ ['--phead-wash' as string]: bg } as CSSProperties) : undefined}>
       <span className="phead__wash" aria-hidden="true" />
@@ -47,7 +49,7 @@ export function PageHeader({ title, sub, lede, nav, wash, tint, art, backdrop, a
         {lede && <p className="phead__lede">{lede}</p>}
         {children}
       </div>
-      {(actions || sync) && <div className="phead__actions">{actions ?? <HeaderSync />}</div>}
+      {right && <div className="phead__actions">{right}</div>}
     </header>
   )
 }
