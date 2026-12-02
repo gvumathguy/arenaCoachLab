@@ -74,3 +74,6 @@ export function monthSpan(matches: readonly { playedAt: string }[]): string {
   const b = fmt.format(new Date(Math.max(...ts)))
   return a === b ? a : `${a} to ${b}`
 }
+
+/** Cards in a deck's main list (a Brawl deck's commander counts). */
+export const deckSize = (d: Pick<Deck, 'cards'>) => d.cards.reduce((n, c) => n + c.count, 0)

@@ -1,5 +1,6 @@
 import { DAY_MS, nowMs } from '../clock'
 import type { Bo, Deck, Format, MatchResult } from '../models'
+import { gameFormat } from '../stats'
 
 export interface GameFilter {
   bo: 'all' | Bo
@@ -12,7 +13,8 @@ export const DEFAULT_FILTER: GameFilter = { bo: 'all', period: 'all', deckId: 'a
 
 const BOS: readonly GameFilter['bo'][] = ['all', 'Bo1', 'Bo3']
 const PERIODS: readonly GameFilter['period'][] = ['all', '90d', '30d', '7d']
-const FORMATS: readonly GameFilter['format'][] = ['all', 'Standard', 'Historic', 'Pioneer', 'Limited', 'Brawl']
+/** Every format a game can be filed under, in menu order (the filter bar lists the same). */
+export const FILTER_FORMATS: readonly GameFilter['format'][] = ['all', 'Standard', 'Historic', 'Pioneer', 'Timeless', 'Other', 'Limited', 'Brawl']
 
 /** Reads a filter from a query string (?bo=&period=&deck=&format=); unknown values fall back to the default. */
 export function filterFromQuery(q: URLSearchParams): GameFilter {
@@ -24,7 +26,7 @@ export function filterFromQuery(q: URLSearchParams): GameFilter {
     bo: pick('bo', BOS, DEFAULT_FILTER.bo),
     period: pick('period', PERIODS, DEFAULT_FILTER.period),
     deckId: q.get('deck') || DEFAULT_FILTER.deckId,
-    format: pick('format', FORMATS, DEFAULT_FILTER.format),
+    format: pick('format', FILTER_FORMATS, DEFAULT_FILTER.format),
   }
 }
 
@@ -42,10 +44,12 @@ const DAYS: Record<GameFilter['period'], number> = { all: Infinity, '90d': 90, '
 
 export function applyFilter(games: readonly MatchResult[], f: GameFilter, decks: readonly Deck[]): MatchResult[] {
   const cutoff = nowMs() - DAYS[f.period] * DAY_MS
-  const formatOf = new Map(decks.map((d) => [d.id, d.format]))
+  // The format a game was played in (its own, else its deck's), as the format pages count it.
+  const byId = new Map(decks.map((d) => [d.id, d]))
+  const deckOf = (id: string) => byId.get(id)
   return games.filter((m) =>
     (f.bo === 'all' || (m.bo ?? 'Bo1') === f.bo) &&
     (f.deckId === 'all' || m.deckId === f.deckId) &&
-    (f.format === 'all' || formatOf.get(m.deckId) === f.format) &&
+    (f.format === 'all' || gameFormat(m, deckOf) === f.format) &&
     Date.parse(m.playedAt) >= cutoff)
 }

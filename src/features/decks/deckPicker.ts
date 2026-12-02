@@ -3,7 +3,7 @@ import type { Deck, Format } from '../../core/models'
 export type FormatFilter = Format | 'All'
 
 /** Formats the deck picker offers, in order. Brawl decks live in the Brawl section. */
-export const PICKER_FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer', 'Limited']
+export const PICKER_FORMATS: Format[] = ['Standard', 'Historic', 'Pioneer', 'Timeless', 'Other', 'Limited']
 
 const isPickerFormat = (f: string | null): f is Format => PICKER_FORMATS.includes(f as Format)
 

@@ -1,6 +1,6 @@
 import { cardType } from '../cards/cardInfo'
 import { gameId } from '../log/toLab'
-import { classifyEvent } from '../log/eventFormat'
+import { brawlVariantOf, classifyEvent } from '../log/eventFormat'
 import { MANA_ORDER, type CardEntry, type Deck, type Format, type ManaColor, type MatchResult } from '../models'
 import type { CardService } from '../services/cardService'
 import { readZip } from './zip'
@@ -85,7 +85,10 @@ function formatOf(label?: string, event?: string): Format | undefined {
   if (l.includes('brawl')) return 'Brawl'
   if (l.includes('pioneer') || l.includes('explorer')) return 'Pioneer'
   if (l.includes('standard')) return 'Standard'
-  if (/historic|timeless|alchemy/.test(l)) return 'Historic'
+  if (l.includes('timeless')) return 'Timeless'
+  // Alchemy and the old app's `Other constructed` share the Other page, as they did there.
+  if (/alchemy|other/.test(l)) return 'Other'
+  if (l.includes('historic')) return 'Historic'
   if (l && l !== 'unknown') return undefined
   // No label: only an event id that names its format says it (not `Play`, `Ladder` or `DirectGame`).
   return event && /draft|sealed|cube|jumpstart|brawl|explorer|pioneer|historic|timeless|alchemy|standard/i.test(event) ? classifyEvent(event).format : undefined
@@ -187,6 +190,8 @@ export function fromOldAppExport(t: OldAppTables, cards: CardService): { decks: 
         postBoard: n > 1 || undefined,
         deckId,
         ...(format ? { format } : {}),
+        // Brawl: the old app's label names the variant (`Historic Brawl`); it also kept the commander's name.
+        ...(format === 'Brawl' ? { brawlVariant: brawlVariantOf(str(r.event), { deckFormat: str(r.format), deckSize: decks.get(deckId)?.cards.reduce((k, c) => k + c.count, 0) }), ...(str(r.commander) ? { commander: str(r.commander) } : {}) } : {}),
         playedAt: str(r.ended_at) ?? str(r.started_at) ?? new Date(0).toISOString(),
         // The old app's `won`: true won, false lost, empty unknown (data_export.dart). Unknown is neither a
         // win nor a loss; the Lab has no "unknown", so it reads as a draw. A match is then a win or loss by its

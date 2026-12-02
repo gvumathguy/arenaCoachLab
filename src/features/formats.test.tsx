@@ -40,7 +40,7 @@ describe('Brawl', () => {
     renderApp('/app/brawl')
     for (const c of FIXTURE_COMMANDERS) {
       const r = record(FIXTURE_MATCHES.filter((m) => m.deckId === c.deckId))
-      const card = await screen.findByRole('link', { name: new RegExp(c.name) })
+      const card = within(await screen.findByRole('list', { name: 'Commanders' })).getByRole('link', { name: new RegExp(c.name) })
       expect(card).toHaveTextContent(`${r.wins}–${r.losses}`)
     }
   })
