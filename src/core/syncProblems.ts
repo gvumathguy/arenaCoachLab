@@ -48,16 +48,43 @@ export function syncProblemText(problem: FolderProblem, o: { folder?: string; ma
   }
 }
 
+type WarningFacts = { folderState: 'ok' | 'no-log' | 'stuck' | null; problem?: string | null; autoError?: string | null; folder?: string }
+
+/** Which standing warning applies, most pressing first; null when all is well. */
+function warningKind(f: WarningFacts): 'stuck' | 'no-log' | 'denied' | 'failed' | 'auto' | null {
+  if (f.folderState === 'stuck' || f.problem === 'stuck') return 'stuck'
+  if (f.folderState === 'no-log' || f.problem === 'no-log') return 'no-log'
+  if (f.problem === 'denied') return 'denied'
+  if (f.problem === 'failed') return 'failed'
+  return f.autoError ? 'auto' : null
+}
+
 /**
- * The one-line warning under Sync, beside the last-sync time: the connected
- * folder has no Player.log, Chrome stopped answering about it, or a sync
- * (automatic ones included) couldn't read the log. '' when all is well.
+ * The standing Sync warning in a sentence (the top bar's sync details, and
+ * what a screen reader hears): the connected folder has no Player.log, Chrome
+ * stopped answering about it, or a sync (automatic ones included) couldn't
+ * read the log. '' when all is well.
  */
-export function syncWarning(f: { folderState: 'ok' | 'no-log' | 'stuck' | null; problem?: string | null; autoError?: string | null; folder?: string }): string {
-  if (f.folderState === 'stuck' || f.problem === 'stuck') return `Chrome isn’t answering about ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Press Sync for the fixes.`
-  if (f.folderState === 'no-log' || f.problem === 'no-log') return `No Player.log in ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Open Arena so it writes one, or pick Arena’s log folder.`
-  if (f.problem === 'denied') return `Chrome has blocked ${f.folder ? quoted(f.folder, '') : 'your log folder'}. Press Sync and pick the folder again.`
-  if (f.problem === 'failed') return 'The last sync couldn’t read your log.'
-  if (f.autoError) return `Auto-sync failed: ${sanitize(f.autoError, 120)}`
-  return ''
+export function syncWarning(f: WarningFacts): string {
+  const name = f.folder ? quoted(f.folder, '') : 'your log folder'
+  switch (warningKind(f)) {
+    case 'stuck': return `Chrome isn’t answering about ${name}. Press Sync for the fixes.`
+    case 'no-log': return `No Player.log in ${name}. Open Arena so it writes one, or pick Arena’s log folder.`
+    case 'denied': return `Chrome has blocked ${name}. Press Sync and pick the folder again.`
+    case 'failed': return 'The last sync couldn’t read your log.'
+    case 'auto': return `Auto-sync failed: ${sanitize(f.autoError ?? '', 120)}`
+    default: return ''
+  }
+}
+
+/** The same warning in a few words, for the top bar beside the Sync button. '' when all is well. */
+export function syncWarningShort(f: WarningFacts): string {
+  switch (warningKind(f)) {
+    case 'stuck': return 'Log folder not answering'
+    case 'no-log': return 'No Player.log found'
+    case 'denied': return 'Log folder blocked'
+    case 'failed': return 'Last sync failed'
+    case 'auto': return 'Auto-sync failed'
+    default: return ''
+  }
 }

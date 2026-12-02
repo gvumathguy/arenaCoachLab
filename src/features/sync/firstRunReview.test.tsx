@@ -72,7 +72,7 @@ describe('a Sync problem on pages other than the dashboard', () => {
     const logs = new TestFolder()
     logs.failWith = { kind: 'needs-permission' }
     renderApp('/app/coach', syncServices(logs))
-    await userEvent.click(within(await screen.findByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
+    await userEvent.click(within(await screen.findByTestId('topbar-sync')).getByRole('button', { name: 'Sync' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Sync' })).toHaveAttribute('aria-busy', 'false'))
     expect(shellNote()).not.toBeInTheDocument()
   })
@@ -80,7 +80,7 @@ describe('a Sync problem on pages other than the dashboard', () => {
   it('nothing connected: no second connect panel above Settings', async () => {
     const services = syncServices(new InMemoryLogSource())
     renderApp('/app/settings', services)
-    await userEvent.click(within(await screen.findByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
+    await userEvent.click(within(await screen.findByTestId('topbar-sync')).getByRole('button', { name: 'Sync' }))
     await waitFor(() => expect(services.sync.problem).toBe('no-source'))
     expect(shellNote()).not.toBeInTheDocument()
     expect(screen.getAllByTestId('log-upload')).toHaveLength(1)
@@ -90,7 +90,7 @@ describe('a Sync problem on pages other than the dashboard', () => {
     const logs = new TestFolder({ state: 'stuck' })
     const services = syncServices(logs)
     const view = renderApp('/app/settings', services)
-    await userEvent.click(within(await screen.findByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
+    await userEvent.click(within(await screen.findByTestId('topbar-sync')).getByRole('button', { name: 'Sync' }))
     const note = await screen.findByTestId('shell-sync-note')
     expect(note).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -99,12 +99,12 @@ describe('a Sync problem on pages other than the dashboard', () => {
     // Still put away on the next page.
     view.unmount()
     renderApp('/app/coach', services)
-    await screen.findByTestId('header-sync')
+    await screen.findByTestId('topbar-sync')
     expect(shellNote()).not.toBeInTheDocument()
     // Another problem is news.
     logs.set('ok')
     logs.failWith = { kind: 'failed', message: 'locked' }
-    await userEvent.click(within(screen.getByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
+    await userEvent.click(within(screen.getByTestId('topbar-sync')).getByRole('button', { name: 'Sync' }))
     expect(await screen.findByTestId('shell-sync-note')).toHaveTextContent('Sync couldn’t read your log')
   })
 })
@@ -177,13 +177,14 @@ describe('layering: shared components know nothing of features', () => {
     expect(hits).toEqual([])
   })
 
-  it('a page header outside the app shell has no Sync; inside it, it has', async () => {
+  it('a page header has no Sync of its own; the app shell’s top bar has it', async () => {
     const services = createFakeServices({ stepMs: 0, delayMs: 0 })
     const alone = render(<ServicesProvider services={services}><PageHeader title="Alone" /></ServicesProvider>)
     expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument()
     alone.unmount()
     renderApp('/app/export')
-    expect(await screen.findByTestId('header-sync')).toBeInTheDocument()
+    expect(document.querySelector('.topbar')).toContainElement(await screen.findByTestId('topbar-sync'))
+    expect(document.querySelector('.phead')!.querySelector('[data-testid="topbar-sync"]')).toBeNull()
   })
 
   it('a shared public profile has no Sync', async () => {
