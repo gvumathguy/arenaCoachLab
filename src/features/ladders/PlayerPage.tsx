@@ -33,7 +33,6 @@ export function PlayerPage() {
             return (
               <li key={m.id} className="lmatch">
                 <div className="lmatch__top"><span className={`res res--${m.winner === p.id ? 'w' : 'l'}`}>{m.winner === p.id ? 'Win' : 'Loss'}</span><span>vs {name(opp)}</span><span className="muted">{DAY.format(new Date(m.playedAt))}</span></div>
-                {m.note && <p className="muted lmatch__saved">{m.note}</p>}
               </li>
             )
           })}

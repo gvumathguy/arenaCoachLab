@@ -110,7 +110,7 @@ export function BrandField() {
     <svg className="art-field" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
       {tiles.map((t, i) => t.fill
         ? <rect key={i} x={t.x} y={t.y} width={s} height={s} rx="4" fill={t.fill} fillOpacity={t.strong ? 0.9 : 0.45} />
-        : <rect key={i} x={t.x + 0.75} y={t.y + 0.75} width={s - 1.5} height={s - 1.5} rx="4" fill="none" stroke="var(--accent)" strokeOpacity="0.22" strokeWidth="1.2" />)}
+        : <rect key={i} x={t.x + 0.75} y={t.y + 0.75} width={s - 1.5} height={s - 1.5} rx="4" fill="none" stroke="var(--accent)" style={{ strokeOpacity: 'var(--field-edge, 0.22)' }} strokeWidth="1.2" />)}
     </svg>
   )
 }

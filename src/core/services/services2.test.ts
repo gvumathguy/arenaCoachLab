@@ -29,15 +29,11 @@ describe('deck repository extras', () => {
 })
 
 describe('ladders', () => {
-  it('keeps and resets notes', () => {
+  it('finds players', () => {
     const { ladders } = createFakeServices()
     const l = FIXTURE_LADDERS[0]
-    ladders.setNote(l.id, l.matches[0].id, 'Sided in two extra blockers.')
-    expect(ladders.get(l.id)!.matches[0].note).toBe('Sided in two extra blockers.')
     expect(ladders.player(l.id, `${l.id}-you`)!.you).toBe(true)
     expect(ladders.player(l.id, 'nope')).toBeUndefined()
-    ladders.reset()
-    expect(ladders.get(l.id)!.matches[0].note).toBeUndefined()
   })
 })
 

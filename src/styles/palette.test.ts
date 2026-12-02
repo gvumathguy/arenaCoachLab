@@ -48,8 +48,17 @@ describe('palette', () => {
       ['ink-muted', 'surface'], ['ink-muted', 'surface-2'],
       ['win', 'surface'], ['win', 'surface-2'], ['loss', 'surface'], ['loss', 'surface-2'],
       ['brass', 'surface-2'], ['petrol-text', 'surface'], ['on-brass', 'brass'],
+      // Text that sits straight on the page (headers, the Sync status and switch, links).
+      ['ink-muted', 'bg'], ['petrol-text', 'bg'], ['accent', 'bg'], ['brass', 'bg'], ['win', 'bg'], ['loss', 'bg'],
     ]
     for (const [fg, bg] of pairs) expect(ratio(hex(theme, fg), hex(theme, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('light cards stand off the page, and the mosaic squares and card edges are stronger than in the first light theme', () => {
+    expect(ratio(hex('light', 'surface'), hex('light', 'bg'))).toBeGreaterThanOrEqual(1.18)
+    const light = block('light')
+    expect(Number(light.match(/--card-edge: rgb\([^/]+\/ ([\d.]+)\)/)![1])).toBeGreaterThanOrEqual(0.2)
+    expect(Number(light.match(/--field-edge: ([\d.]+)/)![1])).toBeGreaterThanOrEqual(0.4)
   })
 
   it('dashboard text people read never uses the faint ink, and badge text follows the theme', () => {

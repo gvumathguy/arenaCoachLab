@@ -13,7 +13,6 @@ export interface LadderService {
   list(): Ladder[]
   get(id: string): Ladder | undefined
   player(ladderId: string, playerId: string): LadderPlayer | undefined
-  setNote(ladderId: string, matchId: string, note: string): void
   /** Starts a ladder with you in it. Returns its id. */
   create(name: string, season: string, you: { name: string; deckName: string }): string
   /** Adds a player by name (live: an invite link). */
@@ -39,14 +38,6 @@ export class InMemoryLadderService implements LadderService {
   list = () => this.ladders
   get = (id: string) => this.ladders.find((l) => l.id === id)
   player = (ladderId: string, playerId: string) => this.get(ladderId)?.players.find((p) => p.id === playerId)
-
-  setNote(ladderId: string, matchId: string, note: string) {
-    // New objects so useSyncExternalStore readers see the change.
-    this.ladders = this.ladders.map((l) => (l.id !== ladderId ? l : {
-      ...l, matches: l.matches.map((m) => (m.id === matchId ? { ...m, note: note.trim() || undefined } : m)),
-    }))
-    this.listeners.notify()
-  }
 
   private update(id: string, fn: (l: Ladder) => Ladder) {
     this.ladders = this.ladders.map((l) => (l.id === id ? fn(l) : l))

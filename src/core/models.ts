@@ -140,7 +140,6 @@ export interface LadderMatch {
   b: string
   winner: string
   playedAt: string
-  note?: string
 }
 
 export interface Ladder {

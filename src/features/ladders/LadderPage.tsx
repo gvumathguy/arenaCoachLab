@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { RungsArt } from '../../components/HeaderArt'
 import { Link, useParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
-import { useLadders, useServices } from '../../core/services/appServices'
+import { useLadders } from '../../core/services/appServices'
 import '../../components/chip.css'
 import '../analysis/analysis.css'
 import '../formats.css'
@@ -16,7 +15,6 @@ const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' 
 export function LadderPage() {
   const { ladderId = '' } = useParams()
   const ladder = useLadders().find((l) => l.id === ladderId)!
-  const { ladders } = useServices()
   const name = (id: string) => ladder.players.find((p) => p.id === id)?.name ?? id
   const standings = [...ladder.players].sort((a, b) => b.rating - a.rating)
   const yours = ladder.matches.filter((m) => ladder.players.some((p) => p.you && (p.id === m.a || p.id === m.b)))
@@ -50,23 +48,17 @@ export function LadderPage() {
       <div className="panel-card">
         <h2 className="panel-card__h">Your matches</h2>
         <ul className="lmatches">
-          {yours.map((m) => <MatchNote key={m.id} label={`${name(m.a)} vs ${name(m.b)}`} won={ladder.players.some((p) => p.you && p.id === m.winner)} when={DAY.format(new Date(m.playedAt))} note={m.note} onSave={(t) => ladders.setNote(ladder.id, m.id, t)} />)}
+          {yours.map((m) => <YourMatch key={m.id} label={`${name(m.a)} vs ${name(m.b)}`} won={ladder.players.some((p) => p.you && p.id === m.winner)} when={DAY.format(new Date(m.playedAt))} />)}
         </ul>
       </div>
     </section>
   )
 }
 
-function MatchNote({ label, won, when, note, onSave }: { label: string; won: boolean; when: string; note?: string; onSave: (t: string) => void }) {
-  const [text, setText] = useState(note ?? '')
+function YourMatch({ label, won, when }: { label: string; won: boolean; when: string }) {
   return (
     <li className="lmatch">
       <div className="lmatch__top"><span className={`res res--${won ? 'w' : 'l'}`}>{won ? 'Win' : 'Loss'}</span><span>{label}</span><span className="muted">{when}</span></div>
-      <form className="lmatch__note" onSubmit={(e) => { e.preventDefault(); onSave(text) }}>
-        <label className="visually-hidden" htmlFor={`n-${label}-${when}`}>Note</label>
-        <input id={`n-${label}-${when}`} aria-label="Note" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a note for this match" />
-        <button type="submit" className="chip chip--sm">Save note</button>
-      </form>
     </li>
   )
 }

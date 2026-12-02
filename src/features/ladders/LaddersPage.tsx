@@ -17,7 +17,7 @@ export function LaddersPage() {
     <section className="container fmt">
       <PageHeader
         title="Ladders"
-        lede="Private leagues with friends: standings, each player's record and notes on your matches."
+        lede="Private leagues with friends: standings and each player's record."
         art={<RungsArt />}
       >
         {/* Ready to play lives with the friends you'd play: here, not on the Dashboard. */}

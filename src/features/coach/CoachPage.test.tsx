@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeServices } from '../../core/services/appServices'
@@ -41,9 +41,24 @@ describe('CoachPage', () => {
     expect(screen.getByRole('log')).toHaveTextContent(suggestions[0].textContent!)
   })
 
-  it('without a deck, lets you pick one', async () => {
-    renderApp('/app/coach')
-    await userEvent.click(await screen.findByRole('button', { name: /tidal ward control/i }))
+  it('asks without a deck, then picks one from the Decks page’s searchable list (only decks shown in Decks)', async () => {
+    const services = createFakeServices({ stepMs: 0, delayMs: 0 })
+    const all = services.decks.listDecks()
+    const gone = all.find((d) => d.format !== 'Brawl')!
+    services.decks.importData?.({ decks: [{ ...gone, id: 'gone-deck', name: 'Gone Deck', source: 'arena', hidden: true, deletedInArena: true }], matches: [] })
+    renderApp('/app/coach', services)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'How many lands should I run?')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeGreaterThan(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Ask about a deck' }))
+    const list = await screen.findByRole('dialog', { name: 'Ask about a deck' })
+    expect(within(list).getByRole('searchbox', { name: 'Search decks' })).toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: /gone deck/i })).not.toBeInTheDocument()
+    await userEvent.click(within(list).getByRole('button', { name: /tidal ward control/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /tidal ward control/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /deck: tidal ward control/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'No deck' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
   })
 })

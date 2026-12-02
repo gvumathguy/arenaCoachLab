@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { PageHeader } from '../../components/PageHeader'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ManaPips } from '../../components/ManaPips'
 import { deckAccent, deckWash } from '../../core/mana'
 import type { Deck } from '../../core/models'
-import { usePlan, useServices, useUser } from '../../core/services/appServices'
+import { useDecks, usePlan, useServices, useUser } from '../../core/services/appServices'
+import { visibleDecks } from '../../core/stats'
+import { AllDecks } from '../decks/AllDecks'
+import '../decks/decks.css'
 import { CoachUsage, coachAllowance, safetyCheck, sanitize } from '../../core/coachQuota'
 import { AdSlot } from '../account/AdSlot'
 import { Message, type ChatMessage } from './Message'
@@ -15,28 +17,25 @@ import './coach.css'
 
 const SUGGESTIONS = ['When should I mulligan?', 'What should I sideboard?', 'How many lands should I run?']
 
+/**
+ * Ask the Coach anything; a deck is optional. "Ask about a deck" opens the same
+ * searchable, format-grouped picker as the Decks page (only decks shown there),
+ * so the answers can use that deck's list and record.
+ */
 export function CoachPage() {
   const [params, setParams] = useSearchParams()
   const { decks } = useServices()
-  const deck = decks.getDeck(params.get('deck') ?? '')
-
-  if (!deck) {
-    return (
-      <section className="container coach">
-        <PageHeader className="coach__head" title="Ask the Coach" sub="Pick a deck so the answers can use its list and record." tint="petrol" />
-        <div className="coach__pick">
-          {decks.listDecks().map((d) => (
-            <button key={d.id} type="button" className="chip" onClick={() => setParams({ deck: d.id })}>
-              <ManaPips colors={d.colors} size={16} />
-              {d.name}
-            </button>
-          ))}
-        </div>
-      </section>
-    )
-  }
-  // A new deck starts a new conversation.
-  return <Conversation key={deck.id} deck={deck} />
+  useDecks()
+  const found = decks.getDeck(params.get('deck') ?? '')
+  const deck = found && !found.deletedInArena ? found : undefined
+  const picker = (
+    <div className="coach__deckpick">
+      <AllDecks decks={visibleDecks(decks.listDecks())} currentId={deck?.id ?? ''} trigger="button" label={deck ? `Deck: ${deck.name}` : 'Ask about a deck'} title="Ask about a deck" onPick={(d) => setParams({ deck: d.id })} />
+      {deck && <button type="button" className="connect__link" onClick={() => setParams({})}>No deck</button>}
+    </div>
+  )
+  // Each deck, and the general chat, keeps its own conversation.
+  return <Conversation key={deck?.id ?? 'general'} deck={deck} picker={picker} />
 }
 
 const usage = new CoachUsage()
@@ -58,12 +57,13 @@ function saveThread(uid: string, deckId: string, messages: ChatMessage[]) {
   }
 }
 
-function Conversation({ deck }: { deck: Deck }) {
+function Conversation({ deck, picker }: { deck?: Deck; picker: ReactNode }) {
   const { coach, auth } = useServices()
   const user = useUser()
   const billing = usePlan()
   const allowance = coachAllowance(billing)
-  const [messages, setMessages] = useState<ChatMessage[]>(() => loadThread(user?.uid, deck.id))
+  const thread = deck?.id ?? 'general'
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadThread(user?.uid, thread))
   const [, bump] = useState(0)
   const used = user ? usage.used(user.uid, allowance.period) : 0
   const left = Math.max(0, allowance.limit - used)
@@ -71,7 +71,7 @@ function Conversation({ deck }: { deck: Deck }) {
   const [waiting, setWaiting] = useState(false)
   const nextId = useRef(messages.reduce((n, m) => Math.max(n, m.id), 0) + 1)
   const logRef = useRef<HTMLOListElement>(null)
-  const accent = deckAccent(deck.colors)
+  const accent = deck ? deckAccent(deck.colors) : null
 
   useEffect(() => {
     const el = logRef.current
@@ -91,7 +91,7 @@ function Conversation({ deck }: { deck: Deck }) {
     if (safetyCheck(question) === 'refused') {
       setMessages((m) => {
         const next = [...m, { id: nextId.current++, from: 'coach' as const, text: 'I can’t help with that. Ask me about your decks, games or Magic and I’m glad to help.' }]
-        saveThread(u.uid, deck.id, next)
+        saveThread(u.uid, thread, next)
         return next
       })
       return
@@ -100,10 +100,10 @@ function Conversation({ deck }: { deck: Deck }) {
     bump((n) => n + 1)
     setWaiting(true)
     try {
-      const answer = sanitize(await coach.ask(question, deck.id))
+      const answer = sanitize(await coach.ask(question, deck?.id ?? null))
       setMessages((m) => {
         const next = [...m, { id: nextId.current++, from: 'coach' as const, text: answer }]
-        saveThread(u.uid, deck.id, next)
+        saveThread(u.uid, thread, next)
         return next
       })
     } catch {
@@ -115,7 +115,7 @@ function Conversation({ deck }: { deck: Deck }) {
   }
   function newConversation() {
     setMessages([])
-    if (user) saveThread(user.uid, deck.id, [])
+    if (user) saveThread(user.uid, thread, [])
   }
 
   function onSubmit(e: FormEvent) {
@@ -124,13 +124,15 @@ function Conversation({ deck }: { deck: Deck }) {
   }
 
   return (
-    <section className="container coach" style={{ ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient }}>
+    <section className="container coach" style={accent ? { ['--deck' as string]: accent.solid, ['--deck-g' as string]: accent.gradient } : undefined}>
       <PageHeader
         className="coach__head"
-        wash={deckWash(deck.colors)}
-        nav={<Link className="coach__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> Back to {deck.name}</Link>}
-        title={<><span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span></>}
+        wash={deck ? deckWash(deck.colors) : undefined}
+        tint={deck ? undefined : 'petrol'}
+        nav={deck ? <Link className="coach__back" to={`/app/decks/${deck.id}`}><span aria-hidden="true">←</span> Back to {deck.name}</Link> : undefined}
+        title={deck ? <><span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span></> : 'Ask the Coach'}
       >
+        {picker}
         <p className="coach__plan">
           {/* The week's questions as pips: one per question, used ones dimmed. */}
           {allowance.limit <= 60 && (
@@ -148,7 +150,7 @@ function Conversation({ deck }: { deck: Deck }) {
         <ol className="chat__log" role="log" aria-live="polite" aria-label="Conversation" ref={logRef}>
           {messages.length === 0 && (
             <li className="chat__empty">
-              The coach knows {deck.name}'s list and its record. Ask about a hand, a matchup or the mana.
+              {deck ? <>The coach knows {deck.name}'s list and its record. Ask about a hand, a matchup or the mana.</> : <>Ask about your games, a matchup, the mana or a card. For answers that use a deck's list and record, pick it with Ask about a deck.</>}
             </li>
           )}
           {messages.map((m) => (
@@ -192,7 +194,7 @@ function Conversation({ deck }: { deck: Deck }) {
           <input
             id="coach-input"
             className="chat__input"
-            placeholder={`Ask about ${deck.name}`}
+            placeholder={deck ? `Ask about ${deck.name}` : 'Ask the Coach'}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             autoComplete="off"
