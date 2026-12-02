@@ -309,7 +309,9 @@ export class InMemoryLadderService implements LadderService {
   async confirm(id: string, matchId: string, ok: boolean): Promise<void> {
     const l = this.ladder(id)
     const m = this.match(l, matchId)
-    if (m.opponentId === YOU_ID && m.status === 'pending') {
+    // Only an approved player decides a result against them (firestore.rules activeLadderPlayer).
+    const playing = l.players.some((p) => p.id === YOU_ID && p.status === 'active')
+    if (m.opponentId === YOU_ID && m.status === 'pending' && playing) {
       this.putMatch(id, matchId, (x) => ({ ...x, status: ok ? 'confirmed' : 'disputed' }))
     } else if (ok && this.canRun(l)) {
       this.putMatch(id, matchId, (x) => ({ ...x, status: 'confirmed' }))
@@ -321,6 +323,7 @@ export class InMemoryLadderService implements LadderService {
   async enterResult(id: string, matchId: string, result: { winnerId: string; score: string }): Promise<void> {
     const l = this.ladder(id)
     const m = this.match(l, matchId)
+    if (!l.players.some((p) => p.id === YOU_ID && p.status === 'active')) throw new LadderError('Join the ladder first.')
     if (!involves(m, YOU_ID) || !involves(m, result.winnerId)) throw new LadderError('Only the two players enter this result.')
     if (m.status === 'confirmed' || (m.reporterId === YOU_ID && m.status !== 'disputed')) throw new LadderError('This result can’t be changed now.')
     if (!validScore(l.bestOf, result.score)) throw new LadderError(scoreHint(l.bestOf))
@@ -328,7 +331,9 @@ export class InMemoryLadderService implements LadderService {
   }
 
   async raiseToMods(id: string, matchId: string): Promise<void> {
-    const m = this.match(this.ladder(id), matchId)
+    const l = this.ladder(id)
+    const m = this.match(l, matchId)
+    if (!l.players.some((p) => p.id === YOU_ID && p.status === 'active')) throw new LadderError('Join the ladder first.')
     if (m.status !== 'disputed' || !involves(m, YOU_ID)) throw new LadderError('Only a disputed match’s players can raise it to the mods.')
     this.putMatch(id, matchId, (x) => ({ ...x, escalatedBy: YOU_ID }))
   }

@@ -19,3 +19,6 @@ export function useLadderStatus(): LadderStatus {
   if (!s) throw new Error('useLadderStatus needs a LadderStatusProvider')
   return s
 }
+
+/** The status line when there is one (a part that also renders outside the provider). */
+export const useOptionalLadderStatus = (): LadderStatus | null => useContext(LadderStatusContext)
