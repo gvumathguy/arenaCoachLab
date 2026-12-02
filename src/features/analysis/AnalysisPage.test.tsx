@@ -149,6 +149,34 @@ describe('filters last for the session', () => {
     expect(new URLSearchParams(at.search).toString()).toBe('bo=Bo3&period=90d&format=Historic')
   })
 
+  it('going back to All formats after choosing one sticks', async () => {
+    sessionStorage.clear()
+    const at = renderWithLocation('/app/analysis')
+    await screen.findByRole('group', { name: 'Filters' })
+    await userEvent.selectOptions(fmtSelect(), 'Pioneer')
+    expect(fmtSelect()).toHaveValue('Pioneer')
+    await userEvent.selectOptions(fmtSelect(), 'all')
+    expect(fmtSelect()).toHaveValue('all')
+    expect(await screen.findByRole('heading', heading({}))).toBeInTheDocument()
+    await waitFor(() => expect(at.search).toBe(''))
+  })
+
+  it('Reset filters goes back to the defaults and is off when nothing is set', async () => {
+    sessionStorage.clear()
+    const at = renderWithLocation('/app/analysis')
+    const reset = await screen.findByRole('button', { name: 'Reset filters' })
+    expect(reset).toBeDisabled()
+    await chooseFilters()
+    expect(reset).toBeEnabled()
+    await userEvent.click(reset)
+    expect(await screen.findByRole('heading', heading({}))).toBeInTheDocument()
+    expect(fmtSelect()).toHaveValue('all')
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(reset).toBeDisabled()
+    await waitFor(() => expect(at.search).toBe(''))
+    expect(JSON.parse(sessionStorage.getItem('acl-analysis-filter')!)).toBe('')
+  })
+
   it('a saved deck that no longer exists falls back to all decks', async () => {
     sessionStorage.setItem('acl-analysis-filter', JSON.stringify('bo=Bo3&deck=deleted-in-arena'))
     const at = renderWithLocation('/app/analysis')

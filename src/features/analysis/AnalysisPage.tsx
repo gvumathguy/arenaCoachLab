@@ -38,7 +38,7 @@ export function AnalysisPage() {
   const { decks } = useServices()
   const all = decks.listDecks()
   const matches = useMatches()
-  const [filter, setFilter] = useFilter()
+  const [filter, setFilter, resetFilter] = useFilter()
   const games = applyFilter(matches, filter, all)
   const pro = usePro()
   const locked = (id: string) => !pro && !FREE.analysisTabs.includes(id)
@@ -50,7 +50,7 @@ export function AnalysisPage() {
         sub="Analysis · filter by period, deck and format"
         art={<PlotArt values={rolling(games, 20).map((r) => r.winRate)} />}
       />
-      <FilterBar filter={filter} set={setFilter} decks={all} />
+      <FilterBar filter={filter} set={setFilter} reset={resetFilter} decks={all} />
       <div className="a-tabs" role="tablist" aria-label="Analysis">
         {TABS.map((t) => (
           <Link key={t.id} role="tab" aria-selected={t.id === tab} className={`a-tab ${t.id === tab ? 'is-on' : ''}`} to={`/app/analysis/${t.id}${search}`} replace>

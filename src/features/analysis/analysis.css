@@ -3,6 +3,7 @@
 .analysis__body { display: grid; gap: var(--space-4); }
 
 .fbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.fbar__reset { min-height: 40px; }
 .seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); }
 .seg button { min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-muted); cursor: pointer; font-weight: 600; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .seg button.is-on { background: var(--ink); color: var(--bg); }
