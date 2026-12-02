@@ -15,8 +15,7 @@ import { PopoutProvider } from '../overlay/popout/PopoutProvider'
 import { ReconnectBanner } from '../sync/ReconnectBanner'
 import { MatchEndNotice } from '../sync/MatchEndNotice'
 import { ShellSyncNote } from '../sync/ConnectLog'
-import { HeaderSync } from '../sync/SyncButton'
-import { HeaderSlot } from '../../components/HeaderSlot'
+import { TopbarSync } from '../sync/TopbarSync'
 import { NewVersion } from './NewVersion'
 import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -26,17 +25,14 @@ import { useUser } from '../../core/services/appServices'
 import '../account/account.css'
 import './shell.css'
 
-/** Sync at the right of every section's header (pages with their own `actions` place theirs). */
-const HEADER_SYNC = <HeaderSync />
-
 export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme()
   const phone = useMediaQuery(PHONE_QUERY)
   const section = sectionOf(useLocation().pathname)
   const group = groupOf(section)
-  // A shared public profile isn't the player's own page: no Sync in its header, no sync notes.
+  // A shared public profile isn't the player's own page: no Sync in the top bar, no sync notes.
   const own = section !== 'u'
-  // Sync is in every section's header, so what it couldn't do is said on every section
+  // Sync is in the top bar on every section, so what it couldn't do is said on every section
   // (the dashboard places its own note; the tutorial reports in its step).
   const syncNotes = own && section !== 'dashboard' && section !== 'tutorial'
   usePointerGlow()
@@ -48,17 +44,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PopoutProvider>
       <div className={`shell ${phone ? 'shell--phone' : ''}`}>
         <header className="topbar">
-          <div className="topbar__left">
+          <div className={`topbar__left ${mobile ? 'topbar__left--mobile' : ''}`}>
           {/* The landing is a separate static page (index.html), so this is a plain link. */}
           <a href="./" className="brand" aria-label="Arena Coach home">
             <Logo size={26} />
-            <span>Arena Coach</span>
+            <span className="brand__name">Arena Coach</span>
             {/* On a phone the Mobile mark takes this place (the real app drops "Lab"). */}
             {!mobile && <span className="brand__tag">Lab</span>}
           </a>
           <MobileTag />
           </div>
           <div className="topbar__right">
+            {own && <TopbarSync />}
             <AccountChip />
             <button type="button" className="theme-toggle" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
               {/* Moon in dark, sun in light: a short crossfade with a small turn (reduced motion keeps only the fade). */}
@@ -97,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="shell__content">
             {syncNotes && <ShellSyncNote />}
             <main className="shell__main" data-group={group} style={{ '--section': `var(--grp-${group})` } as CSSProperties}>
-              <HeaderSlot.Provider value={own ? HEADER_SYNC : null}>{children}</HeaderSlot.Provider>
+              {children}
             </main>
         <footer className="footer">
           <p>

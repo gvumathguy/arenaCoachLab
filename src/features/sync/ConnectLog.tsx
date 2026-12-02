@@ -166,7 +166,7 @@ const SHELL_PROBLEMS = ['stuck', 'no-log', 'denied', 'failed', 'no-detailed-logs
 
 /**
  * Above every page but the dashboard (which places its own note): what the
- * last Sync couldn't do, since Sync is in every header. A status, not an
+ * last Sync couldn't do, since Sync is in the top bar on every page. A status, not an
  * alert, and it can be put away: per problem, for this browser session.
  */
 export function ShellSyncNote() {

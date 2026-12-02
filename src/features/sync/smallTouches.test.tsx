@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS } from '../../core/fixtures'
@@ -63,7 +63,7 @@ describe('auto-sync: when the last sync was, no countdown', () => {
     expect(ago(3 * 86400)).toBe('3 days ago')
   })
 
-  it('shows the last sync under the Sync button while auto-sync watches a folder, and no countdown', async () => {
+  it('shows the last sync beside the Sync button while auto-sync watches a folder, and no countdown', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(Date.parse(NOW)) // the fake Sync stamps NOW
     const services = createFakeServices({ stepMs: 0, delayMs: 0 })
@@ -71,18 +71,23 @@ describe('auto-sync: when the last sync was, no countdown', () => {
     renderApp('/app', { ...services, logs: new FolderSource(), autoSync: auto })
     act(() => auto.start())
     await userEvent.click(screen.getByRole('button', { name: 'Sync' }))
-    expect(await screen.findByTestId('autosync-state')).toHaveTextContent('Last sync just now')
+    // What it found first, then (once that is no longer news) when it was.
+    await waitFor(() => expect(screen.getByTestId('sync-summary')).toHaveTextContent('Synced · 6 new games'))
+    expect(screen.getByTestId('sync-auto')).toHaveTextContent('Auto on')
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5 * 60_000)
     })
-    expect(screen.getByTestId('autosync-state')).toHaveTextContent('Last sync 5 min ago')
+    expect(screen.getByTestId('sync-summary')).toHaveTextContent('Synced 5 min ago')
+    await userEvent.click(screen.getByRole('button', { name: /sync details/i }))
+    expect(screen.getByTestId('sync-last')).toHaveTextContent('Synced 5 min ago')
+    expect(screen.getByTestId('autosync-state')).toHaveTextContent('On')
     expect(screen.queryByText(/Next sync/)).not.toBeInTheDocument()
-    expect(document.querySelector('.sync__countdown')).toBeNull()
+    expect(document.querySelector('[class*="countdown"]')).toBeNull()
     act(() => auto.stop())
   })
 })
 
-describe('auto-sync switch under the Sync button', () => {
+describe('auto-sync switch in the sync details', () => {
   it('says what auto-sync is doing', () => {
     const now = Date.parse('2026-12-02T12:00:00Z')
     const base = { on: true, folder: true, busy: false, needsPermission: false, lastSyncedAt: '2026-12-02T11:56:00Z', now }
@@ -98,6 +103,9 @@ describe('auto-sync switch under the Sync button', () => {
   it('turns auto-sync off and on (the Settings switch), and asks for the folder when there is none', async () => {
     const services = { ...createFakeServices({ stepMs: 0, delayMs: 0 }), autoSync: new AutoSync({ syncQuietly: async () => {} }) }
     renderApp('/app', services)
+    // In the bar it reads as paused; the details say why and hold the switch.
+    expect(await screen.findByTestId('sync-auto')).toHaveTextContent('Auto paused')
+    await userEvent.click(screen.getByRole('button', { name: /sync details/i }))
     const sw = await screen.findByRole('switch', { name: 'Auto-sync' })
     // On by default, but an in-memory log isn't a folder, so it asks for one.
     expect(sw).toHaveAttribute('aria-checked', 'true')
@@ -126,9 +134,9 @@ describe('auto-sync switch under the Sync button', () => {
   })
 
   it('the Sync icon spins the way its arrows point (counterclockwise) while syncing', () => {
-    const css = readFileSync(join(__dirname, '../dashboard/dashboard.css'), 'utf8')
+    const css = readFileSync(join(__dirname, 'topbarSync.css'), 'utf8')
     expect(css).toMatch(/@keyframes sync-turn \{ to \{ transform: rotate\(-360deg\); \} \}/)
-    expect(css).toMatch(/\.sync__icon--spin \{[^}]*animation: sync-turn /)
+    expect(css).toMatch(/\.tsync__spin \{[^}]*animation: sync-turn /)
   })
 })
 

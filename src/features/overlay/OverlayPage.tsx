@@ -71,7 +71,7 @@ function LiveOverlay({ full }: { full: boolean }) {
   if (live.status === 'no-source' || live.status === 'needs-permission') {
     return (
       <div className="panel-card">
-        <p>{live.status === 'no-source' ? 'Connect the MTGA folder so the overlay can follow the log as it grows.' : 'Press Sync once on the dashboard so the browser can read the folder again.'}</p>
+        <p>{live.status === 'no-source' ? 'Connect the MTGA folder so the overlay can follow the log as it grows.' : 'Press Sync once in the top bar so the browser can read the folder again.'}</p>
         <ConnectLog compact />
       </div>
     )

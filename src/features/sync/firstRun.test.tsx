@@ -246,30 +246,32 @@ describe('first-sync checklist on the empty dashboard', () => {
   })
 })
 
-describe('Sync in every section header', () => {
+describe('Sync in the top bar, on every section', () => {
   const PAGES = ['/app/decks/ember-rush', '/app/analysis', '/app/coach', '/app/constructed', '/app/brawl', '/app/limited', '/app/ladders', '/app/overlay', '/app/export', '/app/settings']
 
   it.each(PAGES)('%s has the Sync button with the last-sync line', async (path) => {
     renderApp(path, syncServices(new TestFolder()))
-    const sync = await screen.findByTestId('header-sync')
+    const sync = await screen.findByTestId('topbar-sync')
     expect(within(sync).getByRole('button', { name: 'Sync' })).toBeInTheDocument()
-    expect(within(sync).getByTestId('sync-last')).toHaveTextContent('Never synced')
+    expect(within(sync).getByTestId('sync-summary')).toHaveTextContent('Never synced')
   })
 
-  it('the dashboard keeps its one Sync button', async () => {
+  it('the dashboard has that one Sync too, and none of its own', async () => {
     renderApp('/app', syncServices(new TestFolder()))
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
     expect(screen.getAllByRole('button', { name: 'Sync' })).toHaveLength(1)
-    expect(screen.queryByTestId('header-sync')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('topbar-sync')).getByRole('button', { name: 'Sync' })).toBeInTheDocument()
   })
 
   it('pressing it on another page syncs there and says what arrived', async () => {
     const services = syncServices(new TestFolder())
     renderApp('/app/settings', services)
-    const sync = await screen.findByTestId('header-sync')
+    const sync = await screen.findByTestId('topbar-sync')
     await userEvent.click(within(sync).getByRole('button', { name: 'Sync' }))
-    await waitFor(() => expect(within(screen.getByTestId('header-sync')).getByRole('status')).toHaveTextContent('Synced · 3 new games'))
-    expect(within(screen.getByTestId('header-sync')).getByTestId('sync-last')).toHaveTextContent('Synced just now')
+    await waitFor(() => expect(within(sync).getByRole('status')).toHaveTextContent('Synced · 3 new games'))
+    // When it was is in the details the status opens.
+    await userEvent.click(within(sync).getByRole('button', { name: /sync details/i }))
+    expect(screen.getByTestId('sync-last')).toHaveTextContent('Synced just now')
     expect(services.decks.source()).toBe('player')
   })
 
@@ -280,7 +282,7 @@ describe('Sync in every section header', () => {
 
   it('a sync problem found on another page is explained there, with its fixes', async () => {
     renderApp('/app/settings', syncServices(new TestFolder({ state: 'stuck' })))
-    await userEvent.click(within(await screen.findByTestId('header-sync')).getByRole('button', { name: 'Sync' }))
+    await userEvent.click(within(await screen.findByTestId('topbar-sync')).getByRole('button', { name: 'Sync' }))
     const note = await screen.findByTestId('shell-sync-note')
     expect(note).toHaveTextContent('Chrome isn’t answering about your log folder')
     expect(within(note).getByRole('button', { name: 'Pick the folder again' })).toBeInTheDocument()
@@ -315,7 +317,7 @@ describe('a blocked folder, and the "Allow on every visit" tip', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sync' }))
     expect(await screen.findByText(ALLOW_EVERY_VISIT_TIP)).toBeInTheDocument()
     logs.asked = true
-    await userEvent.click(screen.getByRole('button', { name: 'Sync again' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sync' }))
     await waitFor(() => expect(screen.queryByText(ALLOW_EVERY_VISIT_TIP)).not.toBeInTheDocument())
   })
 })

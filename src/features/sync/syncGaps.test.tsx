@@ -161,7 +161,7 @@ describe('a Sync that could not read the log', () => {
   })
 })
 
-describe('the standing warning under Sync', () => {
+describe('the standing warning beside Sync', () => {
   it('says the connected folder has no Player.log, looks again every 30 s, and goes when Arena writes one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const logs = new FolderSource('no-log')
@@ -208,7 +208,7 @@ describe('the standing warning under Sync', () => {
 
   it('is quiet when all is well', async () => {
     renderApp('/app', realServices(new FolderSource()))
-    await screen.findByTestId('autosync-state')
+    expect(await screen.findByTestId('topbar-sync')).not.toHaveAttribute('data-state', 'warn')
     expect(screen.queryByTestId('autosync-warn')).not.toBeInTheDocument()
   })
 

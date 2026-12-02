@@ -46,7 +46,7 @@ describe('ready to play', () => {
   })
   it('the Ladders page button shows you as ready (it moved off the Dashboard)', async () => {
     renderApp('/app')
-    await screen.findByRole('button', { name: /sync/i })
+    await screen.findByRole('button', { name: 'Sync' })
     expect(screen.queryByRole('button', { name: 'Ready to play' })).not.toBeInTheDocument()
     cleanup()
     renderApp('/app/ladders')

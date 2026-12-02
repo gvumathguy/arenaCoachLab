@@ -16,7 +16,6 @@ import { KpiGrid } from './KpiGrid'
 import { FormatStrip } from './FormatStrip'
 import { NextSteps } from './NextSteps'
 import { StatTiles } from './StatTiles'
-import { SyncButton } from '../sync/SyncButton'
 import { YourGames } from './YourGames'
 import { DataBanner } from '../sync/DataBanner'
 import { AdSlot } from '../account/AdSlot'
@@ -62,7 +61,6 @@ export function Dashboard() {
         title="Dashboard"
         sub={<>{GROUP_MENU.find(([g]) => g === filter.group)?.[1] ?? 'All formats'}{monthSpan(matches) ? <> · {monthSpan(matches)}</> : null}</>}
         backdrop={<BrandField />}
-        actions={<SyncButton />}
       >
         {overall.games > 0 && <ColorBand colors={overall.colors} />}
       </PageHeader>

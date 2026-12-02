@@ -19,19 +19,19 @@ describe('Dashboard', () => {
 
   it('Sync runs, reports 6 new games, and the totals update once', async () => {
     renderApp('/app')
-    await userEvent.click(screen.getByRole('button', { name: /sync/i }))
-    expect(await screen.findByText(/6 new games/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sync' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(/6 new games/i)
     await waitFor(() => expect(screen.getByTestId('stat-games')).toHaveTextContent(String(total + 6)))
   })
 
   it('the Sync button is busy and ignores presses while syncing', async () => {
     const services = createFakeServices({ stepMs: 40, delayMs: 0 })
     renderApp('/app', services)
-    const button = screen.getByRole('button', { name: /sync/i })
+    const button = screen.getByRole('button', { name: 'Sync' })
     await userEvent.click(button)
     expect(button).toHaveAttribute('aria-busy', 'true')
     await userEvent.click(button)
-    await screen.findByText(/6 new games/i, undefined, { timeout: 2000 })
+    expect(await screen.findByRole('status', undefined, { timeout: 2000 })).toHaveTextContent(/6 new games/i)
     expect(services.decks.allMatches()).toHaveLength(total + 6)
   })
 
