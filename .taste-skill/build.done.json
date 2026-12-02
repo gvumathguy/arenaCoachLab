@@ -1,11 +1,11 @@
 {
  "page": "dist/index.html",
  "url": null,
- "root": null,
+ "root": "dist",
  "kind": "software",
- "category": null,
- "primary": null,
+ "category": "deck tracker and coach for MTG Arena players",
+ "primary": "Open the app",
  "rounds": 3,
- "start": "2026-12-01T06:47:37.497Z",
+ "start": "2026-12-02T04:26:25.199Z",
  "by": "gate.mjs --start"
 }

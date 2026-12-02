@@ -1,8 +1,8 @@
 {
- "page": "/home/user/arenacoach-lab/dist/index.html",
+ "page": "/home/user/arenaCoachLab/.claude/worktrees/agent-ae65bfa1331b7ffa8/dist/index.html",
  "url": "http://127.0.0.1:5200/index.html",
- "at": "2026-12-01T06:47:37.865Z",
- "out": "/home/user/arenacoach-lab/.taste-skill/gate/consistency",
+ "at": "2026-12-02T04:26:25.838Z",
+ "out": "/home/user/arenaCoachLab/.claude/worktrees/agent-ae65bfa1331b7ffa8/.taste-skill/gate/consistency",
  "widths": [
   {
    "width": 1440,
@@ -14,21 +14,11 @@
     {
      "check": "cut-text",
      "sev": "WARN",
-     "sel": "div.ui.ui-panel > div.lp-tab__cols > div:nth-of-type(2) > p.lp-tab__h:nth-of-type(3)",
-     "text": "Lands · 22",
-     "msg": "cut 3px at the bottom by the overflow of section#decks > div.wrap > div.ui.app > div.app__pane.app__pane--open: a fragment run out through its panel's edge",
-     "stop": 2,
-     "crop": "1440-06-cut-text.jpg",
-     "fix": "give the text room: no overflow clipping a line, no line past its box"
-    },
-    {
-     "check": "cut-text",
-     "sev": "WARN",
      "sel": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(1)",
      "text": "Standard",
-     "msg": "cut 35px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+     "msg": "cut 36px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
      "stop": 5,
-     "crop": "1440-13-cut-text.jpg",
+     "crop": "1440-08-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
     },
     {
@@ -36,9 +26,9 @@
      "sev": "WARN",
      "sel": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(10)",
      "text": "Quick Draft",
-     "msg": "cut 88px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+     "msg": "cut 87px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
      "stop": 5,
-     "crop": "1440-14-cut-text.jpg",
+     "crop": "1440-09-cut-text.jpg",
      "fix": "give the text room: no overflow clipping a line, no line past its box"
     },
     {
@@ -48,18 +38,8 @@
      "text": "Is this the live app?",
      "msg": "\"Is this the live app?\" names no product, part, place or section (the one brand line a page may have)",
      "stop": 5,
-     "crop": "1440-15-copy-headings.jpg",
+     "crop": "1440-10-copy-headings.jpg",
      "fix": "name the thing in every heading: the product, a part, the place or a section noun"
-    },
-    {
-     "check": "text-contrast",
-     "sev": "WARN",
-     "sel": "div.ui-win__main > ul.ui-win__rows > li.ui-win__row:nth-of-type(1) > span.ui-avatar.lp-av",
-     "text": "R",
-     "stop": 1,
-     "msg": "8 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
-     "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-     "crop": "1440-03-text-contrast.jpg"
     },
     {
      "check": "section-gaps",
@@ -67,18 +47,8 @@
      "sel": "main#top > section.hero.hero--collage / section#decks",
      "text": "",
      "stop": 1,
-     "msg": "181px between these sections, -39% against the median 296px",
-     "crop": "1440-04-section-gaps.jpg",
-     "fix": "use one gap between sections (all within 25% of each other)"
-    },
-    {
-     "check": "section-gaps",
-     "sev": "WARN",
-     "sel": "section#decks / section#sync",
-     "text": "",
-     "stop": 2,
-     "msg": "189px between these sections, -36% against the median 296px",
-     "crop": "1440-07-section-gaps.jpg",
+     "msg": "181px between these sections, -39% against the median 299px",
+     "crop": "1440-03-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -87,8 +57,8 @@
      "sel": "section#coach / section#questions",
      "text": "",
      "stop": 4,
-     "msg": "395px between these sections, +32% against the median 299px of gaps at a change of ground",
-     "crop": "1440-10-section-gaps.jpg",
+     "msg": "394px between these sections, +32% against the median 299px of gaps at a change of ground",
+     "crop": "1440-05-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -97,8 +67,8 @@
      "sel": "section#coach / section#questions",
      "text": "",
      "stop": 4,
-     "msg": "uneven space at the edge of a band: 117px outside its edge, 278px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-11-section-gaps.jpg",
+     "msg": "uneven space at the edge of a band: 117px outside its edge, 277px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+     "crop": "1440-06-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -108,7 +78,7 @@
      "text": "",
      "stop": 5,
      "msg": "uneven space at the edge of a band: 182px outside its edge, 117px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "1440-16-section-gaps.jpg",
+     "crop": "1440-11-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -118,7 +88,7 @@
      "text": "Open the app from the footer",
      "msg": "\"Open the app from the footer\" goes to #contact, in the footer",
      "stop": 4,
-     "crop": "1440-12-links.jpg",
+     "crop": "1440-07-links.jpg",
      "fix": "point every link at a real section, page or file"
     },
     {
@@ -132,34 +102,14 @@
      "fix": "name each nav link after the heading of the section it opens"
     },
     {
-     "check": "fade-cut",
-     "sev": "WARN",
-     "sel": "div.ui-win__main > ul.ui-win__rows > li.ui-win__row:nth-of-type(9) > span.ui-win__sub",
-     "text": "Game · win vs G, turn 8",
-     "stop": 2,
-     "msg": "2 lines of div.ui.ui-panel fade out under its edge (\"Game · win vs G, turn \", \"Win\"): drawn at a fraction of #9aa1aa on #0d0f12, half-erased",
-     "crop": "1440-08-fade-cut.jpg",
-     "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
-    },
-    {
-     "check": "fade-cut",
-     "sev": "WARN",
-     "sel": "div.lp-tab__cols > div:nth-of-type(2) > ul.lp-list:nth-of-type(2) > li:nth-of-type(6)",
-     "text": "2 Kindle the Forge",
-     "stop": 2,
-     "msg": "a line of div.ui.ui-panel fades out under its edge (\"2 Kindle the Forge\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-     "crop": "1440-09-fade-cut.jpg",
-     "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
-    },
-    {
      "check": "copy-length",
      "sev": "WARN",
      "sel": "section#questions",
      "text": "Questions",
-     "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 143); 71 words a screen across the page (355 words in 5 screens): a tech page says it in about 80 or fewer",
+     "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 152); 73 words a screen across the page (365 words in 5 screens): a tech page says it in about 80 or fewer",
      "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
      "stop": 5,
-     "crop": "1440-17-copy-length.jpg"
+     "crop": "1440-12-copy-length.jpg"
     },
     {
      "check": "nav-current",
@@ -168,7 +118,7 @@
      "text": "",
      "stop": 1,
      "msg": "the nav stays on screen with 4 links to the page's sections, but never marks the one you are in (no link changes as the page scrolls)",
-     "crop": "1440-05-nav-current.jpg",
+     "crop": "1440-04-nav-current.jpg",
      "fix": "mark the link of the section on screen (a colour, a weight or a line under it) as the visitor scrolls"
     },
     {
@@ -197,8 +147,18 @@
      "text": "open the app",
      "stop": 7,
      "msg": "\"open the app\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
-     "crop": "1440-18-action-repeat.jpg",
+     "crop": "1440-13-action-repeat.jpg",
      "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once"
+    },
+    {
+     "check": "one-heading",
+     "sev": "FAIL",
+     "sel": "h2#sync-h",
+     "text": "One button syncs your games. Three thing",
+     "msg": "headings of two sections show whole on one screen at 6 of 91 scroll positions (6.6%; at scroll 1150, 1200, 1250, 1300px), here with \"Ember Rush\": at most 3% on a desktop (SR-5)",
+     "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+     "rule": "SR-5 T2",
+     "crop": "1440-rhythm-01-one-heading.jpg"
     },
     {
      "check": "container-edges",
@@ -208,7 +168,7 @@
      "msg": "1 text block starts on a left line at x 71, -9px from the container's left: text starts on the container's left, or on one split line (x 623, 732, 841) (it is in a scroll scene: told as a WARN) (SR-6)",
      "fix": "start the text on the container's left, or on the one split line every split shares",
      "rule": "SR-6 T3-left-lines",
-     "crop": "1440-rhythm-02-container-edges.jpg"
+     "crop": "1440-rhythm-03-container-edges.jpg"
     },
     {
      "check": "row-lines",
@@ -218,7 +178,7 @@
      "msg": "a clipped carousel: 1 item cut at rest (SR-7)",
      "fix": "show every item inside the container, or stack them: no sideways scroller, no half-cut carousel",
      "rule": "SR-7 T-overflow",
-     "crop": "1440-rhythm-01-row-lines.jpg"
+     "crop": "1440-rhythm-02-row-lines.jpg"
     }
    ],
    "glAsked": 0
@@ -247,18 +207,8 @@
      "text": "One button syncs your games. Three things happen",
      "msg": "a section over 1.5 screens long with no link or button in it",
      "stop": 3,
-     "crop": "390-04-cta.jpg",
+     "crop": "390-03-cta.jpg",
      "fix": "add the action: a button in the hero, one on every priced item, one in the closing section"
-    },
-    {
-     "check": "text-contrast",
-     "sev": "WARN",
-     "sel": "div.ui.ui-notify > ul.ui-notify__list > li.ui-note:nth-of-type(1) > span.ui-avatar.ui-note__av",
-     "text": "R",
-     "stop": 3,
-     "msg": "5 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
-     "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-     "crop": "390-05-text-contrast.jpg"
     },
     {
      "check": "section-gaps",
@@ -267,7 +217,7 @@
      "text": "",
      "stop": 4,
      "msg": "uneven space at the edge of a band: 60px outside its edge, 94px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "390-06-section-gaps.jpg",
+     "crop": "390-04-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
     },
     {
@@ -276,19 +226,9 @@
      "sel": "section#coach / section#questions",
      "text": "",
      "stop": 5,
-     "msg": "uneven space at the edge of a band: 94px outside its edge, 49px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
-     "crop": "390-07-section-gaps.jpg",
+     "msg": "uneven space at the edge of a band: 94px outside its edge, 48px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
+     "crop": "390-05-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
-    },
-    {
-     "check": "fade-cut",
-     "sev": "WARN",
-     "sel": "div.lp-tab__cols > div:nth-of-type(1) > ul.lp-games > li:nth-of-type(8)",
-     "text": "W vs G · on the play · turn 9",
-     "stop": 2,
-     "msg": "a line of div.ui.ui-panel fades out under its edge (\"W vs G · on the play ·\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-     "crop": "390-03-fade-cut.jpg",
-     "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased"
     },
     {
      "check": "button-contrast",
@@ -304,10 +244,10 @@
      "check": "grounds",
      "sev": "WARN",
      "sel": "section#coach",
-     "text": "Answers questions about your deck Open t",
+     "text": "Answers questions about your deck Ask ab",
      "msg": "4 flat grounds across the page (#0d0f12 section x4, #171b21 band x3, #ebe7e1 section, #c6d3df footer): three at most (the base, a surface, an inverse)",
      "stop": 5,
-     "crop": "390-08-grounds.jpg",
+     "crop": "390-06-grounds.jpg",
      "fix": "three flat grounds at most (the base, one surface, one inverse): lay the other bands on one of them"
     }
    ],
@@ -348,8 +288,8 @@
   "findings": []
  },
  "counts": {
-  "FAIL": 1,
-  "WARN": 28
+  "FAIL": 2,
+  "WARN": 21
  },
  "checks": {
   "assets": "PASS",
@@ -413,7 +353,7 @@
   "centre-axis": "PASS",
   "tilt": "PASS",
   "contrast": "PASS",
-  "text-contrast": "WARN",
+  "text-contrast": "PASS",
   "body-size": "PASS",
   "busy-ground": "PASS",
   "section-gaps": "WARN",
@@ -435,7 +375,7 @@
   "unit-break": "PASS",
   "tab-wrap": "PASS",
   "effects-fit": "PASS",
-  "fade-cut": "WARN",
+  "fade-cut": "PASS",
   "photo-weight": "PASS",
   "copy-length": "WARN",
   "nav-current": "WARN",
@@ -468,7 +408,7 @@
   "section-height": "PASS",
   "section-air": "PASS",
   "one-section": "PASS",
-  "one-heading": "PASS",
+  "one-heading": "FAIL",
   "container-edges": "WARN",
   "row-lines": "FAIL",
   "split-pair": "PASS",

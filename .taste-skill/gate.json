@@ -1,45 +1,53 @@
 {
- "start": "2026-12-01T06:47:37.497Z",
+ "start": "2026-12-02T04:26:25.199Z",
  "round": 0,
  "idle": 0,
  "errors": 0,
  "status": "pass",
  "history": [
   {
-   "at": "2026-12-01T06:49:10.587Z",
+   "at": "2026-12-02T04:27:56.500Z",
    "mode": "manual",
    "status": "pass",
    "fails": 0,
    "round": 0,
    "reused": false,
    "stopHookActive": false
-  },
-  {
-   "at": "2026-12-01T06:49:24.654Z",
-   "mode": "hook",
-   "host": "claude",
-   "decision": "allow",
-   "reason": "no build is active here",
-   "stopHookActive": true
   }
  ],
  "max": 3,
  "marker": {
   "page": "dist/index.html",
   "url": null,
-  "root": null,
+  "root": "dist",
   "kind": "software",
-  "category": null,
-  "primary": null,
+  "category": "deck tracker and coach for MTG Arena players",
+  "primary": "Open the app",
   "rounds": 3,
-  "start": "2026-12-01T06:47:37.497Z",
+  "start": "2026-12-02T04:26:25.199Z",
   "by": "gate.mjs --start"
  },
  "manual": true,
- "fp": "7e240472a59bfe9f",
+ "fp": "3eff8c6a3a0f994f",
  "page": "dist/index.html",
  "found": {
   "fails": [
+   {
+    "check": "one-heading",
+    "where": "h2#sync-h \"One button syncs your games. Three thing\"",
+    "msg": "headings of two sections show whole on one screen at 6 of 91 scroll positions (6.6%; at scroll 1150, 1200, 1250, 1300px), here with \"Ember Rush\": at most 3% on a desktop (SR-5)",
+    "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "h2#sync-h \"One button syncs your games. Three thing\""
+    ]
+   },
    {
     "check": "row-lines",
     "where": "div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail \"StandardAlchemyHistoricExplorerTimelessB\"",
@@ -92,18 +100,8 @@
   "warns": [
    {
     "check": "cut-text",
-    "where": "div.ui.ui-panel > div.lp-tab__cols > div:nth-of-type(2) > p.lp-tab__h:nth-of-type(3) \"Lands · 22\"",
-    "msg": "cut 3px at the bottom by the overflow of section#decks > div.wrap > div.ui.app > div.app__pane.app__pane--open: a fragment run out through its panel's edge",
-    "fix": "give the text room: no overflow clipping a line, no line past its box",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "cut-text",
     "where": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(1) \"Standard\"",
-    "msg": "cut 35px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+    "msg": "cut 36px at the left by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
     "fix": "give the text room: no overflow clipping a line, no line past its box",
     "widths": [
      1440
@@ -113,7 +111,7 @@
    {
     "check": "cut-text",
     "where": "div.mo-mq > div.mo-mq__rail > ul.mo-mq__track:nth-of-type(1) > li:nth-of-type(10) \"Quick Draft\"",
-    "msg": "cut 88px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
+    "msg": "cut 87px at the right by the overflow of div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail (inside a held section or scroll scene, whose motion --quick does not check)",
     "fix": "give the text room: no overflow clipping a line, no line past its box",
     "widths": [
      1440
@@ -131,29 +129,9 @@
     "from": "consistency"
    },
    {
-    "check": "text-contrast",
-    "where": "div.ui-win__main > ul.ui-win__rows > li.ui-win__row:nth-of-type(1) > span.ui-avatar.lp-av \"R\"",
-    "msg": "8 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
-    "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
     "check": "section-gaps",
     "where": "main#top > section.hero.hero--collage / section#decks",
-    "msg": "181px between these sections, -39% against the median 296px",
-    "fix": "use one gap between sections (all within 25% of each other)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "section-gaps",
-    "where": "section#decks / section#sync",
-    "msg": "189px between these sections, -36% against the median 296px",
+    "msg": "181px between these sections, -39% against the median 299px",
     "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
      1440
@@ -163,7 +141,7 @@
    {
     "check": "section-gaps",
     "where": "section#coach / section#questions",
-    "msg": "395px between these sections, +32% against the median 299px of gaps at a change of ground",
+    "msg": "394px between these sections, +32% against the median 299px of gaps at a change of ground",
     "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
      1440,
@@ -202,29 +180,9 @@
     "from": "consistency"
    },
    {
-    "check": "fade-cut",
-    "where": "div.ui-win__main > ul.ui-win__rows > li.ui-win__row:nth-of-type(9) > span.ui-win__sub \"Game · win vs G, turn 8\"",
-    "msg": "2 lines of div.ui.ui-panel fade out under its edge (\"Game · win vs G, turn \", \"Win\"): drawn at a fraction of #9aa1aa on #0d0f12, half-erased",
-    "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
-    "check": "fade-cut",
-    "where": "div.lp-tab__cols > div:nth-of-type(2) > ul.lp-list:nth-of-type(2) > li:nth-of-type(6) \"2 Kindle the Forge\"",
-    "msg": "a line of div.ui.ui-panel fades out under its edge (\"2 Kindle the Forge\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-    "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased",
-    "widths": [
-     1440
-    ],
-    "from": "consistency"
-   },
-   {
     "check": "copy-length",
     "where": "section#questions \"Questions\"",
-    "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 143); 71 words a screen across the page (355 words in 5 screens): a tech page says it in about 80 or fewer",
+    "msg": "1 section over 90 words a screen outside the UI mocks (\"Questions\" 152); 73 words a screen across the page (365 words in 5 screens): a tech page says it in about 80 or fewer",
     "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
     "widths": [
      1440
@@ -303,16 +261,6 @@
     "from": "consistency"
    },
    {
-    "check": "text-contrast",
-    "where": "div.ui.ui-notify > ul.ui-notify__list > li.ui-note:nth-of-type(1) > span.ui-avatar.ui-note__av \"R\"",
-    "msg": "5 lines of text in drawn mocks read under 4.5:1 (3 colour pairs), the worst \"R\" in #101114 on #b3261e at 2.89:1",
-    "fix": "lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger",
-    "widths": [
-     390
-    ],
-    "from": "consistency"
-   },
-   {
     "check": "section-gaps",
     "where": "section#sync / section#coach",
     "msg": "uneven space at the edge of a band: 60px outside its edge, 94px inside it (the space on either side of a change of ground reads as one gap only when the two match)",
@@ -323,18 +271,8 @@
     "from": "consistency"
    },
    {
-    "check": "fade-cut",
-    "where": "div.lp-tab__cols > div:nth-of-type(1) > ul.lp-games > li:nth-of-type(8) \"W vs G · on the play · turn 9\"",
-    "msg": "a line of div.ui.ui-panel fades out under its edge (\"W vs G · on the play ·\"): drawn at a fraction of #ebe7e1 on #0d0f12, half-erased",
-    "fix": "fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased",
-    "widths": [
-     390
-    ],
-    "from": "consistency"
-   },
-   {
     "check": "grounds",
-    "where": "section#coach \"Answers questions about your deck Open t\"",
+    "where": "section#coach \"Answers questions about your deck Ask ab\"",
     "msg": "4 flat grounds across the page (#0d0f12 section x4, #171b21 band x3, #ebe7e1 section, #c6d3df footer): three at most (the base, a surface, an inverse)",
     "fix": "three flat grounds at most (the base, one surface, one inverse): lay the other bands on one of them",
     "widths": [
@@ -345,12 +283,29 @@
   ],
   "crashed": [],
   "seconds": {
-   "consistency": 89,
+   "consistency": 87,
    "layout": 4
   }
  },
  "open": [],
  "waived": [
+  {
+   "check": "one-heading",
+   "where": "h2#sync-h \"One button syncs your games. Three thing\"",
+   "msg": "headings of two sections show whole on one screen at 6 of 91 scroll positions (6.6%; at scroll 1150, 1200, 1250, 1300px), here with \"Ember Rush\": at most 3% on a desktop (SR-5)",
+   "fix": "make the sections one screen tall so their headings sit a screen apart and two never share one",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "h2#sync-h \"One button syncs your games. Three thing\""
+   ],
+   "reason": "The other 'heading' is \"Ember Rush\", the deck name inside the Decks page preview (a role=img mock of the app, set at the app's 60px and scaled to 45px), not a section heading; the two section h2s sit a full screen apart."
+  },
   {
    "check": "row-lines",
    "where": "div.wrap > div.lp-formats > div.mo-mq > div.mo-mq__rail \"StandardAlchemyHistoricExplorerTimelessB\"",
@@ -403,6 +358,6 @@
    "reason": "The marquee's clone track for the seamless loop, clipped by the same rail; not visible past the .wrap."
   }
  ],
- "warnCount": 25,
- "at": "2026-12-01T06:49:10.587Z"
+ "warnCount": 18,
+ "at": "2026-12-02T04:27:56.500Z"
 }
