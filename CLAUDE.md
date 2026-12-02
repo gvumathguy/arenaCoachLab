@@ -28,6 +28,7 @@ can replace the live app (which will be archived). Parity checklist:
 - Refresh archetype names: `npm run archetypes` (MTGTop8; re-run after a new set)
 - Re-port the site pages' text from the live site: `npm run site -- /path/to/mtgArenaCoach`
 - Test: `npm test`
+- Backend tests on the Firebase emulators: `npm run test:emulator` (demo project only; see `docs/BACKEND.md`)
 - Build: `npm run build`
 - Screenshots: `npm run shots` (only when asked)
 - Deploy the test site: `npm run deploy:lab` (tests, build, then Firebase Hosting site `arenacoach-lab` only)
@@ -37,6 +38,8 @@ can replace the live app (which will be archived). Parity checklist:
   and draft parsers ported from the live app), `cards/`, and `services/`
   (interfaces + real/fake implementations, wired in `appServices.tsx`:
   `createAppServices` for the app, `createFakeServices` for tests)
+- `src/core/services/backend/`: the real Auth and Firestore services, off behind `CONFIG.backend`
+  (emulator only for now; `backend/` holds the emulator config and a copy of the live rules; `docs/BACKEND.md`)
 - `public/data/`: the live app's bundled card list (`cards.json`, `mana_costs.json`)
 - `src/features/<feature>/`: screens (landing, dashboard, decks, coach, shell)
 - `src/components/`, `src/styles/`: shared UI and design tokens

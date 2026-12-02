@@ -15,6 +15,15 @@ export const CONFIG = {
    * see them, plans and Coach as real things) is replaced by an honest line.
    */
   accountSync: false,
+  /**
+   * The real backend (Firebase Auth and Firestore in the live app's shape,
+   * docs/BACKEND.md) instead of the in-browser fakes. Off: the app behaves as
+   * before and loads no Firebase code. On: accounts and synced games use the
+   * backend `backendTarget` names, and a sign-in is required (no guests).
+   */
+  backend: false as boolean,
+  /** Only 'emulator' is allowed for now (local Firebase emulators, a demo project); anything else refuses to start. */
+  backendTarget: 'emulator' as import('./services/backend/firebaseConfig').BackendTarget,
 }
 
 /** Said wherever the live app promises stats on other devices, while `CONFIG.accountSync` is off. */
