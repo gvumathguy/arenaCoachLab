@@ -214,9 +214,13 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
   const screw = n > 0 && Math.min(4, n) - landsByTurn[Math.min(3, n - 1)] >= 2
   const flood = n >= 6 && landsByTurn[n - 1] >= Math.ceil(n * 0.85)
   const opp = new Set<ManaColor>()
+  const oppNames = new Set<string>()
   for (const id of g.oppCards) {
     const c = cards.byId(id)
-    if (c && cardType(c.typeLine) !== 'land') for (const col of c.colors) opp.add(col)
+    if (c && cardType(c.typeLine) !== 'land') {
+      for (const col of c.colors) opp.add(col)
+      oppNames.add(c.name)
+    }
   }
   const drawn = [...new Set([...g.openingHand, ...g.drawn.map(([, c]) => c)].filter((id) => !isLandId(id)).map(name))]
   const start = g.startedAt ? Date.parse(g.startedAt) : NaN
@@ -242,6 +246,7 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
     won: g.won === true,
     draw: g.won === null || undefined,
     opponentColors: MANA_ORDER.filter((c) => opp.has(c)),
+    ...(oppNames.size ? { opponentCards: [...oppNames].sort() } : {}),
     onPlay: g.onPlay ?? m.onPlay ?? false,
     turns: n,
     gameTurns: g.turns,

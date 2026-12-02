@@ -184,6 +184,9 @@ describe('turn-by-turn games', () => {
     expect(games[0].timeline!.life).toHaveLength(6)
     expect(games[0].landsByTurn).toHaveLength(6)
     expect(games[0].opponentColors).toContain('W')
+    // The opponent's nonland cards by name (lands left out): what names their deck's archetype.
+    expect(games[0].opponentCards).toContain('Rival Knight')
+    expect(games[0].opponentCards).not.toContain('Forest')
     expect(games[1]).toMatchObject({ gameNo: 2, postBoard: true, keptCards: 6, onPlay: false })
     expect(repo.allMatches().filter((m) => m.matchId === bo3)).toHaveLength(2)
     const r = await replays.get(`${bo3}-g2`)

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { OpponentName } from '../../components/OpponentName'
+import { ArchetypeCredit } from '../../components/ArchetypeCredit'
 import { PageHeader } from '../../components/PageHeader'
 import { Ribbons } from '../../components/HeaderArt'
 import { ManaPips } from '../../components/ManaPips'
@@ -109,10 +111,11 @@ export function FormatProfileView({ p, name }: { p: FormatProfile; name: string 
         <div className="meters">
           <div className="meters__head"><span /><span /><span>Win rate</span><span>Games</span></div>
           {p.opponents.slice(0, 6).map((o) => (
-            <Meter key={o.label} label={o.label} split={o} lead={o.colors.length ? <ManaPips colors={o.colors} size={14} /> : null} />
+            <Meter key={o.label} label={<OpponentName name={o.label} type={o.deckType} />} split={o} lead={o.colors.length ? <ManaPips colors={o.colors} size={14} /> : null} />
           ))}
         </div>
         {p.opponents.length > 6 && <p className="muted fprof__foot">And {p.opponents.length - 6} more. Analysis › Matchups has them all.</p>}
+        {p.opponents.slice(0, 6).some((o) => o.deckType) && <ArchetypeCredit className="muted fprof__foot" />}
       </section>
     </div>
   )

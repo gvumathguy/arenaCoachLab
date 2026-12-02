@@ -65,3 +65,6 @@
 .sumgrid dd { margin: 2px 0 0; font: 500 24px/1.1 var(--font-display); }
 @media (max-width: 860px) { .a-two { grid-template-columns: 1fr; } .sumgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .a-tab .pro-tag { margin-left: 6px; }
+
+/* MTGTop8 credit under the matchups table (archetype names). */
+.matchups-credit { margin: var(--space-3) 0 0; font-size: 13px; color: var(--ink-muted); } .matchups-credit a { color: var(--petrol-text); }

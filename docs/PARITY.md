@@ -29,6 +29,7 @@ Updated 2026-12-02 (records by match, per-game format).
 | Land count and suggested build in the overlay | **Lab only** | 17 lands to start (12–20); the pack ranking's curve, the spell slots (40 − lands), the suggested build and the basic split follow it; Copy for Arena (`core/draft/landPlan.ts`) |
 | "Use the overlay" when a draft starts | **Lab only** | While the app is open: banner on any page (subscribers: Open overlay; others: what it does + See the plan), tab-title marker and optional desktop notification in a background tab; once per event; Settings toggle. Needs a log that grows (connected folder) to catch a draft live |
 | Draft pick ratings from 17lands | Done | Bundled from 17Lands public datasets (`npm run ratings`, the three newest Premier Draft sets): win rate when drawn, else average pick; credited in the overlay. Later: a scheduled server job, blended with pooled player results |
+| Opponent archetype names | **Lab only** | MTGTop8's archetype names ("The Rock (Golgari Control)") for Standard, Pioneer (+Explorer) and Historic (+Alchemy), bundled with signature cards, colors and style (`npm run archetypes`, robots.txt respected, 5 s between requests). An opponent showing two of one archetype's signature cards (a Bo3 counts every game) gets the name, with the generic type ("Green-Black Midrange") under it; else the generic type alone. Limited keeps color names. Credited on Matchups |
 | Deck tracker during games | Not yet | |
 
 ## Card data
