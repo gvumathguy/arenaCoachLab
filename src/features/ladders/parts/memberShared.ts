@@ -10,11 +10,8 @@ import '../member.css'
 // What the player-side ladder parts share: names, times and your log
 // (the shared pieces of UI are in memberParts.tsx).
 
-// Text-direction overrides and isolates: a name must not reorder the words around it.
-const BIDI = /[\u202A-\u202E\u2066-\u2069]/g
-
-/** Free text (a player's, ladder's or deck's name) cleaned and capped before it shows. */
-export const safe = (text: string, max = 40) => sanitize(text.replace(BIDI, ''), max).trim()
+/** Free text (a player's, ladder's or deck's name) cleaned and capped before it shows (the shared `sanitize`, trimmed). */
+export const safe = (text: string, max = 40) => sanitize(text, max).trim()
 
 /** A score as shown: "2–1". */
 export const dash = (score: string) => score.replace(/-/g, '–')
