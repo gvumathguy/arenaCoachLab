@@ -98,11 +98,11 @@ export function PopoutPanel() {
   useEffect(() => {
     if (view === 'pack') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeView()
+      if (e.key === 'Escape') setView('pack')
     }
     host.document.addEventListener('keydown', onKey)
     return () => host.document.removeEventListener('keydown', onKey)
-  })
+  }, [view, host])
   const openView = (v: 'picks' | 'all') => {
     returnTo.current = v
     setView(v)
@@ -285,7 +285,7 @@ function PopPicksView({ model, where, live, backRef, onBack }: { model: DraftMod
       <h2 className="pop-lh">Your picks <span className="pop-lh-side">{model.rows.length}</span></h2>
       <ul className="pop-plist">
         {rows.map((r) => (
-          <li key={r.index} className={`pop-prow ${r.status === 'counted' ? '' : `is-${r.status}`}`}>
+          <li key={r.index} className={`pop-prow ${r.status === 'counted' ? '' : `pop-prow--${r.status}`}`}>
             <div className="pop-prow-body">
               <p className="pop-pn-line"><span className="pop-pn" title={r.card.name}>{r.card.name}</span> <PopColours colours={r.card.colors} /></p>
               <p className="pop-meta">
