@@ -55,7 +55,8 @@ describe('Dashboard', () => {
     const ember = FIXTURE_DECKS.find((d) => d.id === 'ember-rush')!
     const games = FIXTURE_MATCHES.filter((m) => m.deckId === ember.id)
     const card = within(grid).getByRole('link', { name: /ember rush/i })
-    expect(card).toHaveTextContent(`${games.length} games`)
+    const r = record(games)
+    expect(card).toHaveTextContent(`${r.wins + r.losses} matches`)
     expect(card).toHaveTextContent('Open deck')
     expect(card.querySelector('.deck-card__wl')).not.toBeNull()
     const rate = card.querySelector('.deck-card__rate')!

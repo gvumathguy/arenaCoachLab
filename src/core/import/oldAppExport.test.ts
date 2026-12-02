@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { InMemoryCardService } from '../services/cardService'
 import { InMemoryDeckRepository } from '../services/deckRepository'
-import { importOldApp, readOldAppExport } from './oldAppExport'
+import { importOldApp, parseCsv, readOldAppExport } from './oldAppExport'
+import { gameFormat, record } from '../stats'
 import { readZip } from './zip'
 
 /** A minimal zip writer (stored or deflated entries), to test reading what the old app writes. */
@@ -73,5 +74,43 @@ describe('importing the old app’s export', () => {
   })
   it('says what to choose when the file isn’t the export', async () => {
     await expect(readOldAppExport([{ name: 'notes.json', bytes: new TextEncoder().encode('[]') }])).rejects.toThrow(/Export my data/)
+  })
+  it('reads the export’s CSV files (as downloaded, with a prefix) and counts what the old app counted', async () => {
+    const enc = new TextEncoder()
+    const gamesCsv = [
+      'match_id,game_number,started_at,ended_at,format,event,event_name,match_type,deck_id,deck_name,opponent,on_play,won,end_reason,turns,my_turns,mulligans,opening_lands',
+      // A Standard deck in Standard and Pioneer queues ("Play" doesn't name the format; the old app's label does).
+      's1,1,2026-11-10T05:45:00Z,2026-11-10T05:48:00Z,Standard,Play,Standard Play,Bo1,deck-w,whites,12345,true,true,Concede,8,4,0,3',
+      's2,1,2026-11-11T19:36:00Z,2026-11-11T19:37:00Z,Standard,Ladder,Standard Ranked,Bo1,deck-w,whites,"Rival, Esq.",false,false,Concede,7,3,0,3',
+      'p1,1,2026-12-01T23:39:00Z,2026-12-01T23:41:00Z,Pioneer,Play,Pioneer Play,Bo1,deck-w,whites,Other,false,true,Game,10,5,1,2',
+      // A Direct Challenge Bo3 the old app called "Unknown": the deck's format.
+      'dc,1,2026-11-11T05:03:00Z,2026-11-11T05:06:00Z,Unknown,DirectGame,Direct Challenge Bo3,Bo3,deck-w,whites,Friend,false,false,Game,9,4,0,4',
+      'dc,2,2026-11-11T05:07:00Z,2026-11-11T05:15:00Z,Unknown,DirectGame,Direct Challenge Bo3,Bo3,deck-w,whites,Friend,true,true,Concede,17,9,1,2',
+      'dc,3,2026-11-11T05:17:00Z,2026-11-11T05:30:00Z,Unknown,DirectGame,Direct Challenge Bo3,Bo3,deck-w,whites,Friend,false,true,Concede,23,11,3,2',
+      // A draft whose later games the old app kept no deck for.
+      'q1,1,2026-11-10T04:35:00Z,2026-11-10T04:43:00Z,Limited,QuickDraft_BLB_20261107,Quick Draft BLB,Bo1,deck-q,Draft Deck,A,false,false,Concede,18,9,0,2',
+      'q2,1,2026-11-10T05:28:00Z,2026-11-10T05:33:00Z,Limited,QuickDraft_BLB_20261107,Quick Draft BLB,Bo1,,Draft Deck,B,false,true,Concede,15,7,1,2',
+      'q3,1,2026-11-10T05:33:00Z,2026-11-10T05:38:00Z,Limited,QuickDraft_BLB_20261107,Quick Draft BLB,Bo1,,Unnamed deck,C,true,true,Concede,14,7,0,3',
+      // A draft with no deck at all: a deck of its own for the event.
+      'f1,1,2026-11-20T05:21:00Z,2026-11-20T05:29:00Z,Limited,PickTwoDraft_FRA_20260929,Pick-Two draft FRA,Bo1,,Unnamed deck,D,,false,Concede,0,0,1,0',
+    ].join('\r\n')
+    const t = await readOldAppExport([{ name: 'a4bfbc4f-games.csv', bytes: enc.encode('\uFEFF' + gamesCsv) }])
+    expect(t.games[1]).toMatchObject({ opponent: 'Rival, Esq.', won: false, turns: 7 })
+    expect(t.games[0].opponent).toBe('12345')
+    const repo = new InMemoryDeckRepository([], [])
+    expect((await importOldApp(t, cards, repo)).added).toBe(10)
+    const all = repo.allMatches()
+    const fmt = (f: string) => record(all.filter((m) => gameFormat(m, (id) => repo.getDeck(id)) === f))
+    expect(repo.getDeck('deck-w')!.format).toBe('Standard')
+    expect(fmt('Standard')).toEqual({ wins: 2, losses: 1 }) // s1, s2 and the Direct Challenge (the deck's format)
+    expect(fmt('Pioneer')).toEqual({ wins: 1, losses: 0 })
+    expect(record(all.filter((m) => m.deckId === 'deck-w'))).toEqual({ wins: 3, losses: 1 })
+    expect(record(all.filter((m) => m.deckId === 'deck-q'))).toEqual({ wins: 2, losses: 1 })
+    expect(repo.getDeck('old-app:PickTwoDraft_FRA_20260929')).toMatchObject({ name: 'Pick-Two draft FRA deck', format: 'Limited' })
+    expect(fmt('Limited')).toEqual({ wins: 2, losses: 2 })
+    expect(record(all)).toEqual({ wins: 5, losses: 3 })
+  })
+  it('parses quoted CSV cells and leaves empty ones out', () => {
+    expect(parseCsv('a,b,won\n"x ""y"", z",,true\n')).toEqual([{ a: 'x "y", z', won: true }])
   })
 })

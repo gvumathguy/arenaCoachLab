@@ -60,6 +60,8 @@ export interface MatchResult {
   opponentName?: string
   /** Arena's event id, e.g. `Traditional_Ladder`. */
   eventId?: string
+  /** The format the game was played in, when known (a deck can be played in several: a Standard deck in Pioneer Play). Else the deck's. */
+  format?: Format
   /** Readable event name, e.g. `Ranked Standard · Bo3`. */
   eventName?: string
   /** Games won and lost in the match (Bo3: 2-1 and so on). */
