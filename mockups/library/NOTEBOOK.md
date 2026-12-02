@@ -36,18 +36,25 @@ rules for the library, what to research next, and taste-file proposals for the c
 - **Measure contrast in both themes on every surface** (lesson `web-contrast-both-themes-both-surfaces`);
   the faint ink is for decoration only.
 
+## Run 2 (2026-12-02): first run and Coach
+What I learned:
+- **The first screen is a state machine, not a page.** Nothing connected, watching, uploaded file, phone, and after the move to arenacoach.io each need their own sentence; the app's `firstGames.ts` already has them, so mockups should be built from that copy, with a state switch, not a single frame.
+- **No fake numbers on an empty dashboard.** The empty mosaic and dashed tiles that say *when* each fills (Plausible's honesty, applied) beat sample charts on the player's own view. Demo data stays a separate, labelled switch.
+- **The Coach's trust comes from receipts.** Now that a deck is optional, each answer should say what it used ("Used: all your games · 68 matches") and list the games and turns behind it, with the same flag and swing shapes as the match page. That ties the Coach to the replay we already have.
+- **Brass held to one job on both screens** (Connect the MTGA folder; Send). Petrol carries context chips, links and the watching dot.
+- **Watching dot is static.** Folder watching checks every 2 s for a finished match, but nothing visibly streams, so it gets a still dot and "last checked 9:41 PM" (house rule kept).
+- Nimble's agent run read no pages this time (ungrounded summary); I checked the key references with Firecrawl reads and marked snippet-only ones in INDEX.md.
+
 ## What I'd research next
-1. **Coach page and answer cards**: how chess.com's coach line, PostHog's AI demo and Linear's
-   inline AI present an answer with its evidence (which games, which turns). Our Coach should
-   cite the player's own games.
-2. **Deck page with traced line art**: references for contour illustration next to data
+1. **Phone layout and bottom bar**: teammates will test on phones; check the bar's five items (Dashboard, Decks, Analysis, Coach, More) against FotMob, Strava and chess.com's apps, and where the Coach composer sits above the bar.
+2. **Coach entry points in context**: "Ask about this turn" from a play flag, "Ask about this deck" from the deck header (Duolingo's moment-of-mistake entry).
+3. **Deck page with traced line art**: references for contour illustration next to data
    (editorial sports graphics, topographic map styles) and the soft blended seams the user wants.
-3. **Motion for the replay**: how a turn change should animate (board diff in, life count tick)
+4. **Motion for the replay**: how a turn change should animate (board diff in, life count tick)
    at under 200 ms, with a reduced-motion version; use the emil `choreograph` skill.
-4. **Ladders and social**: standings tables in FotMob and chess.com clubs.
-5. **Empty and first-run states** for match and draft (no detailed logs, a new set with no
-   ratings yet): untapped and Ability Draft Plus handle these honestly.
-6. A **Taste Engine extraction** of the shipped Lab once a direction is chosen, to check the
+5. **Ladders and social**: standings tables in FotMob and chess.com clubs.
+6. **Empty states inside sections** (a match with no turn detail, a new set with no ratings yet), using the run-2 rule: say when it fills, never fake it.
+7. A **Taste Engine extraction** of the shipped Lab once a direction is chosen, to check the
    build against the mockup with its brand-adherence verifier.
 
 ## Proposed additions to the team taste file (the coordinator decides)
@@ -62,3 +69,9 @@ rules for the library, what to research next, and taste-file proposals for the c
 5. **Show the real product as proof**: landing pages use HTML-built product fragments with demo
    data labelled, not stock imagery or invented testimonials and user counts.
 6. **Live indicators**: the pulse rule above.
+7. **Empty states never show made-up numbers**: on the player's own view, an empty stat says when
+   it fills ("after your first match"); demo numbers only behind the labelled demo switch.
+8. **AI answers show what they used and cite the player's games**: a "Used:" line on every Coach
+   answer and links to the games and turns behind each claim, with a plain "Was this useful?".
+9. **Set-up copy has one source**: first-run, tutorial and Sync messages share one text module
+   (today `core/firstGames.ts`); mockups take their copy from it.
