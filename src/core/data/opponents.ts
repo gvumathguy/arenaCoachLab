@@ -10,23 +10,24 @@ import { hashSeed, int, mulberry32 } from '../rand'
  * as the fake archetype list.
  */
 export const DEMO_OPPONENTS: Partial<Record<Format, Archetype[]>> = {
-  // Only cards no other archetype in the format lists, so the names hold against the full file too.
+  // Cards of which any two name the deck against the full file too (given the deck's colors): mostly ones no other archetype in the format lists.
   Standard: [
     { name: 'Red Deck Wins', colors: ['R'], style: 'Aggro', cards: ['Emberheart Challenger', 'Hired Claw', 'Nova Hellkite', 'Stadium Headliner', 'Sunspine Lynx'] },
     { name: 'Dimir Control', colors: ['U', 'B'], style: 'Control', cards: ['The Theorist, Jace Beleren', 'Strategic Betrayal'] },
-    { name: 'Golgari Control', colors: ['B', 'G'], style: 'Control', cards: ['Emeritus of Abundance', 'Maelstrom Pulse', 'Professor Dellian Fel', 'Vraska, the Cutting Glare', 'Witherbloom Charm'] },
+    { name: 'Golgari Control', colors: ['B', 'G'], style: 'Control', cards: ['Emeritus of Abundance', 'Maelstrom Pulse', 'Mosswood Dreadknight', 'Vraska, the Cutting Glare', 'Witherbloom Charm'] },
     { name: 'Izzet Control', colors: ['U', 'R'], style: 'Control', cards: ['Prismari Charm', 'Traumatic Critique', 'Eddymurk Crab', 'Get Out', 'Hearth Elemental'] },
-    { name: 'Mono Green Aggro', colors: ['G'], style: 'Aggro', cards: ['Sapling Nursery', 'Esper Origins'] },
+    { name: 'Mono Green Aggro', colors: ['G'], style: 'Aggro', cards: ['Carnivorous Cultivator', 'Earthbender Ascension', 'Royal Treatment', 'Surrak, Elusive Hunter'] },
     { name: 'Orzhov Aggro', colors: ['W', 'B'], style: 'Aggro', cards: ['Aunt May', 'Federation Outpost', 'Hinterland Sanctifier'] },
   ],
   Pioneer: [
-    { name: 'Red Deck Wins', colors: ['R'], style: 'Aggro', cards: ['Kumano Faces Kakkazan', 'Reckless Rage', 'Burst Lightning', 'Screaming Nemesis', 'Soul-Scar Mage'] },
+    { name: 'Red Deck Wins', colors: ['R'], style: 'Aggro', cards: ['Kumano Faces Kakkazan', 'Monastery Swiftspear', 'Slickshot Show-Off', 'Soul-Scar Mage', 'Sunspine Lynx'] },
     { name: 'Dimir Control', colors: ['U', 'B'], style: 'Control', cards: ['Drown in the Loch', 'Spell Pierce'] },
-    { name: 'Weenie White', colors: ['W'], style: 'Aggro', cards: ['Zack Fair', "Basri, Tomorrow's Champion", 'Brave the Elements', 'Erode'] },
-    { name: 'The Rock (Golgari Control)', colors: ['B', 'G'], style: 'Midrange', cards: ['Abrupt Decay', 'Professor Dellian Fel'] },
+    { name: 'Weenie White', colors: ['W'], style: 'Aggro', cards: ['Zack Fair', "Basri, Tomorrow's Champion", 'Brave the Elements', 'The Queen of Dale'] },
+    { name: 'The Rock (Golgari Control)', colors: ['B', 'G'], style: 'Midrange', cards: ['Abrupt Decay', 'Badgermole Cub', 'Culling Ritual', 'Graveyard Trespasser'] },
     { name: 'Arclight Phoenix', colors: ['U', 'R'], style: 'Aggro', cards: ['Arclight Phoenix', "Artist's Talent", 'Fiery Impulse', 'Lightning Axe', 'Picklock Prankster'] },
-    { name: 'Devotion to Green', colors: ['G'], style: 'Midrange', cards: ['Cavalier of Thorns', 'Garruk, Curse Breaker', 'Invasion of Ixalan', 'Kiora, Behemoth Beckoner', 'Oath of Nissa'] },
-    { name: 'Greasefang Parhelion', colors: ['W', 'B'], style: 'Combo', cards: ['Greasefang, Okiba Boss', 'Parhelion II'] },
+    // Greasefang Parhelion, the demo's combo deck before, is white-black-green in the current list: Lotus Field is the combo deck now.
+    { name: 'Lotus Field', colors: ['G'], style: 'Combo', cards: ['Aftermath Analyst', 'Arboreal Grazer', 'Lumra, Bellow of the Woods', 'Scapeshift', 'Spelunking'] },
+    { name: 'Orzhov Control', colors: ['W', 'B'], style: 'Control', cards: ["Caretaker's Talent", 'Get Lost', 'Sanctum Lurker', 'Vanishing Verse'] },
   ],
   // MTGTop8 has too few recent Historic events to name its decks: Historic opponents keep their generic type.
 }

@@ -17,7 +17,7 @@ import { renderApp } from '../../test/renderApp'
 const card = (grpId: number, name: string, typeLine: string, manaValue: number, colors: string): CardInfo => ({ grpId, name, typeLine, manaValue, colors: [...colors] as ManaColor[] })
 const CARDS = [
   card(1, 'Abrupt Decay', 'Instant', 2, 'BG'),
-  card(2, 'Professor Dellian Fel', 'Legendary Creature - Human Warlock', 4, 'BG'),
+  card(2, 'Culling Ritual', 'Sorcery', 4, 'BG'),
   card(3, 'Glissa Sunslayer', 'Legendary Creature - Phyrexian Zombie Elf', 3, 'BG'),
   card(4, 'Mosswood Dreadknight', 'Creature - Human Knight', 2, 'G'),
   card(5, 'Sheoldred, the Apocalypse', 'Legendary Creature - Phyrexian Praetor', 4, 'B'),
@@ -38,7 +38,7 @@ const CONTROL = ['No More Lies', 'Memory Deluge', 'Supreme Verdict', 'The Wander
 let day = 1
 const game = (p: Partial<MatchResult>): MatchResult => ({ id: `g${day}`, matchId: p.id ?? `g${day}`, deckId: 'mine', playedAt: `2026-11-${String(day++).padStart(2, '0')}T10:00:00Z`, won: true, opponentColors: [], onPlay: true, turns: 7, bo: 'Bo1', gameNo: 1, opponentName: 'Rival#12345', ...p })
 const GAMES: MatchResult[] = [
-  game({ id: 'rock', opponentColors: ['B', 'G'], opponentCards: ['Abrupt Decay', 'Professor Dellian Fel'] }),
+  game({ id: 'rock', opponentColors: ['B', 'G'], opponentCards: ['Abrupt Decay', 'Culling Ritual'] }),
   game({ id: 'mid', opponentColors: ['B', 'G'], opponentCards: MIDRANGE }),
   game({ id: 'few', opponentColors: ['R'], opponentCards: ['Shock'] }),
   game({ id: 'old', opponentColors: ['U'] }), // saved before the cards shown were kept

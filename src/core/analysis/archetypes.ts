@@ -35,6 +35,16 @@ const key = (name: string) => name.split(/\s*\/\/?\s*/)[0].trim().toLowerCase()
 export const MIN_MATCHED_OFF_COLOR = 3
 
 /**
+ * A tie goes to the archetype that is exactly the colors shown only when each
+ * other tied archetype had at most this chance of showing nothing but cards
+ * the two share (so no card of its extra color). Three-color decks list most
+ * of a two-color deck's staples: without this, three of a deck's own
+ * signature cards gave another deck's name 3% of the time on the bundled
+ * lists (0.3% with it).
+ */
+export const MAX_SHARED_ONLY_CHANCE = 0.05
+
+/**
  * The deck is named after this card ("Arclight Phoenix"; "Creativity" for
  * Indomitable Creativity): seeing it alone names the deck. The whole card
  * name counts, not a part of it: "Niv-Mizzet, Supreme" doesn't name
@@ -55,15 +65,17 @@ function namesake(card: string, archetype: string): boolean {
  * MIN_MATCHED_OFF_COLOR signature cards were seen (a card the list doesn't
  * know counts against it too). A tie goes to the archetype that holds every
  * color, then the one named after a card shown, then, from
- * MIN_MATCHED_OFF_COLOR matches up, the one that is exactly the colors shown:
- * two staples several archetypes share never name a deck.
+ * MIN_MATCHED_OFF_COLOR matches up, the one that is exactly the colors shown,
+ * unless another tied archetype shares so much of its list that it could well
+ * have shown only those cards (MAX_SHARED_ONLY_CHANCE): staples several
+ * archetypes share never name a deck.
  */
 export function classifyOpponent(seen: readonly string[], format: Format | undefined, index: ArchetypeIndex | undefined, colors: readonly ManaColor[] = [], cardOf?: (name: string) => CardFacts | undefined): Archetype | null {
   if (!format || format === 'Limited' || !index) return null
   const list = index.formats[format]
   if (!list?.length || !seen.length) return null
   const shown = new Set(seen.map(key))
-  let best: { a: Archetype; rank: number[] }[] = []
+  let best: { a: Archetype; rank: number[]; exact: boolean }[] = []
   for (const a of list) {
     const off = a.colors.length ? colors.filter((c) => !a.colors.includes(c)) : []
     const matched = [...new Set(a.cards.map(key).filter((c) => shown.has(c)))]
@@ -74,14 +86,34 @@ export function classifyOpponent(seen: readonly string[], format: Format | undef
       const strays = [...shown].filter((c) => { const f = cardOf(c); return !f?.colors || f.colors.some((x) => off.includes(x)) })
       if (strays.length > 1) continue
     }
-    const exact = matched.length >= MIN_MATCHED_OFF_COLOR && a.colors.length === colors.length && !off.length
+    const exact = a.colors.length === colors.length && !off.length
     // Compared in order: cards matched, then the tie-breakers.
-    const rank = [matched.length, off.length ? 0 : 1, named ? 1 : 0, exact ? 1 : 0]
+    const rank = [matched.length, off.length ? 0 : 1, named ? 1 : 0]
     const d = best.length ? cmp(rank, best[0].rank) : 1
-    if (d > 0) best = [{ a, rank }]
-    else if (d === 0) best.push({ a, rank })
+    if (d > 0) best = [{ a, rank, exact }]
+    else if (d === 0) best.push({ a, rank, exact })
   }
-  return best.length === 1 ? best[0].a : null
+  if (best.length < 2) return best[0]?.a ?? null
+  // Still tied: the one archetype that is exactly the colors shown, when the others would have shown theirs by now.
+  const matched = best[0].rank[0]
+  const exact = best.filter((b) => b.exact)
+  if (matched < MIN_MATCHED_OFF_COLOR || exact.length !== 1) return null
+  const own = new Set(exact[0].a.cards.map(key))
+  return best.every((b) => b.exact || sharedOnlyChance(b.a, own, matched) <= MAX_SHARED_ONLY_CHANCE) ? exact[0].a : null
+}
+
+/**
+ * How likely a deck of archetype `a` shows `n` signature cards that are all on
+ * another archetype's list (`other`) too, taking them as drawn evenly from
+ * `a`'s list. High when the two share most of their cards: then the shared
+ * ones say little about which deck it is.
+ */
+function sharedOnlyChance(a: Archetype, other: ReadonlySet<string>, n: number): number {
+  const cards = [...new Set(a.cards.map(key))]
+  const shared = cards.filter((c) => other.has(c)).length
+  let p = 1
+  for (let i = 0; i < n; i++) p *= Math.max(shared - i, 0) / Math.max(cards.length - i, 1)
+  return p
 }
 const cmp = (x: number[], y: number[]) => x.reduce((d, v, i) => d || v - y[i], 0)
 

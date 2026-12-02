@@ -61,12 +61,29 @@ describe('classifyOpponent', () => {
     const shared = ['Fatal Push', 'Thoughtseize', 'Bitter Triumph']
     const index: ArchetypeIndex = { ...INDEX, formats: { Pioneer: [
       { name: 'Mono Black Aggro', colors: ['B'], style: 'Aggro', cards: [...shared, 'Knight of the Ebon Legion'] },
-      { name: 'Rakdos Aggro', colors: ['B', 'R'], style: 'Aggro', cards: [...shared, 'Bloodtithe Harvester'] },
+      // Mostly its own cards: a Rakdos deck would rarely show only the three it shares.
+      { name: 'Rakdos Aggro', colors: ['B', 'R'], style: 'Aggro', cards: [...shared, 'Bloodtithe Harvester', 'Fable of the Mirror-Breaker', 'Kroxa, Titan of Death\'s Hunger', 'Bonecrusher Giant', 'Torch the Tower', 'Dreadhorde Arcanist', 'Kolaghan\'s Command'] },
     ] } }
     expect(classifyOpponent(shared, 'Pioneer', index, ['B'])?.name).toBe('Mono Black Aggro')
     expect(classifyOpponent(shared.slice(0, 2), 'Pioneer', index, ['B'])).toBeNull()
     // No colors known: nothing to break the tie with.
     expect(classifyOpponent(shared, 'Pioneer', index)).toBeNull()
+  })
+
+  it("doesn't break a tie by colors when the other deck shares most of its list: its other color could just be unseen", () => {
+    // Simic Aggro is Mono Green Aggro's creatures plus two blue cards.
+    const green = ['Llanowar Elves', 'Badgermole Cub', 'Pawpatch Formation', 'Keen-Eyed Curator', 'Sapling Nursery', 'Mossborn Hydra']
+    const index: ArchetypeIndex = { ...INDEX, formats: { Standard: [
+      { name: 'Mono Green Aggro', colors: ['G'], style: 'Aggro', cards: [...green, 'Esper Origins', 'Ouroboroid'] },
+      { name: 'Simic Aggro', colors: ['G', 'U'], style: 'Aggro', cards: [...green, 'Quantum Riddler', 'Spell Pierce'] },
+    ] } }
+    // Three or four green cards both decks play, only green shown: a Simic deck does that often.
+    expect(classifyOpponent(green.slice(0, 3), 'Standard', index, ['G'])).toBeNull()
+    expect(classifyOpponent(green.slice(0, 4), 'Standard', index, ['G'])).toBeNull()
+    // All six and still no blue card: by now a Simic deck would have shown one.
+    expect(classifyOpponent(green, 'Standard', index, ['G'])?.name).toBe('Mono Green Aggro')
+    // A card only Mono Green plays settles it at once.
+    expect(classifyOpponent([...green.slice(0, 2), 'Ouroboroid'], 'Standard', index, ['G'])?.name).toBe('Mono Green Aggro')
   })
 
   it('lets one off-color card through (a splash, a hybrid, a stolen card) when three signature cards were seen', () => {
