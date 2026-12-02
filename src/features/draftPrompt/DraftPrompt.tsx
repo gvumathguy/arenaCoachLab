@@ -74,8 +74,8 @@ export function DraftPrompt() {
       </div>
       <div className="draft-prompt__actions">
         {popout.supported && (
-          // Opens the pop-up from this click (the browser needs it) and clears the banner; no navigation.
-          <button type="button" className="chip chip--sm connect__primary" onClick={() => { void popout.openWindow(); draftWatch?.dismiss() }}>Pop out</button>
+          // Opens the pop-up from this click (the browser needs it); clears the banner once it opened. No navigation.
+          <button type="button" className="chip chip--sm connect__primary" onClick={() => { void popout.openWindow().then((ok) => { if (ok) draftWatch?.dismiss() }) }}>Pop out</button>
         )}
         <button type="button" className={`chip chip--sm ${popout.supported ? '' : 'connect__primary'}`} onClick={() => navigate('/app/overlay')}>Open overlay</button>
         {!subscribed && <Link className="chip chip--sm" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See Pro</Link>}

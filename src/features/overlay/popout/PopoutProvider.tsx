@@ -13,8 +13,8 @@ export interface Popout {
   open: boolean
   /** Last open failure, shown under the button. */
   error?: string
-  /** Must be called synchronously from a click handler (the browser needs the click). */
-  openWindow(): Promise<void>
+  /** Must be called synchronously from a click handler (the browser needs the click). Resolves whether it opened. */
+  openWindow(): Promise<boolean>
   close(): void
 }
 
@@ -101,37 +101,46 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
   const { logs } = useServices()
   const { theme } = useTheme()
   const live = useMemo(() => new LiveDraft(logs), [logs])
-  const users = useRef(0)
   const [pip, setPip] = useState<Window | null>(null)
   const [error, setError] = useState<string>()
   const opening = useRef(false)
   const cleanup = useRef<(() => void) | null>(null)
   const winRef = useRef<Window | null>(null)
+  const mounted = useRef(false)
   const supported = popoutSupported()
 
-  const handle = useMemo<LiveDraftHandle>(() => ({
-    live,
-    acquire() {
-      if (users.current++ === 0) live.start(tabTimers())
-    },
-    release() {
-      if (users.current > 0 && --users.current === 0) live.stop()
-    },
-  }), [live])
+  // The ref count lives with its LiveDraft: a new log source gets a new draft and a fresh count.
+  const handle = useMemo<LiveDraftHandle>(() => {
+    let users = 0
+    return {
+      live,
+      acquire() {
+        if (users++ === 0) live.start(tabTimers())
+      },
+      release() {
+        if (users > 0 && --users === 0) live.stop()
+      },
+    }
+  }, [live])
 
   const openWindow = useCallback(async () => {
     const api = pipApi()
-    if (!supported || !api || opening.current || cleanup.current) return
+    if (!supported || !api || opening.current || cleanup.current) return false
     opening.current = true
     let win: Window
     try {
       // The click's user activation is used here, before any other await.
       win = await api.requestWindow(readSize())
     } catch {
-      setError(OPEN_FAILED)
-      return
+      if (mounted.current) setError(OPEN_FAILED)
+      return false
     } finally {
       opening.current = false
+    }
+    // The Lab unmounted while the browser was opening it: close it again.
+    if (!mounted.current) {
+      win.close()
+      return false
     }
     setError(undefined)
     const doc = win.document
@@ -143,11 +152,18 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     doc.body.className = 'pop-body'
     handle.acquire()
     live.reschedule(windowTimers(win))
+    // The last good size while open (a closing window can report 0×0), saved on close.
+    let size = { w: win.innerWidth, h: win.innerHeight }
+    const onResize = () => {
+      if (win.innerWidth > 0 && win.innerHeight > 0) size = { w: win.innerWidth, h: win.innerHeight }
+    }
+    win.addEventListener('resize', onResize)
     let done = false
     const onClose = () => {
       if (done) return
       done = true
-      saveSize(win.innerWidth, win.innerHeight)
+      win.removeEventListener('resize', onResize)
+      if (size.w > 0 && size.h > 0) saveSize(size.w, size.h)
       unmirror()
       live.reschedule(tabTimers())
       handle.release()
@@ -159,6 +175,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     cleanup.current = onClose
     win.addEventListener('pagehide', onClose, { once: true })
     setPip(win)
+    return true
   }, [supported, handle, live, theme])
 
   const close = useCallback(() => {
@@ -171,10 +188,14 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
   }, [pip, theme])
 
   // The Lab unmounting (sign-out to the landing, tests) closes the pop-up too.
-  useEffect(() => () => {
-    const w = winRef.current
-    cleanup.current?.()
-    w?.close()
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      const w = winRef.current
+      cleanup.current?.()
+      w?.close()
+    }
   }, [])
 
   const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, openWindow, close }), [supported, pip, error, openWindow, close])

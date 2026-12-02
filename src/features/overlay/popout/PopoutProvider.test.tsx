@@ -1,4 +1,7 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { AppRoutes } from '../../../routes'
+import { ServicesProvider, type AppServices } from '../../../core/services/appServices'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../../test/renderApp'
@@ -33,13 +36,14 @@ function fakePip(w = 360, h = 560) {
   return win
 }
 
-function stubPip(win = fakePip(), fail = false) {
+function stubPip(win = fakePip(), fail = false, gate?: Promise<void>) {
   const requests: { width: number; height: number }[] = []
   Object.defineProperty(window, 'documentPictureInPicture', {
     configurable: true,
     value: {
       requestWindow: async (o: { width: number; height: number }) => {
         requests.push(o)
+        if (gate) await gate
         if (fail) throw new DOMException('no', 'NotAllowedError')
         return win
       },
@@ -47,6 +51,14 @@ function stubPip(win = fakePip(), fail = false) {
   })
   return { win, requests }
 }
+
+const appTree = (svc: AppServices, path = '/app/overlay') => (
+  <ServicesProvider services={svc}>
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>
+  </ServicesProvider>
+)
 
 afterEach(() => {
   delete (window as unknown as Record<string, unknown>).documentPictureInPicture
@@ -77,6 +89,7 @@ describe('pop-out window', () => {
     // Resized, then closed from its own ×.
     win.innerWidth = 999
     win.innerHeight = 300
+    win.dispatchEvent(new Event('resize'))
     await act(async () => win.close())
     expect(win.document.body.querySelector('main')).toBeNull()
     expect(JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY)!)).toEqual({ w: 999, h: 300 })
@@ -137,6 +150,63 @@ describe('pop-out window', () => {
     const region = await screen.findByRole('region', { name: 'Draft started' })
     expect(within(region).queryByRole('button', { name: 'Pop out' })).toBeNull()
     expect(within(region).getByRole('button', { name: 'Open overlay' })).toBeInTheDocument()
+  })
+})
+
+describe('pop-out window edge cases', () => {
+  it('closes a window that arrives after the Lab unmounted', async () => {
+    const user = userEvent.setup()
+    let open!: () => void
+    const { win } = stubPip(fakePip(), false, new Promise<void>((r) => { open = r }))
+    const { unmount } = render(appTree(popServices([packLine([2, 3], 1, 1, [])])))
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    unmount()
+    await act(async () => { open(); await Promise.resolve() })
+    await waitFor(() => expect(win.closed).toBe(true))
+    expect(win.document.body.querySelector('main')).toBeNull()
+  })
+
+  it('saves the last size seen while open, not the size at pagehide', async () => {
+    const user = userEvent.setup()
+    const { win } = stubPip()
+    renderApp('/app/overlay', popServices([packLine([2, 3], 1, 1, [])]))
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await screen.findByText('The overlay is open in its own window.')
+    win.innerWidth = 410
+    win.innerHeight = 600
+    win.dispatchEvent(new Event('resize'))
+    // A closing window can report 0×0.
+    win.innerWidth = 0
+    win.innerHeight = 0
+    await act(async () => win.close())
+    expect(JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY)!)).toEqual({ w: 410, h: 600 })
+  })
+
+  it('keeps reading with a new log source while the pop-up holds the old one', async () => {
+    const user = userEvent.setup()
+    stubPip()
+    const a = popServices([packLine([2, 3], 1, 1, [])])
+    const { rerender } = render(appTree(a))
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await screen.findByText('The overlay is open in its own window.')
+    const b = popServices([packLine([2, 3], 1, 1, [])])
+    let reads = 0
+    const read = b.logs.read.bind(b.logs)
+    b.logs.read = (o) => { reads++; return read(o) }
+    rerender(appTree(b))
+    await waitFor(() => expect(reads).toBeGreaterThan(0))
+  })
+
+  it('the banner stays when the browser refuses the pop-up', async () => {
+    const user = userEvent.setup()
+    stubPip(fakePip(), true)
+    const base = popServices([packLine([2, 3], 1, 1, [])])
+    const svc = { ...base, draftWatch: new DraftWatch(base.logs, 60_000) }
+    renderApp('/app', svc)
+    const region = await screen.findByRole('region', { name: 'Draft started' })
+    await user.click(within(region).getByRole('button', { name: 'Pop out' }))
+    await waitFor(() => expect(svc.draftWatch.started).not.toBeNull())
+    expect(screen.getByRole('region', { name: 'Draft started' })).toBeInTheDocument()
   })
 })
 
