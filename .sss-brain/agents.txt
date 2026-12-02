@@ -1,4 +1,6 @@
 # Brain agents copied from sssBrain into .claude/agents/.
 builder
+investigator
+reviewer
 tester
 ux

@@ -15,6 +15,7 @@ session that opens it (see CLAUDE.md). Times are UTC.
 |---|---|---|---|---|---|---|---|---|
 | [#54](https://github.com/gvumathguy/arenaCoachLab/pull/54) + [#55](https://github.com/gvumathguy/arenaCoachLab/pull/55) | Coach without a deck; clearer light theme; ladder notes dropped; Coach icon; opening hand in the play by play | ~01:55 | 03:33 | ~98 | 1: "Kept 7" shown when the log had no hand | Pass 1 FAIL: light-theme text over the mosaic and tinted surfaces under 4.5:1 (sub line, legend, Connect link, deck names, Coach plan line ~3:1); --bg-raise matched --bg. Pass 2 PASS. Also found by the coordinator: vitest ran agents' worktrees (208 files) | | 2 |
 
+| [#56](https://github.com/gvumathguy/arenaCoachLab/pull/56) | Game types for item 3 (match results, draws, Brawl commander, kept cards, Bo, sideboard swaps); Coach back link | ~02:58 (investigator started) / 03:14 (back link) | 03:55 | ~57 / 41 | Investigator: 10 bugs as failing tests before the user's games. Reviewer: APPROVE + 4 Medium (filled-in play/draw, winningTeamId 0 in room results, draws in Last 10/streaks, derived outcome stored as Arena's) + 7 Low | Pass 1 FAIL: light draw chip 4.44:1 on the deck wash. Pass 2 PASS | | 2 |
 Notes: #54 merged a stale head on GitHub; #55 carried the missing commits (the deploy was already built from the full branch).
 
 ## Totals (filled in at the end of the week)
