@@ -3,7 +3,8 @@ import { rate, won } from './util'
 import { winRate } from '../stats'
 import { opponentLabel } from './formatProfile'
 
-export interface Matchup { archetype: string; games: number; winRate: number | null; matchWinRate: number | null; postBoard: number | null }
+/** `deckType`: the generic type under an MTGTop8 archetype name ("Green-Black Midrange"); unset when `archetype` already is the generic label. */
+export interface Matchup { archetype: string; deckType?: string; games: number; winRate: number | null; matchWinRate: number | null; postBoard: number | null }
 
 export function matchups(games: readonly MatchResult[]): Matchup[] {
   const by = new Map<string, MatchResult[]>()
@@ -11,6 +12,7 @@ export function matchups(games: readonly MatchResult[]): Matchup[] {
   return [...by.entries()]
     .map(([archetype, gs]) => ({
       archetype,
+      ...(gs.find((g) => g.opponentDeckType) ? { deckType: gs.find((g) => g.opponentDeckType)!.opponentDeckType } : {}),
       games: gs.length,
       winRate: rate(gs, won),
       matchWinRate: winRate(gs),

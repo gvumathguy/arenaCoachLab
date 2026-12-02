@@ -1,4 +1,5 @@
-import { colorLabel, sortColors } from '../mana'
+import { sortColors } from '../mana'
+import { colorWords } from '../deckType'
 import { MANA_ORDER, gameLength, type Deck, type ManaColor, type MatchResult } from '../models'
 import { avg, byDate, groupMatches, letter, rate, won, type GameLetter } from './util'
 import { record, winRate } from '../stats'
@@ -33,7 +34,8 @@ export interface FormatProfile {
   mulligan: { rate: number; kept7: Split; mulled: Split } | null
   mana: { kind: 'normal' | 'screw' | 'flood' | 'both'; share: number; winRate: number | null }[] | null
   /** Most faced first: deck archetype when known, else the colors they showed. */
-  opponents: { label: string; colors: ManaColor[]; games: number; winRate: number | null }[]
+  /** `deckType`: the generic type under an MTGTop8 archetype name, when the label is one. */
+  opponents: { label: string; deckType?: string; colors: ManaColor[]; games: number; winRate: number | null }[]
   avgTurns: number | null
   avgMinutes: number | null
   /** Newest first. */
@@ -42,10 +44,10 @@ export interface FormatProfile {
 
 const split = (gs: readonly MatchResult[]): Split => ({ games: gs.length, winRate: rate(gs, won) })
 
-/** What to call an opponent: their archetype, or the colors of the cards they showed. */
+/** What to call an opponent: their archetype, or the colors of the cards they showed ("Green-Black"). */
 export function opponentLabel(g: MatchResult): string {
   if (g.opponentArchetype) return g.opponentArchetype
-  return g.opponentColors.length ? colorLabel(g.opponentColors) : 'Unknown deck'
+  return g.opponentColors.length ? colorWords(g.opponentColors) : 'Unknown deck'
 }
 
 export function formatProfile(games: readonly MatchResult[], decks: readonly Deck[]): FormatProfile {
@@ -73,7 +75,7 @@ export function formatProfile(games: readonly MatchResult[], decks: readonly Dec
   const byOpp = new Map<string, MatchResult[]>()
   for (const g of games) byOpp.set(opponentLabel(g), [...(byOpp.get(opponentLabel(g)) ?? []), g])
   const opponents = [...byOpp.entries()]
-    .map(([label, gs]) => ({ label, colors: sortColors([...new Set(gs.flatMap((g) => g.opponentColors))]), games: gs.length, winRate: rate(gs, won) }))
+    .map(([label, gs]) => ({ label, ...(gs.find((g) => g.opponentDeckType) ? { deckType: gs.find((g) => g.opponentDeckType)!.opponentDeckType } : {}), colors: sortColors([...new Set(gs.flatMap((g) => g.opponentColors))]), games: gs.length, winRate: rate(gs, won) }))
     .sort((a, b) => Number(a.label === 'Unknown deck') - Number(b.label === 'Unknown deck') || b.games - a.games || a.label.localeCompare(b.label))
 
   return {

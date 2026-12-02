@@ -95,6 +95,27 @@ describe('AnalysisPage', () => {
     const t = await screen.findByRole('table', { name: /matchups/i })
     expect(within(t).getAllByRole('columnheader').length).toBeGreaterThan(3)
   })
+
+  it('names opponents by MTGTop8 archetype where their cards match, and credits MTGTop8', async () => {
+    renderApp('/app/analysis/matchups?format=Pioneer', pro())
+    const t = await screen.findByRole('table', { name: /matchups/i })
+    expect(within(t).getAllByText('The Rock (Golgari Control)').length).toBeGreaterThan(0)
+    // Under the archetype name, smaller: the generic deck type.
+    const rock = within(t).getAllByText('The Rock (Golgari Control)')[0]
+    expect(rock.parentElement).toHaveTextContent('Green-Black Midrange')
+    const credit = screen.getByRole('link', { name: 'MTGTop8' })
+    expect(credit).toHaveAttribute('href', 'https://mtgtop8.com/index')
+    expect(credit.closest('p')).toHaveTextContent('Archetype names from MTGTop8')
+  })
+
+  it('Limited opponents keep their color names', async () => {
+    renderApp('/app/analysis/matchups?format=Limited', pro())
+    const t = await screen.findByRole('table', { name: /matchups/i })
+    const names = within(t).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent)
+    expect(names.length).toBeGreaterThan(0)
+    for (const n of names) expect(n).toMatch(/^(Mono-\w+|\w+-\w+) \w+$/)
+    expect(t.querySelector('.opp-name__type')).toBeNull()
+  })
 })
 
 describe('filters last for the session', () => {

@@ -1,17 +1,19 @@
 import type { Bo, Deck, ManaColor, MatchResult } from '../models'
 import { hashSeed, int, mulberry32, pick } from '../rand'
+import { deckTypeName, type DeckStyle } from '../deckType'
+import { demoOpponentCards } from './opponents'
 
-/** Opponent decks by colors. Plain color words, no guild or set names. */
-export const ARCHETYPES: { colors: ManaColor[]; name: string }[] = [
-  { colors: ['R'], name: 'Mono-Red Aggro' },
-  { colors: ['U', 'B'], name: 'Blue-Black Control' },
-  { colors: ['W'], name: 'White Weenie' },
-  { colors: ['B', 'G'], name: 'Black-Green Midrange' },
-  { colors: ['U', 'R'], name: 'Blue-Red Tempo' },
-  { colors: ['G'], name: 'Green Stompy' },
-  { colors: ['W', 'B'], name: 'White-Black Tokens' },
-  { colors: ['R', 'G'], name: 'Red-Green Ramp' },
-]
+/** Opponent decks by colors, as generic deck types ("Green-Black Midrange"). Where the cards they show match an MTGTop8 archetype, that name is shown instead. */
+export const ARCHETYPES: { colors: ManaColor[]; name: string }[] = ([
+  [['R'], 'Aggro'],
+  [['U', 'B'], 'Control'],
+  [['W'], 'Aggro'],
+  [['B', 'G'], 'Midrange'],
+  [['U', 'R'], 'Tempo'],
+  [['G'], 'Aggro'],
+  [['W', 'B'], 'Midrange'],
+  [['R', 'G'], 'Ramp'],
+] as [ManaColor[], DeckStyle][]).map(([colors, style]) => ({ colors, name: deckTypeName(colors, style) }))
 const archetypeFor = (colors: ManaColor[]) =>
   ARCHETYPES.find((a) => a.colors.join('') === colors.join(''))?.name ?? 'Unknown deck'
 
@@ -83,6 +85,8 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
 
   const minutes = Math.round((turns * 1.15 + rand() * 4 + 2) * 10) / 10
   const postBoard = extra.postBoard ?? false
+  // Cards the opponent showed, from their own random stream (Limited opponents stay color names).
+  const oppCards = deck.format === 'Limited' ? undefined : demoOpponentCards(deck.format, m.opponentColors, m.id)
   return {
     ...m,
     matchId: m.id,
@@ -94,6 +98,7 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
     landsInOpener,
     landsByTurn,
     opponentArchetype: archetypeFor(m.opponentColors),
+    ...(oppCards ? { opponentCards: oppCards } : {}),
     drawn: [...drawn],
     timeline: { life, board, hand },
     mana,

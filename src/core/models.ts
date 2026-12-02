@@ -50,6 +50,10 @@ export interface MatchResult {
   /** Lands on the battlefield at the end of each of your turns. */
   landsByTurn?: number[]
   opponentArchetype?: string
+  /** Distinct nonland cards the opponent showed this game (names); the archetype name comes from these. */
+  opponentCards?: string[]
+  /** Set with an MTGTop8 archetype name: the generic deck type under it ("Green-Black Midrange"). Unset on a fallback label. */
+  opponentDeckType?: string
   /** Distinct nonland cards you drew this game. */
   drawn?: string[]
   /** Per turn, [you, them]. */

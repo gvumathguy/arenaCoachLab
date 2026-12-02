@@ -2,7 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { Lines } from '../../components/charts/Lines'
 import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
 import { matchOutcome } from '../../core/analysis/util'
-import { useDataSource, usePro, useReplay, useServices } from '../../core/services/appServices'
+import { useDataSource, useOpponentLabels, usePro, useReplay, useServices } from '../../core/services/appServices'
 import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
 import { ReplayView } from './ReplayView'
@@ -16,7 +16,8 @@ const DAY = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short'
 export function MatchPage() {
   const { matchId = '' } = useParams()
   const { decks } = useServices()
-  const games = decks.getMatch(matchId)
+  const label = useOpponentLabels()
+  const games = label(decks.getMatch(matchId))
   // The chosen game lives in the URL (?game=<gameNo>), so a link can open a match on a given game.
   const [params, setParams] = useSearchParams()
   const sel = Math.max(0, games.findIndex((x) => String(x.gameNo ?? 1) === params.get('game')))

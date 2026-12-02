@@ -4,6 +4,8 @@ import { nextSteps } from '../../core/analysis/advice'
 import { summary } from '../../core/analysis/summary'
 import { FIXTURE_DECKS, FIXTURE_MATCHES } from '../../core/fixtures'
 import { renderApp } from '../../test/renderApp'
+import { labelOpponents } from '../../core/analysis/archetypes'
+import { DEMO_ARCHETYPES } from '../../core/data/opponents'
 
 const s = summary(FIXTURE_MATCHES)
 
@@ -20,7 +22,9 @@ describe('Dashboard (full)', () => {
   })
   it('shows next steps from the analysis', async () => {
     renderApp('/app')
-    const steps = nextSteps(FIXTURE_MATCHES, FIXTURE_DECKS)
+    // The dashboard reads games with opponents named by archetype (the fake list is the demo's).
+    const named = labelOpponents(FIXTURE_MATCHES, DEMO_ARCHETYPES, (g) => g.format ?? FIXTURE_DECKS.find((d) => d.id === g.deckId)?.format)
+    const steps = nextSteps(named, FIXTURE_DECKS)
     for (const st of steps) expect(await screen.findByText(st.title)).toBeInTheDocument()
   })
   it('links each game tile to its Analysis tab', async () => {

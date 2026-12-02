@@ -3,7 +3,7 @@ import { DeckSilhouettes } from './DeckLines'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ManaPips } from '../../components/ManaPips'
 import { colorLabel, deckAccent, deckWash } from '../../core/mana'
-import { useDecks, useMatches, useServices } from '../../core/services/appServices'
+import { useDecks, useMatches, useOpponentLabels, useServices } from '../../core/services/appServices'
 import { deckSummary, formatPercent, formatRecord, recent, visibleDecks } from '../../core/stats'
 import { DeckList } from './DeckList'
 import { DeckTabs } from './DeckTabs'
@@ -33,7 +33,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
   useMatches() // re-render after a Sync
   useDecks() // and after a deck is edited
   const deck = decks.getDeck(deckId)!
-  const matches = decks.matchesFor(deckId)
+  const label = useOpponentLabels()
+  const matches = label(decks.matchesFor(deckId))
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)

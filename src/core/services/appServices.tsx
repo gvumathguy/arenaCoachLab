@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { setRealClock } from '../clock'
@@ -11,6 +11,10 @@ import { AutoSync, type AutoSyncState } from './autoSync'
 import { IdbReplayStore, MemoryReplayStore, type ReplayStore } from './replayStore'
 import { DraftWatch } from './draftWatch'
 import { MatchEndWatch } from './matchEndWatch'
+import { labelOpponents } from '../analysis/archetypes'
+import type { MatchResult } from '../models'
+import { BundledArchetypeService, InMemoryArchetypeService, type ArchetypeService } from './archetypeService'
+import { DEMO_ARCHETYPES } from '../data/opponents'
 import { BundledRatingsService, InMemoryRatingsService, type RatingsService } from './ratingsService'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
@@ -37,6 +41,8 @@ export interface AppServices {
   share: ShareService
   admin: AdminService
   ratings: RatingsService
+  /** Deck archetype names per format (MTGTop8), for naming opponents' decks. */
+  archetypes: ArchetypeService
   /** Turn-by-turn replays of the player's games (this browser). */
   replays: ReplayStore
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
@@ -113,6 +119,7 @@ export function createAppServices(): AppServices {
     draftWatch: new DraftWatch(logs),
     ratings: new BundledRatingsService(),
     draftMarks: new SwitchableDraftMarksStore(() => decks.source() === 'demo', new MemoryDraftMarksStore(), new LocalDraftMarksStore(), decks.subscribe),
+    archetypes: new BundledArchetypeService(),
   }
 }
 
@@ -134,6 +141,7 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
     ...acc,
     ...social(decks),
     ratings: new InMemoryRatingsService(),
+    archetypes: new InMemoryArchetypeService(DEMO_ARCHETYPES),
     replays: new MemoryReplayStore(),
     draftMarks: new MemoryDraftMarksStore(),
   }
@@ -157,10 +165,31 @@ export function useServices(): AppServices {
   return s
 }
 
-/** Re-renders when deck data changes; returns all matches (a new array per change). */
+/** The archetype list (loaded on first use); re-renders when it arrives. */
+export function useArchetypes() {
+  const { archetypes } = useServices()
+  useSyncExternalStore(archetypes.subscribe, archetypes.version)
+  useEffect(() => { void archetypes.load() }, [archetypes])
+  return archetypes.get()
+}
+
+/**
+ * Names opponents' decks by archetype (MTGTop8 names) where the cards they
+ * showed match one; other games keep their label. For games read straight
+ * from the repository (`useMatches` already does this).
+ */
+export function useOpponentLabels(): (games: MatchResult[]) => MatchResult[] {
+  const { decks } = useServices()
+  const index = useArchetypes()
+  return useCallback((games: MatchResult[]) => labelOpponents(games, index, (g) => g.format ?? decks.getDeck(g.deckId)?.format), [index, decks])
+}
+
+/** Re-renders when deck data changes; returns all matches (a new array per change), opponents named by archetype. */
 export function useMatches() {
   const { decks } = useServices()
-  return useSyncExternalStore(decks.subscribe, decks.allMatches)
+  const raw = useSyncExternalStore(decks.subscribe, decks.allMatches)
+  const label = useOpponentLabels()
+  return useMemo(() => label(raw), [label, raw])
 }
 
 /** Re-renders when any deck changes (saved, hidden, removed, synced); returns the deck list. */
