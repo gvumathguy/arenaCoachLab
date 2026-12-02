@@ -14,7 +14,7 @@
 .tiles .tile__num .is-win { color: var(--win); }
 .tiles .tile__num .is-loss { color: var(--loss); }
 .tiles .tile__num .is-draw { color: var(--petrol-text); }
-.tiles .tile__sep { color: var(--ink-faint); padding: 0 2px; }
+.tiles .tile__sep { color: var(--ink-muted); padding: 0 2px; }
 .tiles .tile__note { font-size: 13px; color: var(--ink-muted); }
 .tiles .tile__meter { position: relative; display: block; height: 6px; margin-top: var(--space-3); border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .tiles .tile__meter i { display: block; height: 100%; border-radius: 3px; background: var(--petrol); transform-origin: left; transition: transform 600ms var(--ease-out); }
