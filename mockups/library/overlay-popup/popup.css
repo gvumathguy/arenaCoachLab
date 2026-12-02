@@ -120,7 +120,7 @@ body.only { background: #0d0f12; min-height: 0; }
 body.only .win { box-shadow: none; border-radius: 0; border: 0; }
 
 /* ---------- Two lists, your colours, your picks (the user's rule) ---------- */
-.pip .stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pip .stack { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
 .pip--s .stack { gap: 8px; }
 .list { display: grid; gap: 6px; }
 .lh { margin: 0; font: 600 13px/1.2 var(--font-text); color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
