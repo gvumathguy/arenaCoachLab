@@ -67,6 +67,8 @@ describe('creating', () => {
     expect(l).toMatchObject({ name: 'Lunch League', ownerId: YOU_ID, season: 'Season 1', scoring: 'elo', bestOf: 1, access: 'open', status: 'active', latePenaltyPct: 5 })
     expect(l.players).toEqual([expect.objectContaining({ id: YOU_ID, you: true, status: 'active', rating: 1500 })])
     expect(s.canCreate()).toBe(false)
+    // Still an Organizer: Create ladder stays, and says the limit.
+    expect(s.mayCreate()).toBe(true)
     expect(await err(s.create({ name: 'Third' }))).toBe('You can run 2 ladders at once. End or delete one to start another.')
   })
   it('admins are exempt from the limit; non-organizers can’t create', async () => {
@@ -76,6 +78,7 @@ describe('creating', () => {
     expect(admin.canCreate()).toBe(true)
     const player = make({ organizer: false })
     expect(player.canCreate()).toBe(false)
+    expect(player.mayCreate()).toBe(false)
     expect(await err(player.create({ name: 'X' }))).toMatch(/admins and Organizers/)
   })
   it('an approve-entry ladder still lets its creator in; settings are checked and clamped', async () => {

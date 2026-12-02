@@ -61,6 +61,8 @@ export interface LadderService {
   player(ladderId: string, playerId: string): LadderPlayer | undefined
   /** Admins and Organizers create ladders, at most 2 running at once (admins aside). */
   canCreate(): boolean
+  /** Has the role to create (admin or Organizer), whatever the running limit: shows Create ladder. */
+  mayCreate(): boolean
   /** Creates a ladder with you on it; resolves to its id. */
   create(input: LadderInput): Promise<string>
   update(id: string, edit: LadderEdit): Promise<void>
@@ -159,6 +161,10 @@ export class InMemoryLadderService implements LadderService {
   canCreate(): boolean {
     if (this.admin()) return true
     return this.organizer() && runningLaddersOf(this.records, YOU_ID, this.now()) < MAX_RUNNING_LADDERS
+  }
+
+  mayCreate(): boolean {
+    return this.admin() || this.organizer()
   }
 
   inviteLink(id: string, by: string): string {

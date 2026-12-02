@@ -22,12 +22,12 @@ describe('ladders', () => {
     await expect(s.reportMatch(id, { opponentId: l.players[1].id, winnerId: YOU_ID, score: '1-0' })).rejects.toThrow(/isn’t taking results/)
     expect(s.get(id)!.matches).toHaveLength(1)
   })
-  it('the New ladder sheet opens the new ladder', async () => {
+  it('the Create ladder sheet opens the new ladder', async () => {
     renderApp('/app/ladders')
-    await userEvent.click(await screen.findByRole('button', { name: '+ New ladder' }))
-    const dlg = screen.getByRole('dialog', { name: 'New ladder' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Create ladder' }))
+    const dlg = screen.getByRole('dialog', { name: 'Create a ladder' })
     await userEvent.type(within(dlg).getByLabelText('Name'), 'Office league')
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Create ladder' }))
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Office league' })).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Add a player'), 'Riley')
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))

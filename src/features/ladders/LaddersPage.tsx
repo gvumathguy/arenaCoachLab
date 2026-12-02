@@ -2,18 +2,20 @@ import { CardArrow } from '../../components/CardArrow'
 import { PageHeader } from '../../components/PageHeader'
 import { RungsArt } from '../../components/HeaderArt'
 import { Link } from 'react-router'
-import { useLadders } from '../../core/services/appServices'
+import { useLadders, useServices } from '../../core/services/appServices'
 import '../formats.css'
 import './ladders.css'
 import '../../components/sheet.css'
 import { useState } from 'react'
-import { NewLadderSheet } from './LadderSheets'
+import { CreateLadderSheet } from './LadderSheets'
 import { ReadyToPlay } from '../social/ReadyToPlay'
 import { nowMs } from '../../core/clock'
 import { byStanding, isOver, showRating } from '../../core/ladders/rules'
 
 export function LaddersPage() {
   const ladders = useLadders()
+  // Admins and Organizers (the demo user is one); the running limit is said in the sheet.
+  const mayCreate = useServices().ladders.mayCreate()
   const [open, setOpen] = useState(false)
   return (
     <section className="container fmt">
@@ -23,9 +25,9 @@ export function LaddersPage() {
         art={<RungsArt />}
       >
         {/* Ready to play lives with the friends you'd play: here, not on the Dashboard. */}
-        <div className="ladders__actions"><ReadyToPlay /><button type="button" className="chip chip--sm connect__primary" onClick={() => setOpen(true)}>+ New ladder</button></div>
+        <div className="ladders__actions"><ReadyToPlay />{mayCreate && <button type="button" className="chip chip--sm connect__primary" onClick={() => setOpen(true)}>Create ladder</button>}</div>
       </PageHeader>
-      <NewLadderSheet open={open} onClose={() => setOpen(false)} />
+      <CreateLadderSheet open={open} onClose={() => setOpen(false)} />
       <ul className="cards3" aria-label="Ladders">
         {ladders.map((l) => {
           const you = l.players.find((p) => p.you && p.status === 'active')
