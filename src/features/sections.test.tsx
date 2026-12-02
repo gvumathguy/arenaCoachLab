@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeServices } from '../core/services/appServices'
@@ -37,6 +37,18 @@ describe('Ladders', () => {
     const list = await screen.findByRole('list', { name: 'Ladders' })
     expect(within(list).getByText('Summer · ended')).toBeInTheDocument()
     expect(within(list).getAllByText(/ pts$/).length).toBeGreaterThanOrEqual(2)
+  })
+  it('a ladder deleted while open shows "Ladder not found" with a way back (page and player page)', async () => {
+    const page = renderApp('/app/ladders/office')
+    await screen.findByRole('heading', { level: 1, name: 'Office Ladder' })
+    await act(() => page.services.ladders.deleteLadder('office'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Ladder not found' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Ladder not found' }).closest('section')!.querySelector('a.matchp__back')).toHaveAttribute('href', '/app/ladders')
+    page.unmount()
+    const player = renderApp('/app/ladders/office/players/you')
+    await screen.findByRole('heading', { level: 1, name: 'LabPlayer#20481' })
+    await act(() => player.services.ladders.deleteLadder('office'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Ladder not found' })).toBeInTheDocument()
   })
   it('lists your matches with no notes (dropped)', async () => {
     renderApp(`/app/ladders/${L.id}`)

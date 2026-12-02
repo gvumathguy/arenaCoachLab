@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { deckWash } from '../../core/mana'
 import { ManaPips } from '../../components/ManaPips'
 import { useLadders } from '../../core/services/appServices'
+import { LadderNotFound } from './LadderNotFound'
 import { involves, matchTime, showRating } from '../../core/ladders/rules'
 import '../formats.css'
 import './ladders.css'
@@ -11,8 +12,10 @@ const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' 
 
 export function PlayerPage() {
   const { ladderId = '', playerId = '' } = useParams()
-  const ladder = useLadders().find((l) => l.id === ladderId)!
-  const p = ladder.players.find((x) => x.id === playerId)!
+  const ladder = useLadders().find((l) => l.id === ladderId)
+  const p = ladder?.players.find((x) => x.id === playerId)
+  if (!ladder) return <LadderNotFound />
+  if (!p) return <LadderNotFound title="Player not found" back={`/app/ladders/${ladder.id}`} backLabel={ladder.name} />
   const name = (id: string) => ladder.players.find((x) => x.id === id)?.name ?? id
   const log = ladder.matches.filter((m) => involves(m, p.id))
   return (

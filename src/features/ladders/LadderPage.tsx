@@ -9,6 +9,7 @@ import '../formats.css'
 import './ladders.css'
 import '../../components/sheet.css'
 import { LadderAdmin } from './LadderSheets'
+import { LadderNotFound } from './LadderNotFound'
 import { nowMs } from '../../core/clock'
 import { byStanding, involves, isOver, matchTime, showRating } from '../../core/ladders/rules'
 import { YOU_ID } from '../../core/services/ladderService'
@@ -17,7 +18,8 @@ const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' 
 
 export function LadderPage() {
   const { ladderId = '' } = useParams()
-  const ladder = useLadders().find((l) => l.id === ladderId)!
+  const ladder = useLadders().find((l) => l.id === ladderId)
+  if (!ladder) return <LadderNotFound />
   const name = (id: string) => ladder.players.find((p) => p.id === id)?.name ?? id
   const standings = ladder.players.filter((p) => p.status === 'active').sort(byStanding)
   const yours = ladder.matches.filter((m) => involves(m, YOU_ID))
