@@ -246,7 +246,9 @@ export class MtgaLogState {
     if (text.includes('"constructedClass"') || text.includes('"limitedClass"')) {
       const j = decode(text)
       if (isMap(j)) this.rank = rankFromLog(j, this.lastTs) ?? this.rank
-      return
+      // The login message can carry the rank and the deck list together: read its decks too,
+      // or the list it just reset would hold only decks seen later (the ones played).
+      if (!text.includes('DeckSummaries') && !text.includes('"Decks"')) return
     }
     if (text.includes('greToClientEvent')) {
       this.sawApi = true

@@ -14,6 +14,24 @@ const startHook = (ids: string[]) => [
 const upsert = (id: string) => `[UnityCrossThreadLogger]==> Deck_UpsertDeckV2 ${JSON.stringify({ id: 'u', request: JSON.stringify({ Summary: { DeckId: id, Name: id }, Deck: { MainDeck: [{ cardId: 1, quantity: 60 }] } }) })}`
 
 describe('parser: which decks exist and which were deleted', () => {
+  it('a login list that also carries the rank still lists every deck (not only the ones played later)', () => {
+    const hook = [
+      '[UnityCrossThreadLogger]<== StartHook(00000000-0000-4000-8000-000000000001)',
+      JSON.stringify({
+        DeckSummaries: ['reds', 'test', 'blacks', 'pnr'].map((id) => ({ DeckId: id, Name: id, Attributes: [{ name: 'Format', value: 'Standard' }] })),
+        constructedClass: 'Gold', constructedLevel: 2, limitedClass: 'Silver', limitedLevel: 1,
+      }),
+    ].join('\n')
+    const log = parseLog([hook, upsert('pnr')].join('\n'))
+    expect(new Set(log.allDeckIds)).toEqual(new Set(['reds', 'test', 'blacks', 'pnr']))
+    expect(Object.keys(log.decks)).toEqual(expect.arrayContaining(['reds', 'test', 'blacks']))
+  })
+  it('Arena’s newer deck saves (DeckUpsertDeckV3, sent as a request) add the deck', () => {
+    const v3 = `[UnityCrossThreadLogger]==> DeckUpsertDeckV3 ${JSON.stringify({ id: 'c5', request: JSON.stringify({ Summary: { DeckId: 'reds-id', Mana: '', Name: 'reds', Attributes: [{ name: 'Version', value: '11' }, { name: 'Format', value: 'Standard' }] }, Deck: { MainDeck: [{ cardId: 1, quantity: 60 }], Sideboard: [] } }) })}`
+    const log = parseLog(v3)
+    expect(log.decks['reds-id']).toMatchObject({ name: 'reds', format: 'Standard' })
+    expect(log.decks['reds-id'].mainboard.length).toBe(1)
+  })
   it('takes the login list as every deck, adds decks made later, and notes deletions', () => {
     const log = parseLog([startHook(['a', 'b', 'c']), upsert('d'), req('Deck_DeleteDeck', { DeckId: 'b' })].join('\n'))
     expect(log.allDeckIds?.sort()).toEqual(['a', 'c', 'd'])
