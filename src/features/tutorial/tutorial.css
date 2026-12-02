@@ -1,5 +1,6 @@
 /* The first-run tutorial: one step at a time, in a readable column. */
-.tutorial { max-width: 760px; display: grid; gap: var(--space-5); }
+/* One column that never grows past the page (the step bar, a long path). */
+.tutorial { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .tutorial__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; }
 .tutorial__count { color: var(--ink-muted); font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
 .tutorial__step { display: grid; gap: var(--space-4); animation: tutorial-in var(--dur-ui) var(--ease-out); }
@@ -66,4 +67,9 @@
 .tutorial__dot[aria-current] { width: 36px; }
 .tutorial__dot[aria-current] i { width: 20px; background: var(--petrol); }
 .tutorial__nav .btn { padding: 0 var(--space-4); }
+/* A 320px phone: Back, six dots and Next fit in 288px with narrower sides and a tighter Next. */
+@media (max-width: 359px) {
+  .tutorial__nav { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-1); }
+  .tutorial__nav .btn { padding: 0 var(--space-3); }
+}
 @media (prefers-reduced-motion: reduce) { .tutorial__step { animation: none; } .tutorial__dot i { transition: none; } }

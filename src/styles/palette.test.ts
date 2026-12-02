@@ -150,7 +150,7 @@ describe('palette', () => {
   // The faint ink is for decoration (dots, strokes, the card arrow, placeholders); text
   // people read uses --ink-muted or stronger (lesson: contrast-both-themes-both-surfaces).
   it('no text colour uses the faint ink', () => {
-    const allowed = /::placeholder|card-link__arrow|tile__sep/
+    const allowed = /::placeholder|card-link__arrow/
     const hits: string[] = []
     for (const [f, text] of Object.entries(files)) {
       if (!f.endsWith('.css')) continue
