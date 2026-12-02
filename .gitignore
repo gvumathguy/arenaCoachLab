@@ -51,3 +51,6 @@ shots/
 
 # Agents' isolated copies of the repo (git worktrees)
 .claude/worktrees/
+
+# MTGTop8 raw pages (npm run archetypes cache)
+.cache/

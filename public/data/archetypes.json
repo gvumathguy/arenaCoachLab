@@ -1,0 +1,1074 @@
+{
+ "source": "MTGTop8",
+ "url": "https://mtgtop8.com/index",
+ "builtAt": "2026-12-02",
+ "formats": {
+  "Standard": [
+   {
+    "name": "Dimir Aggro",
+    "colors": [
+     "U",
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bitter Triumph",
+     "Dream Beavers",
+     "Enduring Curiosity",
+     "Floodpits Drowner",
+     "Kaito, Bane of Nightmares",
+     "Requiting Hex",
+     "Shoot the Sheriff",
+     "Spell Snare"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Jund Aggro",
+    "colors": [
+     "B",
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Biotech Specialist",
+     "Gene Pollinator",
+     "Greedy Freebooter",
+     "Lively Dirge",
+     "Obsessive Pursuit",
+     "The Sackville-Bagginses",
+     "Torch the Tower",
+     "Umbral Collar Zealot"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Mono Green Aggro",
+    "colors": [
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Earthbender Ascension",
+     "Icetill Explorer",
+     "Llanowar Elves",
+     "Mightform Harmonizer",
+     "Sapling Nursery",
+     "Sazh's Chocobo",
+     "Esper Origins"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Dimir Control",
+    "colors": [
+     "U",
+     "B"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Bitter Triumph",
+     "Deadly Cover-Up",
+     "Requiting Hex",
+     "The Theorist, Jace Beleren",
+     "Deceit",
+     "Emeritus of Ideation",
+     "Seasoned Cryomancer",
+     "Strategic Betrayal"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "UW Control",
+    "colors": [
+     "W",
+     "U"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Captain Marvel, Earth's Protector",
+     "Consult the Star Charts",
+     "Countersculpt",
+     "Day of Judgment",
+     "Get Lost",
+     "Jace's Machinations",
+     "No More Lies",
+     "Pinnacle Starcage"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Boros Aggro",
+    "colors": [
+     "W",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Erode",
+     "The Naked Time",
+     "Torch the Tower",
+     "Voice of Victory"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Izzet Control",
+    "colors": [
+     "U",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Burst Lightning",
+     "Prismari Charm",
+     "Spell Snare",
+     "Traumatic Critique",
+     "Eddymurk Crab",
+     "Get Out",
+     "Hearth Elemental",
+     "Opt"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Azorius Aggro",
+    "colors": [
+     "W",
+     "U"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Daydream",
+     "Guiding Hydra",
+     "Momo, Friendly Flier",
+     "Nurturing Pixie",
+     "Practiced Offense",
+     "Quantum Riddler",
+     "Sage of the Skies",
+     "Springleaf Drum"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "4/5C Control",
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Consult the Star Charts",
+     "Day of Judgment",
+     "Fire Magic",
+     "Flashback",
+     "Inevitable Defeat",
+     "Jeskai Revelation",
+     "No More Lies",
+     "Sear"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Orzhov Aggro",
+    "colors": [
+     "W",
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Amalia Benavides Aguirre",
+     "Aunt May",
+     "Case of the Uneaten Feast",
+     "Enlightened Confidant",
+     "Erode",
+     "Federation Outpost",
+     "Haliya, Guided by Light",
+     "Hinterland Sanctifier"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Selesnya Aggro",
+    "colors": [
+     "W",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bejeweled Warg",
+     "Leatherhead, Swamp Stalker",
+     "Llanowar Elves",
+     "Michelangelo, Weirdness to 11",
+     "Ouroboroid",
+     "Pawpatch Recruit",
+     "Practiced Offense",
+     "Surrak, Elusive Hunter"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "UR Aggro",
+    "colors": [
+     "U",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Pompous Battlemage",
+     "Elusive Otter",
+     "Opt",
+     "Secret Identity",
+     "Sleight of Hand",
+     "Slickshot Show-Off",
+     "Wild Ride"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Reanimator",
+    "colors": [
+     "U",
+     "B",
+     "G"
+    ],
+    "style": "Combo",
+    "group": "Combo",
+    "cards": [
+     "Deceit",
+     "Seasoned Cryomancer",
+     "Superior Spider-Man",
+     "Ardyn, the Usurper",
+     "Awaken the Honored Dead",
+     "Bringer of the Last Gift",
+     "Formidable Speaker",
+     "Oblivious Bookworm"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Rakdos Aggro",
+    "colors": [
+     "B",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bloodghast",
+     "Bloodthorn Flail",
+     "Carnage, Crimson Chaos",
+     "Cool but Rude",
+     "Dark Matter Manipulator",
+     "Darklight Phoenix",
+     "Eddie Brock",
+     "Fanatical Firebrand"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Golgari Control",
+    "colors": [
+     "B",
+     "G"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Emeritus of Abundance",
+     "Maelstrom Pulse",
+     "Professor Dellian Fel",
+     "Requiting Hex",
+     "Simulacrum Shaper",
+     "Vraska, the Cutting Glare",
+     "Witherbloom Charm",
+     "Bitter Triumph"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Mardu Aggro",
+    "colors": [
+     "W",
+     "B",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bloodghast",
+     "Carnage, Crimson Chaos",
+     "Cool but Rude",
+     "Iron-Shield Elf",
+     "Moonshadow",
+     "Practiced Offense",
+     "Dark Matter Manipulator"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Omniscience Combo",
+    "colors": [
+     "U",
+     "G"
+    ],
+    "style": "Combo",
+    "group": "Combo",
+    "cards": [
+     "Kona, Rescue Beastie",
+     "Marang River Regent",
+     "North Wind Avatar",
+     "Omniscience",
+     "Spell Snare",
+     "Stock Up",
+     "Winternight Stories",
+     "Formidable Speaker"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Red Deck Wins",
+    "colors": [
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Burst Lightning",
+     "Captain James T. Kirk",
+     "Emberheart Challenger",
+     "Hired Claw",
+     "Nova Hellkite",
+     "Quark's Bar",
+     "Stadium Headliner",
+     "Sunspine Lynx"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Mono Black Aggro",
+    "colors": [
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Corpses of the Lost",
+     "Desolation Prowler",
+     "Dissection Practice",
+     "Forsaken Miner",
+     "Nighthowl Pursuer",
+     "Requiting Hex",
+     "Sunset Saboteur",
+     "Gollum, Riddle Master"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Temur Aggro",
+    "colors": [
+     "U",
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bounce Off",
+     "Devastating Onslaught",
+     "Heartwood Crafter",
+     "Interdimensional Web Watch",
+     "Llanowar Elves",
+     "Outcaster Trailblazer",
+     "Temur Battlecrier",
+     "Torch the Tower"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Simic Aggro",
+    "colors": [
+     "U",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Llanowar Elves",
+     "Avatar of Burgeoning Echoes",
+     "Earthbender Ascension",
+     "Icetill Explorer",
+     "Meltstrider's Resolve",
+     "Mightform Harmonizer",
+     "Sazh's Chocobo",
+     "Shared Roots"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Esper Aggro",
+    "colors": [
+     "W",
+     "U",
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Kaito, Bane of Nightmares",
+     "Bitter Triumph",
+     "Dark Matter Manipulator",
+     "Grim Bauble",
+     "Guiding Hydra",
+     "Likeness Looter",
+     "Mabel, Bitter Recluse",
+     "Mockingbird"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Grixis Control",
+    "colors": [
+     "U",
+     "B",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Bitter Triumph",
+     "Requiting Hex",
+     "Sear",
+     "Thor, God of Thunder"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Abzan Aggro",
+    "colors": [
+     "W",
+     "B",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Ajani Resolute",
+     "Amalia Benavides Aguirre",
+     "Case of the Uneaten Feast",
+     "Enlightened Confidant",
+     "Erode",
+     "Haliya, Guided by Light",
+     "Liliana the Faultless",
+     "Lunar Convocation"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Grixis Aggro",
+    "colors": [
+     "U",
+     "B",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bitter Triumph",
+     "Ashling, Rekindled",
+     "Deceit",
+     "Duress",
+     "Emeritus of Ideation",
+     "Overlord of the Balemurk",
+     "Requiting Hex",
+     "Seasoned Cryomancer"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Golgari Aggro",
+    "colors": [
+     "B",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bitter Triumph",
+     "Overlord of the Balemurk",
+     "Requiting Hex"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Sultai Control",
+    "colors": [
+     "U",
+     "B",
+     "G"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Awaken the Honored Dead",
+     "Bitter Triumph",
+     "Deadly Cover-Up",
+     "Deceit",
+     "Requiting Hex",
+     "Superior Spider-Man",
+     "Uldaros Theorix"
+    ],
+    "from": "ST"
+   },
+   {
+    "name": "Boros Control",
+    "colors": [
+     "W",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Elspeth, Storm Slayer",
+     "Erode",
+     "Chandra, Torch of Defiance",
+     "Get Lost",
+     "Gideon's Memorial"
+    ],
+    "from": "ST"
+   }
+  ],
+  "Pioneer": [
+   {
+    "name": "The Rock (Golgari Control)",
+    "colors": [
+     "B",
+     "G"
+    ],
+    "style": "Midrange",
+    "group": "Control",
+    "cards": [
+     "Abrupt Decay",
+     "Badgermole Cub",
+     "Bitter Triumph",
+     "Fatal Push",
+     "Graveyard Trespasser",
+     "Professor Dellian Fel",
+     "Sheoldred, the Apocalypse",
+     "Thoughtseize"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "UR Aggro",
+    "colors": [
+     "U",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Academic Dispute",
+     "Boomerang Basics",
+     "Stormchaser's Talent",
+     "Monastery Swiftspear",
+     "Monstrous Rage",
+     "Pompous Battlemage",
+     "Sleight of Hand"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Izzet Control",
+    "colors": [
+     "U",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Academic Dispute",
+     "Anthropological Mission",
+     "Boomerang Basics",
+     "Consider",
+     "Flow State",
+     "Mox Amber",
+     "Sleight of Hand",
+     "Stormchaser's Talent"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Red Deck Wins",
+    "colors": [
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Kumano Faces Kakkazan",
+     "Monastery Swiftspear",
+     "Reckless Rage",
+     "Burst Lightning",
+     "Emberheart Challenger",
+     "Monstrous Rage",
+     "Screaming Nemesis",
+     "Soul-Scar Mage"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Devotion to Green",
+    "colors": [
+     "G"
+    ],
+    "style": "Midrange",
+    "group": "Aggro",
+    "cards": [
+     "Badgermole Cub",
+     "Cavalier of Thorns",
+     "Elvish Mystic",
+     "Garruk, Curse Breaker",
+     "Invasion of Ixalan",
+     "Kiora, Behemoth Beckoner",
+     "Llanowar Elves",
+     "Oath of Nissa"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Jund",
+    "colors": [
+     "B",
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Biotech Specialist",
+     "Deadly Dispute",
+     "Fatal Push",
+     "Greedy Freebooter",
+     "Lively Dirge",
+     "Shambling Ghast",
+     "The Sackville-Bagginses",
+     "Voldaren Epicure"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Selesnya Aggro",
+    "colors": [
+     "W",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Aven Interrupter",
+     "Badgermole Cub",
+     "Collected Company",
+     "Elspeth, Storm Slayer",
+     "Elvish Mystic",
+     "Enduring Innocence",
+     "Llanowar Elves",
+     "Ouroboroid"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Creativity",
+    "colors": [
+     "U",
+     "B",
+     "R",
+     "G"
+    ],
+    "style": "Combo",
+    "group": "Combo",
+    "cards": [
+     "Indomitable Creativity",
+     "Volcanic Spite",
+     "Atraxa, Grand Unifier",
+     "Consult the Star Charts",
+     "Raph & Mikey, Troublemakers",
+     "Torch the Tower",
+     "Valgavoth, Terror Eater"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Greasefang Parhelion",
+    "colors": [
+     "W",
+     "B"
+    ],
+    "style": "Combo",
+    "group": "Combo",
+    "cards": [
+     "Greasefang, Okiba Boss",
+     "Parhelion II",
+     "Thoughtseize"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Lotus Field",
+    "colors": [
+     "G"
+    ],
+    "style": "Combo",
+    "group": "Combo",
+    "cards": [
+     "Aftermath Analyst",
+     "Arboreal Grazer",
+     "Genesis Device",
+     "Lumra, Bellow of the Woods",
+     "Q Continuum",
+     "Scapeshift",
+     "Spelunking",
+     "Temporal Anomaly"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Dimir Aggro",
+    "colors": [
+     "U",
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Fatal Push",
+     "Go for the Throat",
+     "Kaito, Bane of Nightmares",
+     "Mockingbird",
+     "Moon-Circuit Hacker",
+     "Thoughtseize"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "UW Control",
+    "colors": [
+     "W",
+     "U"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Consult the Star Charts",
+     "Dovin's Veto",
+     "Get Lost",
+     "March of Otherworldly Light",
+     "No More Lies",
+     "Supreme Verdict",
+     "Teferi, Hero of Dominaria",
+     "The Theorist, Jace Beleren"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Jeskai Control",
+    "colors": [
+     "W",
+     "U",
+     "R"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Abandon Attachments",
+     "Accumulate Wisdom",
+     "Combustion Technique",
+     "Divide by Zero",
+     "Firebending Lesson",
+     "Gran-Gran",
+     "It'll Quench Ya!",
+     "Jeskai Revelation"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Dimir Control",
+    "colors": [
+     "U",
+     "B"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Anthropological Mission",
+     "Boomerang Basics",
+     "Consider",
+     "Drown in the Loch",
+     "Fatal Push",
+     "Flow State",
+     "Sleight of Hand",
+     "Spell Pierce"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Weenie White",
+    "colors": [
+     "W"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Mox Amber",
+     "Zack Fair",
+     "Adeline, Resplendent Cathar",
+     "Basri, Tomorrow's Champion",
+     "Brave the Elements",
+     "Coppercoat Vanguard",
+     "Dauntless Bodyguard",
+     "Erode"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Arclight Phoenix",
+    "colors": [
+     "U",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Arclight Phoenix",
+     "Artist's Talent",
+     "Consider",
+     "Fiery Impulse",
+     "Lightning Axe",
+     "Opt",
+     "Picklock Prankster",
+     "Proft's Eidetic Memory"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Mono Black Aggro",
+    "colors": [
+     "B"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Agadeem's Awakening",
+     "Baron Helmut Zemo",
+     "Bitter Triumph",
+     "Bloodghast",
+     "Dark Matter Manipulator",
+     "Fatal Push",
+     "Liliana the Repentant",
+     "Overlord of the Balemurk"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Rakdos Sacrifice",
+    "colors": [
+     "B",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Bloodtithe Harvester",
+     "Cauldron Familiar",
+     "Claim the Firstborn",
+     "Deadly Dispute",
+     "Eyetwitch",
+     "Fable of the Mirror-Breaker",
+     "Fatal Push",
+     "Mayhem Devil"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Rakdos Aggro",
+    "colors": [
+     "B",
+     "R"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Fatal Push",
+     "Abrade",
+     "Bitter Triumph",
+     "Bloodtithe Harvester",
+     "Bonecrusher Giant",
+     "Duress",
+     "Fable of the Mirror-Breaker",
+     "Fear of Missing Out"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Mono Black Control",
+    "colors": [
+     "B"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Duress",
+     "Fatal Push",
+     "Thoughtseize",
+     "Archenemy's Charm",
+     "Invoke Despair",
+     "Liliana of the Veil",
+     "Sheoldred, the Apocalypse",
+     "Unholy Annex // Ritual Chamber"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "5c Legends Aggro",
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "R",
+     "G"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Gran-Gran",
+     "Inti, Seneschal of the Sun",
+     "Mox Amber",
+     "Rona, Herald of Invasion",
+     "Arachne, Psionic Weaver",
+     "Bruce Banner",
+     "Cecil, Dark Knight",
+     "Haliya, Guided by Light"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Orzhov Control",
+    "colors": [
+     "W",
+     "B"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Fatal Push",
+     "Thoughtseize",
+     "Vanishing Verse",
+     "Caretaker's Talent",
+     "Elspeth, Storm Slayer",
+     "Get Lost",
+     "Graveyard Trespasser",
+     "Obsessive Pursuit"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Humans",
+    "colors": [
+     "W"
+    ],
+    "style": "Aggro",
+    "group": "Aggro",
+    "cards": [
+     "Adeline, Resplendent Cathar",
+     "Arachne, Psionic Weaver",
+     "Coppercoat Vanguard",
+     "Dauntless Bodyguard",
+     "Extraction Specialist",
+     "Kytheon, Hero of Akros",
+     "Thalia, Guardian of Thraben",
+     "Thalia's Lieutenant"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Sultai Control",
+    "colors": [
+     "U",
+     "B",
+     "G"
+    ],
+    "style": "Control",
+    "group": "Control",
+    "cards": [
+     "Bitter Triumph",
+     "Cling to Dust",
+     "Consult the Star Charts",
+     "Countersculpt",
+     "Duress",
+     "Enter the Infinite",
+     "Fatal Push",
+     "Jace's Machinations"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Green Ramp",
+    "colors": [
+     "G"
+    ],
+    "style": "Ramp",
+    "group": "Control",
+    "cards": [
+     "Badgermole Cub",
+     "Craterhoof Behemoth",
+     "Elvish Mystic",
+     "Emrakul, the Promised End",
+     "Llanowar Elves",
+     "Nature's Rhythm",
+     "Ouroboroid",
+     "Slumbering Trudge"
+    ],
+    "from": "PI"
+   },
+   {
+    "name": "Niv-Mizzet Reborn",
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "R",
+     "G"
+    ],
+    "style": "Midrange",
+    "group": "Control",
+    "cards": [
+     "Ancient Cornucopia",
+     "Bring to Light",
+     "Elesh Norn, Mother of Machines",
+     "Kolaghan's Command",
+     "Leyline Binding",
+     "Niv-Mizzet Reborn",
+     "Niv-Mizzet, Supreme",
+     "North Wind Avatar"
+    ],
+    "from": "PI"
+   }
+  ],
+  "Historic": []
+ }
+}
