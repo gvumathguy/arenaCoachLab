@@ -137,8 +137,22 @@ export function withTimeout<T>(work: Promise<T>, ms: number, what: string): Prom
 /** Fields on users/{uid} that syncing writes, cleared by a reset (the live `syncedUserFields`, plus the Lab's `labRanks`). */
 export const SYNCED_USER_FIELDS = ['arenaPlayerName', 'arenaPlayerId', 'arenaAccounts', 'arenaAccountTags', 'rank', 'lastLogSync', 'lastLogSyncAt', 'lastLogSyncSource', 'archiveMatchCount', 'archiveDeckCount', 'logFingerprints', 'labRanks']
 
+/**
+ * The console-kept "Free Users" list (live billing_store.dart `isFreeUser`): docs whose `Names`
+ * array holds lowercase emails. The rules allow exactly one query: Names array-contains the
+ * signed-in user's own email, limit 1, verified emails only.
+ */
+export interface FreeUsersGateway {
+  /**
+   * Runs that query for the lowercased email and, when it differs, the email as typed (as live);
+   * true when a returned doc names the email. A refused or failed query counts as not listed.
+   */
+  isListed(email: string): Promise<boolean>
+}
+
 export interface Backend {
   auth: AuthGateway
   cloud: PlayerCloud
   session: SessionGateway
+  freeUsers: FreeUsersGateway
 }

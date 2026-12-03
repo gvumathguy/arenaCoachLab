@@ -7,7 +7,9 @@ export interface CoachAllowance {
   label: string
 }
 
-export function coachAllowance(b: { has(e: 'coach' | 'pro'): boolean; trialActive(): boolean; state(): { products: string[] }; offersPurchases(): boolean }): CoachAllowance {
+export function coachAllowance(b: { has(e: 'coach' | 'pro'): boolean; trialActive(): boolean; state(): { products: string[] }; offersPurchases(): boolean; complimentary?(): boolean }): CoachAllowance {
+  // Complimentary access (Free Users): everything as if bought, so the top plan's allowance.
+  if (b.complimentary?.()) return { limit: COACH_WEEKLY.proCoach, period: 'week', label: `Complimentary: ${COACH_WEEKLY.proCoach} questions a week` }
   // Signed out counts as free: the first question signs the visitor in as a guest.
   if (!b.offersPurchases()) return { limit: COACH_WEEKLY.free, period: 'week', label: `Free: ${COACH_WEEKLY.free} questions a week` }
   const p = b.state().products

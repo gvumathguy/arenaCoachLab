@@ -8,6 +8,8 @@ import { BackendAuthService } from './backend/backendAuthService'
 import { CloudDeckRepository } from './backend/cloudDeckRepository'
 import { AccountSettings } from './backend/accountSettings'
 import { SessionGuard } from './backend/sessionGuard'
+import { FreeUserCheck } from './backend/freeUsers'
+import { withComplimentary } from './complimentary'
 import { logFingerprints } from '../log/fingerprint'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
@@ -165,6 +167,9 @@ export function createAppServices(): AppServices {
     player: backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, store: browserStore }),
     subscribeSource: decks.subscribe,
   })
+  // Whichever plan service is active, Free Users (backend on: the live "Free Users" list) get everything as if bought.
+  const plans: SubscriptionService = new LocalSubscriptionService(auth, { allAccess: { get: () => !PRODUCTION && settings.get().labAllAccess !== false, subscribe: settings.subscribe } })
+  const billing = backend ? withComplimentary(plans, new FreeUserCheck({ auth: backend.then((b) => b.auth), freeUsers: backend.then((b) => b.freeUsers) })) : plans
   return {
     decks,
     sync,
@@ -175,7 +180,7 @@ export function createAppServices(): AppServices {
     cards,
     logs,
     auth,
-    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => !PRODUCTION && settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
+    billing,
     support: new FakeSupportService(),
     tickets,
     ...social(decks),

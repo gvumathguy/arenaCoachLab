@@ -20,6 +20,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
 import { PRODUCTION } from '../../core/build'
 import { AboutSection, AppearanceSettings, DiscordSetting, SeasonSetting } from './sections'
+import { COMPLIMENTARY_NOTE } from '../../core/services/complimentary'
 import '../../components/chip.css'
 import '../formats.css'
 import './settings.css'
@@ -127,6 +128,7 @@ export function SettingsPage() {
       <div className="panel-card" id="plan">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
+        {billing.complimentary?.() && <p className="muted" style={{ margin: 0 }}>{COMPLIMENTARY_NOTE}</p>}
         {!PRODUCTION && (
           <label className="settings__check">
             <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
