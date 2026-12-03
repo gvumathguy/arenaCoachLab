@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { PLAN_NAMES, PRODUCTS, TRIAL, periodLabel, productById, type BillingProduct } from '../../core/billing/products'
 import { FREE_FEATURES, PRO_FEATURES } from '../../core/billing/tiers'
 import { usePlan, useSettings, useUser } from '../../core/services/appServices'
+import { COMPLIMENTARY_NOTE } from '../../core/services/complimentary'
 import '../../components/chip.css'
 import '../formats.css'
 import '../settings/settings.css'
@@ -21,6 +22,15 @@ export function PlansPage() {
   const [period, setPeriod] = useState<'month' | 'year'>('month')
   const labAllAccess = useSettings().labAllAccess
   const tester = !PRODUCTION && labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
+  // Free Users (live paywall_page.dart `_Complimentary`): nothing to buy, just that everything is unlocked.
+  if (user && billing.complimentary?.()) {
+    return (
+      <section className="container fmt plans">
+        <PageHeader title="Plans" tint="brass" sub={<>Your plan: <strong>{billing.planLabel()}</strong></>} />
+        <div className="panel-card"><p>{COMPLIMENTARY_NOTE}</p></div>
+      </section>
+    )
+  }
   return (
     <section className="container fmt plans">
       <PageHeader title="Plans" tint="brass" sub={<>Your plan: <strong>{billing.planLabel()}</strong>{billing.trialActive() && billing.state().trial ? ` · trial ends ${new Date(billing.state().trial!.endsAt).toLocaleDateString()}` : ''}</>} />

@@ -13,7 +13,7 @@ import {
   signInWithRedirect, signOut, type Auth, type User, type UserCredential,
 } from 'firebase/auth'
 import {
-  Timestamp, arrayUnion, collection, connectFirestoreEmulator, deleteField, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, writeBatch,
+  Timestamp, arrayUnion, collection, connectFirestoreEmulator, deleteField, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, limit, onSnapshot, query, serverTimestamp, setDoc, waitForPendingWrites, where, writeBatch,
   type DocumentReference, type Firestore,
 } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
@@ -21,9 +21,10 @@ import { connectDatabaseEmulator, getDatabase } from 'firebase/database'
 import { checkAdmin, createFirestoreAdmin } from './firestoreAdmin'
 import type { AdminService } from '../adminService'
 import { backendSetup, checkStart, type BackendTarget } from './firebaseConfig'
-import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
+import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type FreeUsersGateway, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 import { createFirestoreTickets } from './firestoreTickets'
+import { FREE_USERS_COLLECTION, freeUserNamesMatch } from './freeUsers'
 import type { TicketService } from '../ticketService'
 
 export interface StartOptions {
@@ -300,5 +301,23 @@ export function startBackend(opts: StartOptions): StartedBackend {
     },
   }
 
-  return { auth: authGateway, cloud, session, tickets: createFirestoreTickets(db, auth, opts.ticketsNow), admin: createFirestoreAdmin(db, auth, functions, rtdb), app, db, stop: () => deleteApp(app) }
+  // Live `isFreeUser`: the one query the rules allow (Names array-contains the account's own email, limit 1),
+  // for the lowercased email and the email as typed. Refused (not listed, unverified) or offline: not listed.
+  const freeUsers: FreeUsersGateway = {
+    async isListed(email) {
+      const lower = email.trim().toLowerCase()
+      if (!lower) return false
+      for (const name of new Set([lower, email.trim()])) {
+        try {
+          const q = await withTimeout(getDocs(query(collection(db, FREE_USERS_COLLECTION), where('Names', 'array-contains', name), limit(1))), READ_MS, 'Checking your access')
+          if (q.docs.some((d) => freeUserNamesMatch(d.data().Names, lower))) return true
+        } catch {
+          /* denied or offline: try the other spelling */
+        }
+      }
+      return false
+    },
+  }
+
+  return { auth: authGateway, cloud, session, freeUsers, tickets: createFirestoreTickets(db, auth, opts.ticketsNow), admin: createFirestoreAdmin(db, auth, functions, rtdb), app, db, stop: () => deleteApp(app) }
 }

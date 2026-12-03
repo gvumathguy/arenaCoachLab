@@ -83,8 +83,10 @@ export interface SubscriptionService {
   /** Uses one export credit (export pack holders included); false when none left. */
   useExportCredit(): boolean
   planLabel(): string
-  /** Paid UI is hidden from users who can't buy (signed out). */
+  /** Paid UI is hidden from users who can't buy (signed out) or needn't (complimentary access). */
   offersPurchases(): boolean
+  /** Listed in "Free Users": everything as if bought, nothing to buy (complimentary.ts); unset: never. */
+  complimentary?(): boolean
   subscribe(fn: () => void): () => void
 }
 

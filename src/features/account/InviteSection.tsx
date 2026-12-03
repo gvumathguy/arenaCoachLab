@@ -12,11 +12,12 @@ export function InviteSection() {
   const link = `${location.origin}${location.pathname.replace(/app\.html.*$/, '')}?ref=${s.referralCode}`
   return (
     <div className="account__form">
-      <p style={{ margin: 0 }}>Each friend who signs up through your link and syncs their first games earns you a week of Ad-free.</p>
+      {/* The reward is Ad-free time: not offered to Free Users (live invite_section.dart). */}
+      {!billing.complimentary?.() && <p style={{ margin: 0 }}>Each friend who signs up through your link and syncs their first games earns you a week of Ad-free.</p>}
       <code className="invite__link">{link}</code>
       <div className="settings__row">
         <button type="button" className="chip chip--sm" onClick={async () => setMsg((await copyText(link)) ? 'Link copied.' : 'Copy was blocked; select the link instead.')}>Copy invite link</button>
-        <span className="muted">Friends joined: <span className="num">{s.friendsJoined}</span>{s.adFreeUntil ? ` · Ad-free until ${new Date(s.adFreeUntil).toLocaleDateString()}` : ''}</span>
+        <span className="muted">Friends joined: <span className="num">{s.friendsJoined}</span>{s.adFreeUntil && !billing.complimentary?.() ? ` · Ad-free until ${new Date(s.adFreeUntil).toLocaleDateString()}` : ''}</span>
       </div>
       <p role="status" className="muted" style={{ margin: 0 }}>{msg}</p>
     </div>

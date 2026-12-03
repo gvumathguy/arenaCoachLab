@@ -1,5 +1,5 @@
 /** In-memory stand-ins for the backend (tests): no Firebase, no network. */
-import { GatewayError, SYNCED_USER_FIELDS, type AuthGateway, type BlockedDoc, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
+import { GatewayError, SYNCED_USER_FIELDS, type AuthGateway, type BlockedDoc, type CloudWrite, type DocWrite, type FreeUsersGateway, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 
 type Account = { docs: Map<string, Doc>; user?: Doc }
@@ -250,6 +250,10 @@ export class FakeAuthGateway implements AuthGateway {
     this.fns.add(fn)
     return () => this.fns.delete(fn)
   }
+  /** Reports a user as Firebase does on a restored session or a token refresh. */
+  emit(u: RemoteUser | null) {
+    this.set(u)
+  }
   private set(u: RemoteUser | null) {
     this.user = u
     for (const fn of [...this.fns]) fn(u)
@@ -301,5 +305,27 @@ export class FakeAuthGateway implements AuthGateway {
     this.deleted.push(u.uid)
     if (u.email) this.accounts.delete(u.email)
     this.set(null)
+  }
+}
+
+/** The "Free Users" list in memory: lowercase emails; `fail` makes the query throw, `hold` keeps answers waiting until `release()`. */
+export class FakeFreeUsersGateway implements FreeUsersGateway {
+  readonly asked: string[] = []
+  fail = false
+  hold = false
+  private waiting: (() => void)[] = []
+  private readonly names: string[]
+  constructor(names: string[] = []) {
+    this.names = names
+  }
+  async isListed(email: string): Promise<boolean> {
+    this.asked.push(email)
+    if (this.hold) await new Promise<void>((r) => this.waiting.push(r))
+    if (this.fail) throw new GatewayError('permission-denied')
+    return this.names.includes(email.trim().toLowerCase())
+  }
+  release() {
+    this.hold = false
+    for (const r of this.waiting.splice(0)) r()
   }
 }
