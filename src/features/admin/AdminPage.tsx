@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { useServices, useUser } from '../../core/services/appServices'
-import { BlockedDirectory } from '../../core/services/adminService'
+import { BlockedDirectory, CompDirectory } from '../../core/services/adminService'
 import { presetRange, type HealthRange } from '../../core/admin/health'
 import type { AdminData, PlayerSummaries } from '../../core/admin/model'
 import type { TroubleMaker, TroubleReport } from '../../core/admin/trouble'
@@ -58,8 +58,9 @@ function AdminInner({ uid, email, now }: { uid: string; email: string; now: () =
   const [players, setPlayers] = useState<{ data?: PlayerSummaries; loading: boolean; error?: string; at?: number }>({ loading: false })
   const [, tick] = useState(0)
   const blocked = useMemo(() => new BlockedDirectory(admin, () => uid), [admin, uid])
+  const comp = useMemo(() => new CompDirectory(admin, () => uid), [admin, uid])
   const notify = useCallback((text: string, error?: boolean) => setToast((t) => ({ text, error, n: (t?.n ?? 0) + 1 })), [])
-  const ctx: AdminCtx = useMemo(() => ({ admin, tickets, blocked, notify, now, me: { uid, email } }), [admin, tickets, blocked, notify, now, uid, email])
+  const ctx: AdminCtx = useMemo(() => ({ admin, tickets, blocked, comp, notify, now, me: { uid, email } }), [admin, tickets, blocked, comp, notify, now, uid, email])
 
   const loadTickets = useCallback(async () => {
     const [l, c] = await Promise.all([tickets.adminList(), tickets.adminCounts()])

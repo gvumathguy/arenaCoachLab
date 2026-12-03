@@ -300,8 +300,9 @@ export function createFirestoreAdmin(db: Firestore, auth: Auth, functions: Funct
     async setCompPlan(uid, plan) {
       const by = me()
       if (plan !== null && !compPlanOf(plan)) throw new Error('Unknown plan.')
-      // Back to free keeps who did it and when (the rules take compBy and compAt with either).
-      await updateDoc(doc(db, 'users', uid), { compPlan: plan ?? deleteField(), compBy: by, compAt: serverTimestamp() })
+      // All three set, or all three removed (back to free): the rules refuse anything in between.
+      // (Admins can't get users/{uid}, only query it: compPlans and compAccounts read through queries.)
+      await updateDoc(doc(db, 'users', uid), plan ? { compPlan: plan, compBy: by, compAt: serverTimestamp() } : { compPlan: deleteField(), compBy: deleteField(), compAt: deleteField() })
     },
     async listAccounts(pageToken, n = ACCOUNTS_PAGE) {
       const r = await call<{ users: Record<string, unknown>[]; pageToken: string | null }>('listUsers', { limit: n, ...(pageToken ? { pageToken } : {}) })

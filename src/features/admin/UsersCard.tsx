@@ -6,6 +6,7 @@ import {
 } from '../../core/admin/model'
 import { AdminThread } from './AdminThread'
 import { BlockToggle, BlockedChip, useBlocked } from './BlockToggle'
+import { PlanControl } from './PlanControl'
 import { Card, Kpis, PipelinePending, SeriesBars, Sub, fmtClock, fmtCount, fmtMountain, useAdminCtx } from './parts'
 
 /** Who is online, live (Realtime Database status/): undefined until the first answer. */
@@ -57,6 +58,7 @@ function OnlinePanel({ people, onClose }: { people?: OnlineUser[]; onClose: () =
                   <span className="admin-muted">{[p.section ? sectionName(p.section) : '', `since ${fmtClock(p.since)} (${forHow(p.since, now())})`, p.tabs > 1 ? `${p.tabs} tabs` : '', p.wizardsId ? `Wizards ID ${safe(p.wizardsId, PRESENCE_MAX.id)}` : ''].filter(Boolean).join(' · ')}</span>
                 </button>
                 <span className="admin-list__actions">
+                  <PlanControl uid={p.uid} who={name(p)} />
                   <BlockToggle uid={p.uid} who={name(p)} email={safe(p.email ?? '', PRESENCE_MAX.email)} />
                   {p.uid !== me.uid && (signingOut?.uid === p.uid ? (
                     <span className="admin-confirm" role="group" aria-label={`Sign out ${name(p)}?`}>
@@ -135,7 +137,7 @@ function RegisteredPanel({ total, onClose }: { total?: number; onClose: () => vo
                 <span className="admin-list__title">{safe(a.email || a.name || 'no email', 254)} {(blocked.isBlocked(a.uid) || a.disabled) && <BlockedChip />}</span>
                 <span className="admin-muted">{[a.name && a.email ? safe(a.name, 60) : '', `joined ${fmtMountain(a.created)}`, `last sign-in ${fmtMountain(a.lastSignIn || a.created)}`, signInWith(a.providers)].filter(Boolean).join(' · ')}</span>
               </span>
-              <span className="admin-list__actions"><BlockToggle uid={a.uid} who={who} email={safe(a.email, 254)} /></span>
+              <span className="admin-list__actions"><PlanControl uid={a.uid} who={who} /><BlockToggle uid={a.uid} who={who} email={safe(a.email, 254)} /></span>
             </li>
           )
         })}

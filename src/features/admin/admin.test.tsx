@@ -95,6 +95,32 @@ describe('Admin', () => {
     expect(await screen.findByText(/Blocked Ash\d+: signed out, sign-in disabled/)).toBeInTheDocument()
   })
 
+  it('Plan: an admin grants a complimentary plan (confirmed), sees who granted it, and takes it back', async () => {
+    await openAdmin()
+    await userEvent.click(screen.getByTestId('kpi-registered'))
+    const panel = await screen.findByRole('dialog', { name: /^Registered · / })
+    await userEvent.type(within(panel).getByRole('searchbox'), 'ash0@')
+    const row = await waitFor(() => within(within(panel).getByRole('list', { name: 'Registered accounts' })).getAllByRole('listitem')[0])
+    const select = await within(row).findByRole('combobox', { name: /^Plan for / })
+    await waitFor(() => expect(select).toBeEnabled())
+    await userEvent.selectOptions(select, 'pro_coach')
+    await userEvent.click(within(row).getByRole('button', { name: 'Confirm' }))
+    expect(await within(row).findByText(/Pro \+ Coach granted by you/)).toBeInTheDocument()
+    await userEvent.selectOptions(select, '')
+    expect(within(row).getByText(/back to Free\?/)).toBeInTheDocument()
+    await userEvent.click(within(row).getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(within(row).queryByText(/granted by/)).toBeNull())
+  })
+
+  it('All players: the Complimentary filter lists the accounts with a complimentary plan', async () => {
+    await openAdmin()
+    await userEvent.click(screen.getByRole('tab', { name: 'All players' }))
+    await screen.findByRole('heading', { level: 2, name: 'All players' })
+    await userEvent.click(screen.getByRole('button', { name: 'Complimentary' }))
+    const list = await screen.findByRole('list', { name: 'Complimentary accounts' })
+    expect(within(list).getAllByRole('listitem').length).toBe(2)
+  })
+
   it('Technical support: thread as admin, reply, status, notes; delete asks first', async () => {
     await openAdmin()
     const s = card('Technical support')

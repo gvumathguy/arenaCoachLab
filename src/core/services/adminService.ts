@@ -112,6 +112,37 @@ export class BlockedDirectory {
   }
 }
 
+/** Complimentary plans, read once (every account that has one) and kept current by the page's grants. */
+export class CompDirectory {
+  private entries: Map<string, CompInfo> | null = null
+  private loading: Promise<void> | null = null
+  private listeners = new Listeners()
+  private readonly admin: AdminService
+  private readonly me: () => string | undefined
+  error: string | null = null
+  version = 0
+  constructor(admin: AdminService, me: () => string | undefined) {
+    this.admin = admin
+    this.me = me
+  }
+  subscribe = (fn: () => void) => this.listeners.subscribe(fn)
+  private changed() { this.version++; this.listeners.notify() }
+  get loaded() { return this.entries != null }
+  get = (uid: string) => this.entries?.get(uid)
+  all = () => [...(this.entries?.entries() ?? [])]
+  ensureLoaded(): Promise<void> {
+    this.loading ??= this.admin.compAccounts().then((m) => { this.entries = new Map(Object.entries(m)); this.error = null }, (e: unknown) => { this.entries ??= new Map(); this.error = e instanceof Error ? e.message : String(e) }).finally(() => this.changed())
+    return this.loading
+  }
+  async set(uid: string, plan: CompPlan | null) {
+    await this.admin.setCompPlan(uid, plan)
+    const m = (this.entries ??= new Map())
+    if (plan) m.set(uid, { plan, by: this.me() ?? '', at: new Date().toISOString() })
+    else m.delete(uid)
+    this.changed()
+  }
+}
+
 // ---- The fake (flag off, tests, demo) ----
 
 const H = 3_600_000

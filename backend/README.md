@@ -11,6 +11,10 @@ For the Firebase **emulators only** (see `docs/BACKEND.md`). Nothing here is dep
   (branch `gvu-claude`, commit `71033da`). The live repo stays the source: never edit this copy,
   re-copy it when the live rules change, and check with
   `diff backend/firestore.rules ../mtgArenaCoach/firestore.rules`.
+  **One marked exception**: the blocks marked `pending live rules change: compPlan` (in
+  `guardedUserFields` and `match /users/{uid}`: admins grant a complimentary plan), added 2026-12-03 to match
+  live branch `claude/comp-plan` (not merged yet); the
+  diff shows only that block until live has it, then re-copy.
 - `database.rules.json`: an unchanged **copy** of the live Realtime Database rules (Online now:
   `status/{uid}/{tab}` written by its owner, read by admins on `adminEmails` or `admins`). Copied
   2026-12-03 from `mtgArenaCoach/database.rules.json`; same rule as `firestore.rules`: never edit,

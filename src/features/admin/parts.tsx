@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Bars } from '../../components/charts/Bars'
-import type { BlockedDirectory, AdminService } from '../../core/services/adminService'
+import type { BlockedDirectory, AdminService, CompDirectory } from '../../core/services/adminService'
 import type { TicketService } from '../../core/services/ticketService'
 import type { StatPoint } from '../../core/admin/model'
 
@@ -9,6 +9,7 @@ export interface AdminCtx {
   admin: AdminService
   tickets: TicketService
   blocked: BlockedDirectory
+  comp: CompDirectory
   /** A short message at the bottom of the screen (live's toast). */
   notify: (text: string, error?: boolean) => void
   now: () => number

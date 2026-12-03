@@ -4,6 +4,7 @@ import { CONTACT_LABEL, ISSUE_LIMITS, STATUS_LABEL, categoryLabel, ticketNumber,
 import { safe } from '../../core/admin/model'
 import { IssueStatusChip } from '../support/IssueParts'
 import { fmtMountain, useAdminCtx } from './parts'
+import { PlanControl } from './PlanControl'
 
 /** "Closed by ana@… · Nov 8, 5:40 PM MT" (live `closedByLine`). */
 export const closedByLine = (t: IssueTicket) => `${t.closedByEmail ? `Closed by ${safe(t.closedByEmail, 254)}` : 'Closed by: unknown'}${t.closedAt ? ` · ${fmtMountain(t.closedAt)}` : ''}`
@@ -116,6 +117,7 @@ export function AdminThread({ ticketId, newFor, onClose }: { ticketId?: string; 
             <span className="admin-muted">{ticketNumber(t)} · {categoryLabel(t.category)} · {CONTACT_LABEL[t.contactMethod]}{t.email ? ` (${safe(t.email, 254)})` : ''}</span>
           </div>
           <p className="admin-muted">Account {t.uid} · {t.plan} · {t.device} · {t.appVersion} · {fmtMountain(t.createdAt)}</p>
+          <PlanControl uid={t.uid} who={t.email ?? t.uid} />
           {t.status === 'closed' && <p className="admin-muted">{closedByLine(t)}</p>}
           <div className="admin-row">
             {t.contactMethod === 'email' && t.email && (

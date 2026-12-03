@@ -6,6 +6,7 @@ import {
 } from '../../core/admin/allPlayers'
 import { MAX_SUMMARIES, safe, type PlayerSummaries } from '../../core/admin/model'
 import { Card, Chip, Kpis, Sub, fmtAgo, fmtCount, fmtPct, useAdminCtx } from './parts'
+import { PlanControl, useComp } from './PlanControl'
 
 const dur = (s: number | null) => (s == null ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`)
 
@@ -37,7 +38,10 @@ export function AllPlayersTab({ data, loading, error, onRefresh, refreshedAt }: 
   const [filter, setFilter] = useState<PlayersFilter>(DEFAULT_PLAYERS_FILTER)
   const [group, setGroup] = useState<string>('All formats')
   const [activity, setActivity] = useState<'daily' | 'weekly' | 'monthly'>('daily')
-  const docs = data?.docs
+  const comp = useComp()
+  const [compOnly, setCompOnly] = useState(false)
+  // Complimentary: only the summaries of accounts with a complimentary plan (the uids are never shown).
+  const docs = useMemo(() => (data && compOnly ? data.docs.filter((_, i) => !!comp.get(data.uids?.[i] ?? '')) : data?.docs), [data, compOnly, comp, comp.version])
   const o = useMemo(() => (docs ? aggregateSummaries(docs, filter, now()) : undefined), [docs, filter, now])
   const formats = useMemo(() => (docs ? summaryFormats(docs) : []), [docs])
   const estimate = docs?.length ?? 0
@@ -47,6 +51,7 @@ export function AllPlayersTab({ data, loading, error, onRefresh, refreshedAt }: 
         <div className="admin-chips" role="group" aria-label="Period">{PLAYERS_PERIODS.map((p) => <Chip key={p.id} on={filter.period === p.id} onClick={() => setFilter({ ...filter, period: p.id })}>{p.label}</Chip>)}</div>
         <label className="field admin-inline"><span>Format</span><select value={filter.format ?? ''} onChange={(e) => setFilter({ ...filter, format: e.target.value || undefined })}><option value="">All formats</option>{formats.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
         <div className="admin-chips" role="group" aria-label="Bo1/Bo3">{(['all', 'Bo1', 'Bo3'] as const).map((b) => <Chip key={b} on={filter.bestOf === b} onClick={() => setFilter({ ...filter, bestOf: b })}>{b === 'all' ? 'All' : b}</Chip>)}</div>
+        <Chip on={compOnly} onClick={() => setCompOnly((v) => !v)}>Complimentary</Chip>
         <button type="button" className="chip chip--sm" disabled={loading} onClick={onRefresh}>Refresh (≈{fmtCount(estimate || 1)} reads)</button>
       </div>
       {error && <p className="admin-error">Couldn’t read the player summaries: {error}</p>}
@@ -66,6 +71,15 @@ export function AllPlayersTab({ data, loading, error, onRefresh, refreshedAt }: 
             <p className="admin-muted">Last refreshed {fmtAgo(refreshedAt, now())} · {fmtCount(o.summaries)} player summaries · Refresh reads about {fmtCount(estimate)} docs (one per player).{data?.truncated ? ` Only the first ${fmtCount(MAX_SUMMARIES)} players are counted: a scheduled rollup should replace this read.` : ''}</p>
             <p className="admin-muted">Each player’s app writes one small summary when it syncs; this reads all of them, so the cost grows with players. Totals across players; there is no list of games behind them.</p>
           </Card>
+          {compOnly && (
+            <Card id="admin-comp" title="Complimentary accounts" sub="Pro or Pro + Coach granted by an admin, no purchase">
+              {comp.all().length === 0 ? <p className="admin-muted">No complimentary plans.</p> : (
+                <ul className="admin-list" aria-label="Complimentary accounts">
+                  {comp.all().map(([uid]) => <li key={uid} className="admin-list__row"><span className="admin-list__main"><span className="admin-list__title">{uid}</span></span><span className="admin-list__actions"><PlanControl uid={uid} who={uid} /></span></li>)}
+                </ul>
+              )}
+            </Card>
+          )}
           <Card id="admin-formats" title="By format" sub="Share of matches and game win rate">
             {o.formats.length === 0 ? <p className="admin-muted">No games in this view.</p> : (
               <div className="a-table-wrap"><table className="a-table" aria-label="By format"><thead><tr><th scope="col">Format</th><th scope="col">Matches</th><th scope="col">Share</th><th scope="col">Win rate</th><th scope="col">Players</th></tr></thead>

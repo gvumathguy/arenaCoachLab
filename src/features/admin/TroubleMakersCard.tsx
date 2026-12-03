@@ -7,6 +7,7 @@ import {
   type TroubleMaker, type TroubleReport, type TroubleThreshold,
 } from '../../core/admin/trouble'
 import { BlockToggle, BlockedChip, useBlocked } from './BlockToggle'
+import { PlanControl } from './PlanControl'
 import { RangePicker } from './HealthCard'
 import { Card, Chip, fmtAgo, fmtCount, useAdminCtx } from './parts'
 
@@ -44,7 +45,7 @@ function FindPlayer() {
       {found && (
         <div className="admin-list__row">
           <span className="admin-list__main"><span className="admin-list__title">{safe(found.name || found.email, 80)} {blocked.isBlocked(found.uid) && <BlockedChip />}</span><span className="admin-muted">{safe(found.email, 254)}</span></span>
-          <span className="admin-list__actions"><BlockToggle uid={found.uid} who={found.name || found.email} email={found.email} /></span>
+          <span className="admin-list__actions"><PlanControl uid={found.uid} who={found.name || found.email} /><BlockToggle uid={found.uid} who={found.name || found.email} email={found.email} /></span>
         </div>
       )}
     </div>

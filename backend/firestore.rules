@@ -351,7 +351,9 @@ service cloud.firestore {
     // yearlyExportCredits are granted by the webhook.
     function guardedUserFields() {
       return ['trial', 'trialExportAt', 'lastExportId', 'exportCredits', 'yearlyExportCredits', 'forceSignOutAt',
-              'referredBy'];
+              'referredBy',
+              // ---- pending live rules change: compPlan (live branch claude/comp-plan) ---- owners never set, change or remove these.
+              'compPlan', 'compBy', 'compAt'];
     }
 
     function protectedUserFields() {
@@ -1089,6 +1091,19 @@ service cloud.firestore {
         && request.auth.uid != uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['forceSignOutAt'])
         && request.resource.data.forceSignOutAt == request.time;
+      // ---- BEGIN pending live rules change: compPlan (Lab only, 2026-12-03) ----
+      // Admin › Plan: a complimentary plan, no purchase (matches live branch claude/comp-plan, not
+      // merged yet; re-copy from live once it lands). Admins may change only compPlan, compBy and
+      // compAt: all three set (compPlan 'pro' or 'pro_coach', compBy the admin, compAt the server
+      // time) or all three removed (back to free; a partial revoke is refused). Owners never
+      // (the fields are in guardedUserFields).
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['compPlan', 'compBy', 'compAt'])
+        && ((request.resource.data.compPlan in ['pro', 'pro_coach']
+              && request.resource.data.compBy == request.auth.uid
+              && request.resource.data.compAt == request.time)
+            || (!('compPlan' in request.resource.data) && !('compBy' in request.resource.data) && !('compAt' in request.resource.data)));
+      // ---- END pending live rules change: compPlan ----
       allow delete: if isOwner(uid);
       allow create: if isOwner(uid)
         && !request.resource.data.keys().hasAny(protectedUserFields());

@@ -111,3 +111,4 @@ button.admin-list__main:focus-visible { outline: 2px solid var(--petrol); outlin
 .admin .bars__val { display: none; }
 .admin .bars__axis span { min-width: 0; white-space: nowrap; text-align: left; }
 .admin .bars__axis span:not(:nth-child(5n + 1)) { visibility: hidden; }
+.admin-plan { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; min-width: 0; }

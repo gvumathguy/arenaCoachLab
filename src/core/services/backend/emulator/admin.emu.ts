@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { FirebaseError } from 'firebase/app'
 import { createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { getDatabase, ref, serverTimestamp as rtdbTime, set } from 'firebase/database'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { startBackend, type StartedBackend } from '../firebaseBackend'
 import { checkAdmin } from '../firestoreAdmin'
@@ -224,5 +224,38 @@ describe('Health, crash issues and settings (live rules)', () => {
     expect(sums.truncated).toBe(false)
     expect(await a.admin.overlayDrafts()).toEqual([[p.uid, expect.objectContaining({ event: 'QuickDraft_FDN', opens: 2 })]])
     expect((await a.admin.userBriefs([p.uid, 'missing']))[p.uid]).toMatchObject({ arena: 'Pat#123', email: 'p@example.com' })
+  })
+})
+
+describe('complimentary plans (the Lab rules copy: pending live rules change, compPlan)', () => {
+  it('an admin grants and revokes; a non-admin and the owner are refused', async () => {
+    const a = await admin()
+    const p = await player('p@example.com')
+    await a.admin.setCompPlan(p.uid, 'pro_coach')
+    expect((await getDoc(doc(p.b.db, 'users', p.uid))).data()).toMatchObject({ compPlan: 'pro_coach', compBy: a.uid })
+    expect((await a.admin.compPlans([p.uid]))[p.uid]).toMatchObject({ plan: 'pro_coach', by: a.uid })
+    expect(Object.keys(await a.admin.compAccounts())).toEqual([p.uid])
+    // the rules refuse another plan name, and someone else as compBy
+    await denied(updateDoc(doc(a.b.db, 'users', p.uid), { compPlan: 'gold', compBy: a.uid, compAt: serverTimestamp() }))
+    await denied(updateDoc(doc(a.b.db, 'users', p.uid), { compPlan: 'pro', compBy: p.uid, compAt: serverTimestamp() }))
+    // a partial revoke is refused
+    await denied(updateDoc(doc(a.b.db, 'users', p.uid), { compPlan: deleteField() }))
+    // admins can't get users/{uid} under live's rules (they query it)
+    await denied(getDoc(doc(a.b.db, 'users', p.uid)))
+    await a.admin.setCompPlan(p.uid, null)
+    const after = (await getDoc(doc(p.b.db, 'users', p.uid))).data()
+    expect(after?.compPlan).toBeUndefined()
+    expect(after?.compBy).toBeUndefined()
+    expect(after?.compAt).toBeUndefined()
+    expect(await a.admin.compAccounts()).toEqual({})
+    // the owner can't grant themselves a plan, by any write
+    await denied(updateDoc(doc(p.b.db, 'users', p.uid), { compPlan: 'pro', compBy: p.uid, compAt: serverTimestamp() }))
+    await denied(setDoc(doc(p.b.db, 'users', p.uid), { compPlan: 'pro' }, { merge: true }))
+    await a.admin.setCompPlan(p.uid, 'pro')
+    await denied(updateDoc(doc(p.b.db, 'users', p.uid), { compPlan: deleteField(), compBy: deleteField(), compAt: deleteField() }))
+    await denied(updateDoc(doc(p.b.db, 'users', p.uid), { compPlan: 'pro_coach' }))
+    // a non-admin can't grant anyone
+    const q = await player('q@example.com')
+    await denied(q.admin.setCompPlan(p.uid, 'pro'))
   })
 })

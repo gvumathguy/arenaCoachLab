@@ -271,6 +271,31 @@ The pure logic is in `src/core/admin/` (no React, no Firebase); `AdminService` i
   per-visit telemetry, which waits for the Lab's analytics (1j). Everything that needs live's
   `adminRollup` pipeline shows live's "needs the data pipeline" note until it has run.
 
+### 9. Complimentary plans (owner's request, 2026-12-03)
+
+Admins switch an account between Free, Pro (complimentary) and Pro + Coach (complimentary), with no
+purchase: `users/{uid}.compPlan` (`'pro'` | `'pro_coach'`; absent: free), `compBy` (the admin's uid),
+`compAt` (server time). The control (`src/features/admin/PlanControl.tsx`) is on Registered, Online
+now, Find a player and a ticket's thread, asks first, and shows who granted it and when; All players
+has a Complimentary filter (only those accounts' summaries) and their list.
+
+- **Rules:** live has no such field yet. Live branch `claude/comp-plan` (mtgArenaCoach, not merged)
+  adds it; `backend/firestore.rules` carries the same change in blocks marked `pending live rules
+  change: compPlan`: admins may change only those three fields, all three set (compPlan `pro` or
+  `pro_coach`, compBy the admin, compAt the request time) or all three removed; owners can never set,
+  change or remove them (`guardedUserFields`). Admins can't `get` users/{uid} under live's rules, only
+  query it, so the Admin page reads comp plans with queries (`documentId in`, `compPlan in`).
+- **Entitlements:** `compEntitlements` (billing/products.ts) gives the plan's entitlements (Pro:
+  `pro`, `limited_overlay`, `export_pack`, `ad_free`; Pro + Coach adds `coach`), nothing for any other
+  value. `LocalSubscriptionService` adds them to what the account bought; with the backend on the
+  account's compPlan is read at sign-in (`AccountSettings.compPlan`), so a grant shows at the next
+  sign-in. The Plans page says "Complimentary Pro (granted by an admin)" and hides that plan's
+  purchase button. No export credits (those come only from live's RevenueCat webhook); the server's
+  Coach allowance (Pro 10 a week, Pro + Coach 50, the higher of comp and RevenueCat) is live's.
+- **Tests:** unit (entitlements fail closed, the billing composition, the fake and directory), the
+  page (grant, confirm, revoke, the filter), the Plans page, and the emulator (admin grants and
+  revokes; another plan name, someone else as compBy, a partial revoke, a non-admin and the owner refused).
+
 ## How the Lab's data maps to the live shape
 
 Pure functions in `src/core/services/backend/liveShape.ts`, both ways; fixtures in
