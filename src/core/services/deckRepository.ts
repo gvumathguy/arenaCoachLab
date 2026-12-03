@@ -1,4 +1,5 @@
 import type { Commander, Deck, DeckSnapshot, LimitedRun, MatchResult, RankInfo } from '../models'
+import { PRODUCTION } from '../build'
 import { buildCommanders } from '../brawl/commanders'
 import { buildRuns } from '../limited/runs'
 import { namedConstructedFormat } from '../log/eventFormat'
@@ -326,7 +327,8 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
   constructor(demo: InMemoryDeckRepository, player: PlayerDeckRepository, source?: DataSource) {
     this.demo = demo
     this.player = player
-    this.src = source ?? (player.hasData() ? 'player' : 'demo')
+    // Production opens on the player's own games (owner's decision, 2026-12-03); the test site starts on demo until a log is synced.
+    this.src = source ?? (PRODUCTION || player.hasData() ? 'player' : 'demo')
     this.active = this.src === 'player' ? player : demo
     demo.subscribe(() => this.src === 'demo' && this.listeners.notify())
     // The account's status (reading, failed, an offer) matters whichever data is showing.
