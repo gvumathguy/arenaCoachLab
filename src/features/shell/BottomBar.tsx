@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react'
 import { NAV_GROUPS, SETTINGS_UNREAD_PATH, badged, navFor, sectionOf } from './nav'
 import { useUser } from '../../core/services/appServices'
 import { useSupportUnread } from '../support/useTickets'
+import { useAdminBadge } from '../admin/adminBadge'
 import { useId } from 'react'
 
 /** Phone navigation: four sections in a bar, the rest in a sheet behind More. */
@@ -25,6 +26,7 @@ export function BottomBar() {
   const moreOn = more.some((n) => n.id === current)
   // Support replied: a dot on More and on Settings inside it (live `_settingsBadge`).
   const unread = useSupportUnread()
+  const tickets = useAdminBadge()
   const dotId = useId()
   const moreDot = more.some((n) => badged(n.id, unread))
 
@@ -68,6 +70,7 @@ export function BottomBar() {
                             <Icon name={item.icon} />
                             <span>{item.label}</span>
                             {badged(item.id, unread) && <span className="nav-dot more-link__dot" aria-hidden="true" />}
+                            {item.id === 'admin' && !!tickets && <span className="nav-count" aria-label={`${tickets} open tickets`}>{tickets}</span>}
                           </Link>
                         </li>
                       ))}

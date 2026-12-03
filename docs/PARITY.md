@@ -123,8 +123,8 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 
 | Live app | Lab | Notes |
 |---|---|---|
-| Admin page (users, online now, block, trouble makers, crashes, tickets, traffic, broadcast) | Fake data | Allowlisted admins only (`admin@arenacoach.lab` in the Lab) |
-| Error monitoring with email alerts, health log, adminRollup | Not in Lab | Server-side |
+| Admin page: Operations (broadcast, users and Online now, Registered, blocks, games, overlay usage, health and crashes with the health log, crash issues and Export, error monitoring settings, ladders on Discord settings and preview, technical support with threads and notes, trouble makers, subscriptions, website) and All players | **Real** with the backend on (emulator-tested against live's rules and callable stand-ins); seeded fake data off | Admins: a verified email on live's Admins list or `admins/{uid}` (flag off: `admin@arenacoach.lab`). The Lab never posts to Discord or sends email; see `docs/BACKEND.md` section 8 |
+| Error alerts (Discord, email), adminRollup pipeline | Not in Lab | Server-side: live's functions read the settings the Admin page saves |
 | Store listings, privacy policy, terms, CI deploys | Not in Lab | Stay with the live app until the switch |
 
 ## Making the Lab real (next phase)

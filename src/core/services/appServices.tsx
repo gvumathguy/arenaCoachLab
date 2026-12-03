@@ -26,6 +26,7 @@ import { BundledCardFactsService, InMemoryCardFactsService, type CardFactsServic
 import { LocalOverlayUsageStore, MemoryOverlayUsageStore, type OverlayUsageStore } from './overlayUsageStore'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
+import { deferredAdmin } from './deferredAdmin'
 import { LocalTicketService, deferredTickets, type TicketService } from './ticketService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
@@ -88,7 +89,7 @@ function social(decks: DeckRepository) {
   const publish = () => share.publish(decks.listDecks(), decks.allMatches())
   decks.subscribe(publish)
   share.subscribe(publish)
-  return { ready: new LocalReadyService(FRIENDS_READY), share, admin: new FakeAdminService() }
+  return { ready: new LocalReadyService(FRIENDS_READY), share }
 }
 
 /** localStorage, read only when used (a sandboxed frame may deny it; the ladder service catches that). */
@@ -150,6 +151,8 @@ export function createAppServices(): AppServices {
     isAdmin: () => auth.user()?.admin ?? false,
     you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
   })
+  // The player's own tickets in this browser, the demo's made-up ones while demo data shows; Firestore with the backend on.
+  const tickets: TicketService = backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, isDemo: () => decks.source() === 'demo', store: browserStore, subscribeSource: decks.subscribe })
   return {
     decks,
     sync,
@@ -162,8 +165,9 @@ export function createAppServices(): AppServices {
     auth,
     billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
     support: new FakeSupportService(),
-    // The player's own tickets in this browser, the demo's made-up ones while demo data shows; Firestore with the backend on.
-    tickets: backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, isDemo: () => decks.source() === 'demo', store: browserStore, subscribeSource: decks.subscribe }),
+    tickets,
+    // The Admin page: live's collections, callables and Realtime Database presence with the backend on; made-up data off.
+    admin: backend ? deferredAdmin(backend.then((b) => b.admin)) : new FakeAdminService({ auth, tickets, store: browserStore }),
     ...social(decks),
     autoSync: new AutoSync(sync),
     matchEndWatch: new MatchEndWatch(logs, sync, decks),
@@ -212,7 +216,8 @@ function accounts(pro = false) {
   const auth = new LocalAuthService()
   const allAccess = pro ? { get: () => true, subscribe: () => () => {} } : undefined
   // Tests show the demo's tickets; nothing is kept between tests.
-  return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }), tickets: new LocalTicketService({ auth, isDemo: () => true }) }
+  const tickets = new LocalTicketService({ auth, isDemo: () => true })
+  return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }), tickets, admin: new FakeAdminService({ auth, tickets }) }
 }
 
 const ServicesContext = createContext<AppServices | null>(null)
@@ -351,13 +356,6 @@ export function useReady() {
 export function useShare() {
   const { share } = useServices()
   return useSyncExternalStore(share.subscribe, share.settings)
-}
-
-/** Re-renders on admin changes (blocks, tickets, broadcast). */
-export function useAdmin() {
-  const { admin } = useServices()
-  useSyncExternalStore(admin.subscribe, () => `${admin.accounts().filter((a) => a.blocked).length}|${admin.tickets().map((t) => t.status).join()}|${admin.broadcast()?.until ?? ''}`)
-  return admin
 }
 
 /** A set's card ratings (loads them once); re-renders when they arrive. */

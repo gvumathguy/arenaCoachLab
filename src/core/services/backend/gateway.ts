@@ -38,6 +38,8 @@ export interface AuthGateway {
   ready(): Promise<void>
   /** Called on sign-in, sign-out and profile changes. Returns an unsubscribe function. */
   onChange(fn: (user: RemoteUser | null) => void): () => void
+  /** Whether the account is an admin (a verified email on the Admins list or in admins/{uid}); unset: never. */
+  isAdmin?(user: RemoteUser): Promise<boolean>
   /** Creates the account, sends the verification email and writes the profile (users/{uid}). */
   createAccount(email: string, password: string): Promise<RemoteUser>
   signIn(email: string, password: string): Promise<RemoteUser>

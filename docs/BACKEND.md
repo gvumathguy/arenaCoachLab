@@ -40,8 +40,8 @@ and the Google redirect return (see "Step 2" below).
 | Sync while signed out | saves in this browser | refused before the log is read ("sign in to your account first") |
 
 `CONFIG.backendTarget` is `'emulator'`; `'staging'` and `'production'` exist as names only
-and throw. Everything else (plans, Coach, support, ladders, sharing, admin) stays a fake in
-both modes.
+and throw. Everything else (plans, Coach, support chat, ladders, sharing) stays a fake in
+both modes. The Admin page and support tickets are real with the flag on (sections 7 and 8).
 
 To try it locally: `npm run emulators` in one terminal, set `backend: true` (do not commit
 it), `npm run dev`. The sign-in screen then signs up against the Auth emulator and a Sync
@@ -54,14 +54,15 @@ behind the sign-in).
 | Command | What it does |
 |---|---|
 | `npm test` | The normal suite. Needs no emulator: mapping, repository and auth service tests run on in-memory fakes. |
-| `npm run test:emulator` | Installs the test-only functions stand-in (`npm ci --prefix backend/functions`), starts the Auth, Firestore and functions emulators (`backend/firebase.emulator.json`, project `demo-arenacoach`, rules `backend/firestore.rules`), runs `src/core/services/backend/emulator/*.emu.ts`, stops them. |
+| `npm run test:emulator` | Installs the test-only functions stand-in (`npm ci --prefix backend/functions`), starts the Auth, Firestore, functions and Realtime Database emulators (`backend/firebase.emulator.json`, project `demo-arenacoach`, rules `backend/firestore.rules`; the Realtime Database rules copy `backend/database.rules.json` is loaded by `admin.emu.ts` itself, because the firebase CLI uploads rules through `HTTPS_PROXY` and ignores `NO_PROXY`), runs `src/core/services/backend/emulator/*.emu.ts`, stops them. |
 | `npm run emulators` | Starts the same emulators and leaves them running (for `npm run dev` with the flag on). |
 
 Needs Java (the Firestore emulator) and `npx` (firebase-tools is fetched by `npx -y
 firebase-tools@15.37.0`, pinned in the two scripts; it is not a dependency). The first run
 downloads the Firestore emulator jar. `backend/functions` (firebase-functions and
-firebase-admin, pinned, with its own lockfile) holds only the stand-in `deleteAccount`
-callable; it refuses to load outside the emulator or on a project that isn't `demo-`. The emulator tests are named `.emu.ts` so the normal
+firebase-admin, pinned, with its own lockfile) holds only test stand-ins of live's
+`deleteAccount`, `setBlocked`, `findPlayer` and `listUsers` callables (no email is ever sent);
+it refuses to load outside the emulator or on a project that isn't `demo-`. The emulator tests are named `.emu.ts` so the normal
 runner never picks them up.
 
 `backend/firestore.rules` is an unchanged copy of the live rules (see `backend/README.md`);
@@ -76,10 +77,10 @@ re-copy it when the live rules change.
 | `SessionGuard` (new) | Real: watches `blocked/{uid}` and `users/{uid}.forceSignOutAt`; the day-idle sign-out | Unit (fakes) and emulator (documents seeded as the server through the emulator REST API) |
 | `AccountSettings` (new) | Real: `discord`, `tutorialDone`/`tutorialSeenAt` on `users/{uid}` | Unit and emulator (live rules) |
 | `TicketService` (new, support tickets) | Real: Submit an issue, Your issues, replies, reopen, the unread flag, and the admin calls (list, counts, reply, mark replied, status, remove, delete, threads, notes) on live's `supportTickets`, `messages`, `adminTicketNotes` and `users/{uid}.supportUnread` | Unit (local fake) and emulator (live rules): create, list, reply, reopen, the 5-a-day limit, a blocked player, another account and a non-admin refused, every admin call |
-| Subscription, Coach, support chat, ladders, ready, share, admin page, telemetry, exports, referrals, trial | Fake, as before | - |
+| `AdminService` (the Admin page) | Real: live's count() queries and lists (`users`, `presence`, `arenaMatches`, `errorReports`, `coachUsage`, `analyticsDays`, `adminStats`, `supportTickets`, `blocked`, `crashIssues`, `appSettings/errorMonitoring`, `adminSettings/*`, `accessAttempts`, every player's `stats/summary` and `overlayDrafts`), `broadcast/current`, `users/{uid}.forceSignOutAt`, live's callables `setBlocked`, `findPlayer`, `listUsers`, and the Realtime Database `status/` node (Online now). The admin flag on the account: a verified email on the Admins list or in `admins/{uid}`, checked once per sign-in | Unit (seeded fake, the pure logic) and emulator (live Firestore and Realtime Database rules, callable stand-ins): who is an admin, the counts, broadcast, sign out, block / unblock with the login disabled, a non-admin refused and counted, Find a player, the accounts list, Online now, crash pages and issue states, the settings, All players and overlay reads |
+| Subscription, Coach, support chat, ladders, ready, share, telemetry, exports, referrals, trial | Fake, as before | - |
 
-Still not built from SWAP_PLAN 3.2's auth item: the admin flag (always false on the real
-service), Apple sign-in, referral codes at sign-up.
+Still not built from SWAP_PLAN 3.2's auth item: Apple sign-in, referral codes at sign-up.
 
 ## Step 2 (2026-12-03)
 
@@ -216,12 +217,50 @@ Added 2026-12-03, ported from live's `support_tickets.dart` (`FirestoreSupportTi
   and while demo data shows, a separate in-memory set (the demo player's two tickets, one with
   an unread reply, and other accounts' tickets with notes and an admin-started thread, for the
   Admin page). The two never mix.
-- Not built here: the Admin page's ticket screens (another step), the floating Help button and
+- Not built here: the floating Help button and
   its "New message from support" toast, "Email me" opening the mail app with the issue number
   (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line), and the `adminReply` write to
   `users/{uid}` assumes that document exists (live's does too: the sign-in profile write makes it).
   Every ticket query is equality filters or one `orderBy` (as live's), so no composite index is
   needed; live's `firestore.indexes.json` has none for tickets either.
+
+### 8. The Admin page (`src/core/services/backend/firestoreAdmin.ts`, `src/features/admin/`)
+
+Added 2026-12-03, ported from live's `admin_service.dart`, `blocked_users.dart`, the admin read of
+`presence_service.dart`, `trouble_makers.dart`, `crash_issues.dart`, `health_export.dart`,
+`error_monitoring.dart`, `all_players.dart` and the `features/admin/` screens, in live's words.
+The pure logic is in `src/core/admin/` (no React, no Firebase); `AdminService` is the interface,
+`FakeAdminService` the seeded demo (admin-gated), `createFirestoreAdmin` the real one.
+
+- **Who is an admin** (`checkAdmin`, called by `BackendAuthService` once per sign-in): a verified
+  email on `Admins/UROaVjVFusA60yPL0jQA` › `Names`, else `admins/{uid}` whose `email` is the
+  account's. Each read is refused by the rules unless it lets the account in. Everyone else: no
+  Admin nav item, and `/app/admin` shows nothing. Flag off: the Lab's fake allowlist
+  (`admin@arenacoach.lab`).
+- **Reads** happen when the page opens and on Refresh: about 35 count() queries, `adminStats/*`,
+  the tickets (`services.tickets`), and per Health range the crash reports (pages of 200, at most
+  600 grouped), flagged accounts, tickets in the range, access attempts and the listed accounts'
+  profiles. All players reads every `stats/summary` (one read per player, at most 5,000) when the
+  tab first opens in a visit and on its Refresh. Live arrivals: three listeners on the newest 20
+  tickets, crash reports and safety flags while the page shows.
+- **Writes** (all allowed by live's rules to admins only): `broadcast/current`,
+  `users/{uid}.forceSignOutAt`, `crashIssues/{fp}`, `appSettings/errorMonitoring` +
+  `adminSettings/errorAlerts`, `adminSettings/ladderResults`, and the ticket writes of section 7.
+  Blocks go through live's `setBlocked` callable (when it isn't deployed, a block writes
+  `blocked/{uid}` itself, as live's fallback; an unblock needs the function).
+- **Never from the Lab:** no Discord post, no email. The error-alert targets and ladder webhooks
+  are only stored; on live's project, live's own `errorAlert` and ladder functions read those
+  documents and post (that is live's behaviour today, not the Lab's). "Post a ladder now" is a
+  preview until the owner says otherwise. "Reply by email" and "Email them about the block" open
+  the admin's own mail app (`mailto:`).
+- **Online now** reads `status/` in the Realtime Database (admins on `adminEmails/<key>` or
+  `admins/<uid>` there; live's `adminListMirror` trigger keeps `adminEmails` in step with the
+  Admins list). The Lab does not write presence yet (PARITY_AUDIT 1j), so with the flag on only
+  live-app players show there until it does.
+- **Not ported:** the Organizer chip in Registered (ladders area), live's write-back of a
+  regression it sees (the page shows Regressed; it doesn't store it), and the Website card's
+  per-visit telemetry, which waits for the Lab's analytics (1j). Everything that needs live's
+  `adminRollup` pipeline shows live's "needs the data pipeline" note until it has run.
 
 ## How the Lab's data maps to the live shape
 

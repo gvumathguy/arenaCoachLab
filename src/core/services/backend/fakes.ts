@@ -223,6 +223,14 @@ export class FakeAuthGateway implements AuthGateway {
   clock = () => Date.now()
   /** Set: Google's redirect return is refused as `user-disabled` (an admin's block). */
   redirectDisabled = false
+  /** Emails on the server's Admins list (a verified email is needed, as live). */
+  readonly adminEmails = new Set<string>()
+  /** Admin checks asked, by uid. */
+  readonly adminChecks: string[] = []
+  async isAdmin(u: RemoteUser): Promise<boolean> {
+    this.adminChecks.push(u.uid)
+    return u.emailVerified && !!u.email && this.adminEmails.has(u.email.toLowerCase())
+  }
 
   async redirectResult(): Promise<RemoteUser | null> {
     const p = this.pendingRedirect

@@ -25,15 +25,15 @@ export const LIVE_WEB_CONFIG = {
 } as const
 
 export interface BackendSetup {
-  options: { projectId: string; apiKey: string; appId: string; authDomain: string }
-  emulators: { auth: string; firestore: { host: string; port: number }; functions: { host: string; port: number } }
+  options: { projectId: string; apiKey: string; appId: string; authDomain: string; databaseURL: string }
+  emulators: { auth: string; firestore: { host: string; port: number }; functions: { host: string; port: number }; database: { host: string; port: number } }
 }
 
 /** The Firebase options and emulator addresses for a target (ports as in backend/firebase.json). Throws for anything but the emulator. */
 export function backendSetup(target: BackendTarget, host = '127.0.0.1'): BackendSetup {
   if (target !== 'emulator') throw new Error(`The Lab's backend is emulator only for now; "${target}" is not allowed.`)
   return {
-    options: { projectId: EMULATOR_PROJECT, apiKey: 'demo-key', appId: 'demo-app', authDomain: `${EMULATOR_PROJECT}.firebaseapp.com` },
-    emulators: { auth: `http://${host}:9099`, firestore: { host, port: 8080 }, functions: { host, port: 5001 } },
+    options: { projectId: EMULATOR_PROJECT, apiKey: 'demo-key', appId: 'demo-app', authDomain: `${EMULATOR_PROJECT}.firebaseapp.com`, databaseURL: `https://${EMULATOR_PROJECT}-default-rtdb.firebaseio.com` },
+    emulators: { auth: `http://${host}:9099`, firestore: { host, port: 8080 }, functions: { host, port: 5001 }, database: { host, port: 9000 } },
   }
 }
