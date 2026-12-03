@@ -75,7 +75,8 @@ re-copy it when the live rules change.
 | `PlayerDeckRepository` | Real: reads `users/{uid}`, `arenaDecks`, `arenaMatches`, `arenaGames`; a Sync writes those plus the sync fields on `users/{uid}` (with `logFingerprints`), a `syncs` entry and `stats/summary`. Writes nothing while the account is blocked. "Delete my data" deletes everything synced to the account, the old app's documents included (live's `resetSyncedData`), and says so before it does. | Unit (documents built from the Dart `toMap` code) and emulator (live rules). |
 | `SessionGuard` (new) | Real: watches `blocked/{uid}` and `users/{uid}.forceSignOutAt`; the day-idle sign-out | Unit (fakes) and emulator (documents seeded as the server through the emulator REST API) |
 | `AccountSettings` (new) | Real: `discord`, `tutorialDone`/`tutorialSeenAt` on `users/{uid}` | Unit and emulator (live rules) |
-| Subscription, Coach, support, ladders, ready, share, admin, telemetry, exports, referrals, trial | Fake, as before | - |
+| `TicketService` (new, support tickets) | Real: Submit an issue, Your issues, replies, reopen, the unread flag, and the admin calls (list, counts, reply, mark replied, status, remove, delete, threads, notes) on live's `supportTickets`, `messages`, `adminTicketNotes` and `users/{uid}.supportUnread` | Unit (local fake) and emulator (live rules): create, list, reply, reopen, the 5-a-day limit, a blocked player, another account and a non-admin refused, every admin call |
+| Subscription, Coach, support chat, ladders, ready, share, admin page, telemetry, exports, referrals, trial | Fake, as before | - |
 
 Still not built from SWAP_PLAN 3.2's auth item: the admin flag (always false on the real
 service), Apple sign-in, referral codes at sign-up.
@@ -188,6 +189,48 @@ the service says it is ready (so the sign-in screen doesn't flash). A sign-in th
 there signs the player in (with the profile write) and counts as activity; one that failed
 is said once on the sign-in screen in live's words, and one refused as `user-disabled` shows
 the blocked page. Covered with the fake gateway.
+
+### 7. Support tickets (`src/core/services/backend/firestoreTickets.ts`)
+
+Added 2026-12-03, ported from live's `support_tickets.dart` (`FirestoreSupportTickets`) and
+`issues.dart`. No Cloud Function, as live: the rules do the checking and nothing is emailed.
+
+- `supportTickets/{uid}_{day}_{slot}` (day in UTC, slot 1–5): written with live's fields
+  (`uid, day, slot, category, subject, body, contactMethod, email` only for "Email me", `status:
+  open, device, appVersion, plan, createdAt` server time). Submitting asks for today's used slots
+  and takes the next one; a slot taken meanwhile (refused) moves to the next. After 5: "You can
+  submit up to 5 issues a day. Please add to an open one instead." When every slot is refused
+  (a blocked account): "Couldn’t submit the issue right now. Please email us instead." (live's words).
+  Within 10 minutes of UTC midnight a refused submit tries once more with the neighbouring day
+  (this clock and the server's may be on different days); if that fails too: "Couldn’t submit the
+  issue right now. Try again in a minute."
+- Free text is cleaned as live's `sanitize.dart` (line endings, control and invisible characters,
+  markup and stray `<` `>`, capped by code points); the reply-to address is cleaned, then checked,
+  and refused (never cut) over 254 characters.
+- Messages `{from: user|admin, text, at}`; the player's reply stamps `lastSeenAt` in the same batch.
+  Reopen writes only `status: open` (the rules allow nothing else). Opening Your issues clears
+  `users/{uid}.supportUnread`; opening a thread with a new reply stamps `lastSeenAt`.
+- Admin calls are the live ones, for the Admin page builder: `adminList` (newest 100 + every
+  open or in-progress, sorted oldest open first), `adminCounts` (four count queries, as live),
+  `openTicketCount` (the Admin nav badge), `userTickets`, `adminReply` (message, stamp, in progress;
+  then `supportUnread` as its own write that may be refused: the rules let admins only update an
+  existing `users/{uid}`), `markReplied`, `setStatus` (closing writes `closedAt, closedBy,
+  closedByEmail, closedMonth`), `setRemoved`, `deleteTickets` (ticket, then its messages and
+  notes), `openAdminThread` / `adminStartThread` (`{uid}_admin_{ms}`), `adminNotes` /
+  `addAdminNote` / `deleteAdminNote`. The rules gate them; the local fake checks the account's
+  admin flag.
+- While demo data shows, the demo's in-memory tickets, whatever the flag (`SwitchableTicketService`),
+  so nothing written on demo data reaches the account. Otherwise flag off: the player's own tickets
+  in this browser (`acl-tickets-v1`, forgotten when the account is deleted); flag on: Firestore.
+  Reset Lab data puts the demo set back. The demo set is the demo player's two tickets, one with
+  an unread reply, and other accounts' tickets with notes and an admin-started thread, for the
+  Admin page. The two never mix.
+- Not built here: the Admin page's ticket screens (another step), the floating Help button and
+  its "New message from support" toast, "Email me" opening the mail app with the issue number
+  (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line). An account without a
+  `users/{uid}` document gets support's reply but no unread dot (live's batch would fail instead).
+  Every ticket query is equality filters or one `orderBy` (as live's), so no composite index is
+  needed; live's `firestore.indexes.json` has none for tickets either.
 
 ## How the Lab's data maps to the live shape
 

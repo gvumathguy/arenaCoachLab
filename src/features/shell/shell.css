@@ -130,3 +130,11 @@
   .topbar__left--mobile .brand__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .topbar__left--mobile .brand { min-width: 44px; justify-content: center; }
 }
+
+/* The dot on Settings when support replied (nav, Settings, the list). */
+.nav-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--brass); box-shadow: 0 0 0 2px var(--surface); flex: none; }
+.side-link__dot { margin-left: auto; }
+.bar-link__icon { position: relative; display: inline-flex; }
+.bar-link__dot { position: absolute; top: -2px; right: -5px; }
+.more-link { position: relative; }
+.more-link__dot { position: absolute; top: 10px; right: 10px; }
