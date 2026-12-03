@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Icon } from './Icon'
 import type { CSSProperties } from 'react'
-import { NAV_GROUPS, navFor, sectionOf } from './nav'
+import { NAV_GROUPS, SETTINGS_UNREAD_PATH, badged, navFor, sectionOf } from './nav'
 import { useUser } from '../../core/services/appServices'
+import { useSupportUnread } from '../support/useTickets'
+import { useId } from 'react'
 
 /** Phone navigation: four sections in a bar, the rest in a sheet behind More. */
 export function BottomBar() {
@@ -21,6 +23,10 @@ export function BottomBar() {
   }, [open])
   const more = NAV.filter((n) => n.phone === 'more')
   const moreOn = more.some((n) => n.id === current)
+  // Support replied: a dot on More and on Settings inside it (live `_settingsBadge`).
+  const unread = useSupportUnread()
+  const dotId = useId()
+  const moreDot = more.some((n) => badged(n.id, unread))
 
   return (
     <>
@@ -31,10 +37,11 @@ export function BottomBar() {
             <span>{item.label}</span>
           </Link>
         ))}
-        <button type="button" className={`bar-link ${moreOn ? 'is-on' : ''}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <Icon name="more" />
+        <button type="button" className={`bar-link ${moreOn ? 'is-on' : ''}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-describedby={moreDot ? dotId : undefined}>
+          <span className="bar-link__icon"><Icon name="more" />{moreDot && <span className="nav-dot bar-link__dot" aria-hidden="true" />}</span>
           <span>More</span>
         </button>
+        {unread && <span id={dotId} hidden>New reply from support</span>}
       </nav>
       <AnimatePresence>
         {open && (
@@ -57,9 +64,10 @@ export function BottomBar() {
                     <ul aria-labelledby={`sheet-grp-${g.id}`}>
                       {more.filter((n) => n.group === g.id).map((item) => (
                         <li key={item.id}>
-                          <Link to={item.path} className={`more-link ${item.id === current ? 'is-on' : ''}`} aria-current={item.id === current ? 'page' : undefined}>
+                          <Link to={badged(item.id, unread) ? SETTINGS_UNREAD_PATH : item.path} className={`more-link ${item.id === current ? 'is-on' : ''}`} aria-current={item.id === current ? 'page' : undefined} aria-describedby={badged(item.id, unread) ? dotId : undefined}>
                             <Icon name={item.icon} />
                             <span>{item.label}</span>
+                            {badged(item.id, unread) && <span className="nav-dot more-link__dot" aria-hidden="true" />}
                           </Link>
                         </li>
                       ))}

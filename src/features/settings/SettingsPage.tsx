@@ -9,6 +9,7 @@ import { ConnectLog } from '../sync/ConnectLog'
 import { SyncedFromPanel } from '../sync/SyncedFromPanel'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
+import { SupportIssueLinks } from '../support/IssueParts'
 import { enableDraftNotifications } from '../draftPrompt/DraftPrompt'
 import { KeepTrackerSwitch } from '../overlay/GameTracker'
 import { SharePanel } from '../social/SharePanel'
@@ -63,6 +64,8 @@ export function SettingsPage() {
     if (svc.decks.source?.() === 'player') svc.decks.setSource?.('demo')
     svc.ladders.reset()
     svc.deckPrefs.clear()
+    // The demo's made-up tickets back as they were (the player's own are support's, not Lab data).
+    svc.tickets.resetDemo()
     svc.sync.reset()
     svc.settings.reset()
     set('dark')
@@ -145,6 +148,7 @@ export function SettingsPage() {
 
       <div className="panel-card" id="help">
         <h2 className="panel-card__h">Support and community</h2>
+        <SupportIssueLinks />
         <SupportChat />
         <DiscordSetting />
         <div className="settings__row">

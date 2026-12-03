@@ -62,6 +62,31 @@ describe('accounts', () => {
     expect(svc.ladders.get('office')!.locked).toBe(false)
     expect(localStorage.getItem(LADDERS_KEY)).toBeNull()
   })
+
+  it('deleting the account in the app forgets the support tickets kept in this browser', async () => {
+    const { createAppServices } = await import('../../core/services/appServices')
+    const { TICKETS_KEY } = await import('../../core/services/ticketService')
+    const svc = createAppServices()
+    svc.decks.setSource?.('player')
+    await svc.auth.createAccount('t@b.co', 'longpassword')
+    await svc.tickets.submit({ category: 'bug', subject: 'Mine', body: 'b', contactMethod: 'chat' })
+    expect(localStorage.getItem(TICKETS_KEY)).toContain('Mine')
+    await svc.auth.deleteAccount()
+    expect(localStorage.getItem(TICKETS_KEY)).toBeNull()
+  })
+
+  it('in the app, an issue written while demo data shows stays with the demo (never the player’s store or account)', async () => {
+    const { createAppServices } = await import('../../core/services/appServices')
+    const { TICKETS_KEY } = await import('../../core/services/ticketService')
+    const svc = createAppServices()
+    svc.decks.setSource?.('demo')
+    await svc.tickets.submit({ category: 'bug', subject: 'On demo', body: 'b', contactMethod: 'chat' })
+    expect(localStorage.getItem(TICKETS_KEY)).toBeNull()
+    svc.decks.setSource?.('player')
+    let mine: { subject: string }[] = []
+    svc.tickets.watchMine((l) => { mine = l })()
+    expect(mine.map((t) => t.subject)).not.toContain('On demo')
+  })
 })
 
 describe('billing', () => {

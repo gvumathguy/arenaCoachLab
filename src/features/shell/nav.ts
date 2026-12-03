@@ -46,3 +46,8 @@ export function sectionOf(pathname: string): string {
 export function navFor(admin: boolean): NavItem[] {
   return NAV.filter((n) => !n.adminOnly || admin)
 }
+
+/** Where Settings opens while support's reply is unread: at Your issues. */
+export const SETTINGS_UNREAD_PATH = '/app/settings#your-issues'
+/** Whether a nav item carries the support dot. */
+export const badged = (id: string, unread: boolean) => unread && id === 'settings'
