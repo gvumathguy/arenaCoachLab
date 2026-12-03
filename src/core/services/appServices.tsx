@@ -141,6 +141,10 @@ export function createAppServices(): AppServices {
   const replays = new IdbReplayStore()
   // New lines in the Arena log count as activity (a player in a match all day isn't signed out).
   const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync(), ...(backend ? { fingerprints: logFingerprints, onNewLog: () => session?.touched() } : {}) })
+  // A quiet sync skipped while the account was still loading runs as soon as it's ready.
+  decks.subscribe(() => sync.accountReady())
+  session?.subscribe(() => sync.accountReady())
+  auth.subscribe(() => sync.accountReady())
   const settings = new LocalSettingsStore()
   const accountSettings = backend ? new AccountSettings({ cloud: backend.then((b) => b.cloud), auth, settings, blocked }) : undefined
   const deckPrefs = new SwitchableDeckPrefsStore(() => decks.source() === 'demo', new MemoryDeckPrefsStore(), new LocalDeckPrefsStore(), decks.subscribe)

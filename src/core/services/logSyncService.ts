@@ -109,6 +109,8 @@ export class LogSyncService implements SyncService {
   private readonly fingerprints?: (files: LogText[]) => Promise<Record<string, string>>
   private readonly replays?: ReplayStore
   private readonly canSync: () => boolean
+  /** A quiet run was skipped because the account wasn't ready: run it when it is (`accountReady`). */
+  private waitingForAccount = false
   private readonly onNewLog?: () => void
 
   /** `onNewLog`: called when a read found log text to parse (the player is playing: activity). `canSync`: false when there is nowhere to save (the backend is on and nobody is signed in); the log is then not read. */
@@ -140,6 +142,11 @@ export class LogSyncService implements SyncService {
   }
 
   /** Auto-sync tick: never asks for anything, skips when the log hasn't changed, shows no phases. */
+  /** The account became ready (signed in, block check done): run the quiet sync that was skipped, if any. */
+  accountReady(): void {
+    if (this.waitingForAccount && this.canSync()) void this.syncQuietly()
+  }
+
   syncQuietly(): Promise<{ added: number }> {
     return this.start(true)
   }
@@ -251,7 +258,16 @@ export class LogSyncService implements SyncService {
 
   private async run(quiet: boolean): Promise<{ added: number }> {
     if (!quiet) this.allowTip = false
-    if (!this.canSync()) return this.fail('failed', 'sign in to your account first', quiet)
+    if (!this.canSync()) {
+      // A quiet run (sync on open, the timer, a match ending) before the account is ready (still loading
+      // after a refresh, the block check pending, or signed out) is not a failure: it runs once the account is.
+      if (quiet) {
+        this.waitingForAccount = true
+        return { added: 0 }
+      }
+      return this.fail('failed', 'sign in to your account first', quiet)
+    }
+    this.waitingForAccount = false
     const read = await this.step('reading', quiet, () => this.source.read({ quiet }))
     if (read.kind === 'unchanged') {
       // The folder answered: whatever stopped the last read is over.
