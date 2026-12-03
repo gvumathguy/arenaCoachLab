@@ -97,7 +97,7 @@ export function ExportPage() {
         <button type="button" className="chip export-download" onClick={download} aria-label={`Download ${kind} (${size})`}>Download<span className="export-download__size" aria-hidden="true"> · {size}</span></button>
       </div>
       <p role="status" className="muted">{status}</p>
-      {source === 'player' && (
+      {source === 'player' && !billing.complimentary?.() && (
         <p className="muted">Exporting your games uses one data export · <span className="num">{billing.state().exportCredits}</span> left{paidFor === key ? ' · this export is paid for' : ''}</p>
       )}
       {needCredit && (
