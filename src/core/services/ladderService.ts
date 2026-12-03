@@ -106,6 +106,8 @@ export interface LadderService {
 }
 
 export interface LadderServiceOptions {
+  /** Ladder ids to leave out of what was saved (the made-up ones, in production). */
+  dropIds?: string[]
   store?: LadderStore
   now?: () => number
   /** Admin (from the auth service): runs every ladder, no running limit. */
@@ -150,7 +152,8 @@ export class InMemoryLadderService implements LadderService {
     this.opts = opts
     this.now = opts.now ?? nowMs
     const saved = this.load()
-    this.records = saved?.ladders ?? structuredClone(initial)
+    const drop = new Set(opts.dropIds ?? [])
+    this.records = (saved?.ladders ?? structuredClone(initial)).filter((r) => !drop.has(r.id))
     this.seq = saved?.seq ?? 0
     // Your results still waiting on a made-up opponent (the page was closed
     // before they confirmed) confirm themselves after a reload too.

@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../../../core/build'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { nowMs } from '../../../core/clock'
@@ -111,10 +112,13 @@ export function Manage({ ladder }: { ladder: Ladder }) {
           )
         })}
       </ul>
+      {/* "Add a player" adds a made-up player: test site only (production has no dummy data). */}
+      {PRODUCTION ? null : (
       <form className="settings__row" onSubmit={(e) => { e.preventDefault(); const who = sanitize(player.trim(), 60); void run(() => ladders.addPlayer(ladder.id, who), `${who} joined.`); setPlayer('') }}>
         <label className="field ladder-admin__grow"><span>Add a player</span><input value={player} onChange={(e) => setPlayer(e.target.value)} placeholder="Their Arena name" /></label>
         <button type="submit" className="chip chip--sm" disabled={!player.trim()}>Add</button>
       </form>
+      )}
 
       <ConfirmSheet asking={asking} onClose={() => setAsking(null)} />
       <LadderFormSheet

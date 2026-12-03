@@ -146,8 +146,10 @@ export function createAppServices(): AppServices {
   const pruneDeckPrefs = () => { if (decks.player.hasData()) deckPrefs.prune(decks.player.listDecks().map((d) => d.id)) }
   pruneDeckPrefs()
   decks.player.subscribe(pruneDeckPrefs)
-  const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
+  // Production has no made-up ladders (owner's decision, 2026-12-03); any saved earlier are dropped.
+  const ladders = new InMemoryLadderService(PRODUCTION ? [] : FIXTURE_LADDERS, {
     store: browserStore,
+    dropIds: PRODUCTION ? FIXTURE_LADDERS.map((l) => l.id) : undefined,
     isAdmin: () => auth.user()?.admin ?? false,
     you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
   })
