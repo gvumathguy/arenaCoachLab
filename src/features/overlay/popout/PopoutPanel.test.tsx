@@ -12,7 +12,7 @@ describe('draft pop-up states', () => {
     expect(await screen.findByText('Not reading the log')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back to the Lab' })).toBeInTheDocument()
     expect(screen.getByRole('main', { name: 'Draft pop-up' })).toBeInTheDocument()
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(/ranking by colours and curve/i)
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(/the ranking is an estimate/i)
   })
 
   it('no draft yet: waits for one, with the Live dot', async () => {
@@ -182,7 +182,7 @@ describe('signals', () => {
 
   it('without a ratings file the credit says how it ranks', async () => {
     renderWithDraft(popServices([packLine([2, 3], 1, 1, [])], { ratings: false }), <PopoutPanel />)
-    expect(await screen.findByText('No card ratings for TST yet: ranking by colours and curve.')).toBeInTheDocument()
+    expect(await screen.findByText('No win rates for TST yet: the ranking is an estimate from each card’s rarity, text and cost.')).toBeInTheDocument()
   })
 
   it('the Live dot turns to Paused when the log has not been read for 5s (a throttled tab)', async () => {

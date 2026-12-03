@@ -27,7 +27,7 @@ export const SIDEBOARD_SIZE = 8
 const COLOR_NAMES: Record<ManaColor, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }
 
 export interface SuggestedDeck extends Build {
-  /** "WU" (a splash colour included). */
+  /** The two main colours, and a splash after a plus: "WU", "WU+R". */
   title: string
   /** "White-Blue midrange". */
   name: string
@@ -200,7 +200,7 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
         spells: deck,
         basics,
         short: Math.max(0, size - deck.length),
-        title: colors.join(''),
+        title: `${pair.join('')}${splashColours.length ? `+${MANA_ORDER.filter((c) => splashColours.includes(c)).join('')}` : ''}`,
         name: `${pair.map((c) => COLOR_NAMES[c]).join('-')} ${plan.style}`,
         style: plan.style,
         why: [`${colors.join('')}: ${n} creature${n === 1 ? '' : 's'}`, removalCount ? `${removalCount} removal` : '', evasive ? `${evasive} evasive` : '', `curve ${avgMv.toFixed(1)}`, splash.length ? `${splash.length} splashed` : ''].filter(Boolean).join(', '),
@@ -216,14 +216,15 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
     }
   }
   if (!builds.length) builds.push(...thin)
-  // One build per card list and per colour set (a splash can make two pairs the same deck).
+  // One build per card list (filling from a third colour can make two pairs the same deck). The live app also
+  // drops a build whose colours, splash included, match a better one's; here each pair keeps its own build,
+  // so a pool that splashes the same bomb everywhere still gets its alternatives.
   const seen = new Set<string>()
   builds.sort((x, y) => y.score - x.score)
   const out = builds.filter((d) => {
     const cards = d.spells.map((c) => c.name).sort().join('|')
-    if (seen.has(cards) || seen.has(d.title)) return false
+    if (seen.has(cards)) return false
     seen.add(cards)
-    seen.add(d.title)
     return true
   })
   return out.slice(0, inputs.count ?? 3)

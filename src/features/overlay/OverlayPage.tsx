@@ -2,11 +2,13 @@ import { useState, useSyncExternalStore } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { PackArt } from '../../components/HeaderArt'
 import { CardName } from '../../components/CardName'
-import { rankPack } from '../../core/log/draftLog'
-import { usePlan, useServices } from '../../core/services/appServices'
+import { useLogFolder, usePlan, useServices } from '../../core/services/appServices'
+import { detectOs } from '../../core/services/logSource'
+import { overlayNotice } from '../../core/draft/overlayNotice'
+import { breakdownOf, type PickRank } from '../../core/draft/pickScore'
+import type { SuggestedDeck } from '../../core/draft/deckBuilder'
 import type { CardRating } from '../../core/draft/ratingsAggregate'
-import { BASIC_NAME, DEFAULT_LANDS, MAX_LANDS, MIN_LANDS, buildToArena, clampLands, curveCenter, suggestBuild, type PoolCard } from '../../core/draft/landPlan'
-import type { ManaColor } from '../../core/models'
+import { BASIC_NAME, DEFAULT_LANDS, MAX_LANDS, MIN_LANDS, buildToArena, clampLands, suggestBuild, type Build } from '../../core/draft/landPlan'
 import { copyText } from '../../core/download'
 import { MANA, sortColors } from '../../core/mana'
 import { MANA_ORDER } from '../../core/models'
@@ -16,7 +18,11 @@ import { FREE } from '../../core/billing/tiers'
 import { ProLock } from '../account/ProLock'
 import { GAME_UNKNOWN, GameTracker, KeepTrackerSwitch, gameLabel, useTracksGames, waitingForGameNote } from './GameTracker'
 import { RatingsCredit } from './RatingsCredit'
-import { useDraftModel } from './useDraftModel'
+import { SetPicker } from './SetPicker'
+import { LayoutRow, UsagePanel } from './OverlayExtras'
+import { PoolLine } from './popout/PopParts'
+import { sideboardLine } from './popout/PopoutPanel'
+import { useDraftModel, type DraftModel } from './useDraftModel'
 import { useAcquireLiveDraft, useLiveDraft, useOverlayFlow, usePopout } from './popout/PopoutProvider'
 import '../../components/chip.css'
 import '../sync/sync.css'
@@ -32,9 +38,13 @@ export function OverlayPage() {
     <section className="container fmt">
       <PageHeader title="Limited overlay" sub="Live draft help" lede="Keep this open beside Arena while you draft: it reads the log every second and ranks the pack on screen." art={<PackArt />} />
       <PopoutRow />
+      <LayoutRow />
       <KeepTrackerSwitch />
+      <p className="muted ovl-only">It only shows information. It never clicks or picks for you.</p>
       {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
       <LiveOverlay full={entitled} />
+      <SetPickerForDraft />
+      <UsagePanel />
     </section>
   )
 }
@@ -61,6 +71,13 @@ function PopoutRow() {
   )
 }
 
+/** "Choose your set", told which set the log names (when a draft is being followed). */
+function SetPickerForDraft() {
+  const live = useLiveDraft()
+  useSyncExternalStore(live.subscribe, live.snapshot)
+  return <SetPicker logSet={live.state()?.setCode} />
+}
+
 function LiveOverlay({ full }: { full: boolean }) {
   const live = useLiveDraft()
   useAcquireLiveDraft()
@@ -70,16 +87,27 @@ function LiveOverlay({ full }: { full: boolean }) {
   const model = useDraftModel(s)
   const flow = useOverlayFlow()
   const tracks = useTracksGames()
-  const { ratings, lands, quality } = model
+  const { ratings } = model
   const ratingOf = model.rating
-  if (live.status === 'no-source' || live.status === 'needs-permission') {
+  const folder = useLogFolder()
+  const [refused, setRefused] = useState(false)
+  const notice = overlayNotice(live.status, live.detailedLogs, { folder: folder.name, mac: detectOs() === 'mac' })
+  if (notice && live.status !== 'watching') {
+    // The log can't be followed: why, and the fix in place.
     return (
-      <div className="panel-card">
-        <p>{live.status === 'no-source' ? 'Connect the MTGA folder so the overlay can follow the log as it grows.' : 'Press Sync once in the top bar so the browser can read the folder again.'}</p>
+      <div className="panel-card ovl-notice" role="alert">
+        <p><strong>{notice.title}.</strong> {notice.body}</p>
+        {notice.fix === 'reconnect' && (
+          <div className="settings__row">
+            <button type="button" className="chip chip--sm connect__primary" onClick={async () => setRefused(!(await live.reconnect()))}>Reconnect log folder</button>
+            <span className="muted">{refused ? 'Chrome didn’t give access to the log folder. Try again, or press Sync in the top bar.' : 'Chrome asks once; choose Allow.'}</span>
+          </div>
+        )}
         <ConnectLog compact />
       </div>
     )
   }
+  const logsOff = notice ? <div className="panel-card ovl-notice" role="alert"><p><strong>{notice.title}.</strong> {notice.body}</p></div> : null
   if (flow.stage === 'tracking' && flow.game) {
     return (
       <div className="panel-card overlay-tracker">
@@ -90,16 +118,18 @@ function LiveOverlay({ full }: { full: boolean }) {
   }
   if (flow.stage === 'game-unknown') return <div className="panel-card"><p className="badge badge--live">Watching</p><p><strong>{GAME_UNKNOWN.title}.</strong> {GAME_UNKNOWN.body}</p></div>
   if (flow.stage === 'waiting-game') return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for your next game. {waitingForGameNote(tracks).replace(/This window/g, 'The pop-up')}</p></div>
-  if (!s) return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div>
+  if (!s) return <>{logsOff}<div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div></>
   const picked = model.picks
-  // Your colours come from the counted picks, as in the pop-up (set-aside and late picks don't steer).
-  const ranked = rankPack(model.pack, model.counted, { lands, quality })
+  // The pick score: card quality and what your counted picks need (set-aside and late picks don't steer).
+  const ranked = model.ranked
   const y = model.colours
   return (
+    <>
+    {logsOff}
     <div className="overlay-live">
       <div className="panel-card">
-        <p className="eyebrow">{s.sealed ? 'Sealed pool' : `${s.setCode ?? 'Draft'} · Pack ${s.packNumber}, pick ${s.pickNumber}`}</p>
-        <RatingsCredit ratings={ratings} set={s.setCode} />
+        <p className="eyebrow">{s.sealed ? 'Sealed pool' : `${model.setCode ?? 'Draft'} · Pack ${s.packNumber}, pick ${s.pickNumber}`}</p>
+        <RatingsCredit ratings={ratings} set={model.setCode} />
         {s.complete ? (
           <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync.{' '}
             {full && <button type="button" className="connect__link" onClick={() => flow.complete()}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>}</p>
@@ -107,49 +137,94 @@ function LiveOverlay({ full }: { full: boolean }) {
           <ProLock compact title={s.sealed ? 'Sealed pool help is part of Pro' : `Pick ${s.pickNumber}: live pick help is part of Pro`}>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>
         ) : ranked.length ? (
           <ol className="overlay-picks" aria-label="Pack, best first">
-            {ranked.map((c, i) => (
-              <li key={`${c.grpId}-${i}`} className={c.fits ? '' : 'is-off'}>
-                <span className={`dot dot--${c.colors[0] ?? 'C'}`} aria-hidden="true" />
-                <CardName name={c.name} grpId={c.grpId} />
-                <span className="muted">{[statOf(ratingOf(c)), c.fits ? '' : 'off-color'].filter(Boolean).join(' · ') || (c.fits ? 'fits' : '')}</span>
-              </li>
-            ))}
+            {ranked.map((r, i) => <PackRow key={`${r.card.grpId}-${i}`} r={r} stat={statOf(ratingOf(r.card))} />)}
           </ol>
         ) : <p className="muted">Between packs…</p>}
         <p className="muted overlay-note">
-          Order: {ratings?.baseline != null ? 'win rate when drawn' : ratings ? 'how early 17Lands players pick it' : 'card type'}, your colors, and the curve for {lands} lands (centered near {curveCenter(lands)} mana).
+          Pick score, 0 to 100: {model.estimated ? 'an estimate of the card’s quality (rarity, what it does, cost)' : 'the card’s win rate when drawn'}, plus or minus what your picks need: your colours, the curve, creatures, removal, and from pick 11 synergy with your pool. Press a score for what made it.
         </p>
       </div>
-      {full ? <BuildPanel picked={picked} colors={model.buildColours} lands={lands} quality={quality} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
+      {full ? <BuildPanel model={model} sealed={s.sealed} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
         <div className="panel-card overlay-build"><h2 className="panel-card__h">Your build</h2><ProLock compact title="Your suggested 40 is part of Pro">Land count, playables against slots, the basics split and Copy for Arena.</ProLock></div>
       )}
       <div className="panel-card">
         <h2 className="panel-card__h">Your picks <span className="num muted">{picked.length}</span></h2>
         <p className="muted">{!picked.length ? 'No picks yet' : `Your colours: ${y.order.map((c) => `${c} ${y.counts[c]}`).join(' · ') || 'none counted yet'}${y.notCounted ? ` · not counted ${y.notCounted}` : ''}`}</p>
+        <div className="ovl-poolline"><PoolLine model={model} /></div>
         <ul className="overlay-pool">{picked.slice(-15).reverse().map((c, i) => <li key={`${c.grpId}-${i}`}><CardName name={c.name} grpId={c.grpId} /></li>)}</ul>
       </div>
     </div>
+    </>
   )
 }
 
-/** Your build: the land count (17 to start), playables against the slots it leaves, and the suggested 40. */
-function BuildPanel({ picked, colors, lands, quality, onLands }: { picked: PoolCard[]; colors: ManaColor[]; lands: number; quality: (c: PoolCard) => number; onLands: (n: number) => void }) {
-  const b = suggestBuild(picked, lands, quality, colors)
+/** One card of the pack: its name, its win rate, and its pick score, which opens what made it. */
+function PackRow({ r, stat }: { r: PickRank; stat: string }) {
+  const [open, setOpen] = useState(false)
+  const off = r.adjustments.some((a) => a.by < 0 && /^Off /.test(a.reason))
+  const c = r.card
+  return (
+    <li className={`ovl-pick ovl-pick--${r.tier}`}>
+      <span className={`dot dot--${c.colors[0] ?? 'C'}`} aria-hidden="true" />
+      <span className="ovl-pick__name">
+        <CardName name={c.name} grpId={c.grpId} />
+        <span className="muted ovl-pick__stat">{[r.tier === 'top' ? 'Top pick' : '', stat || (r.estimate ? 'estimate' : ''), off ? 'off colour' : r.reasons[0] ?? ''].filter(Boolean).join(' · ')}</span>
+      </span>
+      <button type="button" className="ovl-score" aria-expanded={open} aria-label={`Pick score ${r.pickScore}: ${open ? 'hide' : 'show'} what made it`} onClick={() => setOpen((o) => !o)}>
+        <span className="num">{r.pickScore}</span>
+      </button>
+      {open && (
+        <ul className="ovl-why" aria-label={`What made ${c.name}’s pick score`}>
+          {breakdownOf(r).map((l) => (
+            <li key={l.label}><span>{l.label}{!l.signed && r.estimate ? ' (estimate)' : ''}</span><span className="num">{l.signed ? `${l.points < 0 ? '−' : '+'}${Math.abs(l.points)}` : l.points}</span></li>
+          ))}
+          <li className="ovl-why__sum"><span>Pick score</span><span className="num">{r.pickScore}</span></li>
+        </ul>
+      )}
+    </li>
+  )
+}
+
+/**
+ * Your build: up to three suggested decks (best first, one per colour pair) with the plan in plain
+ * words, sideboard picks and the land split. The land count is yours to change (17 to start).
+ * Before there are enough spells for a deck, the plain build in your counted colours.
+ */
+function BuildPanel({ model, sealed, onLands }: { model: DraftModel; sealed: boolean; onLands: (n: number) => void }) {
+  const { lands, decks } = model
+  const [tab, setTab] = useState(0)
+  const deck: SuggestedDeck | undefined = decks[Math.min(tab, decks.length - 1)]
+  const b: Build = deck ?? suggestBuild(model.picks, lands, model.quality, model.buildColours)
   const [msg, setMsg] = useState('')
   const basics = MANA_ORDER.filter((c) => b.basics[c])
   return (
     <div className="panel-card overlay-build">
-      <h2 className="panel-card__h">Your build</h2>
+      <h2 className="panel-card__h">{decks.length ? `Suggested deck from your ${sealed ? 'sealed pool' : 'picks'}` : 'Your build'}</h2>
+      {decks.length > 1 && (
+        <div className="ovl-tabs" role="tablist" aria-label="Suggested decks">
+          {decks.map((d, i) => <button key={d.title} type="button" role="tab" aria-selected={deck === d} className="ovl-seg__b" onClick={() => setTab(i)}>{i === 0 ? 'Best' : `Option ${i + 1}`} · {d.title}</button>)}
+        </div>
+      )}
       <div className="land-ctl" role="group" aria-label="Lands in your build">
         <button type="button" className="chip chip--sm" aria-label="Fewer lands" disabled={lands <= MIN_LANDS} onClick={() => onLands(lands - 1)}>−</button>
         <output aria-live="polite"><span className="num">{lands}</span> lands · <span className="num">{b.needed}</span> spells</output>
         <button type="button" className="chip chip--sm" aria-label="More lands" disabled={lands >= MAX_LANDS} onClick={() => onLands(lands + 1)}>+</button>
         {lands !== DEFAULT_LANDS && <button type="button" className="connect__link" onClick={() => onLands(DEFAULT_LANDS)}>Back to 17</button>}
       </div>
-      <p className="muted" style={{ margin: 0 }}>
-        {b.colors.length ? <>In <strong>{sortColors(b.colors).map((c) => MANA[c].name).join('-')}</strong>: </> : null}
-        <span className="num">{b.playables}</span> playables for <span className="num">{b.needed}</span> slots{b.short ? ` · ${b.short} short` : ' · full deck'}
-      </p>
+      {deck ? (
+        <>
+          <p style={{ margin: 0 }}><strong>{deck.name}</strong> <span className="muted">· {deck.why.replace(/^[WUBRG]+: /, '')}</span></p>
+          {deck.landHint && <p className="muted" style={{ margin: 0 }}>{deck.landHint}</p>}
+          <dl className="ovl-plan">
+            {deck.synopsis.map(([head, text]) => <div key={head}><dt>{head}</dt><dd>{text}</dd></div>)}
+          </dl>
+        </>
+      ) : (
+        <p className="muted" style={{ margin: 0 }}>
+          {b.colors.length ? <>In <strong>{sortColors(b.colors).map((c) => MANA[c].name).join('-')}</strong>: </> : null}
+          <span className="num">{b.playables}</span> playables for <span className="num">{b.needed}</span> slots{b.short ? ` · ${b.short} short` : ' · full deck'}
+        </p>
+      )}
       {b.spells.length > 0 && (
         <>
           <ul className="overlay-build__list" aria-label="Suggested spells">
@@ -158,6 +233,7 @@ function BuildPanel({ picked, colors, lands, quality, onLands }: { picked: PoolC
             ))}
           </ul>
           <p className="overlay-build__lands">{basics.map((c) => `${b.basics[c]} ${BASIC_NAME[c]}`).join(' · ') || 'No basics yet'}</p>
+          {deck && deck.sideboard.length > 0 && <p className="muted" style={{ margin: 0 }}><strong>Sideboard picks:</strong> {sideboardLine(deck)}</p>}
           <div className="settings__row">
             <button type="button" className="chip chip--sm" onClick={async () => setMsg((await copyText(buildToArena(b))) ? 'Copied: in Arena, import it into your deck.' : 'Copy was blocked here.')}>Copy for Arena</button>
             <span role="status" className="muted">{msg}</span>

@@ -87,6 +87,7 @@ describe('buildDecks', () => {
     expect(withFixing.spells.map((c) => c.name)).not.toContain('Hill Giant')
     expect(withFixing.splash.map((c) => c.name)).toEqual(['Sky Tyrant'])
     expect(withFixing.colors).toEqual(['W', 'U', 'R'])
+    expect(withFixing.title).toBe('WU+R')
     expect(withFixing.basics.R).toBe(3)
     expect(Object.values(withFixing.basics).reduce((a, b) => a + b, 0)).toBe(17)
     expect(withFixing.why).toContain('1 splashed')

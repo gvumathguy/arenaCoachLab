@@ -64,9 +64,8 @@ export function PopScore({ card, model, label }: { card: Ranked; model: DraftMod
   if (!r) return null
   return (
     <span className="pop-ps" title={`Pick score ${r.pickScore} · ${breakdownText(r)}`}>
-      <span className="visually-hidden">Pick score </span>
-      {label && <span aria-hidden="true">Pick </span>}
-      {r.pickScore}
+      <span className="visually-hidden">Pick score {r.pickScore}</span>
+      <span aria-hidden="true">{label ? 'Pick ' : ''}{r.pickScore}</span>
     </span>
   )
 }
