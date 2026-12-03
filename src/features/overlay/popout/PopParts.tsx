@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useState } from 'react'
 import { useHostWindow, useLiveDraft } from './PopoutProvider'
 import type { ManaColor } from '../../../core/models'
 import { curveCounts, fitLabel, type Fit, type Ranked } from '../../../core/draft/draftPicks'
+import { breakdownText } from '../../../core/draft/pickScore'
 import type { DraftModel } from '../useDraftModel'
 
 const MV_LABELS = ['1', '2', '3', '4', '5', '6+']
@@ -37,12 +38,35 @@ export function PopGrade({ card, model, xl, pctOnly }: { card: Ranked; model: Dr
   const pct = r?.gih != null ? `${(r.gih * 100).toFixed(1)}%` : r?.ata != null ? `ATA ${r.ata.toFixed(1)}` : ''
   const spoken = g && r?.gih != null ? `Grade ${g.letter}, ${pct} win rate when drawn` : r?.gih != null ? `${pct} win rate when drawn` : r?.ata != null ? `Picked ${r.ata.toFixed(1)} on average` : 'No rating'
   if (pctOnly) return <span className="pop-pct"><span className="visually-hidden">{spoken}</span><span aria-hidden="true">{pct}</span></span>
+  // No win rate behind the card: its estimated quality (0 to 100) stands where the letter would.
+  const est = !g && r?.gih == null ? model.rank(card) : undefined
+  if (est) {
+    return (
+      <>
+        <span className="visually-hidden">Card quality {est.quality} of 100, an estimate{r?.ata != null ? `; picked ${r.ata.toFixed(1)} on average` : ''}</span>
+        <span className={`pop-grade pop-grade--est ${xl ? 'pop-grade--xl' : ''}`} aria-hidden="true">{est.quality}</span>
+        {xl && <span className="pop-pct" aria-hidden="true">{pct || 'estimate'}</span>}
+      </>
+    )
+  }
   return (
     <>
       <span className="visually-hidden">{spoken}</span>
       <span className={`pop-grade ${xl ? 'pop-grade--xl' : ''} ${g ? '' : 'pop-grade--none'}`} aria-hidden="true">{g?.letter ?? '–'}</span>
       {xl && <span className="pop-pct" aria-hidden="true">{pct}</span>}
     </>
+  )
+}
+
+/** The pick score (0 to 100): how strongly the card is recommended for your deck right now. Hover for what made it. */
+export function PopScore({ card, model, label }: { card: Ranked; model: DraftModel; label?: boolean }) {
+  const r = model.rank(card)
+  if (!r) return null
+  return (
+    <span className="pop-ps" title={`Pick score ${r.pickScore} · ${breakdownText(r)}`}>
+      <span className="visually-hidden">Pick score {r.pickScore}</span>
+      <span aria-hidden="true">{label ? 'Pick ' : ''}{r.pickScore}</span>
+    </span>
   )
 }
 
@@ -60,21 +84,25 @@ export function PopHero({ card, model, reason, showFit, enter }: { card: Ranked;
       </div>
       <div className="pop-hero-grade">
         <PopGrade card={card} model={model} xl />
+        <PopScore card={card} model={model} label />
       </div>
     </article>
   )
 }
 
 /** A ranked row: rank, grade, name and colours, then the fit tag (Best overall) or the win rate. */
-export function PopRow({ card, rank, model, right, className = '', enterStep }: { card: Ranked; rank: number; model: DraftModel; right: 'fit' | 'pct' | 'both'; className?: string; enterStep?: number }) {
+export function PopRow({ card, rank, model, right, className = '', enterStep, why }: { card: Ranked; rank: number; model: DraftModel; right: 'fit' | 'pct' | 'both'; className?: string; enterStep?: number; why?: boolean }) {
   const enter = enterStep != null ? `pop-enter pop-enter--${Math.min(enterStep, 2)}` : ''
+  const r = why ? model.rank(card) : undefined
   return (
-    <li className={`pop-row ${right === 'both' ? 'pop-row--wide' : ''} ${enter} ${className}`}>
+    <li className={`pop-row ${right === 'both' ? 'pop-row--wide' : ''} ${r ? `pop-row--${r.tier} pop-row--why` : ''} ${enter} ${className}`}>
       <span className="pop-rank" aria-hidden="true">{rank}</span>
       <span className="pop-grade-cell"><PopGrade card={card} model={model} /></span>
       <span className="pop-row-name"><span className="pop-name" title={card.name}>{card.name}</span> <PopColours colours={card.colors} /></span>
       {right !== 'pct' && <PopFit fit={card.fit} />}
       {right !== 'fit' && <PopGrade card={card} model={model} pctOnly />}
+      <PopScore card={card} model={model} />
+      {r && <span className="pop-why">{breakdownText(r)}</span>}
     </li>
   )
 }
@@ -144,19 +172,40 @@ export function PopLane({ model }: { model: DraftModel }) {
 }
 
 /** Bars for 1, 2, 3, 4, 5, 6+ mana. */
-export function PopCurve({ cards, label, tall }: { cards: Parameters<typeof curveCounts>[0]; label: string; tall?: boolean }) {
+export function PopCurve({ cards, label, tall, gaps = [] }: { cards: Parameters<typeof curveCounts>[0]; label: string; tall?: boolean; gaps?: readonly number[] }) {
   const counts = curveCounts(cards)
   const max = Math.max(1, ...counts)
-  const spoken = counts.some(Boolean) ? `${label}: ${counts.map((n, i) => (n ? `${n} at ${MV_LABELS[i]}` : '')).filter(Boolean).join(', ')}` : `${label}: none yet`
+  // `gaps`: mana values (1 to 6) the picks are short at; said in words too, never by the bar's look alone.
+  const short = gaps.length ? `; short at ${gaps.map((v) => MV_LABELS[v - 1]).join(', ')}` : ''
+  const spoken = counts.some(Boolean) ? `${label}: ${counts.map((n, i) => (n ? `${n} at ${MV_LABELS[i]}` : '')).filter(Boolean).join(', ')}${short}` : `${label}: none yet`
   return (
     <div className={`pop-curve ${tall ? 'pop-curve--tall' : ''}`} role="img" aria-label={spoken}>
       {counts.map((n, i) => (
-        <div key={MV_LABELS[i]}>
+        <div key={MV_LABELS[i]} className={gaps.includes(i + 1) ? 'pop-gap' : undefined}>
           <b style={{ height: `max(2px, ${Math.round((n / max) * 100)}%)` }} />
           <small>{MV_LABELS[i]}</small>
         </div>
       ))}
     </div>
+  )
+}
+
+/** The mana values your counted picks are short at (from the third spell on). */
+export function curveGaps(model: DraftModel): number[] {
+  const ctx = model.context
+  return ctx.picks >= 3 ? [1, 2, 3, 4, 5, 6].filter((v) => ctx.isGap(v)) : []
+}
+
+/** "9 creatures · 2 removal · short at 2": what the counted picks hold, and where the curve is thin. */
+export function PoolLine({ model }: { model: DraftModel }) {
+  const ctx = model.context
+  if (!ctx.picks) return null
+  const gaps = curveGaps(model)
+  return (
+    <p className="pop-pool">
+      {ctx.creatures} creature{ctx.creatures === 1 ? '' : 's'} · {ctx.removal} removal · {ctx.others} other spell{ctx.others === 1 ? '' : 's'}
+      {gaps.length > 0 && <> · <span className="pop-short">short at {gaps.map((v) => MV_LABELS[v - 1]).join(', ')}</span></>}
+    </p>
   )
 }
 
@@ -174,8 +223,9 @@ export const PopTracker = forwardRef<HTMLButtonElement, { model: DraftModel; onP
       )}
       <div className={`pop-lc ${curve ? '' : 'pop-lc--lane'}`}>
         <PopLane model={model} />
-        {curve && <div className="pop-reg"><PopCurve cards={model.counted} label="Counted picks by mana value" /></div>}
+        {curve && <div className="pop-reg"><PopCurve cards={model.counted} label="Counted picks by mana value" gaps={curveGaps(model)} /></div>}
       </div>
+      <div className="pop-reg pop-track-pool"><PoolLine model={model} /></div>
     </section>
   )
 })

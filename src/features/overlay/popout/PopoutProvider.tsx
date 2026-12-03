@@ -4,7 +4,10 @@ import { LiveDraft, type Scheduler } from '../../../core/services/liveDraft'
 import { faceResolver } from '../../../core/draft/deckTracker'
 import { LiveGame } from '../../../core/services/liveGame'
 import { FADE_MS, OverlayFlow } from '../../../core/services/overlayFlow'
-import { useServices } from '../../../core/services/appServices'
+import { useServices, useSettings } from '../../../core/services/appServices'
+import type { OverlayLayout } from '../../../core/services/settingsStore'
+import { OverlayTally } from '../../../core/draft/overlayUsage'
+import { useDraftModel } from '../useDraftModel'
 import { useTheme } from '../../../hooks/useTheme'
 import { watchActivity } from '../../account/activity'
 import { copyStyles, mirrorStyles } from './copyStyles'
@@ -19,6 +22,10 @@ export interface Popout {
   error?: string
   /** Closed during a Limited event: opening it again carries on where it was. */
   canReopen: boolean
+  /** How many screens the browser says this computer has (null: it can't tell). */
+  screens: number | null
+  /** The pop-up opens small, for a corner over Arena (one screen chosen, or found). */
+  compact: boolean
   /** Must be called synchronously from a click handler (the browser needs the click). Resolves whether it opened. */
   openWindow(): Promise<boolean>
   close(): void
@@ -33,22 +40,53 @@ export const POPOUT_SIZE_KEY = 'acl-popout-size'
 export const OPEN_FAILED = 'The browser didn’t open the pop-up. Try the button again.'
 const clamp = (n: unknown, lo: number, hi: number, d: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d)
 
-/** The saved size (written on close), default 360×560, clamped to 300–480 × 420–720. */
-function readSize(): { width: number; height: number } {
-  let saved: { w?: unknown; h?: unknown } = {}
+/** The sizes the pop-up opens at: small for a corner over Arena on one screen, full size beside it on two. */
+export const COMPACT_SIZE = { width: 300, height: 420 }
+export const FULL_SIZE = { width: 360, height: 560 }
+
+/** One screen chosen, or Auto on a computer with one screen. */
+export const opensCompact = (layout: OverlayLayout, screens: number | null) => (layout === 'one' ? true : layout === 'two' ? false : screens === 1)
+
+/**
+ * The size to open at: the size the player last left it at under this layout
+ * choice (written on close, clamped to 300–480 × 420–720), else the layout's own.
+ */
+function readSize(layout: OverlayLayout, compact: boolean): { width: number; height: number } {
+  let saved: { w?: unknown; h?: unknown; layout?: unknown } = {}
   try {
     saved = JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY) ?? '{}') ?? {}
   } catch {
     /* no saved size */
   }
-  return { width: clamp(saved.w, 300, 480, 360), height: clamp(saved.h, 420, 720, 560) }
+  const d = compact ? COMPACT_SIZE : FULL_SIZE
+  if ((saved.layout ?? 'auto') !== layout) return d
+  return { width: clamp(saved.w, 300, 480, d.width), height: clamp(saved.h, 420, 720, d.height) }
 }
-function saveSize(w: number, h: number) {
+function saveSize(w: number, h: number, layout: OverlayLayout) {
   try {
-    localStorage.setItem(POPOUT_SIZE_KEY, JSON.stringify({ w, h }))
+    localStorage.setItem(POPOUT_SIZE_KEY, JSON.stringify(layout === 'auto' ? { w, h } : { w, h, layout }))
   } catch {
     /* not remembered; fine */
   }
+}
+
+/**
+ * How many screens this computer has: Chrome's screen details when the player
+ * already allowed them (never asked for here), else whether the desktop spans
+ * more than one screen; null when the browser doesn't say.
+ */
+export async function detectScreens(win: Window = window): Promise<number | null> {
+  try {
+    const w = win as Window & { getScreenDetails?: () => Promise<{ screens: unknown[] }> }
+    if (w.getScreenDetails && win.navigator.permissions) {
+      const p = await win.navigator.permissions.query({ name: 'window-management' as PermissionName })
+      if (p.state === 'granted') return (await w.getScreenDetails()).screens.length
+    }
+  } catch {
+    /* fall through */
+  }
+  const extended = (win.screen as Screen & { isExtended?: boolean } | undefined)?.isExtended
+  return typeof extended === 'boolean' ? (extended ? 2 : 1) : null
 }
 
 /** Feature detection only: Chrome and Edge 116+ on desktop today; never on phones or Safari. */
@@ -117,8 +155,18 @@ const windowTimers = (w: Window): Scheduler => ({ setInterval: (fn, ms) => w.set
  * pop-up is open the timers run on the pop-up's window, which stays visible.
  */
 export function PopoutProvider({ children }: { children: ReactNode }) {
-  const { logs, settings, billing, cards, session } = useServices()
+  const { logs, settings, billing, cards, overlayUsage, session } = useServices()
   const { theme } = useTheme()
+  const layout = useSettings().overlayLayout ?? 'auto'
+  const [screens, setScreens] = useState<number | null>(null)
+  useEffect(() => {
+    let on = true
+    void detectScreens().then((n) => on && setScreens(n))
+    return () => {
+      on = false
+    }
+  }, [])
+  const compact = opensCompact(layout, screens)
   const live = useMemo(() => new LiveDraft(logs), [logs])
   // Another face of a card (a back face, an adventure) is found in the deck by the card list's names.
   const game = useMemo(() => new LiveGame(logs, 1000, 'tracker', { faceOf: faceResolver((id) => cards.byId(id)) }), [logs, cards])
@@ -176,7 +224,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     let win: Window
     try {
       // The click's user activation is used here, before any other await.
-      win = await api.requestWindow(readSize())
+      win = await api.requestWindow(readSize(layout, compact))
     } catch {
       if (mounted.current) setError(OPEN_FAILED)
       return false
@@ -189,6 +237,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
       return false
     }
     setError(undefined)
+    overlayUsage?.opened()
     const doc = win.document
     doc.documentElement.lang = 'en'
     doc.documentElement.dataset.theme = theme
@@ -215,7 +264,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
       done = true
       win.removeEventListener('resize', onResize)
       unwatch()
-      if (size.w > 0 && size.h > 0) saveSize(size.w, size.h)
+      if (size.w > 0 && size.h > 0) saveSize(size.w, size.h, layout)
       unmirror()
       live.reschedule(tabTimers())
       game.reschedule(tabTimers())
@@ -230,7 +279,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     win.addEventListener('pagehide', onClose, { once: true })
     setPip(win)
     return true
-  }, [supported, handle, live, game, flow, theme, session])
+  }, [supported, handle, live, game, flow, theme, layout, compact, overlayUsage, session])
 
   const close = useCallback(() => {
     pip?.close()
@@ -267,13 +316,14 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const canReopen = flow.canReopen
-  const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, canReopen, openWindow, close }), [supported, pip, error, canReopen, openWindow, close])
+  const popout = useMemo<Popout>(() => ({ supported, open: !!pip, error, canReopen, openWindow, close, screens, compact }), [supported, pip, error, canReopen, openWindow, close, screens, compact])
 
   return (
     <PopoutContext.Provider value={popout}>
       <LiveDraftContext.Provider value={handle}>
         <FlowContext.Provider value={flow}>
           {children}
+          <UsageRecorder />
           {pip && createPortal(
             <HostWindowContext.Provider value={pip}>
               <PopoutPanel />
@@ -284,4 +334,35 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
       </LiveDraftContext.Provider>
     </PopoutContext.Provider>
   )
+}
+
+/**
+ * Counts the draft being followed for "Your overlay" (live: OverlayTally in the
+ * controller): the packs shown, the picks made while one showed and how often
+ * the pick was the top or a strong one. One summary is saved when the draft
+ * completes, with the suggested deck; nothing is written per pick.
+ */
+function UsageRecorder() {
+  const h = useContext(LiveDraftContext)!
+  const { overlayUsage, billing } = useServices()
+  useSyncExternalStore(h.live.subscribe, h.live.snapshot)
+  const s = h.live.state()
+  const model = useDraftModel(s)
+  const tally = useRef(new OverlayTally())
+  const entitled = billing.has('limited_overlay')
+  const shown = model.ranked.map((r) => `${r.card.grpId}:${r.tier}`).join(',')
+  const done = !!s?.complete
+  const best = model.decks[0]
+  useEffect(() => {
+    if (!s || !overlayUsage) return
+    // Only what the plan showed counts as assisted.
+    tally.current.observe(s, entitled ? model.ranked.map((r) => ({ grpId: r.card.grpId, tier: r.tier })) : [])
+    const id = model.key ?? s.event
+    if (!done || !id || overlayUsage.has(id) || tally.current.event !== s.event) return
+    // A draft already finished when the overlay first saw it wasn't assisted.
+    if (!s.sealed && tally.current.packs === 0) return
+    overlayUsage.save(tally.current.summary({ id, opens: overlayUsage.pendingOpens(), at: new Date(), deck: best?.spells.map((c) => c.name), deckColors: best?.title }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, shown, done, entitled, overlayUsage, best?.title])
+  return null
 }
