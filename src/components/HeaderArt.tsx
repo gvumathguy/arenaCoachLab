@@ -134,3 +134,53 @@ export function Ribbons({ colors }: { colors: { fill: string; share: number }[] 
     </svg>
   )
 }
+
+/** Sign in: a laptop, a phone and a tablet, each with a few bars, joined by dotted paths: one record on every device. */
+export function SyncArt() {
+  return (
+    <svg width="300" height="170" viewBox="0 0 300 170" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <g strokeWidth="1.6" opacity="0.55"><rect x="18" y="40" width="110" height="72" rx="8" /><path d="M6 122h134" /></g>
+      <g strokeWidth="1.6" opacity="0.75"><rect x="176" y="22" width="56" height="96" rx="10" /><path d="M198 30h12" /></g>
+      <g strokeWidth="1.6" opacity="0.4"><rect x="244" y="64" width="48" height="70" rx="8" /></g>
+      <path d="M128 76 C150 76 152 70 176 70" strokeWidth="1.4" strokeDasharray="2 6" opacity="0.8" />
+      <path d="M232 92 C238 92 238 99 244 99" strokeWidth="1.4" strokeDasharray="2 6" opacity="0.8" />
+      <g opacity="0.7" strokeWidth="1.4"><path d="M34 98v-14M46 98v-24M58 98v-18M70 98v-30M82 98v-22M94 98v-34M106 98v-26" /></g>
+      <g opacity="0.85" strokeWidth="1.4"><path d="M186 104v-10M194 104v-18M202 104v-14M210 104v-24M218 104v-16" /></g>
+      <circle cx="152" cy="73" r="3" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** Coach: the Coach mark (the sidebar's icon path) traced four times around one centre, in the deck pages' contour hand. A still drawing. */
+export function CoachArt({ path }: { path: string }) {
+  const rings = [[1.18, 0.16], [1.1, 0.28], [1.03, 0.5], [0.96, 0.85]] as const
+  return (
+    <svg width="260" height="200" viewBox="0 0 260 200" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      {rings.map(([s, o]) => (
+        // 8x the 24-unit icon; the stroke shrinks with the scale so every contour draws at about 1.3px.
+        <g key={s} transform={`translate(130 104) scale(${8 * s}) translate(-12 -12)`} strokeWidth={0.16 / s} opacity={o}><path d={path} /></g>
+      ))}
+    </svg>
+  )
+}
+
+/** Export: rows of cells fading in from the left, running into a file with a down arrow. */
+const LEDGER_ROWS = [[18, 30, 14, 22, 10], [22, 18, 26, 12, 16], [14, 34, 18, 20, 12], [26, 22, 12, 28, 10], [18, 28, 20, 14, 18], [20, 16, 30, 18, 12], [16, 26, 16, 24, 14]]
+const LEDGER_CELLS = LEDGER_ROWS.flatMap((row, r) => {
+  const xs = row.map((_, i) => 10 + row.slice(0, i).reduce((n, w) => n + w + 12, 0))
+  return row.map((w, i) => ({ d: `M${xs[i]} ${22 + r * 20}h${w}`, opacity: 0.25 + r * 0.06 }))
+})
+export function LedgerArt() {
+  return (
+    <svg width="320" height="170" viewBox="0 0 320 170" fill="none" stroke="currentColor" strokeLinecap="round">
+      <defs>
+        <linearGradient id="art-ledger-fade" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.35" stopColor="#fff" /></linearGradient>
+        <mask id="art-ledger-mask"><rect width="320" height="170" fill="url(#art-ledger-fade)" /></mask>
+      </defs>
+      <g mask="url(#art-ledger-mask)" strokeWidth="3">
+        {LEDGER_CELLS.map((c) => <path key={c.d} d={c.d} opacity={c.opacity} />)}
+      </g>
+      <g strokeWidth="1.6" strokeLinejoin="round" opacity="0.9"><path d="M246 30h38l18 18v92h-56z" /><path d="M284 30v18h18" /><path d="M262 82v30M252 102l10 10 10-10" /></g>
+    </svg>
+  )
+}

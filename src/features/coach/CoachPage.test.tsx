@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeServices } from '../../core/services/appServices'
 import { renderApp } from '../../test/renderApp'
+import { playerServices } from '../../test/playerServices'
 
 describe('CoachPage', () => {
   it('arriving from a deck page links back to that deck', async () => {
@@ -55,12 +56,43 @@ describe('CoachPage', () => {
     expect(screen.getByRole('textbox', { name: /message/i })).toHaveValue('')
   })
 
-  it('suggested questions send themselves', async () => {
+  it('starter questions, grouped by topic, send themselves', async () => {
     renderApp('/app/coach?deck=ember-rush')
-    const suggestions = await screen.findAllByRole('button', { name: /\?$/ })
-    expect(suggestions).toHaveLength(3)
-    await userEvent.click(suggestions[0])
-    expect(screen.getByRole('log')).toHaveTextContent(suggestions[0].textContent!)
+    const mull = await screen.findByRole('region', { name: 'Mulligans and mana' })
+    const side = screen.getByRole('region', { name: 'Sideboarding' })
+    expect(within(mull).getAllByRole('button')).toHaveLength(2)
+    expect(within(side).getAllByRole('button')).toHaveLength(2)
+    const first = within(mull).getByRole('button', { name: 'When should I mulligan?' })
+    await userEvent.click(first)
+    expect(screen.getByRole('log')).toHaveTextContent('When should I mulligan?')
+    // Once the chat has started, the starters give way to the conversation.
+    expect(screen.queryByRole('region', { name: 'Sideboarding' })).not.toBeInTheDocument()
+  })
+
+  it('starts from the player’s own matchups only when they pass the highlight rule', async () => {
+    renderApp('/app/coach')
+    const own = await screen.findByRole('region', { name: 'From your games' })
+    const qs = within(own).getAllByRole('button')
+    expect(qs.length).toBeGreaterThanOrEqual(1)
+    expect(qs.length).toBeLessThanOrEqual(2)
+    // The weak one says so in words, with its sample.
+    const weak = qs.find((b) => /^Why do I lose to/.test(b.textContent ?? ''))
+    if (weak) expect(weak).toHaveTextContent(/Needs work · \d+% over \d+ games/)
+    // The strip says what the Coach is looking at.
+    const strip = screen.getByRole('group', { name: 'What the Coach can see' })
+    expect(strip).toHaveTextContent(/Looking at/)
+    expect(strip).toHaveTextContent(/All your games/)
+    expect(strip).toHaveTextContent(/\d+ games/)
+    expect(strip).toHaveTextContent(/last match/)
+  })
+
+  it('leaves “From your games” out with no games', async () => {
+    const services = playerServices({ decks: [], matches: [] })
+    services.decks.setSource('player')
+    renderApp('/app/coach', services)
+    expect(services.decks.allMatches()).toHaveLength(0)
+    expect(await screen.findByRole('region', { name: 'Mulligans and mana' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'From your games' })).not.toBeInTheDocument()
   })
 
   it('asks without a deck, then picks one from the Decks page’s searchable list (only decks shown in Decks)', async () => {
@@ -79,8 +111,11 @@ describe('CoachPage', () => {
     expect(within(list).queryByRole('button', { name: /gone deck/i })).not.toBeInTheDocument()
     await userEvent.click(within(list).getByRole('button', { name: /tidal ward control/i }))
     expect(await screen.findByRole('heading', { level: 1, name: /tidal ward control/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /deck: tidal ward control/i })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'No deck' }))
+    // The strip's first pill becomes the deck, with a remove button; the picker offers another deck.
+    const strip = screen.getByRole('group', { name: 'What the Coach can see' })
+    expect(strip).toHaveTextContent(/Tidal Ward Control/)
+    expect(within(strip).getByRole('button', { name: 'Change deck' })).toBeInTheDocument()
+    await userEvent.click(within(strip).getByRole('button', { name: 'No deck' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ask the Coach' })).toBeInTheDocument()
   })
 })

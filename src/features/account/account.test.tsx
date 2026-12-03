@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../test/renderApp'
+import { playerServices } from '../../test/playerServices'
 import { LocalAuthService, LocalSubscriptionService } from '../../core/services/accountService'
 
 afterEach(() => localStorage.clear())
@@ -115,6 +116,27 @@ describe('account screens', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'longpassword')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('link', { name: 'new@player.co' })).toBeInTheDocument()
+  })
+
+  it('Sign in says what an account adds and what is already in this browser', async () => {
+    renderApp('/app/account')
+    expect(await screen.findByText('Keep your games, ladders and profile with you on any browser.')).toBeInTheDocument()
+    expect(screen.queryByText('Account', { selector: '.phead__sub' })).not.toBeInTheDocument()
+    const adds = screen.getByRole('heading', { name: 'What an account adds' }).parentElement!
+    for (const t of ['Your games on any browser', 'Ladders with friends', 'A profile you can share']) expect(within(adds).getByText(t)).toBeInTheDocument()
+    // Demo data is on in tests: the box says so, with the demo's counts.
+    const kept = screen.getByLabelText('Already in this browser')
+    expect(kept).toHaveTextContent(/Demo data is on/)
+    expect(kept).toHaveTextContent(/games/)
+    expect(kept).toHaveTextContent(/last match/)
+  })
+
+  it('Sign in hides the box when this browser has no games', async () => {
+    const services = playerServices({ decks: [], matches: [] })
+    services.decks.setSource('player')
+    renderApp('/app/account', services)
+    expect(await screen.findByRole('heading', { name: 'What an account adds' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Already in this browser')).not.toBeInTheDocument()
   })
 
   it('Plans shows Free, Pro and Pro + Coach; buying Pro unlocks it and hides ads', async () => {

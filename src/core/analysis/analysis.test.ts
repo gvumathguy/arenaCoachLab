@@ -7,7 +7,7 @@ import { summary } from './summary'
 import { lastTally } from './util'
 import { matchups } from './matchups'
 import { hands } from './hands'
-import { bestCard, cardStats, troubleCard } from './cards'
+import { bestCard, cardStats, MIN_DRAWS, MIN_DRAWS_PICK, troubleCard } from './cards'
 import { monthly, rolling } from './trends'
 import { deckHealth, nextSteps } from './advice'
 
@@ -117,10 +117,20 @@ describe('matchups, hands, cards', () => {
     expect(h.byKept.map((k) => k.kept)).toContain(7)
     expect(h.screwFlood.find((x) => x.kind === 'normal')!.share).toBeGreaterThan(0.5)
   })
-  it('needs 5 draws before naming a best or trouble card', () => {
+  it('needs 20 games drawn before naming a best or trouble card', () => {
     const few = [g({ drawn: ['A'] }), g({ drawn: ['A'] })]
     expect(bestCard(few)).toBeNull()
     expect(troubleCard(few)).toBeNull()
+    const nineteen = Array.from({ length: 19 }, () => g({ drawn: ['A'], won: true }))
+    expect(bestCard(nineteen)).toBeNull()
+    expect(bestCard([...nineteen, g({ drawn: ['A'], won: true })])?.card).toBe('A')
+    expect(MIN_DRAWS_PICK).toBe(20)
+    expect(MIN_DRAWS).toBe(5)
+    // The demo: not a 100% over 5 draws, but the best card past the minimum.
+    expect(bestCard(FIXTURE_MATCHES)).toMatchObject({ card: 'Opal Feast' })
+    expect(troubleCard(FIXTURE_MATCHES)).toMatchObject({ card: 'Frost Rally' })
+    const opal = cardStats(FIXTURE_MATCHES).find((c) => c.card === 'Opal Feast')!
+    expect(opal.wins).toBe(Math.round(opal.winRateWhenDrawn! * opal.drawn))
     const ember = FIXTURE_MATCHES.filter((m) => m.deckId === 'ember-rush')
     expect(cardStats(ember).every((c) => c.drawn > 0)).toBe(true)
   })

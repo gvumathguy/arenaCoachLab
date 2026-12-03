@@ -4,6 +4,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/cards.css'
 import './styles/glow.css'
+import './styles/highlight.css'
 import App from './App.tsx'
 import { legacyAppHash } from './core/site/legacyLinks'
 
