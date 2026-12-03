@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SITE_PAGES, THEME_SNIPPET, expandSitePage, linkPage } from '../../scripts/sitePages'
 import { legacyTarget } from '../core/site/legacyLinks'
+import { markInner } from '../core/site/brandMark'
 
 // The site around the app (About, Contact, Support, Privacy, Terms, Privacy choices, Guides, 404):
 // static pages ported from the live site, with the Lab's header, footer and styles added at build.
@@ -131,6 +132,28 @@ describe('icons, manifest and link previews', () => {
       const href = doc.querySelector(`link[rel="${rel}"]`)?.getAttribute('href')
       expect(href, rel).toBeTruthy()
       expect(existsSync(join(ROOT, 'public', href!.replace(/^\.?\//, '').split('?')[0])), `${file}: ${href}`).toBe(true)
+    }
+  })
+
+  it.each(['index.html', 'app.html', 'about.html', '404.html'])('%s offers the 16 and 32 px favicons and the scalable one', (file) => {
+    const doc = page(file)
+    const icons = [...doc.querySelectorAll('link[rel="icon"]')].map((l) => [l.getAttribute('href')!.replace(/^\.?\//, ''), l.getAttribute('sizes'), l.getAttribute('type')])
+    expect(icons).toEqual([
+      ['favicon.ico', '48x48', null],
+      ['favicon-16.png', '16x16', 'image/png'],
+      ['favicon-32.png', '32x32', 'image/png'],
+      ['favicon.svg', 'any', 'image/svg+xml'],
+    ])
+    for (const [href] of icons) expect(existsSync(join(ROOT, 'public', href!)), href!).toBe(true)
+  })
+
+  it('the landing page and the site pages draw the same mark as the app', () => {
+    const expected = new DOMParser().parseFromString(`<svg>${markInner('full')}</svg>`, 'text/html').querySelector('svg')!.innerHTML
+    const marks = [...new DOMParser().parseFromString(read('index.html'), 'text/html').querySelectorAll('svg.logo'), ...page('about.html').querySelectorAll('svg.logo')]
+    expect(marks).toHaveLength(3)
+    for (const mark of marks) {
+      expect(mark.getAttribute('viewBox')).toBe('0 0 64 64')
+      expect(mark.innerHTML).toBe(expected)
     }
   })
 

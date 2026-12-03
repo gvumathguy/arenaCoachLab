@@ -4,6 +4,7 @@
 // at build and in dev: the Lab's head (fonts, kit and site styles, icons, theme), header and footer.
 // It also writes link.html, the page that forwards the live app's old addresses (firebase.json).
 import type { Plugin } from 'vite'
+import { markInner } from '../src/core/site/brandMark.ts'
 import { legacyTarget } from '../src/core/site/legacyLinks.ts'
 
 export const SITE_PAGES = [
@@ -14,8 +15,8 @@ export const SITE_PAGES = [
 
 const FAN = 'Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. &copy;Wizards of the Coast LLC.'
 
-// The Arena Coach mark (src/components/Logo.tsx), as the landing page draws it.
-const LOGO = '<svg class="logo" width="26" height="26" viewBox="24 24 464 464" aria-hidden="true"><rect x="40.96" y="40.96" width="430.08" height="430.08" rx="102.14" fill="var(--logo-badge, #161a20)" stroke="#d4b06a" stroke-width="20" /> <g fill="#7b98b6"> <rect x="145.79" y="317.82" width="53.76" height="61.82" rx="10.75" /> <rect x="223.74" y="272.13" width="53.76" height="107.52" rx="10.75" /> <rect x="301.70" y="226.43" width="53.76" height="153.22" rx="10.75" /> </g> <polyline points="124.29,328.58 210.30,256.00 277.50,288.26 376.96,180.74" fill="none" stroke="#E8C27A" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" /> <polygon points="403.84,151.17 328.58,169.98 385.02,226.43" fill="#E8C27A" /> <rect x="98.75" y="393.09" width="56.45" height="18.82" rx="9.41" fill="#F4ECD0" /> <rect x="163.26" y="393.09" width="56.45" height="18.82" rx="9.41" fill="#4B9FE0" /> <rect x="227.78" y="393.09" width="56.45" height="18.82" rx="9.41" fill="#8A7B8E" /> <rect x="292.29" y="393.09" width="56.45" height="18.82" rx="9.41" fill="#B3261E" /> <rect x="356.80" y="393.09" width="56.45" height="18.82" rx="9.41" fill="#3FA862" /></svg>'
+// The Arena Coach mark (src/core/site/brandMark.ts), as the app and the landing page draw it.
+const LOGO = `<svg class="logo" width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">${markInner('full')}</svg>`
 
 // The app's theme (src/hooks/useTheme.ts keeps it in localStorage as acl-theme): dark unless the
 // player chose Light, or System on a device set to light. Runs before the first paint.
@@ -36,8 +37,11 @@ function head(path: string): string {
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Arena Coach">',
     '<meta name="twitter:card" content="summary_large_image">',
-    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-    '<link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48">',
+    // Small PNGs (the 16px drawing) for tabs, the SVG wherever a scalable icon is used.
+    '<link rel="icon" href="/favicon.ico" sizes="48x48">',
+    '<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">',
+    '<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">',
+    '<link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     '<link rel="manifest" href="/manifest.json">',
     '<meta name="theme-color" content="#0d0f12">',
