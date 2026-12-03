@@ -64,3 +64,5 @@
 .issues-note:empty, .issues-thread .issues-error:empty { display: none; }
 /* Every choice and button here is a 44px target (the small chip is 36px). */
 .issues .chip--sm { min-height: 44px; }
+/* An issue's subject as the page title: long unbroken words wrap, and the size follows the screen. */
+.issues-head .phead__title { overflow-wrap: anywhere; font-size: clamp(28px, 4vw + 14px, 48px); }

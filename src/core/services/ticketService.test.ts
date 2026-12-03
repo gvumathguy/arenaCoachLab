@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LocalAuthService } from './accountService'
-import { LocalTicketService, DEMO_TICKET_UID, deferredTickets, type TicketService } from './ticketService'
-import { ISSUE_LIMITS, IssueFailure, LIMIT_MESSAGE, cleanIssueText, isUnread, issueFields, sortTickets, ticketCounts, type IssueDraft, type IssueTicket } from '../tickets'
+import { Listeners } from './listeners'
+import { LocalTicketService, DEMO_TICKET_UID, SwitchableTicketService, TICKETS_KEY, deferredTickets, type TicketService } from './ticketService'
+import { ISSUE_LIMITS, IssueFailure, LIMIT_MESSAGE, checkDraft, cleanIssueText, isUnread, issueFields, sortTickets, ticketCounts, type IssueDraft, type IssueTicket } from '../tickets'
 
 const draft = (over: Partial<IssueDraft> = {}): IssueDraft => ({ category: 'sync', subject: 'Games missing', body: 'Two games never showed up.', contactMethod: 'chat', ...over })
 
@@ -14,10 +15,17 @@ function service(opts: { demo?: boolean; admin?: boolean; now?: number; store?: 
   const auth = new LocalAuthService()
   let demo = opts.demo ?? false
   const store = opts.store ?? memStore()
-  const s = new LocalTicketService({ auth, isDemo: () => demo, store, now: () => opts.now ?? Date.parse('2026-12-03T10:00:00Z') })
+  const now = () => opts.now ?? Date.parse('2026-12-03T10:00:00Z')
+  const source = new Listeners()
+  const s = new SwitchableTicketService({
+    isDemo: () => demo,
+    demo: new LocalTicketService({ auth, demo: true, now }),
+    player: new LocalTicketService({ auth, store, now }),
+    subscribeSource: (fn) => source.subscribe(fn),
+  })
   if (opts.admin) (auth as unknown as { current: unknown }).current = { uid: 'admin-1', email: 'boss@example.com', anonymous: false, admin: true, createdAt: '' }
   else (auth as unknown as { current: unknown }).current = { uid: 'me', email: 'me@example.com', anonymous: false, admin: false, createdAt: '' }
-  return { s, auth, store, setDemo: (v: boolean) => { demo = v; s.sourceChanged() } }
+  return { s, auth, store, source, setDemo: (v: boolean) => { demo = v; source.notify() } }
 }
 
 const first = <T,>(watch: (on: (v: T) => void) => () => void): T => {
@@ -31,6 +39,21 @@ describe('tickets: the pure parts (live support_tickets.dart)', () => {
   it('cleans free text: unsafe characters out, trimmed, capped', () => {
     expect(cleanIssueText('  hi​ there\u0007  ', 120)).toBe('hi there')
     expect(cleanIssueText('x'.repeat(200), 120)).toHaveLength(120)
+  })
+
+  it('cleans as live’s sanitize.dart: line endings, markup and stray brackets out, capped by code points', () => {
+    expect(cleanIssueText('<b>x</b>', 120)).toBe('x')
+    expect(cleanIssueText('a<b', 120)).toBe('ab')
+    expect(cleanIssueText('one\r\ntwo\rthree', 120)).toBe('one\ntwo\nthree')
+    expect(cleanIssueText('ab😀c', 3)).toBe('ab😀')
+    expect(cleanIssueText('a 😀', 2)).toBe('a')
+  })
+
+  it('checks the cleaned reply-to address, and refuses one over 254 characters instead of cutting it', () => {
+    expect(() => checkDraft(draft({ contactMethod: 'email', email: 'me\u200B@example.com' }))).not.toThrow()
+    expect(issueFields('u', draft({ contactMethod: 'email', email: 'me\u200B@example.com' }), 'd', 1).email).toBe('me@example.com')
+    expect(() => checkDraft(draft({ contactMethod: 'email', email: `${'a'.repeat(250)}@example.com` }))).toThrow('Enter the address we should reply to')
+    expect(() => checkDraft(draft({ contactMethod: 'email', email: '<x>@' }))).toThrow('Enter the address we should reply to')
   })
 
   it('writes live’s ticket fields, with the email only for "Email me"', () => {
@@ -94,7 +117,6 @@ describe('LocalTicketService: the player', () => {
     await s.reopen(t.id)
     const after = first<IssueTicket | null>((on) => s.watchTicket(t.id, on))
     expect(after).toMatchObject({ status: 'open' })
-    expect(after?.closedAt).toBeUndefined()
     await s.userReply(t.id, 'again')
   })
 
@@ -150,6 +172,59 @@ describe('LocalTicketService: demo data never mixes with the player’s', () => 
     off()
     expect(lens[0]).toBeGreaterThan(0)
     expect(lens.at(-1)).toBe(0)
+  })
+})
+
+describe('LocalTicketService: matches the real service', () => {
+  it('openTicketCount is null for a player who isn’t an admin (the count query is refused)', async () => {
+    expect(await service({ demo: true }).s.openTicketCount()).toBeNull()
+  })
+
+  it('another account’s messages read as none', async () => {
+    const { s, auth } = service({ admin: true })
+    const t = await s.adminStartThread('u7', 'Hello')
+    ;(auth as unknown as { current: unknown }).current = { uid: 'me', anonymous: false, admin: false, createdAt: '' }
+    expect(first<unknown[]>((on) => s.watchMessages(t.id, on))).toEqual([])
+  })
+
+  it('reopening writes only the status (the closed fields stay, as live)', async () => {
+    const { s, auth } = service()
+    const t = await s.submit(draft())
+    ;(auth as unknown as { current: unknown }).current = { uid: 'admin-1', email: 'boss@example.com', anonymous: false, admin: true, createdAt: '' }
+    await s.setStatus(t, 'closed')
+    ;(auth as unknown as { current: unknown }).current = { uid: 'me', anonymous: false, admin: false, createdAt: '' }
+    await s.reopen(t.id)
+    expect(first<IssueTicket | null>((on) => s.watchTicket(t.id, on))).toMatchObject({ status: 'open', closedByEmail: 'boss@example.com' })
+  })
+
+  it('watchers hear nothing when the deck data changes without a switch between demo and the player’s', () => {
+    const { s, source } = service({ demo: true })
+    let calls = 0
+    const off = s.watchMine(() => calls++)
+    source.notify()
+    source.notify()
+    off()
+    expect(calls).toBe(1)
+  })
+})
+
+describe('LocalTicketService: forgetting', () => {
+  it('a deleted account’s tickets leave this browser', async () => {
+    const { s, store } = service()
+    await s.submit(draft())
+    s.forgetLocal()
+    expect(store.getItem(TICKETS_KEY)).toBeNull()
+    expect(first<IssueTicket[]>((on) => s.watchMine(on))).toEqual([])
+  })
+
+  it('Reset Lab data puts the demo tickets back as they were', async () => {
+    const { s } = service({ demo: true })
+    const before = first<IssueTicket[]>((on) => s.watchMine(on)).length
+    await s.submit(draft({ subject: 'Made on demo' }))
+    s.resetDemo()
+    const after = first<IssueTicket[]>((on) => s.watchMine(on))
+    expect(after).toHaveLength(before)
+    expect(after.map((t) => t.subject)).not.toContain('Made on demo')
   })
 })
 

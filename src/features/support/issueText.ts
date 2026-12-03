@@ -17,3 +17,9 @@ export function deviceLabel(ua: string = typeof navigator === 'undefined' ? '' :
   const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown'
   return `${browser} on ${os}`
 }
+
+/** At most `max` code points, with "…" when cut (never splitting an emoji). */
+export function cut(text: string, max: number): string {
+  const points = Array.from(text)
+  return points.length <= max ? text : `${points.slice(0, max).join('').trimEnd()}…`
+}

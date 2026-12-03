@@ -27,6 +27,11 @@ const toNote = (d: QueryDocumentSnapshot<DocumentData>): AdminNote => {
   const n = d.data({ serverTimestamps: 'estimate' })
   return { id: d.id, text: String(n.text ?? ''), authorUid: String(n.authorUid ?? ''), authorEmail: String(n.authorEmail ?? ''), createdAt: iso(n.createdAt) }
 }
+const DAY = 86_400_000
+/** How near UTC midnight a refused submit tries the neighbouring day. */
+const NEAR_MIDNIGHT = 10 * 60_000
+/** Deletes per batch when a ticket goes for good. */
+export const DELETE_CHUNK = 450
 const asError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)))
 
 export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => number = Date.now): TicketService {
@@ -36,6 +41,17 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
   const notes = (id: string) => collection(db, 'adminTicketNotes', id, 'notes')
   const userRef = (uid: string) => doc(db, 'users', uid)
 
+  /**
+   * users/{uid}.supportUnread after an admin's message, as its own write: the rules let admins only
+   * update that document, so on an account without one it is refused, and the message still stands.
+   */
+  const flagUnread = async (uid: string) => {
+    try {
+      await setDoc(userRef(uid), { supportUnread: true }, { merge: true })
+    } catch (e) {
+      if (!(e instanceof FirebaseError && e.code === 'permission-denied')) throw e
+    }
+  }
   const me = () => {
     const u = auth.currentUser
     if (!u) throw new IssueFailure('Sign in to your account first.')
@@ -54,31 +70,44 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
     async submit(draft) {
       checkDraft(draft)
       const { uid } = me()
-      const day = issueDay(now())
-      // The slots used today (the player's own tickets; one query).
-      const mine = await getDocs(query(col, where('uid', '==', uid), where('day', '==', day)))
-      const used = new Set(mine.docs.map((d) => d.data().slot))
-      let denied = 0
-      for (let slot = 1; slot <= ISSUE_LIMITS.perDay; slot++) {
-        if (used.has(slot)) continue
-        const id = ticketId(uid, day, slot)
-        const fields = issueFields(uid, draft, day, slot)
-        try {
-          await setDoc(ticketRef(id), { ...fields, createdAt: serverTimestamp() })
-        } catch (e) {
-          // Taken meanwhile (another device): try the next slot.
-          if (e instanceof FirebaseError && e.code === 'permission-denied') {
-            denied++
-            continue
+      const at = now()
+      /** Tries the day's free slots: the ticket, or how many were used and refused. */
+      const tryDay = async (day: string): Promise<IssueTicket | { used: number; denied: number }> => {
+        // The slots used that day (the player's own tickets; one query).
+        const mine = await getDocs(query(col, where('uid', '==', uid), where('day', '==', day)))
+        const used = new Set(mine.docs.map((d) => d.data().slot))
+        let denied = 0
+        for (let slot = 1; slot <= ISSUE_LIMITS.perDay; slot++) {
+          if (used.has(slot)) continue
+          const id = ticketId(uid, day, slot)
+          const fields = issueFields(uid, draft, day, slot)
+          try {
+            await setDoc(ticketRef(id), { ...fields, createdAt: serverTimestamp() })
+          } catch (e) {
+            // Taken meanwhile (another device), or not the server's day: try the next slot.
+            if (e instanceof FirebaseError && e.code === 'permission-denied') {
+              denied++
+              continue
+            }
+            throw e
           }
-          throw e
+          return ticketFromDoc(id, { ...fields, createdAt: new Date(at).toISOString() })
         }
-        return ticketFromDoc(id, { ...fields, createdAt: new Date(now()).toISOString() })
+        return { used: used.size, denied }
       }
-      if (denied > 0 && used.size + denied === ISSUE_LIMITS.perDay && used.size < ISSUE_LIMITS.perDay - 1) {
-        throw new IssueFailure('Couldn’t submit the issue right now. Please email us instead.')
+      const allRefused = (r: { used: number; denied: number }) => r.denied > 0 && r.used + r.denied === ISSUE_LIMITS.perDay && r.used < ISSUE_LIMITS.perDay - 1
+      const first = await tryDay(issueDay(at))
+      if ('id' in first) return first
+      if (!allRefused(first)) throw new IssueFailure(LIMIT_MESSAGE)
+      // Every free slot refused. Within minutes of UTC midnight, this clock and the server's may
+      // be on different days (the rules check the day): once more with the neighbouring day.
+      const sinceMidnight = at % DAY
+      if (sinceMidnight < NEAR_MIDNIGHT || DAY - sinceMidnight < NEAR_MIDNIGHT) {
+        const second = await tryDay(issueDay(sinceMidnight < NEAR_MIDNIGHT ? at - DAY : at + DAY))
+        if ('id' in second) return second
+        throw new IssueFailure('Couldn’t submit the issue right now. Try again in a minute.')
       }
-      throw new IssueFailure(LIMIT_MESSAGE)
+      throw new IssueFailure('Couldn’t submit the issue right now. Please email us instead.')
     },
 
     watchMine(on, onError) {
@@ -170,8 +199,8 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
       const batch = writeBatch(db)
       batch.set(doc(messages(t.id)), message(true, text))
       batch.update(ticketRef(t.id), { lastAdminReplyAt: serverTimestamp(), ...(t.status === 'open' ? { status: 'in_progress' } : {}) })
-      batch.set(userRef(t.uid), { supportUnread: true }, { merge: true })
       await batch.commit()
+      await flagUnread(t.uid)
     },
 
     markReplied: (t) => updateDoc(ticketRef(t.id), { lastAdminReplyAt: serverTimestamp(), ...(t.status === 'open' ? { status: 'in_progress' } : {}) }),
@@ -196,9 +225,13 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
         const [m, n] = await Promise.all([getDocs(messages(t.id)), getDocs(notes(t.id))])
         // The ticket first: the rules then let any admin clear the notes.
         await deleteDoc(ticketRef(t.id))
-        const batch = writeBatch(db)
-        for (const d of [...m.docs, ...n.docs]) batch.delete(d.ref)
-        await batch.commit()
+        const refs = [...m.docs, ...n.docs].map((d) => d.ref)
+        // Batches hold at most 500 writes.
+        for (let i = 0; i < refs.length; i += DELETE_CHUNK) {
+          const batch = writeBatch(db)
+          for (const r of refs.slice(i, i + DELETE_CHUNK)) batch.delete(r)
+          await batch.commit()
+        }
       }
     },
 
@@ -215,8 +248,8 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
       const batch = writeBatch(db)
       batch.set(ref, { ...fields, createdAt: serverTimestamp(), lastAdminReplyAt: serverTimestamp() })
       batch.set(doc(messages(ref.id)), message(true, text))
-      batch.set(userRef(uid), { supportUnread: true }, { merge: true })
       await batch.commit()
+      await flagUnread(uid)
       const when = new Date(at).toISOString()
       return ticketFromDoc(ref.id, { ...fields, createdAt: when, lastAdminReplyAt: when })
     },
@@ -237,5 +270,9 @@ export function createFirestoreTickets(db: Firestore, auth: Auth, now: () => num
     },
 
     deleteAdminNote: (id, noteId) => deleteDoc(doc(notes(id), noteId)),
+
+    // Nothing of the player's is kept in this browser by this service.
+    forgetLocal() {},
+    resetDemo() {},
   }
 }

@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { Button } from '../../components/Button'
 import { useDataSource, usePlan, useServices, useUser } from '../../core/services/appServices'
 import { versionLabel } from '../../core/settings/version'
-import { CONTACT_LABEL, EMAIL_PATTERN, ISSUE_CATEGORIES, ISSUE_LIMITS, ticketNumber, type ContactMethod, type IssueCategory } from '../../core/tickets'
+import { CONTACT_LABEL, ISSUE_CATEGORIES, ISSUE_LIMITS, cleanEmail, cleanIssueText, emailOk, ticketNumber, type ContactMethod, type IssueCategory } from '../../core/tickets'
 import { ContactIcon } from './IssueParts'
 import { deviceLabel } from './issueText'
 import '../../components/chip.css'
@@ -24,22 +24,31 @@ export function SubmitIssuePage() {
   const [errors, setErrors] = useState<{ subject?: string; body?: string; email?: string }>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const subjectRef = useRef<HTMLInputElement>(null)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    // Checked as it will be stored: cleaned first (an address over 254 characters is refused, never cut).
     const found = {
-      subject: subject.trim() ? undefined : 'Add a short subject',
-      body: body.trim() ? undefined : 'Tell us what happened',
-      email: method === 'email' && !EMAIL_PATTERN.test(email.trim()) ? 'Enter the address we should reply to' : undefined,
+      subject: cleanIssueText(subject, ISSUE_LIMITS.subject) ? undefined : 'Add a short subject',
+      body: cleanIssueText(body, ISSUE_LIMITS.body) ? undefined : 'Tell us what happened',
+      email: method === 'email' && !emailOk(email) ? 'Enter the address we should reply to' : undefined,
     }
     setErrors(found)
-    if (found.subject || found.body || found.email) return
+    // The first field to fix gets the focus.
+    const firstBad = found.subject ? subjectRef : found.body ? bodyRef : found.email ? emailRef : null
+    if (firstBad) {
+      firstBad.current?.focus()
+      return
+    }
     setBusy(true)
     setError(null)
     try {
       const t = await tickets.submit({
         category, subject, body, contactMethod: method,
-        email: method === 'email' ? email.trim() : undefined,
+        email: method === 'email' ? cleanEmail(email) : undefined,
         device: deviceLabel(),
         appVersion: versionLabel(typeof __BUILD_ID__ === 'undefined' ? undefined : __BUILD_ID__),
         plan: billing.planLabel(),
@@ -72,14 +81,14 @@ export function SubmitIssuePage() {
 
         <div className="issues-field">
           <label className="issues-label" htmlFor="issue-subject">Subject</label>
-          <input id="issue-subject" className="issues-input" value={subject} maxLength={ISSUE_LIMITS.subject} onChange={(e) => setSubject(e.target.value)} aria-invalid={!!errors.subject} aria-describedby={errors.subject ? 'issue-subject-error' : undefined} />
+          <input ref={subjectRef} id="issue-subject" className="issues-input" value={subject} maxLength={ISSUE_LIMITS.subject} onChange={(e) => setSubject(e.target.value)} aria-invalid={!!errors.subject} aria-describedby={errors.subject ? 'issue-subject-error' : undefined} />
           <span className="issues-field__count" aria-hidden="true">{subject.length}/{ISSUE_LIMITS.subject}</span>
           {fieldError('issue-subject-error', errors.subject)}
         </div>
 
         <div className="issues-field">
           <label className="issues-label" htmlFor="issue-body">What happened?</label>
-          <textarea id="issue-body" className="issues-input issues-input--area" rows={5} value={body} maxLength={ISSUE_LIMITS.body} onChange={(e) => setBody(e.target.value)} aria-invalid={!!errors.body} aria-describedby={errors.body ? 'issue-body-error' : undefined} />
+          <textarea ref={bodyRef} id="issue-body" className="issues-input issues-input--area" rows={5} value={body} maxLength={ISSUE_LIMITS.body} onChange={(e) => setBody(e.target.value)} aria-invalid={!!errors.body} aria-describedby={errors.body ? 'issue-body-error' : undefined} />
           <span className="issues-field__count" aria-hidden="true">{body.length}/{ISSUE_LIMITS.body}</span>
           {fieldError('issue-body-error', errors.body)}
         </div>
@@ -100,7 +109,7 @@ export function SubmitIssuePage() {
         {method === 'email' ? (
           <div className="issues-field">
             <label className="issues-label" htmlFor="issue-email">Reply to</label>
-            <input id="issue-email" className="issues-input" type="email" inputMode="email" autoComplete="email" value={email} maxLength={ISSUE_LIMITS.email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'issue-email-error' : 'issue-email-hint'} />
+            <input ref={emailRef} id="issue-email" className="issues-input" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'issue-email-error' : 'issue-email-hint'} />
             {fieldError('issue-email-error', errors.email)}
             <p className="issues-hint" id="issue-email-hint">We keep this address with the issue only to reply.</p>
           </div>

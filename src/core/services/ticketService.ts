@@ -66,6 +66,12 @@ export interface TicketService {
   addAdminNote(ticketId: string, text: string): Promise<AdminNote>
   /** Deletes a note (its author only, in the rules). */
   deleteAdminNote(ticketId: string, noteId: string): Promise<void>
+
+  // ---- this browser ----
+  /** The account was deleted: the tickets kept in this browser go (the server's stay, as live's `deleteAccount` leaves them). */
+  forgetLocal(): void
+  /** Reset Lab data: the demo's made-up tickets back as they were. */
+  resetDemo(): void
 }
 
 /** The demo player's account id (demo data's tickets belong to it). */
@@ -81,7 +87,7 @@ interface TicketData {
   unread: Record<string, boolean>
 }
 
-type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void }
+type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem?(k: string): void }
 
 const empty = (): TicketData => ({ tickets: {}, messages: {}, notes: {}, unread: {} })
 
@@ -91,33 +97,27 @@ function newestOpenThread(list: IssueTicket[]): IssueTicket | null {
 }
 
 /**
- * Tickets kept in this browser (no backend). Two stores that never mix: the demo data's (made-up
- * tickets of the demo player and of other accounts, in memory, gone on reload) while demo data
- * is showing, and the player's own (localStorage) otherwise. Admin calls need an admin account.
+ * Tickets kept in this browser (no backend). `demo`: the demo data's made-up tickets (the demo
+ * player's and other accounts', in memory, gone on reload); otherwise the player's own, kept in
+ * `store` (localStorage in the app). Admin calls need an admin account.
+ * `SwitchableTicketService` shows one or the other, so the two never mix.
  */
 export class LocalTicketService implements TicketService {
   private readonly auth: AuthService
-  private readonly isDemo: () => boolean
+  private readonly demo: boolean
   private readonly store?: Store
   private readonly now: () => number
-  private demo: TicketData = demoTickets()
-  private player: TicketData
+  private data: TicketData
   private listeners = new Listeners()
   private seq = 0
 
-  constructor(opts: { auth: AuthService; isDemo: () => boolean; store?: Store; now?: () => number; subscribeSource?: (fn: () => void) => () => void }) {
+  constructor(opts: { auth: AuthService; demo?: boolean; store?: Store; now?: () => number }) {
     this.auth = opts.auth
-    this.isDemo = opts.isDemo
-    this.store = opts.store
+    this.demo = opts.demo ?? false
+    this.store = this.demo ? undefined : opts.store
     this.now = opts.now ?? Date.now
-    this.player = this.load()
-    opts.subscribeSource?.(() => this.sourceChanged())
+    this.data = this.demo ? demoTickets() : this.load()
     opts.auth.subscribe(() => this.listeners.notify())
-  }
-
-  /** Demo data or the player's own started showing: watchers hear the other store. */
-  sourceChanged() {
-    this.listeners.notify()
   }
 
   private load(): TicketData {
@@ -129,16 +129,11 @@ export class LocalTicketService implements TicketService {
     }
   }
 
-  private get data(): TicketData {
-    return this.isDemo() ? this.demo : this.player
-  }
-
   private change(fn: (d: TicketData) => void) {
-    const d = this.data
-    fn(d)
-    if (d === this.player) {
+    fn(this.data)
+    if (this.store) {
       try {
-        this.store?.setItem(TICKETS_KEY, JSON.stringify(d))
+        this.store.setItem(TICKETS_KEY, JSON.stringify(this.data))
       } catch {
         /* not kept (storage full or denied) */
       }
@@ -146,9 +141,30 @@ export class LocalTicketService implements TicketService {
     this.listeners.notify()
   }
 
+  forgetLocal() {
+    this.data = this.demo ? demoTickets() : empty()
+    try {
+      this.store?.removeItem?.(TICKETS_KEY)
+    } catch {
+      /* nothing kept to remove */
+    }
+    this.listeners.notify()
+  }
+
+  resetDemo() {
+    if (!this.demo) return
+    this.data = demoTickets()
+    this.listeners.notify()
+  }
+
   private uid(): string {
-    if (this.isDemo()) return DEMO_TICKET_UID
+    if (this.demo) return DEMO_TICKET_UID
     return this.auth.user()?.uid ?? 'this-browser'
+  }
+
+  private owns(id: string): boolean {
+    const t = this.data.tickets[id]
+    return !!t && (t.uid === this.uid() || !!this.auth.user()?.admin)
   }
 
   private iso = () => new Date(this.now()).toISOString()
@@ -208,7 +224,7 @@ export class LocalTicketService implements TicketService {
   }
 
   watchMessages(id: string, on: (list: IssueMessage[]) => void): Unwatch {
-    return this.watch(() => [...(this.data.messages[id] ?? [])], on)
+    return this.watch(() => (this.owns(id) ? [...(this.data.messages[id] ?? [])] : []), on)
   }
 
   async userReply(id: string, text: string) {
@@ -228,7 +244,8 @@ export class LocalTicketService implements TicketService {
 
   async reopen(id: string) {
     const t = this.data.tickets[id]
-    if (t?.uid === this.uid() && t.status === 'closed') this.patch(id, { status: 'open' }, ['closedAt', 'closedByEmail'])
+    // Only the status, as live (the rules allow the owner nothing else): the closed fields stay.
+    if (t?.uid === this.uid() && t.status === 'closed') this.patch(id, { status: 'open' })
   }
 
   async clearUnread() {
@@ -253,8 +270,12 @@ export class LocalTicketService implements TicketService {
   }
 
   async openTicketCount() {
-    const c = await this.adminCounts()
-    return c.open + c.inProgress
+    try {
+      const c = await this.adminCounts()
+      return c.open + c.inProgress
+    } catch {
+      return null
+    }
   }
 
   async userTickets(uid: string, limit = 50) {
@@ -345,6 +366,80 @@ export class LocalTicketService implements TicketService {
 }
 
 /**
+ * The demo's tickets while demo data shows, the player's own otherwise (this browser, or
+ * Firestore with the backend on), so a ticket written on demo data never reaches the account.
+ * Watches move to the other service only when that flips, not on every deck change.
+ */
+export class SwitchableTicketService implements TicketService {
+  private readonly isDemo: () => boolean
+  private readonly demo: TicketService
+  private readonly player: TicketService
+  private readonly flips = new Listeners()
+  private last: boolean
+
+  constructor(opts: { isDemo: () => boolean; demo: TicketService; player: TicketService; subscribeSource?: (fn: () => void) => () => void }) {
+    this.isDemo = opts.isDemo
+    this.demo = opts.demo
+    this.player = opts.player
+    this.last = opts.isDemo()
+    opts.subscribeSource?.(() => {
+      const now = this.isDemo()
+      if (now === this.last) return
+      this.last = now
+      this.flips.notify()
+    })
+  }
+
+  private get on(): TicketService {
+    return this.isDemo() ? this.demo : this.player
+  }
+
+  /** A watch on the service showing now, moved over when demo and the player's data swap. */
+  private follow(start: (s: TicketService) => Unwatch): Unwatch {
+    let off = start(this.on)
+    const stop = this.flips.subscribe(() => {
+      off()
+      off = start(this.on)
+    })
+    return () => {
+      stop()
+      off()
+    }
+  }
+
+  submit = (d: IssueDraft) => this.on.submit(d)
+  watchMine = (on: (l: IssueTicket[]) => void, onError?: (e: Error) => void) => this.follow((s) => s.watchMine(on, onError))
+  watchTicket = (id: string, on: (t: IssueTicket | null) => void, onError?: (e: Error) => void) => this.follow((s) => s.watchTicket(id, on, onError))
+  watchMessages = (id: string, on: (l: IssueMessage[]) => void, onError?: (e: Error) => void) => this.follow((s) => s.watchMessages(id, on, onError))
+  watchUnread = (on: (v: boolean) => void) => this.follow((s) => s.watchUnread(on))
+  userReply = (id: string, text: string) => this.on.userReply(id, text)
+  markSeen = (id: string) => this.on.markSeen(id)
+  reopen = (id: string) => this.on.reopen(id)
+  clearUnread = () => this.on.clearUnread()
+  adminList = () => this.on.adminList()
+  adminCounts = () => this.on.adminCounts()
+  openTicketCount = () => this.on.openTicketCount()
+  userTickets = (uid: string, limit?: number) => this.on.userTickets(uid, limit)
+  adminReply = (t: IssueTicket, text: string) => this.on.adminReply(t, text)
+  markReplied = (t: IssueTicket) => this.on.markReplied(t)
+  setStatus = (t: IssueTicket, status: IssueStatus) => this.on.setStatus(t, status)
+  setRemoved = (ts: IssueTicket[], removed: boolean) => this.on.setRemoved(ts, removed)
+  deleteTickets = (ts: IssueTicket[]) => this.on.deleteTickets(ts)
+  openAdminThread = (uid: string) => this.on.openAdminThread(uid)
+  adminStartThread = (uid: string, text: string) => this.on.adminStartThread(uid, text)
+  adminNotes = (id: string) => this.on.adminNotes(id)
+  addAdminNote = (id: string, text: string) => this.on.addAdminNote(id, text)
+  deleteAdminNote = (id: string, noteId: string) => this.on.deleteAdminNote(id, noteId)
+  forgetLocal() {
+    this.demo.forgetLocal()
+    this.player.forgetLocal()
+  }
+  resetDemo() {
+    this.demo.resetDemo()
+  }
+}
+
+/**
  * A ticket service that arrives later (the backend's Firebase code is fetched on first use):
  * calls wait for it; watches start when it arrives, unless stopped before.
  */
@@ -373,7 +468,9 @@ export function deferredTickets(ready: Promise<TicketService>): TicketService {
     'adminList', 'adminCounts', 'openTicketCount', 'userTickets', 'adminReply', 'markReplied', 'setStatus', 'setRemoved', 'deleteTickets',
     'openAdminThread', 'adminStartThread', 'adminNotes', 'addAdminNote', 'deleteAdminNote',
   ]
-  return Object.fromEntries(names.map((n) => [n, watches.has(n) ? watch(n) : call(n)])) as unknown as TicketService
+  // The real service keeps nothing of the player's in this browser: these do nothing there.
+  const local = (name: 'forgetLocal' | 'resetDemo') => () => void ready.then((s) => s[name]()).catch(() => {})
+  return { ...Object.fromEntries(names.map((n) => [n, watches.has(n) ? watch(n) : call(n)])), forgetLocal: local('forgetLocal'), resetDemo: local('resetDemo') } as unknown as TicketService
 }
 
 const h = (hoursBefore: number) => new Date(NOW_MS - hoursBefore * 3_600_000).toISOString()

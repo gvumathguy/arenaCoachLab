@@ -16,7 +16,19 @@ function useWatch<T>(key: string, start: (on: (v: T) => void, onError: (e: Error
   const [state, setState] = useState<Watched<T>>({ key: '' })
   useEffect(() => {
     let live = true
-    const off = start((value) => { if (live) setState({ value, key }) }, (error) => { if (live) setState({ error, key }) })
+    // The same answer again (a listener firing for something else) keeps the state, so nothing re-renders.
+    let last: string | undefined
+    const off = start((value) => {
+      if (!live) return
+      const json = JSON.stringify(value)
+      if (json === last) return
+      last = json
+      setState({ value, key })
+    }, (error) => {
+      if (!live) return
+      last = undefined
+      setState({ error, key })
+    })
     return () => {
       live = false
       off()

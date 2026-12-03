@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { useServices } from '../../core/services/appServices'
 import { CONTACT_LABEL, ISSUE_LIMITS, categoryLabel, isUnread, ticketNumber } from '../../core/tickets'
 import { IssueStatusChip } from './IssueParts'
-import { issueWhen, shown } from './issueText'
+import { cut, issueWhen, shown } from './issueText'
 import { useTicket, useTicketMessages } from './useTickets'
 import '../../components/button.css'
 import '../../components/chip.css'
@@ -29,15 +29,35 @@ export function IssueThreadPage() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null)
+  const [announce, setAnnounce] = useState('')
   const marked = useRef('')
   const t = ticket.value
 
-  // Read: lastSeenAt on the ticket, once per opening (only when support's reply is new).
+  // Read: lastSeenAt on the ticket, once per new reply from support (a later reply marks again).
   useEffect(() => {
-    if (!t || !isUnread(t) || marked.current === t.id) return
-    marked.current = t.id
+    if (!t || !isUnread(t)) return
+    const key = `${t.id}|${t.lastAdminReplyAt}`
+    if (marked.current === key) return
+    marked.current = key
     void tickets.markSeen(t.id).catch(() => {})
   }, [t, tickets])
+
+  // Screen readers hear support's replies that arrive while the thread is open; not the ones
+  // already there when it opened, and not the player's own.
+  useEffect(() => {
+    let seen: Set<string> | null = null
+    return tickets.watchMessages(ticketId, (list) => {
+      if (!seen) {
+        seen = new Set(list.map((m) => m.id))
+        return
+      }
+      const known = seen
+      const fresh = list.filter((m) => m.fromAdmin && !known.has(m.id))
+      for (const m of list) known.add(m.id)
+      const last = fresh.at(-1)
+      if (last) setAnnounce(`New reply from support: ${shown(last.text, 300)}`)
+    })
+  }, [ticketId, tickets])
 
   async function run(work: () => Promise<void>, done?: string) {
     setSending(true)
@@ -85,20 +105,21 @@ export function IssueThreadPage() {
   const closed = t.status === 'closed'
   return (
     <section className="container issues">
-      <PageHeader title={shown(t.subject, 60) || 'Issue'} nav={back} />
+      <PageHeader title={cut(shown(t.subject, ISSUE_LIMITS.subject), 60) || 'Issue'} nav={back} className="issues-head" />
       <div className="panel-card issues-thread">
         <div className="issues-thread__head">
           <IssueStatusChip status={t.status} />
           <span className="issues-thread__meta">
-            {ticketNumber(t)} · {categoryLabel(t.category)} · {CONTACT_LABEL[t.contactMethod]}{t.email ? ` (${t.email})` : ''}
+            {ticketNumber(t)} · {categoryLabel(t.category)} · {CONTACT_LABEL[t.contactMethod]}{t.email ? ` (${shown(t.email, ISSUE_LIMITS.email)})` : ''}
           </span>
         </div>
-        <ol className="issues-bubbles" aria-label="Conversation" aria-live="polite">
+        <p className="visually-hidden" role="status" data-testid="issue-announce">{announce}</p>
+        <ol className="issues-bubbles" aria-label="Conversation">
           {(!t.fromSupport || t.body) && <Bubble label="Description" at={t.createdAt} text={t.body} mine />}
           {(messages.value ?? []).map((m) => <Bubble key={m.id} label={m.fromAdmin ? 'Arena Coach support' : 'You'} at={m.at} text={m.text} mine={!m.fromAdmin} />)}
         </ol>
         {messages.error && <p className="issues-error" role="alert">Couldn’t load the messages: {messages.error.message}</p>}
-        {t.contactMethod === 'email' && <p className="issues-hint">We’ll reply by email to {t.email ?? 'your address'}.</p>}
+        {t.contactMethod === 'email' && <p className="issues-hint">We’ll reply by email to {t.email ? shown(t.email, ISSUE_LIMITS.email) : 'your address'}.</p>}
         {closed ? (
           <div className="issues-closed">
             <span>This issue is closed.</span>

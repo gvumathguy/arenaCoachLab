@@ -44,6 +44,8 @@ export function SettingsPage() {
     if (svc.decks.source?.() === 'player') svc.decks.setSource?.('demo')
     svc.ladders.reset()
     svc.deckPrefs.clear()
+    // The demo's made-up tickets back as they were (the player's own are support's, not Lab data).
+    svc.tickets.resetDemo()
     svc.sync.reset()
     svc.settings.reset()
     set('dark')

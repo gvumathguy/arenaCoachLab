@@ -38,6 +38,8 @@ export interface StartOptions {
   readTimeoutMs?: number
   /** The server's `deleteAccount`; the default calls the callable of that name (on the emulators: the test-only stand-in in backend/functions). */
   deleteAccountCall?: () => Promise<void>
+  /** The tickets' clock (tests set a client clock off from the server's). */
+  ticketsNow?: () => number
 }
 
 export interface StartedBackend extends Backend {
@@ -287,5 +289,5 @@ export function startBackend(opts: StartOptions): StartedBackend {
     },
   }
 
-  return { auth: authGateway, cloud, session, tickets: createFirestoreTickets(db, auth), app, db, stop: () => deleteApp(app) }
+  return { auth: authGateway, cloud, session, tickets: createFirestoreTickets(db, auth, opts.ticketsNow), app, db, stop: () => deleteApp(app) }
 }

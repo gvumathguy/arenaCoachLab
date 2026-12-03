@@ -201,25 +201,34 @@ Added 2026-12-03, ported from live's `support_tickets.dart` (`FirestoreSupportTi
   and takes the next one; a slot taken meanwhile (refused) moves to the next. After 5: "You can
   submit up to 5 issues a day. Please add to an open one instead." When every slot is refused
   (a blocked account): "Couldn’t submit the issue right now. Please email us instead." (live's words).
+  Within 10 minutes of UTC midnight a refused submit tries once more with the neighbouring day
+  (this clock and the server's may be on different days); if that fails too: "Couldn’t submit the
+  issue right now. Try again in a minute."
+- Free text is cleaned as live's `sanitize.dart` (line endings, control and invisible characters,
+  markup and stray `<` `>`, capped by code points); the reply-to address is cleaned, then checked,
+  and refused (never cut) over 254 characters.
 - Messages `{from: user|admin, text, at}`; the player's reply stamps `lastSeenAt` in the same batch.
   Reopen writes only `status: open` (the rules allow nothing else). Opening Your issues clears
   `users/{uid}.supportUnread`; opening a thread with a new reply stamps `lastSeenAt`.
 - Admin calls are the live ones, for the Admin page builder: `adminList` (newest 100 + every
   open or in-progress, sorted oldest open first), `adminCounts` (four count queries, as live),
-  `openTicketCount` (the Admin nav badge), `userTickets`, `adminReply` (message, stamp, in progress,
-  `supportUnread` in one batch), `markReplied`, `setStatus` (closing writes `closedAt, closedBy,
+  `openTicketCount` (the Admin nav badge), `userTickets`, `adminReply` (message, stamp, in progress;
+  then `supportUnread` as its own write that may be refused: the rules let admins only update an
+  existing `users/{uid}`), `markReplied`, `setStatus` (closing writes `closedAt, closedBy,
   closedByEmail, closedMonth`), `setRemoved`, `deleteTickets` (ticket, then its messages and
   notes), `openAdminThread` / `adminStartThread` (`{uid}_admin_{ms}`), `adminNotes` /
   `addAdminNote` / `deleteAdminNote`. The rules gate them; the local fake checks the account's
   admin flag.
-- Flag off (`LocalTicketService`): the player's own tickets in this browser (`acl-tickets-v1`),
-  and while demo data shows, a separate in-memory set (the demo player's two tickets, one with
+- While demo data shows, the demo's in-memory tickets, whatever the flag (`SwitchableTicketService`),
+  so nothing written on demo data reaches the account. Otherwise flag off: the player's own tickets
+  in this browser (`acl-tickets-v1`, forgotten when the account is deleted); flag on: Firestore.
+  Reset Lab data puts the demo set back. The demo set is the demo player's two tickets, one with
   an unread reply, and other accounts' tickets with notes and an admin-started thread, for the
-  Admin page). The two never mix.
+  Admin page. The two never mix.
 - Not built here: the Admin page's ticket screens (another step), the floating Help button and
   its "New message from support" toast, "Email me" opening the mail app with the issue number
-  (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line), and the `adminReply` write to
-  `users/{uid}` assumes that document exists (live's does too: the sign-in profile write makes it).
+  (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line). An account without a
+  `users/{uid}` document gets support's reply but no unread dot (live's batch would fail instead).
   Every ticket query is equality filters or one `orderBy` (as live's), so no composite index is
   needed; live's `firestore.indexes.json` has none for tickets either.
 
