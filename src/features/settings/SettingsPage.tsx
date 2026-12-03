@@ -18,6 +18,7 @@ import { Link } from 'react-router'
 import { usePlan } from '../../core/services/appServices'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
+import { PRODUCTION } from '../../core/build'
 import { AboutSection, AppearanceSettings, DiscordSetting, SeasonSetting } from './sections'
 import '../../components/chip.css'
 import '../formats.css'
@@ -126,10 +127,12 @@ export function SettingsPage() {
       <div className="panel-card" id="plan">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
-        <label className="settings__check">
-          <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
-          <span>Lab tester: everything included <span className="muted">(every paid feature unlocked for testing; turn off to see the free experience)</span></span>
-        </label>
+        {!PRODUCTION && (
+          <label className="settings__check">
+            <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
+            <span>Lab tester: everything included <span className="muted">(every paid feature unlocked for testing; turn off to see the free experience)</span></span>
+          </label>
+        )}
         <div className="settings__row">
           <Link className="chip chip--sm" to="/app/plans">See plans</Link>
           <Link className="chip chip--sm" to="/app/account">Account</Link>

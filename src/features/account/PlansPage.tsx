@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../../core/build'
 import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Link } from 'react-router'
@@ -16,7 +17,8 @@ export function PlansPage() {
   const owned = new Set(billing.state().products)
   const [msg, setMsg] = useState('')
   const [period, setPeriod] = useState<'month' | 'year'>('month')
-  const tester = useSettings().labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
+  const labAllAccess = useSettings().labAllAccess
+  const tester = !PRODUCTION && labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
   return (
     <section className="container fmt plans">
       <PageHeader title="Plans" tint="brass" sub={<>Your plan: <strong>{billing.planLabel()}</strong>{billing.trialActive() && billing.state().trial ? ` · trial ends ${new Date(billing.state().trial!.endsAt).toLocaleDateString()}` : ''}</>} />

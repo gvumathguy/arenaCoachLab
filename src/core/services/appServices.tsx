@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../build'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
@@ -168,7 +169,7 @@ export function createAppServices(): AppServices {
     cards,
     logs,
     auth,
-    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
+    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => !PRODUCTION && settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
     support: new FakeSupportService(),
     tickets,
     ...social(decks),

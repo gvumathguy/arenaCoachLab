@@ -90,8 +90,8 @@ afterAll(wipe)
 
 describe('safety', () => {
   it('starts only on the emulator target', () => {
-    expect(() => startBackend({ target: 'production', name: 'never' })).toThrow(/emulator only/i)
-    expect(() => startBackend({ target: 'staging', name: 'never' })).toThrow(/emulator only/i)
+    expect(() => startBackend({ target: 'live', name: 'never' })).toThrow(/production build only/i)
+    expect(() => startBackend({ target: 'staging', name: 'never' })).toThrow(/emulator or live only/i)
   })
 
   it('runs on the demo project, with Auth on the emulator', () => {

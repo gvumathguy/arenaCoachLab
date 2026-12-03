@@ -19,9 +19,9 @@ describe('backend config', () => {
     expect(s.emulators).toEqual({ auth: 'http://127.0.0.1:9099', firestore: { host: '127.0.0.1', port: 8080 }, functions: { host: '127.0.0.1', port: 5001 } })
   })
 
-  it('refuses every target but the emulator', () => {
-    expect(() => backendSetup('production')).toThrow(/emulator only/i)
-    expect(() => backendSetup('staging')).toThrow(/emulator only/i)
+  it('refuses every target but the emulator outside a production build', () => {
+    expect(() => backendSetup('live')).toThrow(/production build only/i)
+    expect(() => backendSetup('staging')).toThrow(/emulator or live only/i)
   })
 })
 
