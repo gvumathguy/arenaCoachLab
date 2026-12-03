@@ -1,7 +1,7 @@
 {
   "name": "arenacoach-lab-emulator-functions",
   "private": true,
-  "description": "TEST ONLY: a stand-in for the live deleteAccount callable, run on the Firebase functions emulator (npm run test:emulator). Never deployed.",
+  "description": "TEST ONLY: stand-ins for the live deleteAccount, setBlocked, findPlayer and listUsers callables, run on the Firebase functions emulator (npm run test:emulator). Never deployed.",
   "main": "index.js",
   "engines": {
     "node": "22"

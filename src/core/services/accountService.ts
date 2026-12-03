@@ -1,4 +1,4 @@
-import { PRODUCTS, TRIAL, productById, type Entitlement } from '../billing/products'
+import { PRODUCTS, TRIAL, compEntitlements, productById, type Entitlement } from '../billing/products'
 import { Listeners } from './listeners'
 
 export interface AppUser {
@@ -69,6 +69,8 @@ export interface PlanState {
 /** Purchases and entitlements (live app: RevenueCat Web Billing). Checks fail closed. */
 export interface SubscriptionService {
   state(): PlanState
+  /** A complimentary plan an admin granted (users/{uid}.compPlan); unset: none. */
+  compPlan?(): 'pro' | 'pro_coach' | undefined
   entitlements(): Set<Entitlement>
   has(e: Entitlement): boolean
   trialActive(): boolean
@@ -197,6 +199,9 @@ export interface AllAccessSwitch {
   subscribe(fn: () => void): () => void
 }
 
+/** The signed-in account's complimentary plan (users/{uid}.compPlan with the backend on). */
+export interface CompSource { get(): unknown; subscribe(fn: () => void): () => void }
+
 /** A pretend RevenueCat: purchases are granted at once and kept per account in this browser. */
 export class LocalSubscriptionService implements SubscriptionService {
   private listeners = new Listeners()
@@ -205,7 +210,8 @@ export class LocalSubscriptionService implements SubscriptionService {
   private readonly clock: () => number
   private readonly allAccess?: AllAccessSwitch
   private testerCache: { base: PlanState; plan: PlanState } | null = null
-  constructor(auth: AuthService, opts: { clock?: () => number; allAccess?: AllAccessSwitch } = {}) {
+  private readonly comp?: CompSource
+  constructor(auth: AuthService, opts: { clock?: () => number; allAccess?: AllAccessSwitch; comp?: CompSource } = {}) {
     this.auth = auth
     this.clock = opts.clock ?? Date.now
     this.allAccess = opts.allAccess
@@ -215,6 +221,8 @@ export class LocalSubscriptionService implements SubscriptionService {
       this.listeners.notify()
     })
     opts.allAccess?.subscribe(() => this.listeners.notify())
+    this.comp = opts.comp
+    opts.comp?.subscribe(() => this.listeners.notify())
   }
   /** Lab tester mode: every plan included, signed in or not (the Lab's own switch; never in the real app). */
   private tester = () => !!this.allAccess?.get()
@@ -251,10 +259,18 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (this.plan.adFreeUntil && Date.parse(this.plan.adFreeUntil) > this.clock()) out.add('ad_free')
     // The free trial is "try everything": Pro, the overlay and no ads (Coach has its own daily trial allowance).
     if (this.trialActive()) for (const e of ['pro', 'limited_overlay', 'ad_free'] as const) out.add(e)
+    // A complimentary plan an admin granted (users/{uid}.compPlan); any other value grants nothing.
+    for (const e of compEntitlements(this.compPlan())) out.add(e)
     if (this.auth.user()?.admin) for (const p of PRODUCTS) for (const e of p.entitlements) out.add(e) // admins get everything
     return out
   }
   has = (e: Entitlement) => this.entitlements().has(e)
+  /** The complimentary plan on the signed-in account, if any (fails closed). */
+  compPlan = (): 'pro' | 'pro_coach' | undefined => {
+    if (!this.uid()) return undefined
+    const v = this.comp?.get()
+    return v === 'pro' || v === 'pro_coach' ? v : undefined
+  }
   offersPurchases = () => !!this.uid()
   /** Once per account, and not alongside a plan (a one-time unlock such as Remove ads doesn't count). */
   canStartTrial = () => this.offersPurchases() && !this.plan.trial && !this.plan.products.some((id) => productById(id)?.period !== 'once')
@@ -291,6 +307,8 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (this.tester()) return 'Lab tester: everything included'
     if (!this.uid()) return 'Signed out'
     if (this.auth.user()?.admin) return 'Admin (everything included)'
+    const comp = this.compPlan()
+    if (comp) return `Complimentary ${comp === 'pro' ? 'Pro' : 'Pro + Coach'} (granted by an admin)`
     const names = this.plan.products.map((id) => productById(id)).filter((p) => p && p.period !== 'once').map((p) => p!.name)
     if (names.length) return names.join(' + ')
     if (this.trialActive()) return 'Free trial'

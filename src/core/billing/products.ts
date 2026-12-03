@@ -75,3 +75,9 @@ export const periodLabel = (p: Pick<BillingProduct, 'period' | 'consumable'>) =>
 export const TRIAL = { days: 3, coachQuestionsPerDay: 20, exports: 1 } as const
 
 export { COACH_WEEKLY } from './tiers'
+
+/** What a complimentary plan (users/{uid}.compPlan, granted by an admin) unlocks: the plan's entitlements; nothing for any other value (fail closed). */
+export function compEntitlements(compPlan: unknown): Entitlement[] {
+  if (compPlan !== 'pro' && compPlan !== 'pro_coach') return []
+  return PRODUCTS.find((p) => p.plan === compPlan && !p.legacy)?.entitlements ?? []
+}

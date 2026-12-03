@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": false,
+      ".write": false
+    },
+    "adminEmails": {
+      ".read": false,
+      ".write": false
+    },
+    "status": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.token.email_verified === true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+      "$uid": {
+        "$tab": {
+          ".write": "auth != null && auth.uid === $uid && $tab.length >= 8 && $tab.length <= 40",
+          ".validate": "newData.hasChildren(['state', 'since', 'at'])",
+          "state": {
+            ".validate": "newData.isString() && newData.val() === 'online'"
+          },
+          "since": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length <= 254 && auth.token.email != null && newData.val() === auth.token.email"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+          },
+          "wizardsId": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "tag": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "section": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

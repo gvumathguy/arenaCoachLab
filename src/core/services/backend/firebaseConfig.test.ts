@@ -16,7 +16,10 @@ describe('backend config', () => {
     expect(s.options.projectId.startsWith('demo-')).toBe(true)
     expect(JSON.stringify(s)).not.toContain(LIVE_WEB_CONFIG.projectId)
     expect(JSON.stringify(s)).not.toContain(LIVE_WEB_CONFIG.apiKey)
-    expect(s.emulators).toEqual({ auth: 'http://127.0.0.1:9099', firestore: { host: '127.0.0.1', port: 8080 }, functions: { host: '127.0.0.1', port: 5001 } })
+    expect(s.emulators).toEqual({ auth: 'http://127.0.0.1:9099', firestore: { host: '127.0.0.1', port: 8080 }, functions: { host: '127.0.0.1', port: 5001 }, database: { host: '127.0.0.1', port: 9000 } })
+    // The Realtime Database URL names the demo project's instance (the SDK is pointed at the emulator before use).
+    expect(s.options.databaseURL).toBe('https://demo-arenacoach-default-rtdb.firebaseio.com')
+    expect(s.options.databaseURL).not.toContain(LIVE_WEB_CONFIG.databaseURL)
   })
 
   it('refuses every target but the emulator outside a production build', () => {
@@ -50,6 +53,7 @@ describe('withTimeout', () => {
 describe('the emulator config can never deploy (backend/firebase.emulator.json)', () => {
   const config = JSON.parse(emulatorConfig) as {
     firestore: { predeploy?: string[] }
+    database?: unknown
     functions: { predeploy?: string[] }[]
     hosting?: unknown
   }
@@ -60,6 +64,8 @@ describe('the emulator config can never deploy (backend/firebase.emulator.json)'
   }
 
   it('fails `firebase deploy` for the rules before anything is uploaded', () => failsDeploy(config.firestore.predeploy))
+  // The Realtime Database rules are loaded by the emulator tests themselves (admin.emu.ts), so the config names none to deploy.
+  it('names no Realtime Database rules (nothing to deploy)', () => expect(config.database).toBeUndefined())
   it('fails `firebase deploy` for the functions stand-in before anything is uploaded', () => {
     expect(config.functions.length).toBeGreaterThan(0)
     for (const f of config.functions) failsDeploy(f.predeploy)

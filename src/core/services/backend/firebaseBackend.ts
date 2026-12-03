@@ -17,6 +17,9 @@ import {
   type DocumentReference, type Firestore,
 } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
+import { connectDatabaseEmulator, getDatabase } from 'firebase/database'
+import { checkAdmin, createFirestoreAdmin } from './firestoreAdmin'
+import type { AdminService } from '../adminService'
 import { backendSetup, checkStart, type BackendTarget } from './firebaseConfig'
 import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type FreeUsersGateway, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
@@ -48,6 +51,8 @@ export interface StartedBackend extends Backend {
   db: Firestore
   /** Support tickets ("Submit an issue", "Your issues" and the admin side), live's documents. */
   tickets: TicketService
+  /** The Admin page: live's collections, callables and Realtime Database presence (the rules gate it). */
+  admin: AdminService
   stop(): Promise<void>
 }
 
@@ -80,12 +85,14 @@ export function startBackend(opts: StartOptions): StartedBackend {
   const auth = getAuth(app)
   const db = getFirestore(app)
   const functions = getFunctions(app, 'us-central1')
+  const rtdb = getDatabase(app)
   // The emulator target: every product on its local emulator before anything is used. The live
   // target (production build only, checked above) connects to the live project as the old app does.
   if (setup.emulators) {
     connectAuthEmulator(auth, setup.emulators.auth, { disableWarnings: true })
     connectFirestoreEmulator(db, setup.emulators.firestore.host, setup.emulators.firestore.port)
     connectFunctionsEmulator(functions, setup.emulators.functions.host, setup.emulators.functions.port)
+    connectDatabaseEmulator(rtdb, setup.emulators.database.host, setup.emulators.database.port)
     if (!auth.emulatorConfig) throw new Error('Firebase Auth is not on the emulator: refusing to start.')
   }
 
@@ -135,6 +142,7 @@ export function startBackend(opts: StartOptions): StartedBackend {
       return cred ? afterSignIn(cred) : null
     },
     onChange: (fn) => onIdTokenChanged(auth, (u) => fn(u ? remote(u) : null)),
+    isAdmin: (u) => checkAdmin(db, u),
     async createAccount(email, password) {
       const cred = await guard(createUserWithEmailAndPassword(auth, email, password))
       try {
@@ -311,5 +319,5 @@ export function startBackend(opts: StartOptions): StartedBackend {
     },
   }
 
-  return { auth: authGateway, cloud, session, freeUsers, tickets: createFirestoreTickets(db, auth, opts.ticketsNow), app, db, stop: () => deleteApp(app) }
+  return { auth: authGateway, cloud, session, freeUsers, tickets: createFirestoreTickets(db, auth, opts.ticketsNow), admin: createFirestoreAdmin(db, auth, functions, rtdb), app, db, stop: () => deleteApp(app) }
 }

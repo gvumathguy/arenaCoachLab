@@ -15,6 +15,8 @@ import './account.css'
 export function PlansPage() {
   const user = useUser()
   const billing = usePlan()
+  // A complimentary plan an admin granted: shown on its card instead of the purchase button.
+  const comp = billing.compPlan?.()
   const owned = new Set(billing.state().products)
   const [msg, setMsg] = useState('')
   const [period, setPeriod] = useState<'month' | 'year'>('month')
@@ -57,7 +59,7 @@ export function PlansPage() {
             </li>
             {(['pro', 'pro_coach'] as const).map((plan) => {
               const p = PRODUCTS.find((x) => x.plan === plan && x.period === period)!
-              return <PlanCard key={p.id} p={p} has={owned.has(p.id)} extra={plan === 'pro' ? PRO_FEATURES : undefined} buy={async () => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); await billing.purchase(p.id); setMsg(`${p.name}: test purchase done, no charge.`) }} cancel={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }} />
+              return <PlanCard key={p.id} p={p} has={owned.has(p.id)} comp={comp === 'pro_coach' || comp === plan ? comp : undefined} extra={plan === 'pro' ? PRO_FEATURES : undefined} buy={async () => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); await billing.purchase(p.id); setMsg(`${p.name}: test purchase done, no charge.`) }} cancel={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }} />
             })}
           </ul>
           {(() => {
@@ -101,14 +103,16 @@ export function PlansPage() {
   )
 }
 
-function PlanCard({ p, has, extra, buy, cancel }: { p: BillingProduct; has: boolean; extra?: readonly string[]; buy: () => void; cancel: () => void }) {
+function PlanCard({ p, has, comp, extra, buy, cancel }: { p: BillingProduct; has: boolean; comp?: 'pro' | 'pro_coach'; extra?: readonly string[]; buy: () => void; cancel: () => void }) {
   return (
     <li className={`panel-card plans__card ${p.plan === 'pro' ? 'plans__card--main' : ''}`}>
       <h2 className="panel-card__h">{p.name}</h2>
       <p className="plans__price"><span className="num">{p.price}</span> <span className="muted">{periodLabel(p)}</span></p>
       <p className="muted">{p.summary}</p>
       <ul className="plans__inc">{(extra ?? p.includes).map((i) => <li key={i}>{i}</li>)}</ul>
-      {has ? (
+      {comp ? (
+        <p className="plans__owned">Complimentary {comp === 'pro' ? 'Pro' : 'Pro + Coach'} (granted by an admin)</p>
+      ) : has ? (
         <div className="settings__row"><span className="plans__owned">Active</span><button type="button" className="chip chip--sm" onClick={cancel}>Cancel</button></div>
       ) : (
         <button type="button" className="chip chip--sm connect__primary" onClick={buy}>Subscribe {p.price}</button>

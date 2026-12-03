@@ -55,13 +55,13 @@ function longEnough(password: string) {
   if (password.length < 8) throw new AuthError('Use at least 8 characters for the password.')
 }
 
-const toAppUser = (u: RemoteUser): AppUser => ({
+const toAppUser = (u: RemoteUser, admin: boolean): AppUser => ({
   uid: u.uid,
   email: u.email,
   displayName: u.displayName,
   anonymous: u.anonymous,
-  // Admins come from the server's allowlist (the admin step); never a client-set flag.
-  admin: false,
+  // From the server's Admins list or admins/{uid} (checked once per sign-in); never a client-set flag.
+  admin,
   createdAt: u.createdAt ?? new Date(0).toISOString(),
   ...(u.signedInAt ? { signedInAt: u.signedInAt } : {}),
 })
@@ -85,6 +85,7 @@ export class BackendAuthService implements AuthService {
   constructor(gateway: Promise<AuthGateway>, opts: { onDelete?: (uid: string) => void; onRedirectSignIn?: () => void } = {}) {
     this.onDelete = opts.onDelete ?? (() => {})
     this.gateway = gateway.then(async (g) => {
+      this.g = g
       g.onChange((u) => this.set(u))
       await g.ready()
       this.set(g.current())
@@ -124,11 +125,34 @@ export class BackendAuthService implements AuthService {
     return e
   }
 
+  private g?: AuthGateway
+  /** The admin check's answer per account, asked once per sign-in (live `AdminAccess`). */
+  private admins = new Map<string, boolean>()
+  private checking = new Set<string>()
+
   private set(u: RemoteUser | null) {
-    const next = u ? toAppUser(u) : null
+    if (!u) this.admins.clear()
+    const next = u ? toAppUser(u, this.admins.get(u.uid) === true) : null
+    if (u) this.checkAdmin(u)
     if (JSON.stringify(next) === JSON.stringify(this.current)) return
     this.current = next
     this.listeners.notify()
+  }
+
+  /** Asks the server whether the account is an admin (verified email on the Admins list or in admins/{uid}). */
+  private checkAdmin(u: RemoteUser) {
+    const g = this.g
+    if (!g?.isAdmin || this.admins.has(u.uid) || this.checking.has(u.uid) || !u.email || u.anonymous || !u.emailVerified) return
+    this.checking.add(u.uid)
+    void g.isAdmin(u).catch(() => false).then((ok) => {
+      this.checking.delete(u.uid)
+      if (this.current?.uid !== u.uid) return
+      this.admins.set(u.uid, ok)
+      if (ok && !this.current.admin) {
+        this.current = { ...this.current, admin: true }
+        this.listeners.notify()
+      }
+    })
   }
 
   private async run<T>(action: (g: AuthGateway) => Promise<T>): Promise<T> {

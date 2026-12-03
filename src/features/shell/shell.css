@@ -138,3 +138,5 @@
 .bar-link__dot { position: absolute; top: -2px; right: -5px; }
 .more-link { position: relative; }
 .more-link__dot { position: absolute; top: 10px; right: 10px; }
+/* Admins: open + in-progress tickets on the Admin item. */
+.nav-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--brass); color: var(--on-brass); font: 600 11px/18px var(--font-mono); text-align: center; flex: none; }

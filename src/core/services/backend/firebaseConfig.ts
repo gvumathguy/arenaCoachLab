@@ -35,7 +35,7 @@ export const LIVE_WEB_CONFIG = {
 export interface BackendSetup {
   options: { projectId: string; apiKey: string; appId: string; authDomain: string; messagingSenderId?: string; storageBucket?: string; databaseURL?: string }
   /** The local emulators; null for the live project. */
-  emulators: { auth: string; firestore: { host: string; port: number }; functions: { host: string; port: number } } | null
+  emulators: { auth: string; firestore: { host: string; port: number }; functions: { host: string; port: number }; database: { host: string; port: number } } | null
 }
 
 const LIVE_ONLY_IN_PRODUCTION = 'The live backend is for the production build only (npm run build:prod).'
@@ -51,8 +51,8 @@ export function backendSetup(target: BackendTarget, host = '127.0.0.1', producti
   }
   if (target !== 'emulator') throw new Error(`The Lab's backend is emulator or live only; "${target}" is not allowed.`)
   return {
-    options: { projectId: EMULATOR_PROJECT, apiKey: 'demo-key', appId: 'demo-app', authDomain: `${EMULATOR_PROJECT}.firebaseapp.com` },
-    emulators: { auth: `http://${host}:9099`, firestore: { host, port: 8080 }, functions: { host, port: 5001 } },
+    options: { projectId: EMULATOR_PROJECT, apiKey: 'demo-key', appId: 'demo-app', authDomain: `${EMULATOR_PROJECT}.firebaseapp.com`, databaseURL: `https://${EMULATOR_PROJECT}-default-rtdb.firebaseio.com` },
+    emulators: { auth: `http://${host}:9099`, firestore: { host, port: 8080 }, functions: { host, port: 5001 }, database: { host, port: 9000 } },
   }
 }
 

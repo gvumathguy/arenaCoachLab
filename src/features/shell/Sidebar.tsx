@@ -6,6 +6,7 @@ import { NAV_GROUPS, SETTINGS_UNREAD_PATH, badged, navFor, sectionOf } from './n
 import { useUser } from '../../core/services/appServices'
 import { useSupportUnread } from '../support/useTickets'
 import { useId } from 'react'
+import { useAdminBadge } from '../admin/adminBadge'
 
 /** Desktop navigation in the real app's groups. The current-section highlight slides between items (shared layout). */
 export function Sidebar() {
@@ -14,6 +15,8 @@ export function Sidebar() {
   // Support replied: a dot on Settings, which then opens at Your issues (live `_settingsBadge`).
   const unread = useSupportUnread()
   const dotId = useId()
+  // Admins: open + in-progress tickets on the Admin item (live's admin nav badge).
+  const tickets = useAdminBadge()
   return (
     <nav className="sidebar" aria-label="Sections">
       {NAV_GROUPS.map((g) => (
@@ -29,6 +32,7 @@ export function Sidebar() {
                     <Icon name={item.icon} />
                     <span>{item.label}</span>
                     {badged(item.id, unread) && <span className="nav-dot side-link__dot" aria-hidden="true" />}
+                    {item.id === 'admin' && !!tickets && <span className="nav-count" aria-label={`${tickets} open tickets`}>{tickets}</span>}
                   </Link>
                 </li>
               )

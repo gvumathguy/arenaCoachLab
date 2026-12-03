@@ -12,6 +12,30 @@ function setup() {
 }
 
 describe('BackendAuthService', () => {
+  it('asks the server once per sign-in whether the account is an admin (verified email on the Admins list)', async () => {
+    const { auth, gateway } = setup()
+    gateway.adminEmails.add('player@gmail.example')
+    await auth.ready()
+    await auth.signInWithGoogle()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(auth.user()?.admin).toBe(true)
+    auth.signOut()
+    await auth.createAccount('a@example.com', 'secret-one')
+    await new Promise((r) => setTimeout(r, 0))
+    // an unverified email is never checked, and never an admin
+    expect(auth.user()?.admin).toBe(false)
+    expect(gateway.adminChecks).toHaveLength(1)
+  })
+
+  it('a verified account not on the list is not an admin', async () => {
+    const { auth, gateway } = setup()
+    await auth.ready()
+    await auth.signInWithGoogle()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(auth.user()?.admin).toBe(false)
+    expect(gateway.adminChecks).toHaveLength(1)
+  })
+
   it('starts signed out and follows the backend’s sign-in state', async () => {
     const { auth, gateway } = setup()
     let n = 0
