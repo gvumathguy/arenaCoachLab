@@ -12,9 +12,10 @@ import { AllDecks } from './AllDecks'
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery'
 import { effectiveFormat, formatCounts, inFormat, type FormatFilter } from './deckPicker'
 import { RecentMatches } from './RecentMatches'
-import { FullList, SideboardPlans, Suggestions } from './DeckViews'
+import { DeckMatchups, FullList, MostPlayed, SideboardPlans, Suggestions } from './DeckViews'
+import { useDeckAdvice } from './useDeckAdvice'
 import { WinRing } from './WinRing'
-import { DeckChanges, ExportDeckSheet } from './DeckSheets'
+import { DeckHistoryCard, ExportDeckSheet } from './DeckSheets'
 import { useMemo, useState } from 'react'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
 import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
@@ -22,7 +23,7 @@ import '../../components/button.css'
 import './decks.css'
 
 const VIEWS = [
-  { id: 'overview', label: 'Overview' }, { id: 'suggestions', label: 'Suggestions' },
+  { id: 'overview', label: 'Overview' }, { id: 'suggestions', label: 'Suggestions' }, { id: 'matchups', label: 'Matchups' },
   { id: 'sideboard', label: 'Sideboard plans' }, { id: 'list', label: 'Deck list' },
 ] as const
 
@@ -40,7 +41,10 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const played = useMemo(() => everyGame.filter((m) => m.deckId === deckId), [everyGame, deckId])
   // The live app's Decks filters: period and match type, shared by every deck. Every number below reads `matches`.
   const { filter, set, reset, search } = usePageFilter(FILTER_SCOPES.decks)
-  const { games: matches } = useFiltered(played, filter, everyDeck, NO_MENUS)
+  // The filter is applied to every game once: this deck's are `matches`; the others' feed the swap ideas.
+  const { games: filtered } = useFiltered(everyGame, filter, everyDeck, NO_MENUS)
+  const matches = useMemo(() => filtered.filter((m) => m.deckId === deckId), [filtered, deckId])
+  const advice = useDeckAdvice(deck, matches, filtered, everyDeck)
   const hidden = played.length > 0 && matches.length === 0
   const s = deckSummary(deck, matches)
   const accent = deckAccent(deck.colors)
@@ -119,8 +123,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
               ))}
             </nav>
 
-            {tab !== 'list' && <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.decks.keys} count={matches.length} />}
-            {hidden && tab !== 'list' && <FilterEmpty />}
+            <FilterBar filter={filter} set={set} reset={reset} show={FILTER_SCOPES.decks.keys} count={matches.length} />
+            {hidden && <FilterEmpty />}
 
             {tab === 'overview' && (<>
             {!hidden && <div className="deck-stats">
@@ -151,11 +155,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
                   <DeckList deck={deck} />
                 </div>
               </div>
-              <DeckChanges deck={deck} />
+              {!hidden && <MostPlayed stats={advice.stats} />}
+              <DeckHistoryCard deck={deck} games={played} counted={matches} />
             </>)}
-            {tab === 'suggestions' && !hidden && <Suggestions deck={deck} games={matches} />}
+            {tab === 'suggestions' && !hidden && <Suggestions deck={deck} games={matches} advice={advice} />}
+            {tab === 'matchups' && !hidden && <DeckMatchups games={matches} />}
             {tab === 'sideboard' && !hidden && <SideboardPlans games={matches} />}
-            {tab === 'list' && <FullList deck={deck} />}
+            {tab === 'list' && <FullList deck={deck} games={matches} advice={advice} />}
           </motion.div>
         </AnimatePresence>
       </div>

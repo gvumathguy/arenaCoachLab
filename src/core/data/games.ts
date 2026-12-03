@@ -1,4 +1,4 @@
-import type { Bo, Deck, ManaColor, MatchResult } from '../models'
+import type { Bo, Deck, DeckSnapshot, ManaColor, MatchResult } from '../models'
 import { hashSeed, int, mulberry32, pick } from '../rand'
 import { deckTypeName, type DeckStyle } from '../deckType'
 import { demoOpponentCards } from './opponents'
@@ -18,7 +18,7 @@ const archetypeFor = (colors: ManaColor[]) =>
   ARCHETYPES.find((a) => a.colors.join('') === colors.join(''))?.name ?? 'Unknown deck'
 
 /** Invented sideboard cards a deck brings in after game 1. */
-const SIDEBOARD = ['Quiet Reprisal', 'Ward of Salt', 'Shatter Glass', 'Lingering Hex', 'Second Dawn', 'Grave Tithe']
+export const DEMO_SIDEBOARD = ['Quiet Reprisal', 'Ward of Salt', 'Shatter Glass', 'Lingering Hex', 'Second Dawn', 'Grave Tithe']
 
 /** Spread `total` over `n` steps, heavier late, as whole numbers. */
 function spread(rand: () => number, total: number, n: number): number[] {
@@ -83,6 +83,15 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
   const draws = Math.min(nonland.length, keptCards - landsInOpener + Math.ceil(turns * 0.6))
   for (let i = 0; i < draws; i++) drawn.add(pick(rand, nonland).name)
 
+  // Opening hand, casts and the list the match began with: from their own random stream, so nothing above moves.
+  const cardRand = mulberry32(hashSeed(`${m.id}:cards`))
+  const opening = [...drawn].slice(0, Math.max(0, keptCards - landsInOpener))
+  const landsAtEnd = landsByTurn[turns - 1] ?? 0
+  const mvOf = (name: string) => 1 + (hashSeed(name) % 5)
+  const cast = [...drawn].filter((name) => mvOf(name) <= landsAtEnd && cardRand() < 0.85)
+  const firstGame = (extra.gameNo ?? 1) === 1
+  const versioned = firstGame && deck.format !== 'Limited' && deck.format !== 'Brawl'
+
   const minutes = Math.round((turns * 1.15 + rand() * 4 + 2) * 10) / 10
   const postBoard = extra.postBoard ?? false
   // Cards the opponent showed, from their own random stream (Limited opponents stay color names).
@@ -100,11 +109,26 @@ export function enrich(m: MatchResult, deck: Deck, extra: Partial<MatchResult> =
     opponentArchetype: archetypeFor(m.opponentColors),
     ...(oppCards ? { opponentCards: oppCards } : {}),
     drawn: [...drawn],
+    opening,
+    cast,
+    ...(versioned ? { list: demoList(deck, m.playedAt) } : {}),
     timeline: { life, board, hand },
     mana,
-    ...(postBoard ? { sideboard: { in: [pick(rand, SIDEBOARD), pick(rand, SIDEBOARD)], out: [pick(rand, nonland).name, pick(rand, nonland).name] } } : {}),
+    ...(postBoard ? { sideboard: { in: [pick(rand, DEMO_SIDEBOARD), pick(rand, DEMO_SIDEBOARD)], out: [pick(rand, nonland).name, pick(rand, nonland).name] } } : {}),
     ...extra,
   }
+}
+
+/** Demo decks were edited once, on this day: games before it were played with the earlier list. */
+export const DEMO_EDIT_AT = '2026-11-12T00:00:00.000Z'
+
+/** The list a demo match began with (card names stand in for Arena ids): before the edit, two copies of the last spell were another card. */
+function demoList(deck: Deck, playedAt: string): DeckSnapshot {
+  const main = deck.cards.map((c): [string, number] => [c.name, c.count])
+  if (playedAt >= DEMO_EDIT_AT) return { main }
+  const last = [...deck.cards].reverse().find((c) => c.type !== 'land' && c.count >= 2)
+  if (!last) return { main }
+  return { main: [...main.map(([n, k]): [string, number] => [n, n === last.name ? k - 2 : k]).filter(([, k]) => k > 0), ['Borrowed Time', 2]] }
 }
 
 const OPP_COLORS = ARCHETYPES.map((a) => a.colors)

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useLogFolder, useLogSource, useServices, useSyncState } from '../../core/services/appServices'
 import { LOG_LOCATIONS, detectOs } from '../../core/services/logSource'
 import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
-import { GAMES_SAFE, syncProblemText } from '../../core/syncProblems'
+import { GAMES_SAFE, notSavedText, syncProblemText } from '../../core/syncProblems'
 import { DetailedLogsStatus } from './DetailedLogs'
 import { FolderGuide, useConnectFolder } from './FolderGuide'
 import { useSessionState } from '../../hooks/useSessionState'
@@ -154,7 +154,7 @@ export function SyncProblemNote({ hide = [], only, role = 'alert', testId, onDis
   }
   return (
     <div className="sync-problem" role={role} data-testid={testId}>
-      <p>{PROBLEM_TEXT[p]}</p>
+      <p>{p === 'not-saved' ? notSavedText(sync.problemDetail) : PROBLEM_TEXT[p]}</p>
       {p === 'no-source' && <ConnectLog compact />}
       {dismiss}
     </div>
@@ -162,7 +162,7 @@ export function SyncProblemNote({ hide = [], only, role = 'alert', testId, onDis
 }
 
 /** The problems worth saying on every page: not the routine "Allow" after a browser restart, and not "connect first" (those have their own places). */
-const SHELL_PROBLEMS = ['stuck', 'no-log', 'denied', 'failed', 'no-detailed-logs'] as const
+const SHELL_PROBLEMS = ['stuck', 'no-log', 'denied', 'failed', 'no-detailed-logs', 'not-saved'] as const
 
 /**
  * Above every page but the dashboard (which places its own note): what the

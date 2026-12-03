@@ -42,6 +42,7 @@ export function SettingsPage() {
     svc.decks.reset()
     if (svc.decks.source?.() === 'player') svc.decks.setSource?.('demo')
     svc.ladders.reset()
+    svc.deckPrefs.clear()
     svc.sync.reset()
     svc.settings.reset()
     set('dark')

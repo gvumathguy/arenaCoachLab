@@ -369,3 +369,30 @@ describe('CloudDeckRepository: Delete my data', () => {
     expect(cloud.userDoc(UID)).toEqual({ displayName: 'player@example.com', createdAt: '2026-09-01T00:00:00.000Z', isAdFree: true, tutorialDone: true })
   })
 })
+
+describe('CloudDeckRepository: this browser’s copy', () => {
+  it('a full browser storage is not a failed save: the account holds the games (its own failures show in cloud())', async () => {
+    const { repo } = setup({ seed: true })
+    await repo.whenIdle()
+    const real = Storage.prototype.setItem
+    Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') }
+    try {
+      repo.importData({ decks: [deck], matches: [game()], sync: SYNC })
+      expect(repo.saveFailed()).toBe(false)
+    } finally {
+      Storage.prototype.setItem = real
+    }
+    await repo.whenIdle()
+  })
+
+  it('caches the account’s games in the compact form and reads them back', async () => {
+    const { repo } = setup()
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: [game({ list: { main: [[201, 4]] } }), game({ id: 'm-10', matchId: 'm-10', list: { main: [[201, 4]] } })], sync: SYNC })
+    await repo.whenIdle()
+    const key = Object.keys(localStorage).find((k) => k.startsWith(`${PLAYER_DATA_KEY}:`) && k.includes(UID) && !k.includes('pending') && !k.includes('from'))!
+    const saved = JSON.parse(localStorage.getItem(key)!)
+    expect(Object.keys(saved.lists)).toHaveLength(1)
+    expect(saved.matches.every((m: { list?: unknown; listRef?: string }) => !m.list && m.listRef)).toBe(true)
+  })
+})

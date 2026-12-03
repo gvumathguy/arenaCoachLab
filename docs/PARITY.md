@@ -46,7 +46,8 @@ Updated 2026-12-02 (records by match, per-game format).
 | Scryfall fallback for new cards, rate limited and cached | **Real** | `BundledCardService` |
 | Card hover / tap preview with image, flip, Open on Scryfall | **Real** | `CardName`; images load from Scryfall at runtime (nothing shipped) |
 | Card rules text in Coach answers | Partial | Coach finds named cards and reads type/cost; live reads full rules text from Scryfall server-side |
-| Card ideas (swap suggestions from the legal pool) | Not yet | |
+| Card ideas (swap suggestions from the legal pool) | Partial | What to cut is live's rule, from the player's games (`core/analysis/deckSwaps.ts`). What to try comes only from the deck's sideboard and the player's other decks of the same format: no Scryfall search of the legal pool, no rules text, no legality check (the bundled card list has none of these). Stricter than live on purpose: with 5 to 9 games drawn a cut needs a 15-point gap (live: 8 points from 5 games) and says "Only N games so far"; a card is compared only over games whose list could hold it, with at least 3 of them without it; games that ended in a draw are left out |
+| Deck page: key cards and Keep this card, suggested list with swaps, per-card win rates, mana curve, most played, version history from the games, deck Matchups | **Real** | `features/decks/DeckViews.tsx`, `DeckSheets.tsx`; `core/analysis/deckCards.ts`, `deckStrategy.ts`, `deckSwaps.ts`, `deckVersions.ts`; kept cards and dismissed swaps in this browser (`deckPrefs`). Versions need games synced since lists were kept on them (earlier matches are counted and said). Lists are saved once each in a table beside the games; when the browser's storage is full, Sync says so and does not count as done |
 
 ## Decks
 

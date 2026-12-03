@@ -1,7 +1,7 @@
 import type { CardEntry, Commander, Deck, LimitedRun, ManaColor, MatchResult, RankInfo, SpellKind } from './models'
 import { hashSeed } from './rand'
 import { EXTRA_DECKS } from './data/decks'
-import { enrich, generateGames, runGames } from './data/games'
+import { DEMO_SIDEBOARD, enrich, generateGames, runGames } from './data/games'
 import { makeRun, runResults } from './data/limited'
 
 // Invented card names. No real Magic card names or art.
@@ -113,9 +113,23 @@ function withKinds(d: Deck): Deck {
     cards: d.cards.map((card) => {
       const kind = card.kind || (card.type !== 'spell' && card.type !== 'other') ? card.kind
         : card.type === 'other' ? 'artifact' : DEMO_KINDS[hashSeed(card.name) % DEMO_KINDS.length]
-      return { ...card, kind, manaCost: card.manaCost ?? demoCost(card) }
+      return { ...card, kind, manaCost: card.manaCost ?? demoCost(card), ...(card.type === 'land' ? {} : { manaValue: card.manaValue ?? demoManaValue(card) }) }
     }),
   }
+}
+
+/** A stable made-up mana value (1–5) for an invented demo card: the one its made-up cost adds up to. */
+export const demoManaValue = (card: Pick<CardEntry, 'name'>) => 1 + (hashSeed(card.name) % 5)
+
+/**
+ * Constructed demo decks get a sideboard of the invented cards their Bo3 games bring in
+ * (data/games.ts), so the deck page's swaps have something of the player's own to offer.
+ */
+function withSideboard(d: Deck): Deck {
+  if (d.format === 'Limited' || d.format === 'Brawl' || d.sideboard || !d.colors.length) return d
+  const counts = [3, 2, 3, 2, 3, 2]
+  const sideboard = DEMO_SIDEBOARD.map((name, i): CardEntry => ({ name, count: counts[i], colors: [d.colors[i % d.colors.length]], type: i % 2 ? 'spell' : 'creature' }))
+  return { ...d, sideboard }
 }
 
 /**
@@ -132,7 +146,7 @@ export function demoCost(card: CardEntry): string | undefined {
   return (mv > colored ? `{${mv - colored}}` : '') + pips
 }
 
-export const FIXTURE_DECKS: Deck[] = [...BASE_DECKS, ...EXTRA_DECKS].map(withKinds)
+export const FIXTURE_DECKS: Deck[] = [...BASE_DECKS, ...EXTRA_DECKS].map(withSideboard).map((d) => ({ ...withKinds(d), ...(d.sideboard ? { sideboard: withKinds({ ...d, cards: d.sideboard }).cards } : {}) }))
 
 // The original 60 games, now with detail; Clockwork's games are its current Quick Draft run.
 const BASE_MATCHES = makeMatches('m', '2026-11-01T00:00:00Z', 28, GAMES, 7)
