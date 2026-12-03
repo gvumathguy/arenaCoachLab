@@ -13,6 +13,9 @@ import { groupMatches, matchOutcome } from './util'
  * - A snapshot without a sideboard (the log gave none) compares main decks only.
  * - Brawl: the commander isn't one of the cards, but swapping it is a change.
  * - Limited games are left out, as in the live app.
+ * - Each match is compared with the one before it, as in the live app: A, B, then A again is three
+ *   versions, the third a change back.
+ * - Matches are ordered by their time (parsed: the text of two timestamps needn't sort the same way).
  */
 export interface DeckVersion {
   /** 1 for the first list played. */
@@ -45,6 +48,8 @@ export interface DeckHistory {
   versions: DeckVersion[]
   /** changes[i] leads from versions[i] to versions[i + 1]. */
   changes: DeckVersionChange[]
+  /** Matches that carry no list (synced before lists were kept): what changed around them isn't known. Limited aside. */
+  unlisted: number
 }
 
 /** Decided matches needed on each side before win rates are compared (the live app's number). */
@@ -59,7 +64,9 @@ function tally(list: DeckSnapshot['main'] | undefined, nameOf: (id: number | str
   // A list that carries the commander: one copy of it isn't part of the cards.
   for (const c of commander) {
     const k = out.get(c)
-    if (k) k > 1 ? out.set(c, k - 1) : out.delete(c)
+    if (!k) continue
+    if (k > 1) out.set(c, k - 1)
+    else out.delete(c)
   }
   return out
 }
@@ -81,9 +88,17 @@ export function deckHistory(games: readonly MatchResult[], nameOf: (id: number |
   let prevMain: Counts | undefined
   let prevFull: Counts | undefined
   let prevHadSide = false
-  for (const gs of groupMatches(games)) {
-    const first = [...gs].sort((a, b) => (a.gameNo ?? 1) - (b.gameNo ?? 1))[0]
-    if (!first.list?.main.length || first.format === 'Limited') continue
+  let unlisted = 0
+  const time = (m: MatchResult) => Date.parse(m.playedAt) || 0
+  const matches = groupMatches(games)
+    .map((gs) => ({ gs, first: [...gs].sort((a, b) => (a.gameNo ?? 1) - (b.gameNo ?? 1))[0] }))
+    .sort((a, b) => time(a.first) - time(b.first))
+  for (const { gs, first } of matches) {
+    if (first.format === 'Limited') continue
+    if (!first.list?.main.length) {
+      unlisted++
+      continue
+    }
     const id = first.matchId ?? first.id
     const commander = first.commander
     const main = tally(first.list.main, nameOf, commander?.split(' + ') ?? [])
@@ -121,5 +136,5 @@ export function deckHistory(games: readonly MatchResult[], nameOf: (id: number |
     if (r !== 'draw') v.results.push(r === 'win')
   }
   for (const v of versions) v.winRate = v.results.length ? v.results.filter(Boolean).length / v.results.length : null
-  return { versions, changes }
+  return { versions, changes, unlisted }
 }

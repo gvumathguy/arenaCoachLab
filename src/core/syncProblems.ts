@@ -48,14 +48,22 @@ export function syncProblemText(problem: FolderProblem, o: { folder?: string; ma
   }
 }
 
+/** A Sync whose games the browser would not save. `games`: how many (the Sync's own count, as text). */
+export function notSavedText(games: string | number | undefined): string {
+  const n = Number(games)
+  const what = n > 0 ? `${n} ${n === 1 ? 'game' : 'games'}` : 'your latest games'
+  return `Couldn’t save ${what}: this browser’s storage is full. They show until you close or reload this page. Download a backup from Export, free some space (Settings › Delete my data, or clear this site’s other data in your browser), then press Sync again.`
+}
+
 type WarningFacts = { folderState: 'ok' | 'no-log' | 'stuck' | null; problem?: string | null; autoError?: string | null; folder?: string }
 
 /** Which standing warning applies, most pressing first; null when all is well. */
-function warningKind(f: WarningFacts): 'stuck' | 'no-log' | 'denied' | 'failed' | 'auto' | null {
+function warningKind(f: WarningFacts): 'stuck' | 'no-log' | 'denied' | 'failed' | 'not-saved' | 'auto' | null {
   if (f.folderState === 'stuck' || f.problem === 'stuck') return 'stuck'
   if (f.folderState === 'no-log' || f.problem === 'no-log') return 'no-log'
   if (f.problem === 'denied') return 'denied'
   if (f.problem === 'failed') return 'failed'
+  if (f.problem === 'not-saved') return 'not-saved'
   return f.autoError ? 'auto' : null
 }
 
@@ -72,6 +80,7 @@ export function syncWarning(f: WarningFacts): string {
     case 'no-log': return `No Player.log in ${name}. Open Arena so it writes one, or pick Arena’s log folder.`
     case 'denied': return `Chrome has blocked ${name}. Press Sync and pick the folder again.`
     case 'failed': return 'The last sync couldn’t read your log.'
+    case 'not-saved': return 'This browser’s storage is full: the last sync’s games were not saved.'
     case 'auto': return `Auto-sync failed: ${sanitize(f.autoError ?? '', 120)}`
     default: return ''
   }
@@ -84,6 +93,7 @@ export function syncWarningShort(f: WarningFacts): string {
     case 'no-log': return 'No Player.log found'
     case 'denied': return 'Log folder blocked'
     case 'failed': return 'Last sync failed'
+    case 'not-saved': return 'Storage full: not saved'
     case 'auto': return 'Auto-sync failed'
     default: return ''
   }

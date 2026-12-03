@@ -10,7 +10,7 @@ import type { SyncPhase, SyncService } from './syncService'
 import type { ReplayStore } from './replayStore'
 
 /** Why the last Sync didn't save anything. */
-export type SyncProblem = 'no-source' | 'needs-permission' | 'denied' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed'
+export type SyncProblem = 'no-source' | 'needs-permission' | 'denied' | 'stuck' | 'no-log' | 'no-detailed-logs' | 'empty' | 'failed' | 'not-saved'
 
 /**
  * Problems with reaching the folder: over as soon as a read gets through, even
@@ -95,6 +95,8 @@ export class LogSyncService implements SyncService {
    */
   allowTip = false
   private inFlight: Promise<{ added: number }> | null = null
+  /** Games added since the last save that worked. */
+  private unsaved = 0
   private listeners = new Listeners()
   private readonly source: LogSource
   private readonly cards: CardService
@@ -272,6 +274,14 @@ export class LogSyncService implements SyncService {
       return { data, added }
     })
     if (!result.data.decks.length && !result.data.matches.length) return this.fail('empty', '', quiet)
+    // The browser refused the save (storage full): the games show for this visit, but nothing counts as synced,
+    // so the next Sync reads them again (the read mark too: an automatic sync must not find the log "unchanged").
+    // Said even to a quiet Sync: games would otherwise vanish on reload.
+    if (this.target.saveFailed?.()) {
+      this.source.forget?.()
+      return this.fail('not-saved', String((this.unsaved += result.added)))
+    }
+    this.unsaved = 0
 
     setRealClock(true)
     this.problem = null

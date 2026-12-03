@@ -79,4 +79,32 @@ describe('deckHistory', () => {
     expect(full.before.winRate).toBeCloseTo(2 / 3)
     expect(full.after.winRate).toBeCloseTo(2 / 3)
   })
+
+  it('before and after are each side’s own results: 1 of 3 before, 3 of 3 after', () => {
+    const games = [...'WLL'].map((r, i) => match(`x${i}`, r === 'W', A)).concat([...'WWW'].map((r, i) => match(`y${i}`, r === 'W', B)))
+    const c = deckHistory(games, nameOf).changes[0]
+    expect(c.before.winRate).toBeCloseTo(1 / 3)
+    expect(c.after.winRate).toBe(1)
+    expect(enoughToCompare(c)).toBe(true)
+  })
+
+  it('going back to an earlier list is a new version, not a return to the old one (as in the live app, which compares each match with the one before)', () => {
+    const h = deckHistory([match('a', true, A), match('b', false, B), match('c', true, A)], nameOf)
+    expect(h.versions.map((v) => [v.n, v.matchIds])).toEqual([[1, ['a']], [2, ['b']], [3, ['c']]])
+    expect(h.changes[1].added).toEqual([{ name: 'Bears', count: 3 }])
+    expect(h.changes[1].removed).toEqual([{ name: 'Bolt', count: 3 }])
+  })
+
+  it('orders matches by their time, not by the text of it', () => {
+    // The same instants written with and without milliseconds, and in another zone: a string compare would misorder them.
+    const at = (id: string, iso: string, list: typeof A) => ({ ...match(id, true, list), playedAt: iso })
+    const h = deckHistory([at('late', '2026-12-01T12:00:00Z', B), at('early', '2026-12-01T13:30:00+02:00', A), at('mid', '2026-12-01T11:45:00.500Z', A)], nameOf)
+    expect(h.versions.map((v) => v.matchIds)).toEqual([['early', 'mid'], ['late']])
+  })
+
+  it('counts the matches that carry no list (synced before lists were kept), Limited aside', () => {
+    const h = deckHistory([match('old1', true, undefined), match('old2', false, undefined), match('lim', true, undefined, { format: 'Limited' }), match('a', true, A)], nameOf)
+    expect(h.unlisted).toBe(2)
+    expect(deckHistory([match('a', true, A)], nameOf).unlisted).toBe(0)
+  })
 })

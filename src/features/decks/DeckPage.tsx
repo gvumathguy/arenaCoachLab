@@ -155,7 +155,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
                   <DeckList deck={deck} />
                 </div>
               </div>
-              {!hidden && <MostPlayed games={matches} />}
+              {!hidden && <MostPlayed stats={advice.stats} />}
               <DeckHistoryCard deck={deck} games={played} counted={matches} />
             </>)}
             {tab === 'suggestions' && !hidden && <Suggestions deck={deck} games={matches} advice={advice} />}

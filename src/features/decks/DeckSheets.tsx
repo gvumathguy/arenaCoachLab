@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { CardName } from '../../components/CardName'
 import { arenaDeckText, deckFileName } from '../../core/deckText'
@@ -6,6 +6,7 @@ import { copyText, downloadText } from '../../core/download'
 import type { Deck, MatchResult } from '../../core/models'
 import { MIN_VERSION_MATCHES, deckHistory, enoughToCompare, type DeckVersion } from '../../core/analysis/deckVersions'
 import { useCards } from '../../core/services/appServices'
+import { listNameOf } from './useDeckAdvice'
 import { formatPercent } from '../../core/stats'
 import '../../components/chip.css'
 
@@ -76,12 +77,27 @@ export function DeckHistoryCard({ deck, games, counted }: { deck: Deck; games: r
   const version = cards.version()
   const [all, setAll] = useState(false)
   const history = useMemo(() => {
-    const own = new Map([...deck.cards, ...(deck.sideboard ?? [])].filter((c) => c.grpId != null).map((c) => [c.grpId!, c.name]))
-    const nameOf = (id: number | string) => (typeof id === 'string' ? id : own.get(id) ?? cards.byId(id)?.name ?? `Card #${id}`)
-    return deckHistory(games, nameOf, new Set(counted.map((m) => m.matchId ?? m.id)))
+    const h = deckHistory(games, listNameOf(deck, cards), new Set(counted.map((m) => m.matchId ?? m.id)))
+    // Cards neither the deck nor the card list could name (yet).
+    return { ...h, unnamed: h.versions.filter((v) => Object.keys(v.cards).some((n) => /^Card #\d+$/.test(n))).length }
     // `version`: names arrive when the card list loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deck, games, counted, cards, version])
+  // The card list is still loading: a list of "Card #123" would read as changes that never happened.
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let on = true
+    void cards.ready().then(() => { if (on) setLoaded(true) })
+    return () => { on = false }
+  }, [cards])
+  if (history.unnamed > 0 && !loaded) {
+    return (
+      <div className="panel-card">
+        <h2 className="panel-card__h">Changes</h2>
+        <p className="muted" role="status">Loading card names…</p>
+      </div>
+    )
+  }
   if (!history.versions.length) {
     if (deck.history?.length) return <DeckChanges deck={deck} />
     if (deck.format === 'Limited') return null
@@ -118,8 +134,9 @@ export function DeckHistoryCard({ deck, games, counted }: { deck: Deck; games: r
         ))}
         {(all || changes.length <= VERSIONS_SHOWN) && (
           <li>
-            <h3 className="deck-versions__h">Version 1 · first played <span className="muted">{day.format(new Date(first.at))}</span></h3>
+            <h3 className="deck-versions__h">Version 1 · {history.unlisted ? 'first match with a saved list' : 'first played'} <span className="muted">{day.format(new Date(first.at))}</span></h3>
             <p className="deck-versions__rate num">{versionRecord(first, filtered)}</p>
+            {history.unlisted > 0 && <p className="deck-versions__rate">{history.unlisted} {history.unlisted === 1 ? 'match was' : 'earlier matches were'} synced without a list, so changes before this one aren’t known.</p>}
           </li>
         )}
       </ol>

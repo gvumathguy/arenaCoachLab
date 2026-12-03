@@ -96,6 +96,10 @@ export function createAppServices(): AppServices {
   const sync = new LogSyncService(logs, cards, decks, { replays })
   const settings = new LocalSettingsStore()
   const deckPrefs = new SwitchableDeckPrefsStore(() => decks.source() === 'demo', new MemoryDeckPrefsStore(), new LocalDeckPrefsStore(), decks.subscribe)
+  // Choices for decks that are gone go too: now, and after each Sync. Only once the player has data (an empty read proves nothing).
+  const pruneDeckPrefs = () => { if (decks.player.hasData()) deckPrefs.prune(decks.player.listDecks().map((d) => d.id)) }
+  pruneDeckPrefs()
+  decks.player.subscribe(pruneDeckPrefs)
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
   // Ladders saved in this browser go too: they hold your name and results.
   const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset(); deckPrefs.clear() } })

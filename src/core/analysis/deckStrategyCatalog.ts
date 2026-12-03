@@ -1,4 +1,4 @@
-/** The live app's catalog of well-known synergy cards (deck_strategy.dart): the bundled card list has no rules text. Generated from it; edit there first. */
+/** The live app's catalog of well-known synergy cards (deck_strategy.dart): the bundled card list has no rules text. Built by scripts/build-deck-catalog.mts (`npm run deck-catalog -- /path/to/mtgArenaCoach`); don't edit by hand. */
 export interface Theme { id: string; label: string; enablers: readonly string[]; payoffs: readonly string[]; /** What to add or do when one of its pieces underperforms. */ support: string }
 
 export const THEMES: readonly Theme[] = [

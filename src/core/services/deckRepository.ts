@@ -1,10 +1,11 @@
-import type { Commander, Deck, LimitedRun, MatchResult, RankInfo } from '../models'
+import type { Commander, Deck, DeckSnapshot, LimitedRun, MatchResult, RankInfo } from '../models'
 import { buildCommanders } from '../brawl/commanders'
 import { buildRuns } from '../limited/runs'
 import { namedConstructedFormat } from '../log/eventFormat'
 import { listChange } from '../log/toLab'
 import { mergeRanks, migrateRanks } from '../ranks'
 import { Listeners } from './listeners'
+import { hasInlineDetail, packGames, unpackGames, type SavedMatch } from './savedGames'
 
 export type DataSource = 'demo' | 'player'
 
@@ -54,6 +55,8 @@ export function goneFromArena(deck: Deck, data: ImportData): boolean {
 
 /** A repository a Sync can write a whole import into. */
 export interface ImportTarget {
+  /** The last change could not be saved (this browser's storage is full or blocked): it shows for this visit only. */
+  saveFailed?(): boolean
   /** Merges decks (by id) and games (by id; existing games kept) and replaces ranks when given. Returns games added. */
   importData(data: ImportData): number
 }
@@ -199,19 +202,40 @@ export function migrate(data: Saved): Saved {
 
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */
 export class PlayerDeckRepository extends InMemoryDeckRepository {
+  private failed = false
+
   constructor() {
     const saved = PlayerDeckRepository.read()
     super(saved.decks, saved.matches, { ranks: saved.ranks })
+    // Saved by the build that kept each match's list inline: write it again in the compact form.
+    if (saved.inline) this.save()
   }
 
-  static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] } {
+  /** The saved data as the app reads it. `inline`: some record still holds its list or casts in the old, larger form. */
+  static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[]; inline?: boolean } {
     try {
       const raw = localStorage.getItem(KEY)
-      if (raw) return migrate(JSON.parse(raw))
+      if (raw) {
+        const data = JSON.parse(raw) as { decks: Deck[]; matches: SavedMatch[]; ranks: RankInfo[]; lists?: Record<string, DeckSnapshot> }
+        return { ...migrate({ decks: data.decks, matches: unpackGames(data), ranks: data.ranks }), inline: hasInlineDetail(data.matches) }
+      }
     } catch {
       /* nothing saved */
     }
     return { decks: [], matches: [], ranks: [] }
+  }
+
+  saveFailed = () => this.failed
+
+  /** Writes everything (one record; a move to IndexedDB would replace only this and `read`). */
+  private save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ decks: this.decks, ...packGames(this.matches), ranks: this.extras.ranks }))
+      this.failed = false
+    } catch {
+      // Storage full or blocked: what changed is kept for this visit only, and Sync says so.
+      this.failed = true
+    }
   }
 
   hasData = () => this.decks.length > 0 || this.matches.length > 0
@@ -244,11 +268,7 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
   }
 
   protected changed() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ decks: this.decks, matches: this.matches, ranks: this.extras.ranks }))
-    } catch {
-      /* storage full or blocked: kept for this visit only */
-    }
+    this.save()
     super.changed()
   }
 }
@@ -296,5 +316,6 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
     this.setSource('player')
     return n
   }
+  saveFailed = () => this.player.saveFailed()
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 }

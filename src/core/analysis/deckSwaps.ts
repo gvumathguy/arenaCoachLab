@@ -1,5 +1,5 @@
 import type { CardEntry, Deck, MatchResult } from '../models'
-import { IMPACT_GAP, MIN_DRAWN_ADVICE, MIN_DRAWN_SHOWN, deckCardStats, type DeckCardStat } from './deckCards'
+import { EARLY_GAP, EPS, IMPACT_GAP, MIN_DRAWN_ADVICE, MIN_DRAWN_SHOWN, MIN_OPENED_SHOWN, STEADY_DRAWN, type DeckCardStat, type DeckStats } from './deckCards'
 import type { DeckStrategy } from './deckStrategy'
 import { archetypeName, opponentLabel } from './formatProfile'
 
@@ -7,7 +7,8 @@ import { archetypeName, opponentLabel } from './formatProfile'
  * Card ideas and swaps for a deck (the live app's `swapCuts`, `visibleSwaps` and `deckTips` card
  * rules from deck_suggestions.dart).
  *
- * What to cut is the live app's rule, from the player's own games. What to try instead is where
+ * What to cut follows the live app's rule from the player's own games, made stricter on few games
+ * (see `isWeak`). What to try instead is where
  * the Lab differs: the live app searches Scryfall for the format's whole legal card pool; the Lab
  * makes no such request and offers only cards the player already owns a use for — this deck's
  * sideboard and their other decks of the same format — that fit the cut card's slot (same type,
@@ -70,35 +71,42 @@ function slotOf(c: CardEntry): string {
   return g === 'creature' ? `${c.manaValue}-drop creature` : `${c.manaValue}-mana ${what}`
 }
 
-const isStuck = (r: DeckCardStat, games: number) => r.stuck >= MIN_STUCK_GAMES && games > 0 && r.stuck / games >= MIN_STUCK_SHARE
-const isWeak = (r: DeckCardStat) => r.drawn >= MIN_DRAWN_ADVICE && (r.impact ?? 0) <= -IMPACT_GAP
+/** Stuck: never cast in 3+ games and a fifth of the games that recorded casts (older saves recorded none, and say nothing). */
+const isStuck = (r: DeckCardStat, castKnown: number) => r.stuck >= MIN_STUCK_GAMES && castKnown > 0 && r.stuck / castKnown >= MIN_STUCK_SHARE - EPS
+/**
+ * Weak: the deck clearly does worse with the card drawn. From 10 games drawn, 8 points worse (the
+ * live app's gap); with 5 to 9, 15 points, since a couple of games move a small sample that far
+ * by chance. The live app uses 5 games and 8 points throughout: this is stricter on purpose.
+ */
+const isWeak = (r: DeckCardStat) => r.drawn >= MIN_DRAWN_ADVICE && r.impact != null && r.impact <= -(r.drawn < STEADY_DRAWN ? EARLY_GAP : IMPACT_GAP) + EPS
+/** " Only 6 games so far." under 10 games drawn. */
+const fewGames = (r: DeckCardStat) => (r.drawn < STEADY_DRAWN ? ` Only ${r.drawn} games so far.` : '')
 
 /**
  * The card rules of the live app's "Deck changes to try": the card to keep, the one to consider
  * cutting (never a key piece of the plan: that one gets support advice), and a card that gets
  * stuck in hand. Only cards in the current list.
  */
-export function cardTips(deck: Pick<Deck, 'cards' | 'sideboard'>, games: readonly MatchResult[], plan: DeckStrategy): CardTip[] {
-  const stats = deckCardStats(games)
+export function cardTips(deck: Pick<Deck, 'cards' | 'sideboard'>, stats: DeckStats, plan: DeckStrategy): CardTip[] {
   if (stats.games < MIN_SUGGESTION_GAMES) return []
   const current = new Set([...deck.cards, ...(deck.sideboard ?? [])].filter((c) => c.type !== 'land').map((c) => c.name))
   const rated = stats.cards.filter((r) => current.has(r.card) && r.drawn >= MIN_DRAWN_ADVICE && r.impact != null).sort((a, b) => b.impact! - a.impact!)
   const out: CardTip[] = []
   const numbers = (r: DeckCardStat) => `You win ${pct(r.winRateDrawn)} of the ${r.drawn} games you draw it and ${pct(r.winRateNotDrawn)} of the ${r.notDrawn} you don't.`
   const best = rated[0]
-  if (best && best.impact! >= IMPACT_GAP) out.push({ tone: 'good', title: `Keep ${best.card}`, body: numbers(best) })
+  if (best && best.impact! >= IMPACT_GAP - EPS) out.push({ tone: 'good', title: `Keep ${best.card}`, body: numbers(best) })
   const weak = [...rated].reverse().filter(isWeak)
   const cut = weak.find((r) => !plan.isKey(r.card))
   const backUp = weak.find((r) => plan.isKey(r.card))
-  if (rated.length > 1 && cut) out.push({ tone: 'fix', title: `Consider cutting ${cut.card}`, body: `${numbers(cut)} ${plan.flexibleSlot}`, card: cut.card })
-  if (backUp) out.push({ tone: 'watch', title: `Back up ${backUp.card}`, body: `${numbers(backUp)} ${plan.support(backUp.card)}` })
-  const dead = stats.cards.filter((r) => current.has(r.card) && isStuck(r, stats.games)).sort((a, b) => b.stuck - a.stuck)[0]
+  if (rated.length > 1 && cut) out.push({ tone: 'fix', title: `Consider cutting ${cut.card}`, body: `${numbers(cut)}${fewGames(cut)} ${plan.flexibleSlot}`, card: cut.card })
+  if (backUp) out.push({ tone: 'watch', title: `Back up ${backUp.card}`, body: `${numbers(backUp)}${fewGames(backUp)} ${plan.support(backUp.card)}` })
+  const dead = stats.cards.filter((r) => current.has(r.card) && isStuck(r, stats.castKnown)).sort((a, b) => b.stuck - a.stuck)[0]
   if (dead) {
     const key = plan.isKey(dead.card)
     out.push({
       tone: 'watch',
       title: `${dead.card} gets stuck in hand`,
-      body: `Never cast in ${dead.stuck} of ${stats.games} games. ${key ? plan.support(dead.card, true) : `Trim it or lower the curve. ${plan.flexibleSlot}`}`,
+      body: `Never cast in ${dead.stuck} of the ${stats.castKnown} games with casts recorded. ${key ? plan.support(dead.card, true) : `Trim it or lower the curve. ${plan.flexibleSlot}`}`,
       ...(key ? {} : { card: dead.card }),
     })
   }
@@ -108,7 +116,7 @@ export function cardTips(deck: Pick<Deck, 'cards' | 'sideboard'>, games: readonl
 /** Another of the player's decks, with its games (for the ideas' own win rates). */
 export interface OtherDeck {
   deck: Deck
-  games: readonly MatchResult[]
+  stats: DeckStats
 }
 
 /**
@@ -116,10 +124,9 @@ export interface OtherDeck {
  * with when drawn (5+ games, 8+ points), then cards that keep getting stuck in hand. Never a land
  * or a key piece of the plan. Each with the cards that could take its slot.
  */
-export function deckSwaps(deck: Deck, games: readonly MatchResult[], plan: DeckStrategy, others: readonly OtherDeck[] = [], max = 5): DeckSwap[] {
-  const stats = deckCardStats(games)
+export function deckSwaps(deck: Deck, stats: DeckStats, plan: DeckStrategy, others: readonly OtherDeck[] = [], max = 5): DeckSwap[] {
   if (stats.games < MIN_SUGGESTION_GAMES) return []
-  const deckRate = stats.games ? games.filter((g) => g.drawn !== undefined && g.won).length / stats.games : null
+  const deckRate = stats.games ? stats.wins / stats.games : null
   const main = new Map(deck.cards.filter((c) => c.type !== 'land' && !c.commander).map((c) => [c.name, c]))
   const out: DeckSwap[] = []
   const add = (r: DeckCardStat, reason: DeckSwap['reason'], why: string) => {
@@ -128,10 +135,10 @@ export function deckSwaps(deck: Deck, games: readonly MatchResult[], plan: DeckS
     out.push({ cut: r.card, why, slot: slotOf(c), reason, ideas: slotIdeas(c, reason, deck, others) })
   }
   for (const r of stats.cards.filter(isWeak).sort((a, b) => a.impact! - b.impact!)) {
-    add(r, 'weak', `${pct(r.winRateDrawn)} win rate when drawn over ${r.drawn} games, against ${pct(deckRate)} for the deck.`)
+    add(r, 'weak', `${pct(r.winRateDrawn)} win rate when drawn over ${r.drawn} games, against ${pct(deckRate)} for the deck.${fewGames(r)}`)
   }
-  for (const r of stats.cards.filter((x) => isStuck(x, stats.games)).sort((a, b) => b.stuck - a.stuck)) {
-    add(r, 'stuck', `Stuck in hand in ${r.stuck} of ${stats.games} games.`)
+  for (const r of stats.cards.filter((x) => isStuck(x, stats.castKnown)).sort((a, b) => b.stuck - a.stuck)) {
+    add(r, 'stuck', `Stuck in hand in ${r.stuck} of the ${stats.castKnown} games with casts recorded.`)
   }
   return out.slice(0, max)
 }
@@ -159,7 +166,7 @@ export function slotIdeas(cut: CardEntry, reason: DeckSwap['reason'], deck: Deck
   if (deck.format !== 'Limited') {
     for (const o of others) {
       if (o.deck.id === deck.id || o.deck.format !== deck.format) continue
-      const stats = new Map(deckCardStats(o.games).cards.map((r) => [r.card, r]))
+      const stats = new Map(o.stats.cards.map((r) => [r.card, r]))
       for (const c of [...o.deck.cards, ...(o.deck.sideboard ?? [])]) {
         if (!fits(c)) continue
         const r = stats.get(c.name)
@@ -217,20 +224,23 @@ export function pickIdea(swap: DeckSwap, name: string, dismissed: ReadonlySet<st
   return next
 }
 
-/** How the deck does against one kind of opponent in the games `card` was drawn, beside its rate against them overall. */
-export interface SwapMatchup { label: string; deckType?: string; games: number; drawnRate: number | null; deckRate: number | null }
+/** How the deck does against one kind of opponent in the games `card` was drawn, beside its results against them overall. */
+export interface SwapMatchup { label: string; deckType?: string; games: number; wins: number; deckGames: number; deckWins: number; /** The line as shown: percentages only with enough games behind them. */ text: string }
 
 /** The rundown behind a swap (the live app's `swapInsight`): the card against the decks it met, and what else went into it. */
 export interface SwapInsight { matchups: SwapMatchup[]; notes: string[] }
 
-/** Games with the card drawn against one deck type before it gets a line, and per side for play/draw; opening hands. */
+/** Games with the card drawn against one deck type before it gets a line (the live app's number). */
 export const MIN_INSIGHT_MATCHUP = 2
-export const MIN_INSIGHT_SIDE = 3
+
+/** "50% with it drawn (4 games)" from `min` games; below that the count alone, never a percentage. */
+const rateOrCount = (wins: number, games: number, min: number, rated: (p: string) => string, counted: string) =>
+  games >= min ? rated(pct(wins / games)) : counted
 
 export function swapInsight(deck: Pick<Deck, 'cards'>, games: readonly MatchResult[], card: string): SwapInsight {
-  const detailed = games.filter((g) => g.drawn !== undefined)
+  const detailed = games.filter((g) => g.drawn !== undefined && !g.draw)
   const drew = (g: MatchResult) => g.drawn!.includes(card)
-  const rate = (gs: readonly MatchResult[]) => (gs.length ? gs.filter((g) => g.won).length / gs.length : null)
+  const won = (gs: readonly MatchResult[]) => gs.filter((g) => g.won).length
   const by = new Map<string, MatchResult[]>()
   for (const g of detailed) {
     const label = opponentLabel(g)
@@ -238,7 +248,13 @@ export function swapInsight(deck: Pick<Deck, 'cards'>, games: readonly MatchResu
     by.set(label, [...(by.get(label) ?? []), g])
   }
   const matchups = [...by.entries()]
-    .map(([label, gs]): SwapMatchup => ({ label, ...(gs.find(archetypeName) ? { deckType: gs.find(archetypeName)!.opponentDeckType } : {}), games: gs.filter(drew).length, drawnRate: rate(gs.filter(drew)), deckRate: rate(gs) }))
+    .map(([label, gs]): SwapMatchup => {
+      const with_ = gs.filter(drew)
+      const m = { label, ...(gs.find(archetypeName) ? { deckType: gs.find(archetypeName)!.opponentDeckType } : {}), games: with_.length, wins: won(with_), deckGames: gs.length, deckWins: won(gs) }
+      const drawnText = rateOrCount(m.wins, m.games, MIN_DRAWN_SHOWN, (p) => `${p} with it drawn (${m.games} games)`, `won ${m.wins} of ${m.games} with it drawn`)
+      const deckText = rateOrCount(m.deckWins, m.deckGames, MIN_DRAWN_SHOWN, (p) => `, ${p} for the deck (${m.deckGames} games)`, `; the deck won ${m.deckWins} of ${m.deckGames}`)
+      return { ...m, text: `vs ${label}: ${drawnText}${deckText}` }
+    })
     .filter((m) => m.games >= MIN_INSIGHT_MATCHUP)
     .sort((a, b) => b.games - a.games || a.label.localeCompare(b.label))
     .slice(0, 5)
@@ -250,8 +266,8 @@ export function swapInsight(deck: Pick<Deck, 'cards'>, games: readonly MatchResu
   }
   const onPlay = detailed.filter((g) => drew(g) && g.onPlay === true)
   const onDraw = detailed.filter((g) => drew(g) && g.onPlay === false)
-  if (onPlay.length >= MIN_INSIGHT_SIDE && onDraw.length >= MIN_INSIGHT_SIDE) notes.push(`Play or draw: ${pct(rate(onPlay))} on the play (${onPlay.length} games), ${pct(rate(onDraw))} on the draw (${onDraw.length}).`)
+  if (onPlay.length >= MIN_DRAWN_SHOWN && onDraw.length >= MIN_DRAWN_SHOWN) notes.push(`Play or draw: ${pct(won(onPlay) / onPlay.length)} on the play (${onPlay.length} games), ${pct(won(onDraw) / onDraw.length)} on the draw (${onDraw.length}).`)
   const opened = detailed.filter((g) => g.opening?.includes(card))
-  if (opened.length >= MIN_INSIGHT_SIDE) notes.push(`Openers: ${pct(rate(opened))} when it's in the opening hand (${opened.length} games).`)
+  if (opened.length >= MIN_OPENED_SHOWN) notes.push(`Openers: ${pct(won(opened) / opened.length)} when it's in the opening hand (${opened.length} games).`)
   return { matchups, notes }
 }

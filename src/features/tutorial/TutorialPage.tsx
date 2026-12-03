@@ -7,7 +7,7 @@ import { DETAILED_LOGS, FIRST_GAMES } from '../../core/firstGames'
 import { useLogFolder, useLogSource, useServices, useSettings } from '../../core/services/appServices'
 import { LOG_PATHS, detectOs } from '../../core/services/logSource'
 import type { SyncService } from '../../core/services/syncService'
-import { syncProblemText } from '../../core/syncProblems'
+import { notSavedText, syncProblemText } from '../../core/syncProblems'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { CopyPath, FolderGuide, useConnectFolder } from '../sync/FolderGuide'
 import { FirstSyncChecklist } from '../sync/FirstSyncChecklist'
@@ -87,6 +87,7 @@ function syncResult(sync: SyncService, o: { folder: string; mac: boolean; auto: 
   if (p === 'no-detailed-logs') return { ok: false, text: `That log has no game data: Detailed Logs is off. ${DETAILED_LOGS.how} Play a game, then Sync.` }
   if (p === 'needs-permission') return { ok: false, text: 'Arena Coach needs to read your log. Press Connect and choose Allow.' }
   if (p === 'no-source') return { ok: false, text: 'That didn’t look like Arena’s Player.log. Press Upload log and pick Player.log.' }
+  if (p === 'not-saved') return { ok: false, text: notSavedText(sync.problemDetail) }
   const t = syncProblemText(p, { folder: o.folder, mac: o.mac, detail: sync.problemDetail })
   return { ok: false, text: `${t.title}. ${t.body}` }
 }

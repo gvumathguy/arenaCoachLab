@@ -19,6 +19,8 @@ export interface DeckPrefsStore {
   setDismissed(deckId: string, keys: Iterable<string>): void
   /** Forgets everything (Delete my data). */
   clear(): void
+  /** Forgets the choices of decks not in `deckIds` (decks that no longer exist). */
+  prune(deckIds: Iterable<string>): void
   subscribe(fn: () => void): () => void
 }
 
@@ -44,6 +46,16 @@ export class MemoryDeckPrefsStore implements DeckPrefsStore {
   }
   clear() {
     this.decks = {}
+    this.save()
+    this.listeners.notify()
+  }
+  prune(deckIds: Iterable<string>) {
+    const keep = new Set(deckIds)
+    const gone = Object.keys(this.decks).filter((id) => !keep.has(id))
+    if (!gone.length) return
+    const next = { ...this.decks }
+    for (const id of gone) delete next[id]
+    this.decks = next
     this.save()
     this.listeners.notify()
   }
@@ -108,6 +120,8 @@ export class SwitchableDeckPrefsStore implements DeckPrefsStore {
   setDismissed = (deckId: string, keys: Iterable<string>) => this.store.setDismissed(deckId, keys)
   /** The player's choices (the demo's are never saved). */
   clear = () => this.player.clear()
+  /** The player's saved choices only: demo decks are always there. */
+  prune = (deckIds: Iterable<string>) => this.player.prune(deckIds)
   subscribe = (fn: () => void) => {
     const a = this.demo.subscribe(fn)
     const b = this.player.subscribe(fn)

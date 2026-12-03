@@ -4,7 +4,7 @@ import { CardName } from '../../components/CardName'
 import { ManaPips } from '../../components/ManaPips'
 import { OpponentName } from '../../components/OpponentName'
 import { deckHealth, nextSteps } from '../../core/analysis/advice'
-import { MIN_DRAWN_SHOWN, MIN_OPENED_SHOWN, deckShape, mostPlayed } from '../../core/analysis/deckCards'
+import { MIN_DRAWN_SHOWN, MIN_OPENED_SHOWN, deckShape, mostPlayed, type DeckStats } from '../../core/analysis/deckCards'
 import { MIN_SUGGESTION_GAMES, swapInsight, type ShownSwap } from '../../core/analysis/deckSwaps'
 import { matchups } from '../../core/analysis/matchups'
 import { sideboardPlans } from '../../core/analysis/sideboard'
@@ -125,13 +125,15 @@ const MIN_MATCHUP_GAMES = 5
 export function DeckMatchups({ games }: { games: MatchResult[] }) {
   const rows = matchups(games)
   const enough = rows.filter((m) => m.games >= MIN_MATCHUP_GAMES)
-  const best = [...enough].sort((a, b) => (b.winRate ?? 0) - (a.winRate ?? 0))[0]
-  const worst = [...enough].sort((a, b) => (a.winRate ?? 1) - (b.winRate ?? 1))[0]
+  // Best and worst are named decks only: "Unknown deck" is whatever the log couldn't tell apart.
+  const named = enough.filter((m) => m.archetype !== 'Unknown deck')
+  const best = [...named].sort((a, b) => (b.winRate ?? 0) - (a.winRate ?? 0))[0]
+  const worst = [...named].sort((a, b) => (a.winRate ?? 1) - (b.winRate ?? 1))[0]
   return (
     <div className="panel-card">
       <h2 className="panel-card__h">Matchups</h2>
       <p className="muted deck-note">
-        {enough.length > 1 && best !== worst
+        {best && worst && (best.winRate ?? 0) > (worst.winRate ?? 0)
           ? <>Best against {best.archetype} ({formatPercent(best.winRate)} of {best.games} games), worst against {worst.archetype} ({formatPercent(worst.winRate)} of {worst.games}).</>
           : <>This deck’s games against each kind of deck, most faced first.</>}
       </p>
@@ -160,8 +162,8 @@ export function DeckMatchups({ games }: { games: MatchResult[] }) {
 }
 
 /** The cards cast most, and how those games went (the live app's "Most played"). */
-export function MostPlayed({ games }: { games: MatchResult[] }) {
-  const rows = mostPlayed(games)
+export function MostPlayed({ stats }: { stats: DeckStats }) {
+  const rows = mostPlayed(stats)
   return (
     <div className="panel-card">
       <h2 className="panel-card__h">Most played</h2>
@@ -177,7 +179,7 @@ export function MostPlayed({ games }: { games: MatchResult[] }) {
               </li>
             ))}
           </ul>
-          <p className="muted deck-foot">A win rate shows from {MIN_DRAWN_SHOWN} games the card was cast in.</p>
+          <p className="muted deck-foot">From the {plural(stats.castKnown, 'game')} with casts recorded{stats.castKnown < stats.games ? ` (of ${stats.games}; games synced before casts were kept have none)` : ''}. A win rate shows from {MIN_DRAWN_SHOWN} games the card was cast in.</p>
         </>
       )}
     </div>
@@ -205,9 +207,7 @@ function SwapCard({ deck, games, swap, advice }: { deck: Deck; games: MatchResul
         <h4>Against other decks</h4>
         {insight.matchups.length === 0 ? <p className="muted">Not enough games against any one deck type yet (2 or more with it drawn).</p> : (
           <ul>
-            {insight.matchups.map((m) => (
-              <li key={m.label}>vs {m.label}: {formatPercent(m.drawnRate)} with it drawn ({plural(m.games, 'game')}), {formatPercent(m.deckRate)} for the deck</li>
-            ))}
+            {insight.matchups.map((m) => <li key={m.label}>{m.text}</li>)}
           </ul>
         )}
         {insight.notes.length > 0 && (<><h4>Other things that went into it</h4><ul>{insight.notes.map((n) => <li key={n}>{n}</li>)}</ul></>)}
@@ -320,7 +320,7 @@ export function FullList({ deck, games, advice }: { deck: Deck; games: MatchResu
         <p className="muted deck-foot">
           {advice.stats.games === 0
             ? 'Card win rates appear once this deck has games with card detail.'
-            : `Your game win rate when the card is drawn (shown from ${MIN_DRAWN_SHOWN} games) or in your opening hand (from ${MIN_OPENED_SHOWN}), over ${plural(advice.stats.games, 'game')}.`}
+            : `Your game win rate when the card is drawn (shown from ${MIN_DRAWN_SHOWN} games) or in your opening hand (from ${MIN_OPENED_SHOWN}), over ${plural(advice.stats.games, 'game')}${advice.stats.openingKnown < advice.stats.games ? `; opening hands are known for ${advice.stats.openingKnown} of them` : ''}. Games that ended in a draw are left out.`}
         </p>
       )}
     </div>

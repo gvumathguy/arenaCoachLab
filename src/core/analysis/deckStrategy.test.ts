@@ -6,7 +6,7 @@ import { colorName, deckStrategy } from './deckStrategy'
 const card = (name: string, count: number, type: CardEntry['type'], manaValue = 2, x: Partial<CardEntry> = {}): CardEntry => ({ name, count, colors: ['G'], type, manaValue, ...x })
 const TYPES: Record<string, string> = { 'Wood Elf': 'Creature - Elf Druid', 'Glade Elf': 'Creature - Elf Druid', 'Elf Lord': 'Creature - Elf Druid', 'Big Wurm': 'Creature - Wurm' }
 const typeLine = (c: CardEntry) => TYPES[c.name]
-const stat = (card: string, x: Partial<DeckCardStat>): DeckCardStat => ({ card, drawn: 0, winRateDrawn: null, notDrawn: 0, winRateNotDrawn: null, impact: null, opened: 0, winRateOpened: null, castGames: 0, winRateCast: null, casts: 0, stuck: 0, ...x })
+const stat = (card: string, x: Partial<DeckCardStat>): DeckCardStat => ({ card, available: 0, drawn: 0, winRateDrawn: null, notDrawn: 0, winRateNotDrawn: null, impact: null, opened: 0, winRateOpened: null, castGames: 0, winRateCast: null, casts: 0, stuck: 0, ...x })
 
 const elves: Pick<Deck, 'cards' | 'colors'> = {
   colors: ['G'],

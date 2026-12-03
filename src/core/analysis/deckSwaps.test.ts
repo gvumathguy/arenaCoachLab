@@ -22,7 +22,7 @@ const plan = () => deckStrategy(deck, { stats: deckCardStats(games).cards, games
 
 describe('cardTips', () => {
   it('names the card to keep and the one to consider cutting, in the player’s numbers', () => {
-    const tips = cardTips(deck, games, plan())
+    const tips = cardTips(deck, deckCardStats(games), plan())
     expect(tips.map((t) => t.title)).toEqual(['Keep Goblin', 'Consider cutting Ogre'])
     expect(tips[1]).toMatchObject({ tone: 'fix', card: 'Ogre' })
     expect(tips[1].body).toContain("You win 17% of the 6 games you draw it and 100% of the 4 you don't.")
@@ -31,31 +31,31 @@ describe('cardTips', () => {
 
   it('a card marked Keep is backed up, never cut', () => {
     const kept = deckStrategy(deck, { stats: deckCardStats(games).cards, games: games.length, keep: ['Ogre'] })
-    const tips = cardTips(deck, games, kept)
+    const tips = cardTips(deck, deckCardStats(games), kept)
     expect(tips.map((t) => t.title)).toEqual(['Keep Goblin', 'Back up Ogre'])
     expect(tips[1].card).toBeUndefined()
     expect(tips[1].body).toContain('You marked it Keep, so it stays')
   })
 
   it('says nothing from fewer than 5 games with card detail', () => {
-    expect(cardTips(deck, games.slice(0, 4), plan())).toEqual([])
-    expect(deckSwaps(deck, games.slice(0, 4), plan())).toEqual([])
+    expect(cardTips(deck, deckCardStats(games.slice(0, 4)), plan())).toEqual([])
+    expect(deckSwaps(deck, deckCardStats(games.slice(0, 4)), plan())).toEqual([])
   })
 
   it('a card drawn and never cast in 3+ games and a fifth of them gets stuck', () => {
     const stuck = [g(true, ['Dragon'], []), g(false, ['Dragon'], []), g(false, ['Dragon'], []), g(true, []), g(true, [])]
     const p = deckStrategy({ ...deck, cards: deck.cards.map((c) => (c.name === 'Dragon' ? { ...c, count: 1 } : c)) })
     expect(p.isKey('Dragon')).toBe(false)
-    const tip = cardTips(deck, stuck, p).find((t) => t.title === 'Dragon gets stuck in hand')!
-    expect(tip.body).toContain('Never cast in 3 of 5 games. Trim it or lower the curve.')
+    const tip = cardTips(deck, deckCardStats(stuck), p).find((t) => t.title === 'Dragon gets stuck in hand')!
+    expect(tip.body).toContain('Never cast in 3 of the 5 games with casts recorded. Trim it or lower the curve.')
     expect(tip.card).toBe('Dragon')
   })
 })
 
 describe('deckSwaps', () => {
   it('cuts the card the deck does worse with, and offers same-type cards near its cost from the sideboard', () => {
-    const [swap] = deckSwaps(deck, games, plan())
-    expect(swap).toMatchObject({ cut: 'Ogre', slot: '3-drop creature', reason: 'weak', why: '17% win rate when drawn over 6 games, against 50% for the deck.' })
+    const [swap] = deckSwaps(deck, deckCardStats(games), plan())
+    expect(swap).toMatchObject({ cut: 'Ogre', slot: '3-drop creature', reason: 'weak', why: '17% win rate when drawn over 6 games, against 50% for the deck. Only 6 games so far.' })
     // Raider (3) fits; Giant (5) is two away; Smelt is an instant.
     expect(swap.ideas.map((i) => i.name)).toEqual(['Raider'])
     expect(swap.ideas[0]).toMatchObject({ source: 'sideboard', why: 'Fills the same 3-drop creature slot, in your colors. Already in your sideboard.' })
@@ -65,7 +65,7 @@ describe('deckSwaps', () => {
     const other: Deck = { id: 'o', name: 'Goblins', format: 'Standard', colors: ['R'], cards: [card('Chieftain', 4, 'creature', 3), card('Piker', 4, 'creature', 2), card('Sea Drake', 2, 'creature', 3, { colors: ['U'] }), card('Goblin', 4, 'creature', 2)] }
     const pioneer: Deck = { ...other, id: 'p', name: 'Old Goblins', format: 'Pioneer', cards: [card('Banned Guy', 4, 'creature', 3)] }
     const og = [g(true, ['Chieftain'], [], 'o'), g(true, ['Chieftain'], [], 'o'), g(true, ['Chieftain'], [], 'o'), g(false, ['Chieftain', 'Piker'], [], 'o')]
-    const [swap] = deckSwaps(deck, games, plan(), [{ deck: other, games: og }, { deck: pioneer, games: [] }])
+    const [swap] = deckSwaps(deck, deckCardStats(games), plan(), [{ deck: other, stats: deckCardStats(og) }, { deck: pioneer, stats: deckCardStats([]) }])
     // Not Sea Drake (off color), Goblin (already in the deck) or a Pioneer deck's card.
     expect(swap.ideas.map((i) => i.name)).toEqual(['Chieftain', 'Raider', 'Piker'])
     expect(swap.ideas[0]).toMatchObject({ source: 'deck', from: 'Goblins', drawn: 4, winRateDrawn: 0.75 })
@@ -76,12 +76,12 @@ describe('deckSwaps', () => {
   it('Limited: only the deck’s own sideboard (the rest of the pool)', () => {
     const limited: Deck = { ...deck, format: 'Limited' }
     const other: Deck = { id: 'o', name: 'Other draft', format: 'Limited', colors: ['R'], cards: [card('Chieftain', 1, 'creature', 3)] }
-    expect(deckSwaps(limited, games, plan(), [{ deck: other, games: [] }])[0].ideas.map((i) => i.name)).toEqual(['Raider'])
+    expect(deckSwaps(limited, deckCardStats(games), plan(), [{ deck: other, stats: deckCardStats([]) }])[0].ideas.map((i) => i.name)).toEqual(['Raider'])
   })
 
   it('never cuts a land or a key card', () => {
     const kept = deckStrategy(deck, { keep: ['Ogre'] })
-    expect(deckSwaps(deck, games, kept)).toEqual([])
+    expect(deckSwaps(deck, deckCardStats(games), kept)).toEqual([])
   })
 })
 
@@ -110,17 +110,20 @@ describe('swap choices', () => {
 
 describe('swapInsight', () => {
   const vs = (won: boolean, colors: MatchResult['opponentColors'], x: Partial<MatchResult> = {}): MatchResult => ({ ...g(won, ['Ogre']), opponentColors: colors, ...x })
-  it('the card against each deck type it met twice or more, beside the deck’s own rate there', () => {
+  it('the card against each deck type it met twice or more, beside the deck’s own results there', () => {
     const gs = [vs(true, ['U']), vs(false, ['U']), { ...vs(true, ['U']), drawn: [] }, vs(false, ['G']), { ...vs(true, []), drawn: ['Ogre'] }]
-    expect(swapInsight(deck, gs, 'Ogre').matchups).toEqual([{ label: 'Mono-Blue', games: 2, drawnRate: 0.5, deckRate: 2 / 3 }])
+    expect(swapInsight(deck, gs, 'Ogre').matchups).toMatchObject([{ label: 'Mono-Blue', games: 2, wins: 1, deckGames: 3, deckWins: 2 }])
   })
-  it('notes the curve spot, play or draw and openers only with 3+ games each', () => {
-    const gs = [...[true, true, false].map((w) => vs(w, ['U'], { onPlay: true, opening: ['Ogre'] })), ...[false, false, false].map((w) => vs(w, ['U'], { onPlay: false }))]
-    expect(swapInsight(deck, gs, 'Ogre').notes).toEqual([
+  it('notes the curve spot, play or draw (4+ games each side) and openers (3+)', () => {
+    const play = [true, true, true, false].map((w, i) => vs(w, ['U'], { onPlay: true, ...(i < 3 ? { opening: ['Ogre'] } : {}) }))
+    const draw = [false, false, false, false].map((w) => vs(w, ['U'], { onPlay: false }))
+    expect(swapInsight(deck, [...play, ...draw], 'Ogre').notes).toEqual([
       'Curve: no other 3-mana spell in the list.',
-      'Play or draw: 67% on the play (3 games), 0% on the draw (3).',
-      "Openers: 67% when it's in the opening hand (3 games).",
+      'Play or draw: 75% on the play (4 games), 0% on the draw (4).',
+      "Openers: 100% when it's in the opening hand (3 games).",
     ])
-    expect(swapInsight(deck, gs.slice(0, 5), 'Ogre').notes).toHaveLength(2)
+    // One fewer on the draw, or in the opening hand: that line goes.
+    expect(swapInsight(deck, [...play, ...draw.slice(1)], 'Ogre').notes).toHaveLength(2)
+    expect(swapInsight(deck, [...play.slice(1), ...draw], 'Ogre').notes).toEqual(['Curve: no other 3-mana spell in the list.'])
   })
 })

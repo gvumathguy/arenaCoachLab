@@ -52,4 +52,20 @@ describe('deck prefs', () => {
     s.setKeep('a', 'Ogre', true)
     expect(player.get('a').keep).toEqual(['Ogre'])
   })
+
+  it('forgets the choices of decks that no longer exist, and tells listeners only when something went', () => {
+    const st = storage()
+    const s = new LocalDeckPrefsStore(st)
+    s.setKeep('here', 'Ogre', true)
+    s.setKeep('gone', 'Bolt', true)
+    let calls = 0
+    s.subscribe(() => calls++)
+    s.prune(['here', 'other'])
+    expect(s.get('gone').keep).toEqual([])
+    expect(s.get('here').keep).toEqual(['Ogre'])
+    expect(Object.keys(JSON.parse(st.getItem(DECK_PREFS_KEY)!))).toEqual(['here'])
+    expect(calls).toBe(1)
+    s.prune(['here'])
+    expect(calls).toBe(1)
+  })
 })

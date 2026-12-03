@@ -10,14 +10,14 @@ describe('deckCardStats', () => {
   it('win rate when drawn, when not drawn and the gap, over the games that have card detail', () => {
     const games = [
       g(true, { drawn: ['Bolt'] }), g(true, { drawn: ['Bolt'] }), g(false, { drawn: ['Bolt'] }),
-      g(false, { drawn: [] }), g(false, { drawn: [] }),
+      g(false, { drawn: [] }), g(false, { drawn: [] }), g(false, { drawn: [] }),
       // No card detail (a match the log gave only a result for): counts for nothing here.
       { ...g(true), drawn: undefined, opening: undefined, cast: undefined },
     ]
     const s = deckCardStats(games)
-    expect(s.games).toBe(5)
+    expect(s.games).toBe(6)
     const bolt = s.cards.find((c) => c.card === 'Bolt')!
-    expect(bolt).toMatchObject({ drawn: 3, notDrawn: 2, winRateNotDrawn: 0 })
+    expect(bolt).toMatchObject({ drawn: 3, notDrawn: 3, winRateNotDrawn: 0 })
     expect(bolt.winRateDrawn).toBeCloseTo(2 / 3)
     expect(bolt.impact).toBeCloseTo(2 / 3)
   })
@@ -46,7 +46,7 @@ describe('deckCardStats', () => {
 describe('mostPlayed', () => {
   it('lists cast cards by times cast, then games drawn, then name; never a card that was not cast', () => {
     const games = [g(true, { drawn: ['A', 'B', 'C'], cast: ['B', 'B', 'A'] }), g(false, { drawn: ['A', 'C'], cast: ['A'] })]
-    expect(mostPlayed(games).map((c) => [c.card, c.casts])).toEqual([['A', 2], ['B', 2]])
+    expect(mostPlayed(deckCardStats(games)).map((c) => [c.card, c.casts])).toEqual([['A', 2], ['B', 2]])
   })
 })
 
