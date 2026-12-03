@@ -134,10 +134,13 @@ describe('BackendAuthService', () => {
     it('signs the player in when the page returns from a Google sign-in, before it says it is ready', async () => {
       const gateway = new FakeAuthGateway()
       gateway.pendingRedirect = 'google'
-      const auth = new BackendAuthService(Promise.resolve(gateway))
+      let touched = 0
+      const auth = new BackendAuthService(Promise.resolve(gateway), { onRedirectSignIn: () => touched++ })
       expect(auth.isReady()).toBe(false)
       await auth.ready()
       expect(auth.isReady()).toBe(true)
+      // A sign-in counts as activity for the day-idle check.
+      expect(touched).toBe(1)
       expect(auth.user()).toMatchObject({ email: 'player@gmail.example' })
       expect(auth.takeRedirectError()).toBeNull()
     })
@@ -148,7 +151,7 @@ describe('BackendAuthService', () => {
       const auth = new BackendAuthService(Promise.resolve(gateway))
       await auth.ready()
       expect(auth.user()).toBeNull()
-      expect(auth.takeRedirectError()).toBe('That email already uses another sign-in method. Sign in with that one.')
+      expect(auth.takeRedirectError()).toMatchObject({ code: 'account-exists-with-different-credential', message: 'That email already uses another sign-in method. Sign in with that one.' })
       expect(auth.takeRedirectError()).toBeNull()
     })
 

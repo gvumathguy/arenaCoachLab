@@ -63,6 +63,7 @@ const toAppUser = (u: RemoteUser): AppUser => ({
   // Admins come from the server's allowlist (the admin step); never a client-set flag.
   admin: false,
   createdAt: u.createdAt ?? new Date(0).toISOString(),
+  ...(u.signedInAt ? { signedInAt: u.signedInAt } : {}),
 })
 
 /**
@@ -81,7 +82,7 @@ export class BackendAuthService implements AuthService {
   private readonly gateway: Promise<AuthGateway>
   private readonly onDelete: (uid: string) => void
 
-  constructor(gateway: Promise<AuthGateway>, opts: { onDelete?: (uid: string) => void } = {}) {
+  constructor(gateway: Promise<AuthGateway>, opts: { onDelete?: (uid: string) => void; onRedirectSignIn?: () => void } = {}) {
     this.onDelete = opts.onDelete ?? (() => {})
     this.gateway = gateway.then(async (g) => {
       g.onChange((u) => this.set(u))
@@ -90,9 +91,13 @@ export class BackendAuthService implements AuthService {
       // Back from Google's page (the sign-in window was blocked): that sign-in finishes here.
       try {
         const u = await g.redirectResult()
-        if (u) this.set(u)
+        if (u) {
+          // A sign-in is activity (the session guard's day-idle check).
+          opts.onRedirectSignIn?.()
+          this.set(u)
+        }
       } catch (e) {
-        if (e instanceof GatewayError) this.redirectError = authErrorMessage(e.code)
+        if (e instanceof GatewayError) this.redirectError = new AuthError(authErrorMessage(e.code), e.code)
       }
       return g
     })
@@ -105,7 +110,7 @@ export class BackendAuthService implements AuthService {
   }
 
   private started = false
-  private redirectError: string | null = null
+  private redirectError: AuthError | null = null
 
   user = () => this.current
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)

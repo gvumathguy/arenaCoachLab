@@ -433,15 +433,56 @@ describe('CloudDeckRepository: what else a Sync writes (live sync_service.dart)'
     expect(cloud.doc(UID, 'arenaGames/m-9_1')).toBeDefined()
   })
 
-  it('writes logFingerprints with the sync profile, keeping the old app’s own entries', async () => {
+  it('keeps the old app’s archetype and matchup boards in the summary (Coach, Admin and draft ratings read them)', async () => {
     const cloud = new MemoryPlayerCloud()
-    cloud.seed(UID, { user: { logFingerprints: { 'Player.log_old': 'p7:10:abc', tabs: 'x' } } })
+    cloud.seedSummary(UID, { v: 1, asOf: '2026-11-30', d: {}, mo: {}, t: { all: { 'Standard|Bo1': { a: { Burn: [3, 2] }, x: { 'Burn vs Control': [2, 1] } } }, '30d': { 'Standard|Bo1': { a: { Burn: [1, 1] } } } } })
+    const { repo } = setup({ cloud })
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: [game()], sync: SYNC })
+    await repo.whenIdle()
+    const t = cloud.doc(UID, 'stats/summary')!.t as Record<string, Record<string, Doc>>
+    expect(t.all['Standard|Bo1']).toMatchObject({ a: { Burn: [3, 2] }, x: { 'Burn vs Control': [2, 1] }, k: { 'Mono Red': [1, 1] } })
+    expect(t['30d']['Standard|Bo1']).toMatchObject({ a: { Burn: [1, 1] } })
+  })
+
+  it('writes no summary when the existing one can’t be read (it would lose the old app’s boards)', async () => {
+    const { repo, cloud } = setup()
+    await repo.whenIdle()
+    cloud.failNextSummaryRead = true
+    repo.importData({ decks: [deck], matches: [game()], sync: SYNC })
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    expect(cloud.doc(UID, 'stats/summary')).toBeUndefined()
+  })
+
+  it('writes logFingerprints whole: the old app’s entries as they are, this Sync’s stamped with its time', async () => {
+    const cloud = new MemoryPlayerCloud()
+    cloud.seed(UID, { user: { logFingerprints: { 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_both': 'p7:1:live' } } })
+    const { repo } = setup({ cloud })
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: [game()], sync: { ...SYNC, fingerprints: { 'Player.log_new': 'lab1:5:def', 'Player.log_both': 'lab1:1:lab' } } })
+    await repo.whenIdle()
+    // A log the old app parsed itself keeps its entry (its parse is fuller; it should not read it again).
+    expect(cloud.userDoc(UID)?.logFingerprints).toEqual({ 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_both': 'p7:1:live', 'Player.log_new': `lab1:5:def@${SYNC.at}` })
+    expect(cloud.userDoc(UID)?.arenaAccounts).toEqual(['WIZ123'])
+  })
+
+  it('keeps only the newest 50 of the Lab’s own fingerprints (the map never grows forever)', async () => {
+    const cloud = new MemoryPlayerCloud()
+    const old = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`Player.log_${i}`, `lab1:1:h${i}@2026-11-${String(1 + (i % 28)).padStart(2, '0')}T00:00:${String(i).padStart(2, '0')}.000Z`]))
+    cloud.seed(UID, { user: { logFingerprints: { ...old, 'Player.log_live': 'p7:10:abc' } } })
     const { repo } = setup({ cloud })
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: [game()], sync: { ...SYNC, fingerprints: { 'Player.log_new': 'lab1:5:def' } } })
     await repo.whenIdle()
-    expect(cloud.userDoc(UID)?.logFingerprints).toEqual({ 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_new': 'lab1:5:def' })
-    expect(cloud.userDoc(UID)?.arenaAccounts).toEqual(['WIZ123'])
+    const prints = cloud.userDoc(UID)?.logFingerprints as Record<string, string>
+    const lab = Object.keys(prints).filter((k) => prints[k].startsWith('lab1:'))
+    expect(lab).toHaveLength(50)
+    expect(prints['Player.log_new']).toBe(`lab1:5:def@${SYNC.at}`)
+    expect(prints['Player.log_live']).toBe('p7:10:abc')
+    // The oldest go: day 1 (i = 0, 28, 56) is among the first dropped.
+    expect(prints).not.toHaveProperty('Player.log_0')
+    expect(prints).toHaveProperty('Player.log_27')
   })
 })
 

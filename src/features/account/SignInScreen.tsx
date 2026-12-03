@@ -36,8 +36,10 @@ export function SignInScreen() {
   // Why this browser was signed out (a day idle, an admin), or a failed return from Google: said once.
   useEffect(() => {
     const redirect = auth.takeRedirectError?.() ?? null
+    // Disabled by an admin's block: the blocked page, as after a window sign-in.
+    if (redirect?.code === 'user-disabled' && session) session.suspendDisabled()
     // oxlint-disable-next-line react/set-state-in-effect -- a one-time message taken from the services (taken in render it would be lost to StrictMode's second render)
-    if (redirect) setError(redirect)
+    else if (redirect) setError(redirect.message)
     const why = session?.takeMessage() ?? null
     if (why) setInfo(why)
   }, [auth, session])
@@ -50,6 +52,8 @@ export function SignInScreen() {
   }
 
   async function run(work: () => Promise<unknown>) {
+    // Signing in is activity: a player back after days is not signed straight out again.
+    session?.touched()
     setBusy(true)
     setError(null)
     setInfo(null)

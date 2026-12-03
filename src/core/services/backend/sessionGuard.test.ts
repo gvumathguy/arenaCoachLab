@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackendAuthService } from './backendAuthService'
 import { FakeAuthGateway, FakeSessionGateway } from './fakes'
-import { ADMIN_SIGN_OUT_MESSAGE, BLOCK_CHECK_MS, IDLE_LIMIT_MS, IDLE_MESSAGE, LAST_INTERACTION_KEY, SessionGuard } from './sessionGuard'
+import { ADMIN_SIGN_OUT_MESSAGE, BLOCK_CHECK_MS, IDLE_LIMIT_MS, IDLE_MESSAGE, LAST_INTERACTION_KEY, RETRY_FIRST_MS, SessionGuard } from './sessionGuard'
 
 const HOUR = 3_600_000
 
@@ -10,10 +10,11 @@ function memoryStore() {
   return { m, get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => void m.set(k, v), remove: (k: string) => void m.delete(k) }
 }
 
-async function setup(opts: { signedIn?: boolean; silent?: boolean; failing?: boolean; lastSeen?: number } = {}) {
+async function setup(opts: { signedIn?: boolean; silent?: boolean; failing?: boolean; lastSeen?: number; signedInAt?: number } = {}) {
   let now = Date.parse('2026-12-03T12:00:00.000Z')
   const gateway = new FakeAuthGateway()
-  if (opts.signedIn !== false) gateway.restore({ uid: 'u1', email: 'p@example.com', anonymous: false, emailVerified: true, providers: ['password'] })
+  gateway.clock = () => now
+  if (opts.signedIn !== false) gateway.restore({ uid: 'u1', email: 'p@example.com', anonymous: false, emailVerified: true, providers: ['password'], ...(opts.signedInAt !== undefined ? { signedInAt: new Date(opts.signedInAt).toISOString() } : {}) })
   const session = new FakeSessionGateway()
   session.silent = opts.silent ?? false
   session.failing = opts.failing ?? false
@@ -44,9 +45,58 @@ describe('SessionGuard: blocked accounts (live blocked_users.dart)', () => {
     expect(guard.view().checked).toBe(true)
   })
 
+  it('holds writes back while the sign-in’s block check is pending, and while blocked', async () => {
+    const { guard, session, flush } = await setup({ silent: true })
+    expect(guard.isBlocked()).toBe(false)
+    expect(guard.holdsWrites()).toBe(true)
+    session.setBlocked('u1', null)
+    await flush()
+    expect(guard.holdsWrites()).toBe(false)
+    session.setBlocked('u1', { reason: '' })
+    await flush()
+    expect(guard.holdsWrites()).toBe(true)
+  })
+
   it('a failed check lets the app in', async () => {
     const { guard } = await setup({ failing: true })
     expect(guard.view()).toMatchObject({ checked: true, blocked: null })
+  })
+
+  it('a failed listener is attached again with backoff, and a block seen then still signs out', async () => {
+    const { guard, session, auth, flush } = await setup({ failing: true })
+    expect(session.attached).toBe(1)
+    expect(session.watching).toBe(0)
+    vi.advanceTimersByTime(RETRY_FIRST_MS)
+    await flush()
+    // Still failing: the next wait is twice as long.
+    expect(session.attached).toBe(2)
+    vi.advanceTimersByTime(RETRY_FIRST_MS)
+    await flush()
+    expect(session.attached).toBe(2)
+    session.failing = false
+    vi.advanceTimersByTime(RETRY_FIRST_MS)
+    await flush()
+    expect(session.attached).toBe(3)
+    expect(session.watching).toBe(1)
+    session.setBlocked('u1', { reason: 'Spam' })
+    await flush()
+    expect(auth.user()).toBeNull()
+    expect(guard.view().suspended).toEqual({ reason: 'Spam' })
+  })
+
+  it('a listener that drops later is attached again; none after signing out', async () => {
+    const { session, auth, flush } = await setup()
+    expect(session.watching).toBe(1)
+    session.breakBlocked('u1')
+    expect(session.watching).toBe(0)
+    vi.advanceTimersByTime(RETRY_FIRST_MS)
+    await flush()
+    expect(session.watching).toBe(1)
+    session.breakBlocked('u1')
+    auth.signOut()
+    vi.advanceTimersByTime(10 * RETRY_FIRST_MS)
+    await flush()
+    expect(session.watching).toBe(0)
   })
 
   it('nobody signed in: nothing to check, no listener', async () => {
@@ -94,6 +144,16 @@ describe('SessionGuard: an admin’s "sign out on all devices" (forceSignOutAt)'
     expect(guard.takeMessage()).toBeNull()
   })
 
+  it('compares with the account’s own sign-in time, not when the page loaded', async () => {
+    const start = Date.parse('2026-12-03T12:00:00.000Z')
+    // Signed in two hours ago; an admin signed the account out everywhere an hour ago; the page loads now.
+    const { guard, session, auth, flush } = await setup({ signedInAt: start - 2 * HOUR })
+    session.forceSignOut('u1', start - HOUR)
+    await flush()
+    expect(auth.user()).toBeNull()
+    expect(guard.takeMessage()).toBe(ADMIN_SIGN_OUT_MESSAGE)
+  })
+
   it('an older sign-out (before this device signed in) changes nothing', async () => {
     const { guard, session, auth, flush, now } = await setup()
     session.forceSignOut('u1', now() - 1000)
@@ -139,6 +199,22 @@ describe('SessionGuard: a day without activity (live inactivity.dart)', () => {
     advance(31_000)
     guard.touched()
     expect(store.get(LAST_INTERACTION_KEY)).toBe(new Date(now()).toISOString())
+  })
+
+  it('signing in counts as activity: back after two days, a sign-in stays signed in', async () => {
+    const start = Date.parse('2026-12-03T12:00:00.000Z')
+    const { guard, auth, flush } = await setup({ signedIn: false, lastSeen: start - 2 * IDLE_LIMIT_MS })
+    await auth.signInWithGoogle()
+    await flush()
+    expect(auth.user()).not.toBeNull()
+    expect(guard.takeMessage()).toBeNull()
+  })
+
+  it('a session restored from two days ago (signed in then) still signs out', async () => {
+    const start = Date.parse('2026-12-03T12:00:00.000Z')
+    const { auth, guard } = await setup({ signedInAt: start - 2 * IDLE_LIMIT_MS, lastSeen: start - 2 * IDLE_LIMIT_MS })
+    expect(auth.user()).toBeNull()
+    expect(guard.takeMessage()).toBe(IDLE_MESSAGE)
   })
 
   it('signed out: never signs anyone out', async () => {

@@ -90,8 +90,8 @@ export class AccountSettings {
       this.sawTutorial = accountSawTutorial(user)
       settings.set({ discordName: this.discord, showTutorial: !this.sawTutorial })
     } else {
-      // Unreadable (offline): no tutorial, as live; only changes made from now on are written.
-      this.discord = settings.get().discordName
+      // Unreadable (offline): no tutorial, as live. The Discord name the account holds is unknown, so this
+      // browser's is not taken for it and none is written (it would overwrite the account's) until a read works.
       this.sawTutorial = true
       settings.set({ showTutorial: false })
     }
@@ -100,11 +100,13 @@ export class AccountSettings {
 
   private changed() {
     const uid = this.uid
-    if (!uid || !this.loaded || this.discord === null || this.opts.blocked?.()) return
+    if (!uid || !this.loaded || this.opts.blocked?.()) return
     const s = this.opts.settings.get()
-    if (s.discordName !== this.discord) {
-      this.discord = s.discordName
-      void this.opts.cloud.then((c) => c.setDiscord(uid, s.discordName || null)).catch(() => {})
+    // Only a username is saved (live cleanDiscordName); anything else leaves the account's as it is.
+    const name = s.discordName ? cleanDiscordName(s.discordName) : ''
+    if (this.discord !== null && name !== null && name !== this.discord) {
+      this.discord = name
+      void this.opts.cloud.then((c) => c.setDiscord(uid, name || null)).catch(() => {})
     }
     if (!s.showTutorial && !this.sawTutorial) {
       this.sawTutorial = true

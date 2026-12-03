@@ -2,6 +2,9 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LocalSettingsStore } from '../../core/services/settingsStore'
+import { createFakeServices } from '../../core/services/appServices'
+import { AccountSettings } from '../../core/services/backend/accountSettings'
+import { MemoryPlayerCloud } from '../../core/services/backend/fakes'
 import { resetThemeCache } from '../../hooks/useTheme'
 import { renderApp } from '../../test/renderApp'
 
@@ -140,6 +143,18 @@ describe('Settings › Discord', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Update' }))
     expect(screen.getByRole('status', { name: 'Discord' })).toHaveTextContent('Discord name removed.')
     expect(new LocalSettingsStore().get().discordName).toBe('')
+  })
+
+  it('with the backend on, says the name is saved to the account', async () => {
+    const base = createFakeServices()
+    const accountSettings = new AccountSettings({ cloud: Promise.resolve(new MemoryPlayerCloud()), auth: base.auth, settings: base.settings })
+    renderApp('/app/settings', { ...base, accountSettings })
+    const field = await screen.findByRole('textbox', { name: 'Discord username' })
+    expect(screen.getByTestId('discord-status')).toHaveTextContent('Saved to your account.')
+    expect(screen.getByTestId('discord-status')).not.toHaveTextContent('on this device')
+    await userEvent.type(field, 'arena.player{Enter}')
+    expect(screen.getByTestId('discord-status')).toHaveTextContent('Connected as arena.player. Saved to your account.')
+    expect(screen.getByRole('status', { name: 'Discord' })).toHaveTextContent('Discord name saved to your account.')
   })
 
   it('never shows a saved value that is not a Discord name', async () => {

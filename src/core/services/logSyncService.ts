@@ -109,10 +109,12 @@ export class LogSyncService implements SyncService {
   private readonly fingerprints?: (files: LogText[]) => Promise<Record<string, string>>
   private readonly replays?: ReplayStore
   private readonly canSync: () => boolean
+  private readonly onNewLog?: () => void
 
-  /** `canSync`: false when there is nowhere to save (the backend is on and nobody is signed in); the log is then not read. */
-  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore; canSync?: () => boolean; fingerprints?: (files: LogText[]) => Promise<Record<string, string>> } = {}) {
+  /** `onNewLog`: called when a read found log text to parse (the player is playing: activity). `canSync`: false when there is nowhere to save (the backend is on and nobody is signed in); the log is then not read. */
+  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore; canSync?: () => boolean; fingerprints?: (files: LogText[]) => Promise<Record<string, string>>; onNewLog?: () => void } = {}) {
     this.replays = opts.replays
+    this.onNewLog = opts.onNewLog
     this.fingerprints = opts.fingerprints
     this.canSync = opts.canSync ?? (() => true)
     this.source = source
@@ -265,6 +267,7 @@ export class LogSyncService implements SyncService {
     if (read.kind === 'failed') return this.fail('failed', read.message, quiet)
 
     if (read.asked) this.allowTip = this.tipDue()
+    this.onNewLog?.()
 
     const parsed = await this.step('parsing', quiet, async () => {
       const logs: ParsedLog[] = []

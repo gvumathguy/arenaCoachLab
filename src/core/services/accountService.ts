@@ -10,6 +10,8 @@ export interface AppUser {
   /** On the admin allowlist (never a client-set flag in the live app). */
   admin: boolean
   createdAt: string
+  /** When this account last signed in (ISO 8601, the backend's own time); the real backend only. */
+  signedInAt?: string
 }
 
 export class AuthError extends Error {
@@ -33,7 +35,7 @@ export interface AuthService {
   /** False until `ready` has resolved; unset: known at once. */
   isReady?(): boolean
   /** A sign-in that failed on the way back from Google's page, said once on the sign-in screen (then null). */
-  takeRedirectError?(): string | null
+  takeRedirectError?(): AuthError | null
   continueAsGuest(): AppUser
   createAccount(email: string, password: string): Promise<AppUser>
   signIn(email: string, password: string): Promise<AppUser>

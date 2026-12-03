@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { AppRoutes } from '../../../routes'
 import { ServicesProvider, type AppServices } from '../../../core/services/appServices'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SessionGuard } from '../../../core/services/backend/sessionGuard'
 import { renderApp } from '../../../test/renderApp'
 import { DraftWatch } from '../../../core/services/draftWatch'
 import { doneLine, gameStart, gameState, packLine, popServices, sceneLine } from './popTestKit'
@@ -95,6 +96,27 @@ describe('pop-out window', () => {
     expect(JSON.parse(localStorage.getItem(POPOUT_SIZE_KEY)!)).toEqual({ w: 999, h: 300 })
     // Closed mid-draft: the event is still on, so the button offers to pick it up again (live: "Reopen overlay").
     expect(await screen.findByRole('button', { name: 'Reopen pop-up' })).toBeInTheDocument()
+  })
+
+  it('counts clicks and key presses in the pop-up, and new draft lines, as activity (the day-idle sign-out)', async () => {
+    const user = userEvent.setup()
+    const { win } = stubPip()
+    const services = popServices([packLine([2, 3, 5, 6], 1, 2, [1])])
+    const touched = vi.fn()
+    services.session = { touched } as unknown as SessionGuard
+    renderApp('/app/overlay', services)
+    await user.click(await screen.findByRole('button', { name: 'Pop out' }))
+    await waitFor(() => expect(win.document.querySelector('main[aria-label="Draft pop-up"]')?.textContent).toContain('Best overall'))
+    // The draft's lines were read: activity.
+    expect(touched).toHaveBeenCalled()
+    touched.mockClear()
+    win.dispatchEvent(new Event('pointerdown'))
+    win.dispatchEvent(new Event('keydown'))
+    expect(touched).toHaveBeenCalledTimes(2)
+    await act(async () => win.close())
+    touched.mockClear()
+    win.dispatchEvent(new Event('pointerdown'))
+    expect(touched).not.toHaveBeenCalled()
   })
 
   it('reuses the saved size, clamped to 300–480 × 420–720', async () => {

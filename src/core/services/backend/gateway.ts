@@ -17,6 +17,8 @@ export interface RemoteUser {
   providers: string[]
   /** ISO 8601. */
   createdAt?: string
+  /** The last sign-in, as Firebase Auth has it (ISO 8601): a restored session keeps its old one. */
+  signedInAt?: string
 }
 
 /** A backend failure with Firebase's error code (without its `auth/` prefix). */
@@ -74,6 +76,8 @@ export interface CloudWrite {
   arenaAccount?: string
   /** A new users/{uid}/syncs entry. */
   sync?: Doc
+  /** users/{uid}.logFingerprints, replaced whole (the Lab prunes its own old entries). */
+  fingerprints?: Doc
 }
 
 /** The player's synced documents in Firestore. */
@@ -92,6 +96,8 @@ export interface PlayerCloud {
   resetSynced(uid: string): Promise<void>
   /** users/{uid} alone, from the server (the settings kept on the account). */
   readUser(uid: string): Promise<Doc | undefined>
+  /** users/{uid}/stats/summary from the server (undefined: none yet). */
+  readStatsSummary(uid: string): Promise<Doc | undefined>
   /** users/{uid}/stats/summary, replaced whole; the store adds `updatedAt` (server time), as the live app does. */
   saveStatsSummary(uid: string, summary: Doc): Promise<void>
   /** users/{uid}.discord (the live `setDiscordName`); null removes it. */

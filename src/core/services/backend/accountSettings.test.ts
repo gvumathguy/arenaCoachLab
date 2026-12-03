@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LocalSettingsStore } from '../settingsStore'
+import { DEFAULT_SETTINGS, LocalSettingsStore, type Settings, type SettingsStore } from '../settingsStore'
 import { AccountSettings } from './accountSettings'
 import { BackendAuthService } from './backendAuthService'
 import { FakeAuthGateway, MemoryPlayerCloud } from './fakes'
@@ -85,6 +85,46 @@ describe('AccountSettings: what the live app keeps on the account (users/{uid})'
     settings.set({ seasonDay: 3 })
     await flush()
     expect(cloud.userDoc('u1')?.discord).toBe('kept_name')
+  })
+
+  it('after a failed read, adopts nothing of this browser and writes no Discord name until a read succeeds', async () => {
+    localStorage.clear()
+    localStorage.setItem('acl-settings', JSON.stringify({ discordName: 'browser_name' }))
+    const gateway = new FakeAuthGateway()
+    gateway.restore({ uid: 'u1', email: 'p@example.com', anonymous: false, emailVerified: true, providers: ['password'] })
+    const cloud = new MemoryPlayerCloud()
+    cloud.seed('u1', { user: { discord: 'kept_name' } })
+    cloud.failNextProfile = true
+    const auth = new BackendAuthService(Promise.resolve(gateway))
+    await auth.ready()
+    const settings = new LocalSettingsStore()
+    new AccountSettings({ cloud: Promise.resolve(cloud), auth, settings })
+    await flush()
+    settings.set({ discordName: 'typed_later' })
+    await flush()
+    expect(cloud.userDoc('u1')?.discord).toBe('kept_name')
+  })
+
+  it('cleans a Discord name before saving it, and never saves one that isn’t a username (whatever the settings store lets through)', async () => {
+    localStorage.clear()
+    const gateway = new FakeAuthGateway()
+    gateway.restore({ uid: 'u1', email: 'p@example.com', anonymous: false, emailVerified: true, providers: ['password'] })
+    const cloud = new MemoryPlayerCloud()
+    cloud.seed('u1', { user: { discord: 'kept_name' } })
+    const auth = new BackendAuthService(Promise.resolve(gateway))
+    await auth.ready()
+    // A store that keeps what it is given as it is (the app's own cleans too).
+    let value: Settings = { ...DEFAULT_SETTINGS }
+    const fns = new Set<() => void>()
+    const settings: SettingsStore = { get: () => value, set: (p) => { value = { ...value, ...p }; fns.forEach((f) => f()) }, reset() {}, subscribe: (f) => { fns.add(f); return () => fns.delete(f) } }
+    new AccountSettings({ cloud: Promise.resolve(cloud), auth, settings })
+    await flush()
+    settings.set({ discordName: '  @quiet.fox ' })
+    await flush()
+    expect(cloud.userDoc('u1')?.discord).toBe('quiet.fox')
+    settings.set({ discordName: 'not a name!' })
+    await flush()
+    expect(cloud.userDoc('u1')?.discord).toBe('quiet.fox')
   })
 
   it('signing out takes the account’s Discord name off this browser', async () => {

@@ -6,7 +6,7 @@
 import { FirebaseError } from 'firebase/app'
 import { GoogleAuthProvider, getAuth, signInWithCredential } from 'firebase/auth'
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Deck, MatchResult } from '../../../models'
 import { InMemoryCardService } from '../../cardService'
 import { BackendAuthService } from '../backendAuthService'
@@ -102,6 +102,20 @@ describe('safety', () => {
 })
 
 describe('accounts (Firebase Auth emulator)', () => {
+  it('a profile write that runs out of time is said in the console, not swallowed (the sign-in still works)', async () => {
+    const b = startBackend({ target: 'emulator', host: HOST, name: `device-${++n}`, profileWriteTimeoutMs: 0 })
+    started.push(b)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const auth = new BackendAuthService(Promise.resolve(b.auth))
+      await auth.createAccount('w@example.com', 'secret-one')
+      expect(auth.user()?.email).toBe('w@example.com')
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/profile/i), expect.anything())
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('signs up, writes the profile, signs out and back in to the same account', async () => {
     const b = device()
     const { auth } = player(b)
@@ -608,6 +622,34 @@ describe('what ends a session (server-written documents, seeded through the emul
     await until(() => auth.user() === null, 'the sign-out')
     expect(guard.takeMessage()).toBe(ADMIN_SIGN_OUT_MESSAGE)
   })
+
+  it('compares forceSignOutAt with the account’s sign-in time from Auth, not when the page loaded', async () => {
+    const b = device()
+    const { auth } = player(b)
+    const u = await auth.createAccount('f@example.com', 'secret-one')
+    expect(Date.parse(auth.user()!.signedInAt!)).toBeGreaterThan(Date.now() - 60_000)
+    await new Promise((r) => setTimeout(r, 1200))
+    // The admin's sign-out comes after this sign-in, before this page (the guard) started.
+    await asServerFields(`users/${u.uid}`, { forceSignOutAt: { timestampValue: new Date(Date.now() - 500).toISOString() } })
+    const guard = new SessionGuard({ auth, session: Promise.resolve(b.session), store: memoryStore() })
+    await until(() => auth.user() === null, 'the sign-out')
+    expect(guard.takeMessage()).toBe(ADMIN_SIGN_OUT_MESSAGE)
+  })
+
+  it('a player back after two days signs in and stays signed in (the sign-in counts as activity)', async () => {
+    const b = device()
+    const { auth } = player(b)
+    await auth.createAccount('i@example.com', 'secret-one')
+    auth.signOut()
+    await b.auth.signOut()
+    const store = memoryStore()
+    store.set('acl-last-interaction', new Date(Date.now() - 2 * 86_400_000).toISOString())
+    const guard = new SessionGuard({ auth, session: Promise.resolve(b.session), store })
+    await auth.signIn('i@example.com', 'secret-one')
+    await until(() => guard.view().checked, 'the block check')
+    expect(auth.user()).not.toBeNull()
+    expect(guard.takeMessage()).toBeNull()
+  })
 })
 
 describe('what a Sync writes besides the games (live rules)', () => {
@@ -622,14 +664,43 @@ describe('what a Sync writes besides the games (live rules)', () => {
     await repo.whenIdle()
     expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
     const user = (await getDoc(mine)).data()!
+    expect(user.logFingerprints).toEqual({ 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_1a2b': `lab1:120:def@${SYNC.at}` })
     expect(user).toMatchObject({
-      logFingerprints: { 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_1a2b': 'lab1:120:def' },
       arenaAccounts: ['WIZ123'], arenaPlayerId: 'WIZ123', arenaPlayerName: 'Player#12345', lastLogSyncSource: 'web (Lab)', archiveMatchCount: 1,
     })
     const summary = (await getDoc(doc(mine, 'stats', 'summary'))).data()!
     expect(summary.v).toBe(1)
     expect(summary.updatedAt).toBeInstanceOf(Timestamp)
     expect(Object.keys(summary.d as object)).toEqual(['2026-12-01'])
+  })
+
+  it('keeps the old app’s archetype (a) and matchup (x) boards in the summary, and prunes the Lab’s old fingerprints', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    const mine = doc(b.db, 'users', u.uid)
+    // A summary as the live app writes it (player_summary.dart), with its archetype boards.
+    await setDoc(doc(mine, 'stats', 'summary'), {
+      v: 1, asOf: '2026-11-30', updatedAt: serverTimestamp(), d: { '2026-11-30': { 'Standard|Bo3': '1,1,2,2,1,1,1,1,0,2,1500' } }, mo: {},
+      t: { all: { 'Standard|Bo3': { a: { 'Mono-Red Aggro': [2, 2] }, x: { 'Mono-Red Aggro vs Domain': [1, 1] }, k: { 'Old list': [2, 2] } }, 'Direct games': { x: { 'Burn vs Ramp': [1, 0] } } }, '30d': { 'Standard|Bo3': { a: { 'Mono-Red Aggro': [2, 2] } } } },
+    })
+    const oldLab = Object.fromEntries(Array.from({ length: 55 }, (_, i) => [`Player.log_${i}`, `lab1:1:h${i}@2026-10-${String(1 + (i % 28)).padStart(2, '0')}T00:00:00.000Z`]))
+    await setDoc(mine, { logFingerprints: { ...oldLab, 'Player.log_live': 'p7:10:abc' } }, { merge: true })
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: GAMES, sync: { ...SYNC, fingerprints: { 'Player.log_new': 'lab1:120:def' } } })
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    const summary = (await getDoc(doc(mine, 'stats', 'summary'))).data()!
+    const t = summary.t as Record<string, Record<string, Doc>>
+    expect(t.all['Standard|Bo3']).toMatchObject({ a: { 'Mono-Red Aggro': [2, 2] }, x: { 'Mono-Red Aggro vs Domain': [1, 1] }, k: { 'Mono Red': [2, 2] } })
+    expect(t.all['Direct games']).toEqual({ x: { 'Burn vs Ramp': [1, 0] } })
+    expect(t['30d']['Standard|Bo3']).toMatchObject({ a: { 'Mono-Red Aggro': [2, 2] } })
+    // The Lab's own days replace live's.
+    expect(Object.keys(summary.d as object)).toEqual(['2026-12-01'])
+    const prints = (await getDoc(mine)).data()!.logFingerprints as Record<string, string>
+    expect(Object.values(prints).filter((v) => v.startsWith('lab1:'))).toHaveLength(50)
+    expect(prints['Player.log_live']).toBe('p7:10:abc')
+    expect(prints['Player.log_new']).toBe(`lab1:120:def@${SYNC.at}`)
   })
 
   it('a blocked player’s stats summary is refused by the rules', async () => {

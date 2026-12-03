@@ -10,16 +10,19 @@ import { renderApp } from '../../test/renderApp'
 import { isPublicPath } from './SignInGate'
 
 /** The app's services with the backend on (sign-in required), on in-memory fakes. */
-function backendServices(opts: { signedIn?: boolean; redirect?: 'google' | 'error'; lastSeen?: number } = {}) {
+function backendServices(opts: { signedIn?: boolean; redirect?: 'google' | 'error' | 'disabled'; lastSeen?: number; silentBlockCheck?: boolean; gatewayFails?: boolean } = {}) {
+  localStorage.removeItem(LAST_INTERACTION_KEY)
   const gateway = new FakeAuthGateway()
-  if (opts.redirect) gateway.pendingRedirect = opts.redirect
+  if (opts.redirect) gateway.pendingRedirect = opts.redirect === 'google' ? 'google' : 'error'
+  gateway.redirectDisabled = opts.redirect === 'disabled'
   if (opts.signedIn) gateway.restore({ uid: 'u1', email: 'p@example.com', anonymous: false, emailVerified: true, providers: ['password'] })
   if (opts.lastSeen !== undefined) localStorage.setItem(LAST_INTERACTION_KEY, new Date(opts.lastSeen).toISOString())
   const sessions = new FakeSessionGateway()
+  sessions.silent = opts.silentBlockCheck ?? false
   const cloud = new MemoryPlayerCloud()
   cloud.seed('u1', { user: { tutorialDone: true } })
   const base = createFakeServices({ stepMs: 0, delayMs: 0 })
-  const auth = new BackendAuthService(Promise.resolve(gateway))
+  const auth = new BackendAuthService(opts.gatewayFails ? Promise.reject(new Error('Firebase failed to load')) : Promise.resolve(gateway))
   const session = new SessionGuard({ auth, session: Promise.resolve(sessions) })
   const accountSettings = new AccountSettings({ cloud: Promise.resolve(cloud), auth, settings: base.settings })
   const services: AppServices = { ...base, auth, session, accountSettings }
@@ -129,6 +132,52 @@ describe('the sign-in gate (backend on: sign-in required, as live)', () => {
     renderApp('/app', services)
     expect(await screen.findByText('You were signed out after a day without activity. Sign in again to continue.')).toHaveAttribute('role', 'status')
     expect(signInHeading()).toBeInTheDocument()
+  })
+
+  it('back after two days, signed out: signing in through the screen opens the app, not the idle message', async () => {
+    const { services, gateway } = backendServices({ lastSeen: Date.now() - 2 * IDLE_LIMIT_MS })
+    await gateway.createAccount('p@example.com', 'secret-one')
+    await gateway.signOut()
+    services.settings.set({ showTutorial: false })
+    renderApp('/app/settings', services)
+    await userEvent.type(await screen.findByLabelText('Email'), 'p@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret-one')
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { level: 1, name: /Settings/ })).toBeInTheDocument()
+    expect(screen.queryByText(/after a day without activity/)).toBeNull()
+  })
+
+  it('back after two days through Google’s redirect: the app, not the idle message', async () => {
+    const { services } = backendServices({ redirect: 'google', lastSeen: Date.now() - 2 * IDLE_LIMIT_MS })
+    services.settings.set({ showTutorial: false })
+    renderApp('/app/settings', services)
+    expect(await screen.findByRole('heading', { level: 1, name: /Settings/ })).toBeInTheDocument()
+    expect(services.auth.user()).not.toBeNull()
+  })
+
+  it('back from Google’s page refused because the account is disabled: the blocked page', async () => {
+    const { services } = backendServices({ redirect: 'disabled' })
+    renderApp('/app', services)
+    expect(await screen.findByRole('main', { name: 'Your account has been blocked' })).toBeInTheDocument()
+  })
+
+  it('the gate stays closed when the backend fails to load', async () => {
+    const { services } = backendServices({ gatewayFails: true })
+    renderApp('/app/settings', services)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: /Settings/ })).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('the loading screen stays up until the block check answers', async () => {
+    const { services, sessions } = backendServices({ signedIn: true, silentBlockCheck: true })
+    services.settings.set({ showTutorial: false })
+    renderApp('/app/settings', services)
+    await act(async () => { await services.auth.ready?.() })
+    expect(screen.getByText('Loading your account…')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: /Settings/ })).toBeNull()
+    act(() => sessions.setBlocked('u1', null))
+    expect(await screen.findByRole('heading', { level: 1, name: /Settings/ })).toBeInTheDocument()
   })
 
   it('blocked while signed in: the blocked page, with the reason, until Back to sign in', async () => {

@@ -4,8 +4,8 @@ import type { AppUser } from '../accountService'
 import type { CardService } from '../cardService'
 import { PLAYER_DATA_KEY, PlayerDeckRepository, detail, type CloudState, type CloudStatus, type ImportData, type LocalOffer } from '../deckRepository'
 import type { DocWrite, PlayerCloud } from './gateway'
-import { buildPlayerSummary, summaryFingerprint } from './playerSummary'
-import { cardIdsIn, deckToLive, docId, fromLive, gameDocFields, gameDocId, gameRecord, gameToLive, isMadeUpDeckId, labBlock, matchesToLive, sameDeckContent, syncEntry, userDocUpdate, type Doc, type LiveDocs, type SyncMeta } from './liveShape'
+import { buildPlayerSummary, keepLiveBoards, summaryFingerprint } from './playerSummary'
+import { cardIdsIn, deckToLive, fingerprintsToLive, docId, fromLive, gameDocFields, gameDocId, gameRecord, gameToLive, isMadeUpDeckId, labBlock, matchesToLive, sameDeckContent, syncEntry, userDocUpdate, type Doc, type LiveDocs, type SyncMeta } from './liveShape'
 
 /** This browser's copy of one account's data. Nothing is kept for a signed-out visitor. */
 const cacheKey = (uid: string) => `${PLAYER_DATA_KEY}:${uid}`
@@ -319,6 +319,15 @@ export class CloudDeckRepository extends PlayerDeckRepository {
     this.changed()
   }
 
+  /** users/{uid}.logFingerprints as the server has it now (another app may have added to it); null when it can't be read. */
+  private async currentFingerprints(uid: string, cloud: PlayerCloud): Promise<{ map: unknown } | null> {
+    try {
+      return { map: (await cloud.readUser(uid))?.logFingerprints }
+    } catch {
+      return null
+    }
+  }
+
   /** Writes users/{uid}/stats/summary from the account's games, unless it is the one this browser wrote last. */
   private async publishSummary(uid: string, cloud: PlayerCloud) {
     try {
@@ -326,7 +335,9 @@ export class CloudDeckRepository extends PlayerDeckRepository {
       const summary = buildPlayerSummary(this.matches, (id) => this.getDeck(id), new Date((this.opts.now ?? (() => new Date().toISOString()))()))
       const print = summaryFingerprint(summary)
       if (storage.get(summaryKey(uid)) === print) return
-      await cloud.saveStatsSummary(uid, summary)
+      // The old app's archetype and matchup boards stay (a failed read writes nothing rather than lose them).
+      const stored = await cloud.readStatsSummary(uid)
+      await cloud.saveStatsSummary(uid, keepLiveBoards(summary, stored))
       storage.set(summaryKey(uid), print)
     } catch {
       // Offline, blocked, refused: the next Sync tries again.
@@ -429,7 +440,11 @@ export class CloudDeckRepository extends PlayerDeckRepository {
     // 4. The profile and the sync entry, counting what is in the account now.
     if (sync) {
       const entry = syncEntry(sync, { decksSeen: new Set(games.map((g) => g.deckId)).size, matchesSeen: matchIds.size, newMatches })
-      await cloud.write(uid, { user: userDocUpdate(sync, entry, { totalMatches: known.matchIds.size, totalDecks: known.decks.size }, this.extras.ranks), arenaAccount: sync.playerId, sync: entry })
+      const user = userDocUpdate(sync, entry, { totalMatches: known.matchIds.size, totalDecks: known.decks.size }, this.extras.ranks)
+      // logFingerprints written whole from the account's current map (pruned); merged as before when it can't be read.
+      const prints = sync.fingerprints && Object.keys(sync.fingerprints).length ? await this.currentFingerprints(uid, cloud) : null
+      if (prints && sync.fingerprints) delete user.logFingerprints
+      await cloud.write(uid, { user, arenaAccount: sync.playerId, sync: entry, ...(prints && sync.fingerprints ? { fingerprints: fingerprintsToLive(prints.map, sync.fingerprints, sync.at) } : {}) })
     } else if (addAccount && playerId) {
       await cloud.write(uid, { user: { archiveMatchCount: known.matchIds.size, archiveDeckCount: known.decks.size }, arenaAccount: playerId })
     }

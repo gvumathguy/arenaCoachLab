@@ -455,6 +455,32 @@ export function userDocUpdate(sync: SyncMeta, entry: Doc, totals: { totalMatches
     arenaAccountTags: sync.playerId ? clean({ [sync.playerId]: sync.playerName }) : undefined,
     rank: rankToLive(ranks),
     labRanks: ranks.length ? ranks.map((r) => clean({ ...r })) : undefined,
-    logFingerprints: sync.fingerprints && Object.keys(sync.fingerprints).length ? { ...sync.fingerprints } : undefined,
+    logFingerprints: sync.fingerprints && Object.keys(sync.fingerprints).length ? stamped(sync.fingerprints, sync.at) : undefined,
   })
+}
+
+/** The most of the Lab's own entries users/{uid}.logFingerprints keeps (one per Arena session read). */
+export const LAB_FINGERPRINTS_KEPT = 50
+/** A print the Lab wrote (`lab<n>:…`); live's start `p<parser>:`. */
+const isLabPrint = (v: unknown): v is string => typeof v === 'string' && /^lab\d+:/.test(v)
+/** The Lab's prints carry the Sync's time after `@` (to keep the newest; nothing reads it back). */
+const stamped = (prints: Record<string, string>, at: string) => Object.fromEntries(Object.entries(prints).map(([k, v]) => [k, `${v}@${at}`]))
+
+/**
+ * users/{uid}.logFingerprints as a Sync writes it whole (live writes it whole too): live's entries
+ * as they are (a log the old app parsed itself keeps its entry, so it doesn't read it again), this
+ * Sync's, and the newest of the Lab's earlier ones, at most `LAB_FINGERPRINTS_KEPT` Lab entries.
+ */
+export function fingerprintsToLive(existing: unknown, fresh: Record<string, string>, at: string): Doc {
+  const live: Doc = {}
+  const lab: [string, string][] = []
+  for (const [k, v] of Object.entries(isObj(existing) ? existing : {})) {
+    if (isLabPrint(v)) {
+      if (!(k in fresh)) lab.push([k, v])
+    } else live[k] = v
+  }
+  const time = (v: string) => v.slice(v.lastIndexOf('@') + 1)
+  lab.sort((a, b) => (time(b[1]) < time(a[1]) ? -1 : time(b[1]) > time(a[1]) ? 1 : 0))
+  const mine = Object.entries(stamped(fresh, at)).filter(([k]) => !(k in live))
+  return { ...live, ...Object.fromEntries([...mine, ...lab].slice(0, LAB_FINGERPRINTS_KEPT)) }
 }

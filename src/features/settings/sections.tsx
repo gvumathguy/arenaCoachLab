@@ -61,10 +61,11 @@ export function SeasonSetting() {
   )
 }
 
-/** Settings › Discord: my Discord name, so ladder opponents can find me. Saved on this device for now. */
+/** Settings › Discord: my Discord name, so ladder opponents can find me. Saved to the account with the backend on, else on this device. */
 export function DiscordSetting() {
   const { discordName } = useSettings()
-  const { settings: store } = useServices()
+  const { settings: store, accountSettings } = useServices()
+  const where = accountSettings ? 'Saved to your account.' : 'Kept on this device for now.'
   const [text, setText] = useState(discordName)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -81,13 +82,13 @@ export function DiscordSetting() {
     setError('')
     store.set({ discordName: name })
     setText(name)
-    setNote(name ? 'Discord name saved on this device.' : 'Discord name removed.')
+    setNote(name ? `Discord name saved ${accountSettings ? 'to your account' : 'on this device'}.` : 'Discord name removed.')
   }
 
   return (
     <form className="settings__discord" onSubmit={save} noValidate>
       <p className="muted" data-testid="discord-status">
-        {discordName ? `Connected as ${discordName}. Kept on this device for now.` : 'Add your Discord name so ladder opponents can find you. Kept on this device for now.'}
+        {discordName ? `Connected as ${discordName}. ${where}` : `Add your Discord name so ladder opponents can find you. ${where}`}
       </p>
       <div className="settings__row">
         <label className="sel settings__discord-field">

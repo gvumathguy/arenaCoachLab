@@ -60,6 +60,8 @@ const remote = (u: User): RemoteUser => ({
   emailVerified: u.emailVerified,
   providers: u.providerData.map((p) => p.providerId),
   createdAt: u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : undefined,
+  // The ID token's sign-in (Auth's lastLoginAt): what an admin's forceSignOutAt and the day-idle check compare with.
+  signedInAt: u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : undefined,
 })
 
 /** Firestore batches hold at most 500 writes (the live app uses 400 too). */
@@ -88,8 +90,9 @@ export function startBackend(opts: StartOptions): StartedBackend {
       // Bounded: a write still waiting when the account is signed out again (a block seen at once) is
       // kept for that user by the SDK and would never answer, leaving the sign-in hanging.
       await withTimeout(setDoc(userRef(u.uid), { displayName: u.displayName ?? u.email, ...(isNew ? { createdAt: new Date().toISOString() } : {}) }, { merge: true }), PROFILE_WRITE_MS, 'Saving your profile')
-    } catch {
-      /* best effort */
+    } catch (e) {
+      // Best effort (the account is signed in either way), but said: a profile that never saves should show up somewhere.
+      console.warn('Saving the profile after sign-in failed or took too long:', e)
     }
     return remote(u)
   }
@@ -229,6 +232,7 @@ export function startBackend(opts: StartOptions): StartedBackend {
         list.map((d) => ({ path: `${collectionName}/${d.id}`, ref: doc(user, collectionName, d.id), data: { ...d.doc, ...extra?.() }, fields: d.fields }))
       const writes: Write[] = [...of('arenaGames', w.games, () => ({ savedAt: serverTimestamp() })), ...of('arenaMatches', w.matches), ...of('arenaDecks', w.decks)]
       if (w.user || w.arenaAccount) writes.push({ path: 'user', ref: user, data: { ...w.user, ...(w.arenaAccount ? { arenaAccounts: arrayUnion(w.arenaAccount) } : {}) } })
+      if (w.fingerprints) writes.push({ path: 'user', ref: user, data: { logFingerprints: w.fingerprints }, fields: ['logFingerprints'] })
       if (w.sync) writes.push({ path: 'syncs', ref: doc(collection(user, 'syncs')), data: w.sync })
       return { failed: await writeAll(writes) }
     },
@@ -246,6 +250,7 @@ export function startBackend(opts: StartOptions): StartedBackend {
       if ((await guard(getDoc(user))).exists()) await guard(setDoc(user, { ...Object.fromEntries(SYNCED_USER_FIELDS.map((k) => [k, deleteField()])), tutorialDone: true }, { merge: true }))
     },
     readUser: (uid) => withTimeout(guard(getDocFromServer(userRef(uid))).then((d) => d.data()), READ_MS, 'Reading your account'),
+    readStatsSummary: (uid) => withTimeout(guard(getDocFromServer(doc(userRef(uid), 'stats', 'summary'))).then((d) => d.data()), READ_MS, 'Reading your stats summary'),
     // Replaced whole, as live (the rules take only its known keys; updatedAt must be the server's time).
     saveStatsSummary: (uid, summary) => guard(setDoc(doc(userRef(uid), 'stats', 'summary'), { ...summary, updatedAt: serverTimestamp() })),
     setDiscord: (uid, name) => guard(setDoc(userRef(uid), { discord: name ? name : deleteField() }, { merge: true })),

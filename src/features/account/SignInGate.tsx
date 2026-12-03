@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useServices, useUser } from '../../core/services/appServices'
 import { CHECK_EVERY_MS, type SessionGuard, type SessionView } from '../../core/services/backend/sessionGuard'
+import { watchActivity } from './activity'
 import { BlockedPage } from './BlockedPage'
 import { SignInScreen } from './SignInScreen'
 import './signin.css'
@@ -48,18 +49,22 @@ function Gate({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-/** Clicks, taps, scrolls and key presses count as activity; an open tab checks for a day without any. */
+/**
+ * Clicks, taps, scrolls and key presses count as activity, signed in or not (as live, whose
+ * listener wraps the login page too: the presses that sign in count); an open tab, signed in,
+ * checks for a day without any.
+ */
 function useActivity(session: SessionGuard | undefined, signedIn: boolean) {
   useEffect(() => {
+    if (!session) return
+    return watchActivity(window, () => session.touched())
+  }, [session])
+  useEffect(() => {
     if (!session || !signedIn) return
-    const touched = () => session.touched()
     const check = () => { if (document.visibilityState !== 'hidden') session.checkIdle() }
-    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
-    for (const e of events) window.addEventListener(e, touched, { passive: true, capture: true })
     document.addEventListener('visibilitychange', check)
     const timer = setInterval(check, CHECK_EVERY_MS)
     return () => {
-      for (const e of events) window.removeEventListener(e, touched, { capture: true })
       document.removeEventListener('visibilitychange', check)
       clearInterval(timer)
     }

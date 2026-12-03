@@ -105,9 +105,12 @@ export function createAppServices(): AppServices {
   const onDelete = () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset(); deckPrefs.clear() }
   // The real backend (docs/BACKEND.md) only when the flag is on; its Firebase code is fetched then, never before.
   const backend = CONFIG.backend ? import('./backend/firebaseBackend').then((m) => m.startBackend({ target: CONFIG.backendTarget })) : null
-  const auth: AuthService = backend ? new BackendAuthService(backend.then((b) => b.auth), { onDelete }) : new LocalAuthService({ onDelete })
-  const session = backend ? new SessionGuard({ auth, session: backend.then((b) => b.session) }) : undefined
-  const blocked = () => session?.isBlocked() ?? false
+  // Google's redirect return counts as activity for the day-idle check (the guard is made just below).
+  let session: SessionGuard | undefined
+  const auth: AuthService = backend ? new BackendAuthService(backend.then((b) => b.auth), { onDelete, onRedirectSignIn: () => session?.touched() }) : new LocalAuthService({ onDelete })
+  session = backend ? new SessionGuard({ auth, session: backend.then((b) => b.session) }) : undefined
+  // Nothing is written while the sign-in's block check is pending (auto-sync runs outside the gate) or the account is blocked.
+  const blocked = () => session?.holdsWrites() ?? false
   const player = backend
     ? new CloudDeckRepository({
         blocked,
@@ -124,7 +127,8 @@ export function createAppServices(): AppServices {
   decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const logs = new BrowserLogSource()
   const replays = new IdbReplayStore()
-  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync(), ...(backend ? { fingerprints: logFingerprints } : {}) })
+  // New lines in the Arena log count as activity (a player in a match all day isn't signed out).
+  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync(), ...(backend ? { fingerprints: logFingerprints, onNewLog: () => session?.touched() } : {}) })
   const settings = new LocalSettingsStore()
   const accountSettings = backend ? new AccountSettings({ cloud: backend.then((b) => b.cloud), auth, settings, blocked }) : undefined
   const deckPrefs = new SwitchableDeckPrefsStore(() => decks.source() === 'demo', new MemoryDeckPrefsStore(), new LocalDeckPrefsStore(), decks.subscribe)

@@ -8,10 +8,13 @@
  *   answer can still block). Blocked: signed out at once, and the blocked page
  *   stays until "Back to sign in". Nothing is written meanwhile.
  * - An admin's "sign out on all devices" (users/{uid}.forceSignOutAt): signs
- *   out when it is newer than this device's sign-in.
+ *   out when it is newer than this device's sign-in (the account's own sign-in
+ *   time from Firebase, not when the page loaded).
  * - A day without a click, tap, scroll or key press: signs out. The last
  *   interaction is kept in this browser (saved at most once a minute), so a
- *   tab left open and one reopened tomorrow both sign out. Nothing goes to the server.
+ *   tab left open and one reopened tomorrow both sign out. Signing in counts
+ *   as activity (the sign-in time is the account's, so Google's redirect
+ *   return counts too). Nothing goes to the server.
  *
  * No React here: the sign-in gate feeds it interactions and shows its state.
  */
@@ -25,6 +28,9 @@ export const BLOCK_CHECK_MS = 5_000
 export const IDLE_LIMIT_MS = 24 * 3_600_000
 /** The last interaction is saved at most this often. */
 export const SAVE_EVERY_MS = 60_000
+/** After the block listener fails, it is attached again after this long, doubling each time up to `RETRY_MAX_MS`. */
+export const RETRY_FIRST_MS = 2_000
+export const RETRY_MAX_MS = 60_000
 /** How often an open tab checks for a day without activity. */
 export const CHECK_EVERY_MS = 5 * 60_000
 /** This browser's key for the last interaction (ISO 8601). */
@@ -74,6 +80,8 @@ export class SessionGuard {
   private signedInAt: number | null = null
   private stops: (() => void)[] = []
   private timer: ReturnType<typeof setTimeout> | undefined
+  private retry: ReturnType<typeof setTimeout> | undefined
+  private stopBlock: (() => void) | null = null
   private savedAt: number | null = null
   private message: string | null = null
 
@@ -93,6 +101,9 @@ export class SessionGuard {
   /** Writes must not go out: the account is blocked (or this browser was just signed out by a block). */
   isBlocked = () => this.state.blocked != null || this.state.suspended != null
 
+  /** Nothing may be written yet: the sign-in's block check hasn't answered (up to 5 s), or the account is blocked. */
+  holdsWrites = () => !this.state.checked || this.isBlocked()
+
   /** Why this browser was signed out (a day idle, an admin), once; else null. */
   takeMessage(): string | null {
     const m = this.message
@@ -111,7 +122,7 @@ export class SessionGuard {
     this.setState({ suspended: { reason: '' } })
   }
 
-  /** A click, tap, scroll or key press. */
+  /** A click, tap, scroll or key press (in the tab or the pop-up), a sign-in, or new lines in the Arena log. */
   touched() {
     const now = this.now()
     if (this.savedAt != null && now - this.savedAt < SAVE_EVERY_MS) return
@@ -123,7 +134,10 @@ export class SessionGuard {
   checkIdle() {
     if (!this.uid) return
     const now = this.now()
-    const last = Date.parse(this.store.get(LAST_INTERACTION_KEY) ?? '')
+    const saved = Date.parse(this.store.get(LAST_INTERACTION_KEY) ?? '')
+    // Signing in is activity: a sign-in newer than the last interaction counts as the last one.
+    const authAt = this.authTime()
+    const last = authAt !== null && (Number.isNaN(saved) || authAt > saved) ? authAt : saved
     if (Number.isNaN(last)) {
       // First run with this guard: count from now.
       this.savedAt = now
@@ -143,10 +157,52 @@ export class SessionGuard {
     this.listeners.notify()
   }
 
+  /** When the signed-in account signed in (Firebase's own time, as the server has it); null when not known. */
+  private authTime(): number | null {
+    const t = Date.parse(this.auth.user()?.signedInAt ?? '')
+    return Number.isNaN(t) ? null : t
+  }
+
   private stop() {
     clearTimeout(this.timer)
+    clearTimeout(this.retry)
     this.timer = undefined
+    this.retry = undefined
+    this.stopBlock?.()
+    this.stopBlock = null
     for (const s of this.stops.splice(0)) s()
+  }
+
+  private settle(uid: string) {
+    clearTimeout(this.timer)
+    if (this.uid === uid && !this.state.checked) this.setState({ checked: true })
+  }
+
+  /** The blocked/{uid} listener; after an error (offline, a dropped stream) attached again with backoff while the same account is signed in. */
+  private watchBlock(uid: string, s: SessionGateway, attempt: number) {
+    let failed = false
+    let stop: (() => void) | null = null
+    const retry = () => {
+      if (this.uid !== uid) return
+      const wait = Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** attempt)
+      this.retry = setTimeout(() => { if (this.uid === uid) this.watchBlock(uid, s, attempt + 1) }, wait)
+    }
+    stop = s.watchBlocked(uid, (b) => { attempt = 0; this.onBlocked(uid, b) }, () => {
+      if (failed) return
+      failed = true
+      this.settle(uid)
+      // Reported before `watchBlocked` returned: handled below.
+      if (!stop) return
+      if (this.stopBlock === stop) this.stopBlock = null
+      stop()
+      retry()
+    })
+    if (!failed) {
+      this.stopBlock = stop
+      return
+    }
+    stop()
+    retry()
   }
 
   private follow() {
@@ -160,22 +216,20 @@ export class SessionGuard {
       this.setState({ checked: true, blocked: null })
       return
     }
-    this.signedInAt = this.now()
+    // The account's own sign-in time (a session restored from yesterday keeps yesterday's), else now.
+    this.signedInAt = this.authTime() ?? this.now()
     this.setState({ checked: false, blocked: null })
     this.checkIdle()
     if (this.uid !== uid) return
-    const settle = () => {
-      if (this.uid === uid && !this.state.checked) this.setState({ checked: true })
-    }
-    this.timer = setTimeout(settle, BLOCK_CHECK_MS)
+    this.timer = setTimeout(() => this.settle(uid), BLOCK_CHECK_MS)
     void this.session.then(
       (s) => {
         if (this.uid !== uid) return
-        this.stops.push(s.watchBlocked(uid, (b) => this.onBlocked(uid, b), () => { clearTimeout(this.timer); settle() }))
+        this.watchBlock(uid, s, 0)
         this.stops.push(s.watchForceSignOut(uid, (at) => this.onForced(uid, at)))
       },
       // No backend: nothing can be checked; let the app in (its actions report the failure).
-      () => { clearTimeout(this.timer); settle() },
+      () => this.settle(uid),
     )
   }
 

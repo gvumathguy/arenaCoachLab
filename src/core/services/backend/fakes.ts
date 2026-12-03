@@ -95,6 +95,10 @@ export class MemoryPlayerCloud implements PlayerCloud {
       const accounts = new Set([...((a.user?.arenaAccounts as string[] | undefined) ?? []), ...(write.arenaAccount ? [write.arenaAccount] : [])])
       a.user = { ...merged(a.user, write.user ?? {}), ...(accounts.size ? { arenaAccounts: [...accounts] } : {}) }
     }
+    if (write.fingerprints) {
+      this.log.push('user.logFingerprints')
+      a.user = { ...a.user, logFingerprints: { ...write.fingerprints } }
+    }
     if (write.sync) {
       this.log.push('syncs')
       a.docs.set(`syncs/${a.docs.size}`, write.sync)
@@ -118,6 +122,19 @@ export class MemoryPlayerCloud implements PlayerCloud {
   async readUser(uid: string): Promise<Doc | undefined> {
     this.profile()
     return this.account(uid).user
+  }
+  /** Puts in a stats summary as another app (the live one) would have written it. */
+  seedSummary(uid: string, summary: Doc) {
+    this.account(uid).docs.set('stats/summary', summary)
+  }
+  /** Set to make the next summary read fail. */
+  failNextSummaryRead = false
+  async readStatsSummary(uid: string): Promise<Doc | undefined> {
+    if (this.failNextSummaryRead) {
+      this.failNextSummaryRead = false
+      throw new GatewayError('unavailable', 'offline')
+    }
+    return this.account(uid).docs.get('stats/summary')
   }
   async saveStatsSummary(uid: string, summary: Doc): Promise<void> {
     if (this.refuse.has('stats/summary')) throw new GatewayError('permission-denied')
@@ -149,6 +166,14 @@ export class FakeSessionGateway implements SessionGateway {
   failing = false
   /** How many listeners are attached now. */
   watching = 0
+  /** How many times a block listener was attached. */
+  attached = 0
+  private errorFns = new Map<(b: BlockedDoc | null) => void, () => void>()
+
+  /** The account's block listeners fail (a dropped connection): Firestore ends them with an error. */
+  breakBlocked(uid: string) {
+    for (const fn of [...(this.blockFns.get(uid) ?? [])]) this.errorFns.get(fn)?.()
+  }
 
   /** An admin blocks (or, with null, unblocks) the account. */
   setBlocked(uid: string, b: BlockedDoc | null) {
@@ -165,10 +190,12 @@ export class FakeSessionGateway implements SessionGateway {
     const set = this.blockFns.get(uid) ?? new Set()
     this.blockFns.set(uid, set)
     set.add(on)
+    this.errorFns.set(on, onError)
     this.watching++
-    if (this.failing) queueMicrotask(onError)
+    this.attached++
+    if (this.failing) queueMicrotask(() => { if (set.has(on)) onError() })
     else if (!this.silent) queueMicrotask(() => { if (set.has(on)) on(this.blocked.get(uid) ?? null) })
-    return () => { if (set.delete(on)) this.watching-- }
+    return () => { this.errorFns.delete(on); if (set.delete(on)) this.watching-- }
   }
   watchForceSignOut(uid: string, on: (at: number | undefined) => void) {
     const set = this.forceFns.get(uid) ?? new Set()
@@ -192,11 +219,15 @@ export class FakeAuthGateway implements AuthGateway {
   pendingRedirect: 'google' | 'error' | null = null
   /** Emails whose account an admin disabled (a block): signing in is refused. */
   readonly disabled = new Set<string>()
+  /** The clock a sign-in is stamped with (`signedInAt`, as Firebase's lastSignInTime). */
+  clock = () => Date.now()
+  /** Set: Google's redirect return is refused as `user-disabled` (an admin's block). */
+  redirectDisabled = false
 
   async redirectResult(): Promise<RemoteUser | null> {
     const p = this.pendingRedirect
     this.pendingRedirect = null
-    if (p === 'error') throw new GatewayError('account-exists-with-different-credential')
+    if (p === 'error') throw new GatewayError(this.redirectDisabled ? 'user-disabled' : 'account-exists-with-different-credential')
     return p === 'google' ? this.signInWithGoogle() : null
   }
 
@@ -216,6 +247,10 @@ export class FakeAuthGateway implements AuthGateway {
     for (const fn of [...this.fns]) fn(u)
     return u
   }
+  /** A sign-in: the user, stamped with its sign-in time. */
+  private signedIn(u: RemoteUser): RemoteUser {
+    return this.set({ ...u, signedInAt: new Date(this.clock()).toISOString() })!
+  }
   async createAccount(email: string, password: string): Promise<RemoteUser> {
     const e = email.trim()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new GatewayError('invalid-email')
@@ -223,18 +258,18 @@ export class FakeAuthGateway implements AuthGateway {
     if (this.accounts.has(e)) throw new GatewayError('email-already-in-use')
     const user: RemoteUser = { uid: `fake-${++this.n}`, email: e, anonymous: false, emailVerified: false, providers: ['password'], createdAt: '2026-12-02T00:00:00.000Z' }
     this.accounts.set(e, { password, user })
-    return this.set(user)!
+    return this.signedIn(user)
   }
   async signIn(email: string, password: string): Promise<RemoteUser> {
     const a = this.accounts.get(email.trim())
     if (!a || a.password !== password) throw new GatewayError('invalid-credential')
     if (this.disabled.has(email.trim())) throw new GatewayError('user-disabled')
-    return this.set(a.user)!
+    return this.signedIn(a.user)
   }
   async signInWithGoogle(): Promise<RemoteUser> {
     const a = this.accounts.get(this.googleEmail) ?? { user: { uid: `fake-${++this.n}`, email: this.googleEmail, displayName: 'Lab Player', anonymous: false, emailVerified: true, providers: ['google.com'], createdAt: '2026-12-02T00:00:00.000Z' } }
     this.accounts.set(this.googleEmail, a)
-    return this.set(a.user)!
+    return this.signedIn(a.user)
   }
   async sendPasswordReset(email: string): Promise<void> {
     if (!email.includes('@')) throw new GatewayError('invalid-email')

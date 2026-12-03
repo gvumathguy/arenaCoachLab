@@ -11,8 +11,9 @@
  *   (`c`) and cards seen in the opening hand or drawn (`cd`).
  *
  * Not built (the Lab has no classifier for the player's own deck yet): the
- * player's archetypes (`a`) and archetype-vs-archetype matchups (`x`). Admin
- * shows those from the old app's summaries only.
+ * player's archetypes (`a`) and archetype-vs-archetype matchups (`x`). The
+ * old app's are kept when the Lab writes over its summary (`keepLiveBoards`):
+ * live's Coach, Admin and draft ratings read them.
  *
  * Anonymous by construction: no uid, name, email or opponent.
  */
@@ -214,4 +215,51 @@ export function summaryFingerprint(s: Doc): string {
   let h = 0x811c9dc5
   for (let i = 0; i < json.length; i++) h = Math.imul(h ^ json.charCodeAt(i), 0x01000193) >>> 0
   return `${json.length}-${h.toString(16)}`
+}
+
+const isMap = (v: unknown): v is Doc => typeof v === 'object' && v !== null && !Array.isArray(v)
+/** The boards only the old app builds: the player's archetypes and archetype matchups. */
+const LIVE_ONLY = ['a', 'x'] as const
+/** The rules take at most this many buckets per window. */
+const MAX_BUCKETS = 30
+
+/**
+ * The Lab's summary with the old app's `a` and `x` boards carried over from the summary
+ * already stored (same window, same bucket; the Lab's own days, months and boards win), so
+ * a player using both apps keeps them. Still within the size and the rules' caps: months
+ * go first, then the matchups, then the archetypes.
+ */
+export function keepLiveBoards(next: Doc, existing: Doc | undefined): Doc {
+  const old = existing?.t
+  if (!isMap(old)) return next
+  const t: Doc = { ...(isMap(next.t) ? next.t : {}) }
+  for (const w of ['all', '30d'] as const) {
+    const from = old[w]
+    if (!isMap(from)) continue
+    const to: Doc = { ...(isMap(t[w]) ? t[w] : {}) }
+    for (const [bucket, b] of Object.entries(from)) {
+      if (!isMap(b)) continue
+      const kept = LIVE_ONLY.filter((k) => isMap(b[k]))
+      if (!kept.length || (!(bucket in to) && Object.keys(to).length >= MAX_BUCKETS)) continue
+      to[bucket] = { ...(isMap(to[bucket]) ? to[bucket] : {}), ...Object.fromEntries(kept.map((k) => [k, b[k]])) }
+    }
+    if (Object.keys(to).length) t[w] = to
+  }
+  const out: Doc = { ...next, t, mo: { ...(isMap(next.mo) ? next.mo : {}) } }
+  const mo = out.mo as Doc
+  const months = Object.keys(mo).sort()
+  while (summaryBytes(out) > SUMMARY_MAX_BYTES && months.length) delete mo[months.shift()!]
+  for (const k of ['x', 'a'] as const) {
+    if (summaryBytes(out) <= SUMMARY_MAX_BYTES) break
+    for (const w of Object.values(t)) {
+      if (!isMap(w)) continue
+      for (const [bucket, b] of Object.entries(w)) {
+        if (!isMap(b) || !(k in b)) continue
+        const { [k]: _gone, ...rest } = b
+        if (Object.keys(rest).length) w[bucket] = rest
+        else delete w[bucket]
+      }
+    }
+  }
+  return out
 }

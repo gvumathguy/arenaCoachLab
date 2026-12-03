@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Deck, MatchResult } from '../../models'
-import { SUMMARY_MAX_BYTES, buildPlayerSummary, decodeCounts, summaryBytes, summaryFingerprint } from './playerSummary'
+import { SUMMARY_MAX_BYTES, buildPlayerSummary, decodeCounts, keepLiveBoards, summaryBytes, summaryFingerprint } from './playerSummary'
 
 const NOW = new Date('2026-12-03T15:00:00.000Z')
 const deck = (over: Partial<Deck> = {}): Deck => ({ id: 'd1', name: 'Mono Red', format: 'Standard', colors: ['R'], cards: [], ...over })
@@ -79,5 +79,35 @@ describe('buildPlayerSummary (live player_summary.dart, version 1)', () => {
     const b = { ...a, asOf: '2026-12-04' }
     expect(summaryFingerprint(a)).toBe(summaryFingerprint(b))
     expect(summaryFingerprint(a)).not.toBe(summaryFingerprint(build([g(), g({ id: 'g2', matchId: 'm2' })])))
+  })
+
+  it('keeps the old app’s archetype (a) and matchup (x) boards per window and bucket', () => {
+    const lab = build([g()])
+    const live = {
+      v: 1, asOf: '2026-12-02', d: { '2026-12-02': { 'Standard|Bo1': '9,9,9,9,0,0,0,0,0,0,0' } }, mo: {},
+      t: {
+        all: { 'Standard|Bo1': { a: { Burn: [3, 2] }, x: { 'Burn vs Control': [2, 1] }, k: { Old: [1, 0] } }, 'Direct games': { x: { 'Burn vs Ramp': [1, 1] } } },
+        '30d': { 'Standard|Bo1': { a: { Burn: [1, 1] } }, 'Pioneer|Bo3': { k: { Lab: [1, 1] } } },
+      },
+    }
+    const out = keepLiveBoards(lab, live)
+    const t = out.t as Record<string, Record<string, Record<string, unknown>>>
+    // The Lab's own boards and days win; live's a/x come along, in the same buckets.
+    expect(t.all['Standard|Bo1']).toEqual({ k: { 'Mono Red': [1, 1] }, cd: expect.any(Object), a: { Burn: [3, 2] }, x: { 'Burn vs Control': [2, 1] } })
+    expect(t.all['Direct games']).toEqual({ x: { 'Burn vs Ramp': [1, 1] } })
+    expect(t['30d']['Standard|Bo1']).toMatchObject({ a: { Burn: [1, 1] }, k: { 'Mono Red': [1, 1] } })
+    expect(t['30d']).not.toHaveProperty('Pioneer|Bo3')
+    expect(out.d).toEqual(lab.d)
+    expect(Object.keys(out).sort()).toEqual(['asOf', 'd', 'mo', 't', 'v'])
+    expect(keepLiveBoards(lab, undefined)).toEqual(lab)
+  })
+
+  it('still fits with the kept boards: months go first, then matchups', () => {
+    const lab = build([g()])
+    const big = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`Archetype ${i} with a long enough name`, [i, 1]]))
+    const live = { t: { all: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`Fmt${i}|Bo1`, { a: big(8), x: big(12) }])) } }
+    const out = keepLiveBoards(lab, live)
+    expect(summaryBytes(out)).toBeLessThanOrEqual(SUMMARY_MAX_BYTES)
+    expect(Object.keys((out.t as Record<string, object>).all).length).toBeLessThanOrEqual(30)
   })
 })

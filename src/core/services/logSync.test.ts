@@ -57,6 +57,17 @@ describe('LogSyncService', () => {
     expect(meta.fingerprints).toEqual({ [rawLogKey('Player.log', text)]: await logFingerprint(text) })
   })
 
+  it('says when it read new log lines (activity, for the day-idle sign-out); nothing when there was nothing to read', async () => {
+    let seen = 0
+    const source = new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }])
+    const sync = new LogSyncService(source, cards, new InMemoryDeckRepository([], []), { minStepMs: 0, onNewLog: () => seen++ })
+    await sync.sync()
+    expect(seen).toBe(1)
+    const none = new LogSyncService(new InMemoryLogSource([]), cards, new InMemoryDeckRepository([], []), { minStepMs: 0, onNewLog: () => seen++ })
+    await none.sync()
+    expect(seen).toBe(1)
+  })
+
   it('adds nothing twice', async () => {
     const { sync } = setup()
     await sync.sync()

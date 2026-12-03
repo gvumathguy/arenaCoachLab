@@ -1,11 +1,17 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "predeploy": [
+      "echo 'emulator only: backend/firebase.emulator.json never deploys' >&2; exit 1"
+    ]
   },
   "functions": [
     {
       "source": "functions",
       "codebase": "emulator-standin",
+      "predeploy": [
+        "echo 'emulator only: backend/firebase.emulator.json never deploys' >&2; exit 1"
+      ],
       "ignore": [
         "node_modules",
         ".git",

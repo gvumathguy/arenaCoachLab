@@ -27,7 +27,7 @@ export interface Settings {
   highlightClickable: boolean
   /** Day of the month my season starts on, 1–28 (Arena's ranked seasons: the 1st). */
   seasonDay: number
-  /** My Discord username, cleaned ('' when none). Kept on this device until accounts sync it. */
+  /** My Discord username, cleaned ('' when none). On this device; with the backend on, also on the account (AccountSettings). */
   discordName: string
 }
 

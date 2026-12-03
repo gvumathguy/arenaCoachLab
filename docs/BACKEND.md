@@ -19,7 +19,11 @@ and the Google redirect return (see "Step 2" below).
   `backend/firebase.emulator.json` and is only ever passed with `--config`, so a stray
   `firebase deploy` run inside `backend/` finds no rules to deploy (the CLI falls back to the root
   config, Hosting only, as anywhere else in the repo). The root
-  `firebase.json` (Hosting) does not mention rules or emulators.
+  `firebase.json` (Hosting) does not mention rules or emulators. And even
+  `firebase deploy --config backend/firebase.emulator.json` uploads nothing: its rules and
+  functions entries carry a `predeploy` hook that fails with "emulator only" (the CLI cancels a
+  deploy whose predeploy fails; the emulators never run predeploy). `firebaseConfig.test.ts`
+  reads the file to keep it so.
 
 ## The flag
 
@@ -104,25 +108,39 @@ Ported from live's `blocked_users.dart` (`BlockAccess`) and `inactivity.dart`:
 
 - One listener on the account's own `blocked/{uid}` while signed in; its first answer is the
   sign-in check (at most 5 s; a slow or failed read lets the app in, a later answer can still
-  block). A block counts only as the server has it (a cached one may have been lifted).
+  block). A listener that fails (offline, a dropped stream) is attached again after 2 s,
+  doubling up to a minute, while the same account is signed in. Until the check has answered
+  nothing is written (a Sync, auto-sync and the account settings wait), since auto-sync
+  runs outside the gate. A block counts only as the server has it (a cached one may have been lifted).
   Blocked: signed out at once, and the blocked page stays ("Your account has been blocked",
   the support address as a mailto link, "Reason: …", "You can’t sign in, write support
   tickets or share your profile while it is blocked.", Email support, Back to sign in). A
-  sign-in refused as `user-disabled` (live's `setBlocked` disables the login) shows it too.
+  sign-in refused as `user-disabled` (live's `setBlocked` disables the login) shows it too,
+  from the sign-in window or from Google's redirect return.
   Nothing is written while blocked: the repository refuses Syncs and Delete my data, and
   the account settings write nothing.
 - `users/{uid}.forceSignOutAt` newer than this browser's sign-in: signed out, and the sign-in
-  screen says "You were signed out. Sign in again to continue."
+  screen says "You were signed out. Sign in again to continue." The sign-in is the account's
+  own sign-in time from Firebase Auth (`user.metadata.lastSignInTime`, the ID token's
+  sign-in), both server times. **Better than live**, which compares with when the app
+  started: there, a session signed in before the admin's sign-out but opened again after it
+  stays signed in; here it is signed out.
 - A day without a click, tap, scroll or key press: signed out with "You were signed out after
   a day without activity. Sign in again to continue." The last interaction is kept in this
   browser (`acl-last-interaction`, saved at most once a minute) and checked at sign-in, at
-  start, when the tab shows again and every 5 minutes. Nothing goes to the server.
+  start, when the tab shows again and every 5 minutes. Nothing goes to the server. What
+  counts: presses anywhere in the tab, signed in or not (live's listener wraps the login
+  page too), and in the draft overlay's pop-up window while it is open (its events never
+  reach the tab); a sign-in (the screen's button, and the account's sign-in time, so
+  Google's redirect return counts too); and new lines in the Arena log, read by a Sync or by
+  the live draft and game readers. A player back after days signs in and stays signed in; a
+  session restored from days ago is still signed out.
 
 Found on the way and fixed: a sign-in that a block signed out again before it finished could
 leave the Lab showing the player as signed in (it trusted the sign-in's own answer). It now
 asks Firebase who is signed in. And the profile write after a sign-in is bounded (5 s): when
 the account is signed out while it is pending, the SDK keeps it for that user and it would
-never answer.
+never answer. A write that fails or runs out of time is logged as a console warning.
 
 ### 3. What a Sync writes (live `saveLogArchive`, `publishStatsSummary`)
 
@@ -130,8 +148,8 @@ Written by the Lab now, in live's shape, accepted by the rules copy (emulator te
 
 | Live | The Lab |
 |---|---|
-| `users/{uid}/stats/summary` (`player_summary.dart`, v1) | `playerSummary.ts`: per-day (91) and per-month counts per `<format>|<Bo1/Bo3>` bucket in live's field order, decks (`k`), commanders (`c`) and cards seen (`cd`) per window. Written after a Sync that saved something, skipped when the same as the last one this browser wrote; never fails a Sync. **Not built:** the player's archetypes (`a`) and archetype matchups (`x`); the Lab has no classifier for the player's own deck yet |
-| `users/{uid}.logFingerprints` | Merged into the map (the old app's entries stay). Keys are live's (`rawLogKey`: file name + FNV of the first 4 KB); values start `lab1:` rather than live's `p<parser>:` so the old app never mistakes a log the Lab read for one it parsed itself (it would then skip it, and the Lab stores less per game) |
+| `users/{uid}/stats/summary` (`player_summary.dart`, v1) | `playerSummary.ts`: per-day (91) and per-month counts per `<format>|<Bo1/Bo3>` bucket in live's field order, decks (`k`), commanders (`c`) and cards seen (`cd`) per window. Written after a Sync that saved something, skipped when the same as the last one this browser wrote; never fails a Sync. **Not built:** the player's archetypes (`a`) and archetype matchups (`x`); the Lab has no classifier for the player's own deck yet. **Kept:** the stored summary is read first and live's `a`/`x` boards are carried over per window and bucket (live's Coach, Admin and draft ratings read them); the Lab's days, months and its own boards replace live's. Still within the rules' caps (91 days, 30 buckets) and the 20 kB size: months go first, then the carried matchups, then archetypes. When the stored summary can't be read, nothing is written |
+| `users/{uid}.logFingerprints` | Written whole, as live does, from the map read just before: the old app's entries stay as they are (a log it parsed itself keeps its own entry, so it doesn't read it again), this Sync's are added, and only the newest 50 of the Lab's own entries are kept, so the map never grows forever. Keys are live's (`rawLogKey`: file name + FNV of the first 4 KB); values start `lab1:` rather than live's `p<parser>:` so the old app never mistakes a log the Lab read for one it parsed itself (it would then skip it, and the Lab stores less per game), and end `@<sync time>` (to know which are newest). When the map can't be read, this Sync's entries are merged in as before |
 | the sync profile (`arenaPlayerName`, `arenaPlayerId`, `lastLogSyncAt`, `lastLogSyncSource`, `lastLogSync`, counts, `arenaAccountTags`, `rank`) and `arenaAccounts` | Already written in step 1 (unchanged) |
 
 Live computes these in functions instead (not ported, they run on the server whatever app
@@ -145,13 +163,15 @@ entitlement mirror from RevenueCat.
 
 Checked in live: `settings_store.dart` is per device, so **theme, display size, the clickable
 outline and the season day stay in this browser** (also with the flag on). On the account
-(`users/{uid}`): the Discord name (`discord`, removed when cleared, live's `setDiscordName`)
+(`users/{uid}`): the Discord name (`discord`, cleaned as live's `cleanDiscordName` before it
+is written, removed when cleared, live's `setDiscordName`; Settings says it is saved to the account)
 and the tutorial (`tutorialDone: true`, `tutorialSeenAt`: server time, live's
 `setTutorialSeen`). At sign-in the account is read: its Discord name shows, and the tutorial
 opens only for an account that has never seen it (or synced), even in a browser that
 finished it for another account, as live. Replaying the tutorial from Settings writes
 nothing (live: local only). Signing out takes the Discord name off this browser. An
-unreadable account (offline) opens no tutorial and overwrites nothing. Live also keeps the
+unreadable account (offline) opens no tutorial and overwrites nothing: this browser's Discord
+name is not taken for the account's, and none is written until a later read works. Live also keeps the
 avatar, nav order, share settings and `logLocationConfirmed` on the account; the Lab has no
 such settings yet.
 
@@ -165,8 +185,9 @@ subcollections and the login are gone. Live's real function was neither built no
 
 `AuthGateway.redirectResult()` (Firebase `getRedirectResult`) is asked once at start, before
 the service says it is ready (so the sign-in screen doesn't flash). A sign-in that finished
-there signs the player in (with the profile write); one that failed is said once on the
-sign-in screen in live's words. Covered with the fake gateway.
+there signs the player in (with the profile write) and counts as activity; one that failed
+is said once on the sign-in screen in live's words, and one refused as `user-disabled` shows
+the blocked page. Covered with the fake gateway.
 
 ## How the Lab's data maps to the live shape
 
@@ -258,7 +279,9 @@ The account is the source of truth; what the browser keeps is a cache.
     repeated). That is on purpose (see step 2, item 3); confirm.
 11. **`stats/summary`** is written since step 2, without the archetype boards (`a`, `x`):
     Admin › All players in the old app shows a Lab-only player's activity, decks, commanders
-    and cards, but no deck types or matchups. Confirm, or ask for a deck classifier.
+    and cards, but no deck types or matchups. A player who used the old app keeps its `a`/`x`
+    boards (carried over, so they age until the old app syncs again). Confirm, or ask for a
+    deck classifier.
 12. **Account rules.** New passwords: 8 characters, as the fake (Firebase alone takes 6; an
     old 6-character password still signs in). A new account gets a verification email. Admins: none on the client
     until the admin step reads the server's allowlist.
