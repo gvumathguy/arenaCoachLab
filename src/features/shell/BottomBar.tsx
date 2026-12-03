@@ -39,9 +39,9 @@ export function BottomBar() {
       <AnimatePresence>
         {open && (
           <>
-            <motion.div className="sheet-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+            <motion.div className="more-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.div
-              className="sheet"
+              className="more-sheet"
               role="dialog"
               aria-label="More sections"
               initial={{ y: '100%' }}
@@ -49,15 +49,15 @@ export function BottomBar() {
               exit={{ y: '100%' }}
               transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
             >
-              <div className="sheet__grip" aria-hidden="true" />
-              <div className="sheet__list">
+              <div className="more-sheet__grip" aria-hidden="true" />
+              <div className="more-sheet__list">
                 {NAV_GROUPS.filter((g) => more.some((n) => n.group === g.id)).map((g) => (
-                  <div key={g.id} className="sheet-group" style={{ '--grp': `var(--grp-${g.id})` } as CSSProperties}>
+                  <div key={g.id} className="more-group" style={{ '--grp': `var(--grp-${g.id})` } as CSSProperties}>
                     <h2 id={`sheet-grp-${g.id}`} className="side-group__h">{g.label}</h2>
                     <ul aria-labelledby={`sheet-grp-${g.id}`}>
                       {more.filter((n) => n.group === g.id).map((item) => (
                         <li key={item.id}>
-                          <Link to={item.path} className={`sheet-link ${item.id === current ? 'is-on' : ''}`} aria-current={item.id === current ? 'page' : undefined}>
+                          <Link to={item.path} className={`more-link ${item.id === current ? 'is-on' : ''}`} aria-current={item.id === current ? 'page' : undefined}>
                             <Icon name={item.icon} />
                             <span>{item.label}</span>
                           </Link>

@@ -32,13 +32,28 @@ passes, small changes skip the agents, clean up branches and copies after every 
   (each agent's token count from its completion notice). Keep filling it in.
 
 ## Queue (from `docs/PARITY_AUDIT.md`; nothing here needs the owner)
-Shipped 2026-12-02: #69 sync gaps, #70 opponent names, #71 ladders player side, #72 real runs and
-commanders (all live on arenacoach-lab and copied to `gvu-claude`).
-In progress (one branch each, builders in worktrees): `claude/ladders-organizer` (item 1 below),
-`claude/archetype-data` (16-card archetype lists), `claude/first-run` (item 2), `claude/page-filters`
-(item 3).
+Shipped 2026-12-02 (all live on arenacoach-lab and copied to `gvu-claude`): #69 sync gaps, #70 and
+#75 opponent names and archetype lists, #71 and #74 ladders (player and organizer sides), #72 real
+runs and commanders, #77 first run, #78 page filters, #81 deck tracker, #82 site pages, old links
+and settings, #83 Sync in the top bar, #80 decklist wording.
+In progress (builders in worktrees; reviewed, fixing findings): `claude/deck-page` (card ideas,
+swaps, per-card rates, versions, deck Matchups; storage fixes), `claude/backend-emulator-1` (real
+sign-in and Firestore behind `CONFIG.backend`, off; emulator only), `claude/overlay-parity` (draft
+overlay), `claude/polish-1` (shell `.sheet` class collision, tutorial at 320px, sidebar height).
 Shipping is scripted: test, build, smoke at 360/1280, PR, merge pinned to the head, deploy, subtree
 pull (the steps under "Every merge"); keep a `lab-main` worktree on `origin/main` for deploys.
+
+More decisions from the owner (2026-12-02, later):
+- What is free and what is paid: parked. Functionality first; add no new plan locks.
+- Sign-in is required at the swap, as live (no guest mode once the backend is on).
+- No decklist legality lookup: Arena only lets a player play a legal deck.
+- Where the Lab can do something better or cheaper than live, do it; never miss what live does.
+- sssBrain is attached to this work: send lessons there and sync (done for the first four).
+- One Sync control, in the top bar (done, #83).
+
+Next after the in-progress work: move the games store from the single localStorage blob to
+IndexedDB (a player with ~2,000 games is near the quota; the deck-page change adds a visible
+"storage is full" failure and stores each deck list once, but the store itself must move).
 
 Next, in this order:
 1. Ladders organizer side: all 16 settings and Edit ladder (live defaults: Bo3), start/pause/lock,
@@ -60,10 +75,11 @@ Next, in this order:
 9. Ads: mockups only. Swap plan: update section 6 item 7 with the phone-store decision.
 
 ## Open questions with the owner
-- **Paywall:** the Lab locks Analysis tabs (Matchups, Mana & hands, Cards, Sideboard) and older
+- Moderators ruling on a dispute they are in: live allows it and the Lab matches; the coordinator recommends blocking it (organizer excepted when alone). Waiting for the owner.
+- Card ideas: search Scryfall for legal cards that fit a slot, as live does (also restores the banned/rotated flag)? Today ideas come only from the player's own cards.
+- **Paywall (parked by the owner):** the Lab locks Analysis tabs (Matchups, Mana & hands, Cards, Sideboard) and older
   replays behind Pro; the live app says every stat and analysis is free. Keep the Lab's paywall or
   make them free as live? Left as is until answered.
-- Sign-in: live requires a login; the Lab is open signed-out with a guest mode. Which at the swap?
 - New plan ids (`mtgac_pro_*`, `mtgac_procoach_*`) are unknown to the live purchase handling, and
   ad-free can't be bought on the Lab's Plans page: confirm the plan line-up.
 - Other swap decisions: end of `docs/SWAP_PLAN.md`.

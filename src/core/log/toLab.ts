@@ -23,7 +23,8 @@ export interface Imported {
   replays: Record<string, GameReplay>
 }
 
-function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
+/** Arena card lines as the Lab's deck entries, named and typed from the card list. */
+export function entries(list: ArenaCard[], cards: CardService): CardEntry[] {
   return list.map(({ grpId, count }) => {
     const c = cards.byId(grpId)
     return c
@@ -178,7 +179,7 @@ export function importParsed(log: ParsedLog, cards: CardService): Imported {
       won: m.outcome === 'win',
       draw: m.outcome === 'draw' || undefined,
       opponentColors: [],
-      onPlay: m.onPlay ?? false,
+      ...(m.onPlay != null ? { onPlay: m.onPlay } : {}),
       turns: 0,
       bo: ev.bo,
       minutes: Number.isFinite(started) && Number.isFinite(ended) && ended > started ? Math.round((ended - started) / 60000) : undefined,
@@ -255,7 +256,7 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
     draw: g.won === null || undefined,
     opponentColors: MANA_ORDER.filter((c) => opp.has(c)),
     ...(oppNames.size ? { opponentCards: [...oppNames].sort() } : {}),
-    onPlay: g.onPlay ?? m.onPlay ?? false,
+    ...((g.onPlay ?? m.onPlay) != null ? { onPlay: g.onPlay ?? m.onPlay } : {}),
     turns: n,
     gameTurns: g.turns,
     ...(g.endReason ? { endReason: g.endReason } : {}),

@@ -25,6 +25,16 @@ describe('accounts', () => {
     expect((await auth.createAccount('g@b.co', 'longpassword')).uid).toBe(g.uid)
   })
 
+  it('offers no guest option when the backend requires a sign-in', async () => {
+    const { createFakeServices } = await import('../../core/services/appServices')
+    const { BackendAuthService } = await import('../../core/services/backend/backendAuthService')
+    const { FakeAuthGateway } = await import('../../core/services/backend/fakes')
+    const fake = createFakeServices({ stepMs: 0, delayMs: 0 })
+    renderApp('/app/account', { ...fake, auth: new BackendAuthService(Promise.resolve(new FakeAuthGateway())) })
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Continue as guest' })).toBeNull()
+  })
+
   it('admins come from the allowlist', async () => {
     const auth = new LocalAuthService()
     expect((await auth.createAccount('admin@arenacoach.lab', 'longpassword')).admin).toBe(true)

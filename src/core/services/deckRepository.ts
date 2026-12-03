@@ -31,6 +31,34 @@ export interface DeckRepository {
   importData?(data: ImportData): number
   /** Live data: called after any change. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void
+  /** With the backend on: how the player's account data stands (the same object until it changes). */
+  cloud?(): CloudStatus
+  /** Reads the account again after a failed read. */
+  retryCloud?(): void
+  /** Saves the offered games (`cloud().offer`) to the account. */
+  acceptLocalOffer?(): Promise<void>
+  /** Leaves the offered games where they are; they are not offered again. */
+  declineLocalOffer?(): void
+  /** False when a Sync has nowhere to save (the backend is on and nobody is signed in). */
+  canSync?(): boolean
+}
+
+/** off: signed out; loading: reading the account; ready; error: the last read or save failed. */
+export type CloudState = 'off' | 'loading' | 'ready' | 'error'
+
+/** Games left in this browser from before accounts, which the player may add to their account. */
+export interface LocalOffer {
+  /** The Arena account they were synced from ("Name#12345"). */
+  playerName?: string
+  playerId: string
+  games: number
+}
+
+export interface CloudStatus {
+  state: CloudState
+  /** Why the last read or save failed. */
+  error: string | null
+  offer: LocalOffer | null
 }
 
 /** What a Sync (or a restored backup) brings in. */
@@ -44,6 +72,8 @@ export interface ImportData {
   deletedDeckIds?: string[]
   /** Turn-by-turn replays by game id (saved apart from the games: they're big). */
   replays?: Record<string, import('../log/gameLog').GameReplay>
+  /** A Sync from the Arena log: when, from where and whose account (saved with the games when the backend is on). */
+  sync?: import('./backend/liveShape').SyncMeta
 }
 
 /** Arena decks the import shows are gone: deleted in the log, or missing from a full deck list. */
@@ -163,9 +193,10 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 }
 
 /** How much turn-by-turn detail a game record has (your turns counted). */
-const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
+export const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
 
-const KEY = 'acl-player-data-v1'
+export const PLAYER_DATA_KEY = 'acl-player-data-v1'
+const KEY = PLAYER_DATA_KEY
 
 type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
 /**
@@ -204,17 +235,16 @@ export function migrate(data: Saved): Saved {
 export class PlayerDeckRepository extends InMemoryDeckRepository {
   private failed = false
 
-  constructor() {
-    const saved = PlayerDeckRepository.read()
+  constructor(saved: Saved & { inline?: boolean } = PlayerDeckRepository.read()) {
     super(saved.decks, saved.matches, { ranks: saved.ranks })
     // Saved by the build that kept each match's list inline: write it again in the compact form.
     if (saved.inline) this.save()
   }
 
   /** The saved data as the app reads it. `inline`: some record still holds its list or casts in the old, larger form. */
-  static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[]; inline?: boolean } {
+  static read(key: string = KEY): Saved & { inline?: boolean } {
     try {
-      const raw = localStorage.getItem(KEY)
+      const raw = localStorage.getItem(key)
       if (raw) {
         const data = JSON.parse(raw) as { decks: Deck[]; matches: SavedMatch[]; ranks: RankInfo[]; lists?: Record<string, DeckSnapshot> }
         return { ...migrate({ decks: data.decks, matches: unpackGames(data), ranks: data.ranks }), inline: hasInlineDetail(data.matches) }
@@ -225,12 +255,17 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
     return { decks: [], matches: [], ranks: [] }
   }
 
-  saveFailed = () => this.failed
+  /** The last write to this browser's storage failed (full or blocked). A method, so a repository whose real store is elsewhere can say otherwise. */
+  saveFailed(): boolean {
+    return this.failed
+  }
 
   /** Writes everything (one record; a move to IndexedDB would replace only this and `read`). */
   private save() {
+    const key = this.storageKey()
+    if (!key) return
     try {
-      localStorage.setItem(KEY, JSON.stringify({ decks: this.decks, ...packGames(this.matches), ranks: this.extras.ranks }))
+      localStorage.setItem(key, JSON.stringify({ decks: this.decks, ...packGames(this.matches), ranks: this.extras.ranks }))
       this.failed = false
     } catch {
       // Storage full or blocked: what changed is kept for this visit only, and Sync says so.
@@ -267,11 +302,18 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
     this.changed()
   }
 
+  /** Where the copy in this browser is kept; null: nowhere (kept for this visit only). */
+  protected storageKey(): string | null {
+    return KEY
+  }
+
   protected changed() {
     this.save()
     super.changed()
   }
 }
+
+const NO_CLOUD: CloudStatus = { state: 'off', error: null, offer: null }
 
 /** Shows either the demo data or the player's own, and switches between them. */
 export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
@@ -287,7 +329,14 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
     this.src = source ?? (player.hasData() ? 'player' : 'demo')
     this.active = this.src === 'player' ? player : demo
     demo.subscribe(() => this.src === 'demo' && this.listeners.notify())
-    player.subscribe(() => this.src === 'player' && this.listeners.notify())
+    // The account's status (reading, failed, an offer) matters whichever data is showing.
+    let status = this.cloud()
+    player.subscribe(() => {
+      const next = this.cloud()
+      const changed = next !== status
+      status = next
+      if (this.src === 'player' || changed) this.listeners.notify()
+    })
   }
 
   source = () => this.src
@@ -317,5 +366,12 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
     return n
   }
   saveFailed = () => this.player.saveFailed()
+  cloud = () => this.account().cloud?.() ?? NO_CLOUD
+  retryCloud = () => this.account().retryCloud?.()
+  acceptLocalOffer = () => this.account().acceptLocalOffer?.() ?? Promise.resolve()
+  declineLocalOffer = () => this.account().declineLocalOffer?.()
+  canSync = () => this.account().canSync?.() ?? true
+  /** The player's repository, as one that may be backed by their account. */
+  private account = (): DeckRepository => this.player
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 }
