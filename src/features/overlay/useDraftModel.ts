@@ -44,7 +44,7 @@ export interface PickRow {
 /**
  * Everything the overlay shows about a draft, worked out once so the page and
  * the pop-up never disagree: cards, ratings and grades, which picks count,
- * your colours, the two lists, each card's pick score, the suggested decks,
+ * your colours, the two lists, each card's pick score, the suggested decks (once complete),
  * and the set-aside toggle.
  */
 export function useDraftModel(s: DraftState | null) {
@@ -56,7 +56,8 @@ export function useDraftModel(s: DraftState | null) {
   const chosen = settings.overlaySet && !settings.overlaySet.startsWith(CUBE_PREFIX) ? settings.overlaySet : undefined
   const setCode = s ? (s.setCode ?? chosen) : undefined
   const ratings = useRatings(setCode)
-  const factsService = useCardFacts()
+  // Card facts download only while there is a draft to judge (this runs on every page, for the usage count).
+  const factsService = useCardFacts(!!s)
   const lands = clampLands(settings.limitedLands ?? DEFAULT_LANDS)
   const scale = useMemo(() => gradeScale(ratings), [ratings])
   const key = s ? draftKey(s) : null
@@ -114,12 +115,14 @@ export function useDraftModel(s: DraftState | null) {
   /** Colours for the build: the counted picks' main colours (the whole pool's when nothing counts). */
   const buildColours = mainColors(counted)
 
-  // Up to three suggested decks, once there are enough spells for one.
+  // Up to three suggested decks once the draft is done (or the Sealed pool is in), as live: mid-draft a
+  // pool spread over every colour makes no castable deck, so the plain build in your counted colours shows.
   const pickedKey = (s?.picked ?? []).join(',')
+  const complete = !!s?.complete
   const decks = useMemo(
-    () => buildDecks(picks, { rated: (c) => base(c).score, mean: ratingsMean(ratings), facts: factsOf, lands }),
+    () => (complete ? buildDecks(picks, { rated: (c) => base(c).score, mean: ratingsMean(ratings), facts: factsOf, lands }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pickedKey, base, ratings, factsOf, lands, cards.version()],
+    [complete, pickedKey, base, ratings, factsOf, lands, cards.version()],
   )
 
   /** Set aside a counted pick, or count a set-aside or late one (back to the default deletes the mark). */

@@ -188,7 +188,7 @@ function PackRow({ r, stat }: { r: PickRank; stat: string }) {
 /**
  * Your build: up to three suggested decks (best first, one per colour pair) with the plan in plain
  * words, sideboard picks and the land split. The land count is yours to change (17 to start).
- * Before there are enough spells for a deck, the plain build in your counted colours.
+ * Before the draft is done (or with too few spells), the plain build in your counted colours.
  */
 function BuildPanel({ model, sealed, onLands }: { model: DraftModel; sealed: boolean; onLands: (n: number) => void }) {
   const { lands, decks } = model

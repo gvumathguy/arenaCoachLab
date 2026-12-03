@@ -91,8 +91,8 @@ describe('pick score', () => {
 
   it('the tracker box counts creatures, removal and other spells and says where the curve is short', async () => {
     // Fifteen picks, none at two mana: the two-drop slot is short.
-    renderWithDraft(services([packLine([2, 3], 2, 1, [...Array(14).fill(5), 2])]), <PopoutPanel />)
-    // The black Hex is off the red plan, so it isn't counted.
+    renderWithDraft(services([packLine([2, 3], 2, 1, [...Array(11).fill(5), ...Array(3).fill(8), 2])]), <PopoutPanel />)
+    // The black Hex is off the red-blue plan, so it isn't counted.
     expect(await screen.findByText(/14 creatures · 0 removal · 0 other spells/)).toHaveTextContent(/short at .*2/)
     expect(screen.getByRole('img', { name: /Counted picks by mana value: .*short at/ })).toBeInTheDocument()
   })
@@ -120,6 +120,18 @@ describe('suggested decks', () => {
     expect(screen.getByText((_, el) => el?.tagName === 'OUTPUT')).toHaveTextContent('16 lands · 24 spells')
     expect(screen.getByRole('button', { name: 'Copy for Arena' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Complete/ })).toBeInTheDocument()
+  })
+
+  it('mid-draft there are no suggested decks yet, only the plain build in your counted colours (as live)', async () => {
+    // A pool big enough for three decks, but the draft is still going.
+    const { unmount } = renderWithDraft(services([packLine([1, 2], 3, 2, [...poolIds])]), <PopoutPanel />)
+    await screen.findByRole('region', { name: /Best in your colours/ })
+    expect(screen.queryByRole('tablist', { name: 'Suggested decks' })).not.toBeInTheDocument()
+    unmount()
+    renderApp('/app/overlay', services([packLine([1, 2], 3, 2, [...poolIds])]))
+    expect(await screen.findByRole('heading', { name: 'Your build' })).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Suggested decks' })).not.toBeInTheDocument()
+    expect(screen.getByText(/playables for/)).toBeInTheDocument()
   })
 
   it('the page shows the same builds, with the spell list and the plan', async () => {

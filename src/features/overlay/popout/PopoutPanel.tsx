@@ -379,7 +379,7 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
   const host = useHostWindow()
   const [msg, setMsg] = useState<'' | 'ok' | 'blocked'>('')
   const lands = model.lands
-  // Up to three suggested decks; a pool too small for one still gets the plain build in its counted colours.
+  // Up to three suggested decks once the draft is done; before that (or with too few spells) the plain build in the counted colours.
   const decks = model.decks
   const [tab, setTab] = useState(0)
   const deck: SuggestedDeck | undefined = decks[Math.min(tab, decks.length - 1)]

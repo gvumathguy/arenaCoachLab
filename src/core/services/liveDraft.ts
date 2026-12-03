@@ -21,6 +21,8 @@ const windowTimers = (): Scheduler => ({
 
 /** How far back the first look reads: the draft in progress (the live app reads 2 MB; a Sealed pool can sit further back). */
 export const DRAFT_BACKLOG = TAIL_BACKLOG
+/** How far back it reads, once, when the first look began after the draft's first pick (as LiveGame's DEEP_BACKLOG). */
+export const DRAFT_DEEP_BACKLOG = 32 * 1024 * 1024
 
 /**
  * 'watching': the log is being followed. Otherwise why not: nothing connected,
@@ -51,11 +53,15 @@ export class LiveDraft {
   private readonly everyMs: number
   private readonly readerName: string
   private readonly now: () => number
-  constructor(source: LogSource, everyMs = 1000, readerName = 'overlay', now: () => number = Date.now) {
+  private readonly backlog: number
+  private readonly deepBacklog: number
+  constructor(source: LogSource, everyMs = 1000, readerName = 'overlay', now: () => number = Date.now, opts: { backlog?: number; deepBacklog?: number } = {}) {
     this.source = source
     this.everyMs = everyMs
     this.readerName = readerName
     this.now = now
+    this.backlog = opts.backlog ?? DRAFT_BACKLOG
+    this.deepBacklog = opts.deepBacklog ?? DRAFT_DEEP_BACKLOG
   }
   state = (): DraftState | null => this.reader.state
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
@@ -109,7 +115,7 @@ export class LiveDraft {
     this.busy = true
     const before = this.snapshot()
     try {
-      const t = this.source.tail ? await this.source.tail(this.readerName, { backlog: DRAFT_BACKLOG, top: true }) : null
+      const t = this.source.tail ? await this.source.tail(this.readerName, { backlog: this.backlog, top: true }) : null
       const why: TailStatus = this.source.tail ? (this.source.tailStatus?.(this.readerName) ?? 'ok') : 'static'
       if (why === 'static') await this.readWhole()
       else if (why !== 'ok') this.status = why
@@ -119,6 +125,14 @@ export class LiveDraft {
         if (t) {
           if (t.reset) this.restart(t.top ?? '')
           this.feed(t.text)
+          // Opened mid-draft (a reload): a Quick Draft's earlier picks sit before the part read. Once, read much further back.
+          if (t.reset && this.reader.missingStart && this.deepBacklog > this.backlog) {
+            const deep = await this.source.tail?.(this.readerName, { backlog: this.deepBacklog, restart: true, top: true })
+            if (deep) {
+              this.restart(deep.top ?? t.top ?? '')
+              this.feed(deep.text)
+            }
+          }
         }
       }
     } catch {

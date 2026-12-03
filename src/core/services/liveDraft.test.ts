@@ -165,3 +165,41 @@ it('reconnect asks the source for access again and looks at once', async () => {
   expect(live.status).toBe('watching')
   expect(live.state()?.pack).toEqual([4])
 })
+
+it('after a reload mid-draft, reads much further back once when the picks before the window are missing (Quick Draft)', async () => {
+  const ev = 'QuickDraft_DSK_1'
+  const early: string[] = []
+  for (let i = 0; i < 7; i++) {
+    early.push(line({ EventName: ev, DraftPack: [100 + i, 200 + i], PackNumber: 0, PickNumber: i }))
+    early.push(line({ EventId: ev, PickInfo: { CardId: 100 + i, PackNumber: 1, PickNumber: i + 1 } }))
+  }
+  const filler = Array.from({ length: 40 }, (_, i) => `[UnityCrossThreadLogger] noise ${i} ${'x'.repeat(100)}`)
+  const text = [...early, ...filler, line({ EventName: ev, DraftPack: [300, 301], PackNumber: 0, PickNumber: 7 }), ''].join('\n')
+  const src = new InMemoryLogSource([{ name: 'Player.log', text }])
+  const asked: (number | undefined)[] = []
+  const tail = src.tail.bind(src)
+  src.tail = (r, o) => {
+    asked.push(o?.backlog)
+    return tail(r, o)
+  }
+  const live = new LiveDraft(src, 10_000, 'overlay', Date.now, { backlog: 2000, deepBacklog: 1_000_000 })
+  await live.tick()
+  expect(live.state()).toMatchObject({ pack: [300, 301], packNumber: 1, pickNumber: 8, picked: [100, 101, 102, 103, 104, 105, 106] })
+  expect(asked).toEqual([2000, 1_000_000])
+  // Only once: the next look reads what was added.
+  await live.tick()
+  expect(asked).toEqual([2000, 1_000_000, 2000])
+})
+
+it('does not read further back when the window holds the draft from its first pick', async () => {
+  const src = new InMemoryLogSource([{ name: 'Player.log', text: `${line({ EventName: 'QuickDraft_DSK_1', DraftPack: [1, 2], PackNumber: 0, PickNumber: 0 })}\n` }])
+  const asked: (number | undefined)[] = []
+  const tail = src.tail.bind(src)
+  src.tail = (r, o) => {
+    asked.push(o?.backlog)
+    return tail(r, o)
+  }
+  const live = new LiveDraft(src, 10_000, 'overlay', Date.now, { backlog: 2000, deepBacklog: 1_000_000 })
+  await live.tick()
+  expect(asked).toEqual([2000])
+})

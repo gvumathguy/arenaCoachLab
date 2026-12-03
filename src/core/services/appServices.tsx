@@ -337,15 +337,18 @@ export function useRatings(set?: string) {
   return set ? ratings.get(set) : undefined
 }
 
-/** One draft's set-aside marks (re-renders when they change); undefined without a key or marks. */
 const NO_FACTS = new InMemoryCardFactsService()
-/** Card facts and the set list (loads them once); re-renders when they arrive. */
-export function useCardFacts(): CardFactsService {
+/**
+ * Card facts and the set list (loads them once, when `active`); re-renders when
+ * they arrive. The files are large: the draft model passes `active` only while
+ * a draft is showing, so the other pages never download them.
+ */
+export function useCardFacts(active = true): CardFactsService {
   const facts = useServices().facts ?? NO_FACTS
   useSyncExternalStore(facts.subscribe, facts.version)
   useEffect(() => {
-    void facts.load()
-  }, [facts])
+    if (active) void facts.load()
+  }, [facts, active])
   return facts
 }
 
@@ -357,6 +360,7 @@ export function useOverlayUsage(): OverlayUsageStore {
   return usage
 }
 
+/** One draft's set-aside marks (re-renders when they change); undefined without a key or marks. */
 export function useDraftMarks(key: string | null) {
   const { draftMarks } = useServices()
   return useSyncExternalStore(draftMarks.subscribe, () => (key ? draftMarks.get(key) : undefined))

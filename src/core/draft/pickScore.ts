@@ -7,7 +7,7 @@
  * of your pair, shared themes, curve gaps). Pure and fast: no I/O.
  */
 import { MANA_ORDER, type ManaColor } from '../models'
-import { TAG, deltaPoints, estimateScore, has, themesOf, toPoints, type CardFacts } from './cardFacts'
+import { SCORE_FLOOR, SCORE_SPAN, TAG, deltaPoints, estimateScore, has, themesOf, toPoints, type CardFacts } from './cardFacts'
 import type { PoolCard } from './landPlan'
 import type { CardRating, SetRatings } from './ratingsAggregate'
 
@@ -134,7 +134,7 @@ export interface PickContext {
 
 /**
  * What your picks so far say. `colours`: your colours as the overlay counts them
- * (used instead of the top two by count); `taken`: picks made, when `picked`
+ * (put ahead of the top colours by count, filled to two); `taken`: picks made, when `picked`
  * holds only the ones that count.
  */
 export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFacts | undefined, opts: { colours?: readonly ManaColor[]; taken?: number } = {}): PickContext {
@@ -157,7 +157,8 @@ export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFact
     for (const t of themesOf(facts(p))) themes[t] = (themes[t] ?? 0) + 1
   }
   const ranked = (Object.keys(count) as ManaColor[]).sort((a, b) => count[b]! - count[a]! || MANA_ORDER.indexOf(a) - MANA_ORDER.indexOf(b))
-  const main = (opts.colours?.length ? [...opts.colours] : ranked).slice(0, 2)
+  // The overlay's counted colours first, then the picks' own: one counted colour still has a likely second.
+  const main = [...new Set([...(opts.colours ?? []), ...ranked])].slice(0, 2)
   const total = ranked.reduce((t, c) => t + count[c]!, 0)
   const inMain = main.reduce((t, c) => t + (count[c] ?? 0), 0)
   const committed = spells >= RANKING.colorsFrom && colored > 0 && main.length > 0 && inMain / total >= 0.6
@@ -293,8 +294,14 @@ export function rankPicks(pack: PoolCard[], picked: PoolCard[], inputs: RankInpu
         if (shared) adjust(0.004, `synergy: ${shared}`)
       }
     }
-    if (!land && balance.by && creature === balance.creature) adjust(balance.by, `${balance.have}: ${creature ? 'a good creature' : spellKind(f)} helps more now`)
-    if (has(f, TAG.removal) && ctx.removal < WANT_REMOVAL) adjust(0.008, `removal (you have ${ctx.removal})`)
+    // Once committed, only cards your colours can play fill the deck's creatures or spells.
+    const balanceBy = !land && balance.by && creature === balance.creature && (!ctx.committed || onColour) ? balance.by : 0
+    if (balanceBy) adjust(balanceBy, `${balance.have}: ${creature ? 'a good creature' : spellKind(f)} helps more now`)
+    if (has(f, TAG.removal) && ctx.removal < WANT_REMOVAL) {
+      // A removal spell the balance already lifts: the two together stay within BALANCE.max.
+      const by = !creature && balanceBy ? Math.min(0.008, BALANCE.max - balanceBy) : 0.008
+      if (by > 0) adjust(by, `removal (you have ${ctx.removal})`)
+    }
     if (/\bLegendary\b/.test(card.typeLine ?? '') && ctx.names.has(card.name)) adjust(-0.03, 'already have one')
     if (ctx.weighsSynergy && !land) {
       if (ctx.committed && card.colors.length === 2 && onColour) adjust(0.012, `fits your ${ctx.pair} deck`)
@@ -327,12 +334,33 @@ export interface BreakdownLine {
   signed: boolean
 }
 
-/** The pick score taken apart: the card's own quality, then what your picks changed (in points; negative = took away). */
+/** A score on the win-rate scale in unrounded, unclamped points. */
+const rawPoints = (score: number) => ((score - SCORE_FLOOR) / SCORE_SPAN) * 100
+
+/** Rounds `parts` to whole numbers that add up to `target` (largest remainder first). */
+function roundTo(parts: number[], target: number): number[] {
+  const out = parts.map(Math.floor)
+  let k = target - out.reduce((t, x) => t + x, 0)
+  const byFraction = parts.map((x, i) => [x - Math.floor(x), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+  for (let j = 0; k > 0; j = (j + 1) % parts.length, k--) out[byFraction[j][1]]++
+  for (let j = parts.length - 1; k < 0; j = (j - 1 + parts.length) % parts.length, k++) out[byFraction[j][1]]--
+  return out
+}
+
+/**
+ * The pick score taken apart: the card's own quality, then what your picks
+ * changed (in points; negative = took away). The points are rounded so they add
+ * up to the score before it is held to 0–100; when it is, a last line says so
+ * ("Capped at 100"), so the lines always add up to the pick score shown.
+ */
 export function breakdownOf(r: PickRank): BreakdownLine[] {
-  return [
-    { label: 'Card quality', points: r.quality, signed: false },
-    ...r.adjustments.map((a) => ({ label: a.reason, points: (a.by < 0 ? -1 : 1) * deltaPoints(a.by), signed: true })),
-  ]
+  const base = r.score - r.adjustments.reduce((t, a) => t + a.by, 0)
+  const total = Math.round(rawPoints(r.score))
+  const [quality, ...points] = roundTo([rawPoints(base), ...r.adjustments.map((a) => (a.by / SCORE_SPAN) * 100)], total)
+  const lines: BreakdownLine[] = [{ label: 'Card quality', points: quality, signed: false }, ...r.adjustments.map((a, i) => ({ label: a.reason, points: points[i], signed: true }))]
+  const shown = Math.max(0, Math.min(100, total))
+  if (shown !== total) lines.push({ label: shown === 100 ? 'Capped at 100' : 'Held at 0', points: shown - total, signed: true })
+  return lines
 }
 
 /** "Card quality 60 · On colour (WU) +7 · 3-drops full (8) −4". */

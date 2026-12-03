@@ -2,9 +2,10 @@
  * Suggested Limited decks from a draft pool (port of the live app's
  * deck_builder.dart): the best few builds, one per colour pair, each built by
  * BREAD (Bombs, Removal, Evasion, Aggressive creatures, then the rest) onto a
- * target curve, with a splash only for a bomb or removal when the pool has
- * fixing, sideboard picks, and the deck's plan in plain words. Built locally,
- * no AI. The land count is the player's (17 to start), as in the Lab's build.
+ * target curve. A third colour comes only with fixing in the pool: a splash of
+ * a bomb or removal, or up to four cards when the pair is short. Sideboard
+ * picks and the deck's plan in plain words. Built locally, no AI. The land
+ * count is the player's (17 to start), as in the Lab's build.
  */
 import { MANA_ORDER, type ManaColor } from '../models'
 import { TAG, has, isBomb, type CardFacts } from './cardFacts'
@@ -134,8 +135,10 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
           splash.push(c)
         }
       }
-      // Short of a full deck in two colours: the best third colour (up to four cards), then the best of the rest.
-      if (deck.length < size) {
+      // Short of a full deck in two colours: with fixing in the pool, the best third colour (up to four cards).
+      // Nothing else: a deck of four or five colours can't be cast, so the build stays short ("N short").
+      // (The live app then adds the best of the rest; it builds only once the draft is done, when that is rare.)
+      if (deck.length < size && fixing.length) {
         const have = inDeck()
         const rest = spells.filter((c) => !have.has(c)).sort(byPriority)
         const weight = new Map<ManaColor, number>()
@@ -143,18 +146,12 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
           const off = offColours(c, pair)
           if (off.length === 1) weight.set(off[0], (weight.get(off[0]) ?? 0) + priority(c))
         }
-        const third = [...weight].sort((x, y) => y[1] - x[1])[0]?.[0]
+        const splashed = splash.length ? offColours(splash[0], pair)[0] : undefined
+        const third = splashed ?? [...weight].sort((x, y) => y[1] - x[1])[0]?.[0]
         for (const c of rest) {
           if (deck.length >= size || splash.length >= 4) break
           const off = offColours(c, pair)
           if (third && off.length === 1 && off[0] === third) {
-            deck.push(c)
-            splash.push(c)
-          }
-        }
-        for (const c of rest) {
-          if (deck.length >= size) break
-          if (!deck.includes(c)) {
             deck.push(c)
             splash.push(c)
           }

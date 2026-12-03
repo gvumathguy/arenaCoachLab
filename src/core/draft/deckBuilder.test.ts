@@ -125,13 +125,35 @@ describe('buildDecks', () => {
     expect(buildToArena(at16)).toMatch(/\n\d+ Mountain/)
   })
 
-  it('short of a full deck in two colours it fills from a third, so there is always a deck', () => {
-    const pool = [...creatures(9, 'B'), ...creatures(8, 'G'), ...creatures(7, 'U')]
-    const decks = buildDecks(pool, inputs())
-    expect(decks.length).toBeGreaterThan(0)
-    expect(decks[0].spells).toHaveLength(23)
-    expect(decks[0].colors).toHaveLength(3)
-    expect(decks[0].splash.length).toBeGreaterThan(0)
+  it('short of a full deck in two colours it splashes a third only with fixing, and leaves the rest short', () => {
+    const pool = [...creatures(9, 'B'), ...creatures(8, 'G'), ...creatures(7, 'U'), card('Iron Golem', '', 4, 'Artifact Creature')]
+    const plain = buildDecks(pool, inputs())[0]
+    // No fixing: the pair and the colourless card only, five short.
+    expect(plain.colors).toHaveLength(2)
+    expect(plain.splash).toEqual([])
+    expect(plain.spells).toHaveLength(18)
+    expect(plain.short).toBe(5)
+    const wilds = card('Evolving Wilds', '', 0, 'Land')
+    const fixed = buildDecks([...pool, wilds], inputs({ facts: { 'Evolving Wilds': factsFromRow([0, TAG.fixing | TAG.text]) } }))[0]
+    expect(fixed.colors).toHaveLength(3)
+    expect(fixed.splash).toHaveLength(4)
+    expect(fixed.spells).toHaveLength(22)
+    expect(fixed.short).toBe(1)
+  })
+
+  it('a spread mid-draft pool gives at most three colours, and a third only with fixing', () => {
+    // Twenty spells over all five colours (a pool before the draft is done).
+    const spread = (['W', 'U', 'B', 'R', 'G'] as const).flatMap((c) => creatures(4, c))
+    for (const d of buildDecks(spread, inputs())) {
+      expect(d.colors.length).toBeLessThanOrEqual(2)
+      expect(d.splash).toEqual([])
+      expect(d.spells.every((c) => c.colors.every((x) => d.colors.includes(x)))).toBe(true)
+    }
+    const facts = { 'Evolving Wilds': factsFromRow([0, TAG.fixing | TAG.text]) }
+    for (const d of buildDecks([...spread, card('Evolving Wilds', '', 0, 'Land')], inputs({ facts }))) {
+      expect(d.colors.length).toBeLessThanOrEqual(3)
+      expect(new Set(d.splash.flatMap((c) => c.colors)).size).toBeLessThanOrEqual(1)
+    }
   })
 
   it('writes the plan from the deck\'s own cards: tribes with a payoff, themes, fliers', () => {

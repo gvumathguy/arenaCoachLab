@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { TAG, basicFacts, estimateScore, factsFromRow, has, isBomb, lookupFacts, tagBits, themesOf, toRow, payoffTypes } from './cardFacts'
+import { TAG, basicFacts, estimateScore, factsFromRow, has, isBomb, lookupFacts, tagBits, themesOf, toRow, payoffTypes, scryfallRow } from './cardFacts'
 
 const card = (o: Partial<{ type: string; typeLine: string; manaValue: number; colors: string[] }> = {}) => ({ type: 'creature', typeLine: 'Creature — Bear', manaValue: 2, colors: ['G'], ...o })
 
@@ -64,4 +64,20 @@ it('looks facts up by the full name or the front face', () => {
   expect(lookupFacts(rows, 'Front Face // Back Face')?.rarity).toBe('rare')
   expect(lookupFacts(rows, 'Plain // Other')?.rarity).toBe('common')
   expect(lookupFacts(rows, 'Nobody')).toBeUndefined()
+})
+
+it('a card with two faces gets the tags of both (an adventure\'s removal, a back face\'s flying)', () => {
+  const row = scryfallRow({
+    name: 'Bonecrusher Giant // Stomp',
+    rarity: 'rare',
+    card_faces: [
+      { oracle_text: 'Whenever this creature becomes the target of a spell, it deals 2 damage to that spell\'s controller.', power: '4', toughness: '3' },
+      { oracle_text: 'Damage can\'t be prevented this turn. Stomp deals 2 damage to any target.' },
+    ],
+  })
+  expect(row[0]).toBe(2)
+  expect(row[1] & TAG.removal).toBeTruthy()
+  expect(row.slice(2, 4)).toEqual([4, 3])
+  // One face: the card's own text and stats.
+  expect(scryfallRow({ name: 'Bear', rarity: 'common', oracle_text: 'Flying', power: '2', toughness: '2' })).toEqual(toRow({ rarity: 'common', oracle: 'Flying', power: '2', toughness: '2' }))
 })

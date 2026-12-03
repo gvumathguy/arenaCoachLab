@@ -88,6 +88,30 @@ export function toRow(c: { rarity?: string; oracle?: string; power?: string; tou
   return row
 }
 
+/** A card as Scryfall gives it (the fields the build script reads). */
+export interface ScryfallFace {
+  oracle_text?: string
+  power?: string
+  toughness?: string
+}
+export interface ScryfallCard extends ScryfallFace {
+  name: string
+  rarity?: string
+  card_faces?: ScryfallFace[]
+}
+
+/**
+ * A Scryfall card's row: rarity, the front face's stats and payoffs, and the
+ * tags of every face together (an adventure's removal, a back face's flying).
+ */
+export function scryfallRow(c: ScryfallCard): FactRow {
+  const faces = c.card_faces ?? []
+  const front = faces[0]
+  const row = toRow({ rarity: c.rarity, oracle: c.oracle_text ?? front?.oracle_text ?? '', power: c.power ?? front?.power, toughness: c.toughness ?? front?.toughness })
+  for (const f of faces.slice(1)) row[1] |= tagBits(f.oracle_text ?? '')
+  return row
+}
+
 export interface CardFacts {
   rarity: Rarity
   bits: number

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { TAG, factsFromRow, type CardFacts } from './cardFacts'
+import { SCORE_SPAN, TAG, factsFromRow, type CardFacts } from './cardFacts'
 import type { PoolCard } from './landPlan'
 import type { ManaColor } from '../models'
 import type { SetRatings } from './ratingsAggregate'
-import { baseScore, breakdownOf, pickContext, rankPicks, ratingsMean } from './pickScore'
+import { BALANCE, baseScore, breakdownOf, pickContext, rankPicks, ratingsMean, type PickRank } from './pickScore'
 
 let next = 1
 const card = (name: string, colors: string, manaValue: number, typeLine = 'Creature'): PoolCard => ({
@@ -57,10 +57,19 @@ describe('pickContext', () => {
     const spread = pickContext([card('a', 'W', 2), card('b', 'U', 2), card('c', 'B', 2), card('d', 'R', 2), card('e', 'G', 2)], noFacts)
     expect(spread.committed).toBe(false)
   })
-  it('takes the colours it is given (the pop-up\'s counted colours)', () => {
+  it('puts the colours it is given (the pop-up\'s counted colours) first, and fills to two from the picks', () => {
     const ctx = pickContext([...many(4, 'R', 2), ...many(2, 'W', 3)], noFacts, { colours: ['R'] })
-    expect(ctx.main).toEqual(['R'])
+    expect(ctx.main).toEqual(['R', 'W'])
     expect(ctx.committed).toBe(true)
+    const given = pickContext([...many(4, 'R', 2), ...many(2, 'W', 3), card('g', 'G', 2)], noFacts, { colours: ['G', 'R'] })
+    expect(given.main).toEqual(['G', 'R'])
+  })
+  it('with one counted colour, the likely second colour is not off colour (6 R + 2 W at pick 13)', () => {
+    const picked = [...many(6, 'R', 2), ...many(2, 'W', 3)]
+    const r = rankPicks([card('White', 'W', 3), card('Red', 'R', 3)], picked, { base: flat, facts: noFacts, colours: ['R'], taken: 12 })
+    const by = Object.fromEntries(r.map((x) => [x.card.name, x]))
+    expect(by.White.reasons.join()).not.toMatch(/off/i)
+    expect(Math.abs(by.White.pickScore - by.Red.pickScore)).toBeLessThanOrEqual(1)
   })
   it('counts removal from card facts and marks a short curve slot', () => {
     const bolt = card('Bolt', 'R', 1, 'Instant')
@@ -81,7 +90,7 @@ describe('creatures and spells', () => {
   const factsWith = (extra: Record<string, CardFacts> = {}) => (c: PoolCard) => (/^Kill /.test(c.name) ? bolt : extra[c.name])
 
   it('counts creatures, removal and other spells from the on-plan picks', () => {
-    const ctx = pickContext([...pool(14, 2), ...removalPicks(1), card('Stray', 'B', 2, 'Instant')], factsWith(), { colours: ['W'] })
+    const ctx = pickContext([...pool(14, 2), ...removalPicks(1), card('Stray', 'B', 2, 'Instant')], factsWith(), { colours: ['W', 'U'] })
     expect([ctx.creatures, ctx.removal, ctx.others]).toEqual([14, 1, 2])
   })
 
@@ -107,10 +116,14 @@ describe('creatures and spells', () => {
   it('never lifts a spell over a clearly stronger creature (the nudge is capped)', () => {
     const picked = pool(30)
     const pack = [card('Champion', 'W', 3), card('Smite', 'W', 3, 'Instant')]
-    // Twelve points of card quality apart; Smite also gets removal's own bonus (no removal yet).
-    const base = (c: PoolCard) => (c.name === 'Champion' ? 0.55 + 0.025 : 0.55)
+    // Nine points of card quality apart, with the balance at its strongest (no spells, two picks left);
+    // Smite also wants removal's own bonus (no removal yet), but the two together stay under BALANCE.max.
+    const base = (c: PoolCard) => (c.name === 'Champion' ? 0.55 + (9 * SCORE_SPAN) / 100 : 0.55)
     const r = rankPicks(pack, picked, { base, facts: factsWith({ Smite: bolt }), taken: 40 })
     expect(r[0].card.name).toBe('Champion')
+    const smite = r.find((x) => x.card.name === 'Smite')!
+    const lift = smite.adjustments.filter((a) => /helps more now|^removal/.test(a.reason)).reduce((t, a) => t + a.by, 0)
+    expect(lift).toBeLessThanOrEqual(BALANCE.max + 1e-9)
   })
 
   it('a pool of spells wants creatures, said plainly', () => {
@@ -118,6 +131,17 @@ describe('creatures and spells', () => {
     const r = rankPicks([card('Soldier', 'W', 3), card('Ponder', 'W', 3, 'Sorcery')], picked, { base: flat, facts: factsWith(), taken: 32 })
     expect(r[0].card.name).toBe('Soldier')
     expect(r[0].reasons).toContain('you have 4 creatures, 3 removal, 12 other spells: a good creature helps more now')
+  })
+})
+
+describe('creatures and spells, once committed', () => {
+  it('gives the balance nudge only to cards in your colours', () => {
+    const picked = [...many(4, 'W', 3, 'Sorcery'), ...many(8, 'W', 3, 'Instant'), ...many(4, 'U', 2)]
+    const r = rankPicks([card('Ours', 'W', 3), card('Far', 'G', 3)], picked, { base: flat, facts: noFacts, taken: 30 })
+    const by = Object.fromEntries(r.map((x) => [x.card.name, x]))
+    expect(by.Ours.reasons.join()).toMatch(/creature helps more now/)
+    expect(by.Far.reasons.join()).not.toMatch(/helps more now/)
+    expect(by.Far.reasons).toContain('Off your WU plan')
   })
 })
 
@@ -199,5 +223,25 @@ describe('rankPicks', () => {
       { label: 'fills 4-drop', points: 3, signed: true },
     ])
     expect(r.pickScore).toBe(70)
+  })
+
+  it('the shown points always add up to the pick score, with a cap line when it clamps', () => {
+    const sum = (r: PickRank) => breakdownOf(r).reduce((t, l) => t + l.points, 0)
+    // A great card on colour: quality alone is past 100, so the breakdown says it was capped.
+    const picked = [...many(4, 'W', 2), ...many(2, 'U', 3)]
+    const [top] = rankPicks([card('Bomb', 'W', 4)], picked, { base: () => 0.67, facts: noFacts })
+    const lines = breakdownOf(top)
+    expect(top.pickScore).toBe(100)
+    expect(lines.at(-1)).toEqual({ label: 'Capped at 100', points: expect.any(Number), signed: true })
+    expect(sum(top)).toBe(100)
+    // Many small adjustments that round up one by one: the parts still add up.
+    const tokens = factsFromRow([0, TAG.tokens | TAG.removal | TAG.text])
+    const pool = [...many(3, 'W', 3, 'Creature — Human'), ...many(4, 'W', 2), ...many(4, 'U', 4)].map((c) => ({ ...c, name: `T ${c.grpId}` }))
+    const fx = (c: PoolCard) => (c.name.startsWith('T ') || c.name.startsWith('P ') ? tokens : undefined)
+    for (let i = 0; i < 40; i++) {
+      const pack = [card(`P ${i}`, i % 3 ? 'W' : 'G', 1 + (i % 6), i % 2 ? 'Creature — Human' : 'Instant')]
+      const [r] = rankPicks(pack, pool, { base: () => 0.4 + i * 0.008, facts: fx, taken: 11 + i })
+      expect(sum(r)).toBe(r.pickScore)
+    }
   })
 })

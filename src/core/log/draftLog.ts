@@ -61,6 +61,18 @@ export class DraftLogReader {
     return this.s
   }
 
+  /**
+   * The draft began before the lines read: a pack or pick past the first, with
+   * fewer picks than came before it (a Quick Draft logs each pick on its own, so
+   * picks before the part read are missing; packs of at least 13 assumed).
+   */
+  get missingStart(): boolean {
+    const s = this.s
+    if (!s || s.sealed || s.complete) return false
+    const before = (s.packNumber - 1) * 13 + (s.pickNumber - 1)
+    return s.picked.length < before
+  }
+
   /** Reads lines; returns whether the draft state changed. */
   feed(lines: Iterable<string>): boolean {
     let changed = false

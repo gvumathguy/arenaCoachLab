@@ -6,9 +6,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../../test/renderApp'
 import { DraftWatch } from '../../../core/services/draftWatch'
-import { doneLine, gameStart, gameState, packLine, popServices, sceneLine } from './popTestKit'
+import { doneLine, gameStart, gameState, packLine, popServices, renderWithDraft, sceneLine } from './popTestKit'
 import { POPOUT_SIZE_KEY } from './PopoutProvider'
 import { copyStyles } from './copyStyles'
+import { BundledCardFactsService } from '../../../core/services/cardFactsService'
 
 /** A stand-in for the Document Picture-in-Picture window: its own document, events, and the tab's timers. */
 function fakePip(w = 360, h = 560) {
@@ -288,5 +289,35 @@ describe('pop-out window during the event’s games', () => {
     await waitFor(() => expect(win.closed).toBe(true), soon)
     // The event is over: nothing to reopen.
     expect(await screen.findByRole('button', { name: 'Pop out' })).toBeInTheDocument()
+  })
+})
+
+describe('card facts downloads', () => {
+  const counting = () => {
+    const urls: string[] = []
+    const facts = new BundledCardFactsService({
+      fetch: async (u: string) => {
+        urls.push(u)
+        return new Response(JSON.stringify({ cards: {}, sets: [] }), { status: 200 })
+      },
+    })
+    return { urls, facts }
+  }
+
+  it('a page with no draft fetches neither facts.json nor sets.json', async () => {
+    const { urls, facts } = counting()
+    renderApp('/app', { ...popServices(null), facts })
+    await screen.findByRole('main')
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(urls).toEqual([])
+  })
+
+  it('a draft being read loads them', async () => {
+    const { urls, facts } = counting()
+    renderWithDraft({ ...popServices([packLine([1, 2], 1, 1, [])]), facts }, <span />)
+    await waitFor(() => expect(urls.some((u) => u.endsWith('facts.json'))).toBe(true))
+    expect(urls.some((u) => u.endsWith('sets.json'))).toBe(true)
   })
 })
