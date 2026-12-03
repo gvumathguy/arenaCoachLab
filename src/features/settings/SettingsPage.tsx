@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
-import { useDataSource, useServices, useSettings } from '../../core/services/appServices'
+import { useCloud, useDataSource, useServices, useSettings } from '../../core/services/appServices'
 import { ImportOldApp } from '../sync/ImportOldApp'
 import { ConnectLog } from '../sync/ConnectLog'
 import { SyncedFromPanel } from '../sync/SyncedFromPanel'
@@ -26,6 +26,7 @@ export function SettingsPage() {
   const settings = useSettings()
   const svc = useServices()
   const source = useDataSource()
+  const cloud = useCloud()
   // A link to a section (`/app/settings#arena-log`) opens at that section.
   const { hash } = useLocation()
   useEffect(() => {
@@ -139,7 +140,7 @@ export function SettingsPage() {
 
       <div className="panel-card settings__danger" id="reset">
         <h2 className="panel-card__h">Reset data</h2>
-        <p className="muted">{source === 'player' ? 'Deletes the decks and games synced from your Arena log (kept only in this browser) and clears Syncs and settings.' : 'Puts back the made-up decks and games and clears your notes, Syncs and settings.'}</p>
+        <p className="muted">{source === 'player' && cloud.state !== 'off' ? 'Deletes every deck and game synced to your account, on every device, including what the old Arena Coach app synced. Your account stays. This can’t be undone.' : source === 'player' ? 'Deletes the decks and games synced from your Arena log (kept only in this browser) and clears Syncs and settings.' : 'Puts back the made-up decks and games and clears your notes, Syncs and settings.'}</p>
         {!confirm ? (
           <button type="button" className="chip chip--sm" onClick={() => { setConfirm(true); setDone(false) }}>{source === 'player' ? 'Delete my synced data' : 'Reset Lab data'}</button>
         ) : (

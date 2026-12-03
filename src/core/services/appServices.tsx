@@ -2,9 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
 import { setRealClock } from '../clock'
+import { CONFIG } from '../config'
+import { BackendAuthService } from './backend/backendAuthService'
+import { CloudDeckRepository } from './backend/cloudDeckRepository'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
-import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type DeckRepository } from './deckRepository'
+import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type CloudStatus, type DeckRepository } from './deckRepository'
 import { BrowserLogSource, InMemoryLogSource, type FolderState, type LogSource } from './logSource'
 import { LogSyncService } from './logSyncService'
 import { AutoSync, type AutoSyncState } from './autoSync'
@@ -87,20 +90,35 @@ const demoRepo = () => new InMemoryDeckRepository(FIXTURE_DECKS, FIXTURE_MATCHES
 /**
  * The app's services: the real Arena log Sync (read in the browser, saved in
  * this browser) and card data, with demo data until the first Sync. Coach,
- * ladders and the rest stay fakes: the Lab has no backend.
+ * ladders and the rest stay fakes. With `CONFIG.backend` on, accounts and the
+ * player's synced games are real (Firebase, docs/BACKEND.md); off, they are
+ * the in-browser fakes and no Firebase code loads.
  */
 export function createAppServices(): AppServices {
-  const decks = new SwitchableDeckRepository(demoRepo(), new PlayerDeckRepository())
-  setRealClock(decks.source() === 'player')
-  decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const cards = new BundledCardService()
-  const logs = new BrowserLogSource()
-  const replays = new IdbReplayStore()
-  const sync = new LogSyncService(logs, cards, decks, { replays })
-  const settings = new LocalSettingsStore()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
   // Ladders saved in this browser go too: they hold your name and results.
-  const auth = new LocalAuthService({ onDelete: () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset() } })
+  const onDelete = () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset() }
+  // The real backend (docs/BACKEND.md) only when the flag is on; its Firebase code is fetched then, never before.
+  const backend = CONFIG.backend ? import('./backend/firebaseBackend').then((m) => m.startBackend({ target: CONFIG.backendTarget })) : null
+  const auth: AuthService = backend ? new BackendAuthService(backend.then((b) => b.auth), { onDelete }) : new LocalAuthService({ onDelete })
+  const player = backend
+    ? new CloudDeckRepository({
+        cloud: backend.then((b) => b.cloud),
+        auth,
+        cards,
+        onCloudData: () => decks.setSource('player'),
+        // Signed out: nothing of the player stays in this browser (games are cleared by the repository itself).
+        onSignedOut: () => { decks.setSource('demo'); sync.reset(); void replays.clear(); ladders.reset() },
+      })
+    : new PlayerDeckRepository()
+  const decks = new SwitchableDeckRepository(demoRepo(), player)
+  setRealClock(decks.source() === 'player')
+  decks.subscribe(() => setRealClock(decks.source() === 'player'))
+  const logs = new BrowserLogSource()
+  const replays = new IdbReplayStore()
+  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync() })
+  const settings = new LocalSettingsStore()
   const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
     store: browserStore,
     isAdmin: () => auth.user()?.admin ?? false,
@@ -215,6 +233,14 @@ export function useMatches() {
   const raw = useSyncExternalStore(decks.subscribe, decks.allMatches)
   const label = useOpponentLabels()
   return useMemo(() => label(raw), [label, raw])
+}
+
+const NO_CLOUD: CloudStatus = { state: 'off', error: null, offer: null }
+
+/** With the backend on: how the player's account data stands (reading, failed, an offer); 'off' otherwise. */
+export function useCloud(): CloudStatus {
+  const { decks } = useServices()
+  return useSyncExternalStore(decks.subscribe, () => decks.cloud?.() ?? NO_CLOUD)
 }
 
 /** Re-renders when any deck changes (saved, hidden, removed, synced); returns the deck list. */

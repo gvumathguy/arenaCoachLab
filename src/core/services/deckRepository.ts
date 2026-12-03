@@ -30,6 +30,34 @@ export interface DeckRepository {
   importData?(data: ImportData): number
   /** Live data: called after any change. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void
+  /** With the backend on: how the player's account data stands (the same object until it changes). */
+  cloud?(): CloudStatus
+  /** Reads the account again after a failed read. */
+  retryCloud?(): void
+  /** Saves the offered games (`cloud().offer`) to the account. */
+  acceptLocalOffer?(): Promise<void>
+  /** Leaves the offered games where they are; they are not offered again. */
+  declineLocalOffer?(): void
+  /** False when a Sync has nowhere to save (the backend is on and nobody is signed in). */
+  canSync?(): boolean
+}
+
+/** off: signed out; loading: reading the account; ready; error: the last read or save failed. */
+export type CloudState = 'off' | 'loading' | 'ready' | 'error'
+
+/** Games left in this browser from before accounts, which the player may add to their account. */
+export interface LocalOffer {
+  /** The Arena account they were synced from ("Name#12345"). */
+  playerName?: string
+  playerId: string
+  games: number
+}
+
+export interface CloudStatus {
+  state: CloudState
+  /** Why the last read or save failed. */
+  error: string | null
+  offer: LocalOffer | null
 }
 
 /** What a Sync (or a restored backup) brings in. */
@@ -43,6 +71,8 @@ export interface ImportData {
   deletedDeckIds?: string[]
   /** Turn-by-turn replays by game id (saved apart from the games: they're big). */
   replays?: Record<string, import('../log/gameLog').GameReplay>
+  /** A Sync from the Arena log: when, from where and whose account (saved with the games when the backend is on). */
+  sync?: import('./backend/liveShape').SyncMeta
 }
 
 /** Arena decks the import shows are gone: deleted in the log, or missing from a full deck list. */
@@ -160,9 +190,10 @@ export class InMemoryDeckRepository implements DeckRepository, ImportTarget {
 }
 
 /** How much turn-by-turn detail a game record has (your turns counted). */
-const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
+export const detail = (m: MatchResult) => m.timeline?.life.length ?? (m.turns > 0 ? m.turns : -1)
 
-const KEY = 'acl-player-data-v1'
+export const PLAYER_DATA_KEY = 'acl-player-data-v1'
+const KEY = PLAYER_DATA_KEY
 
 type Saved = { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] }
 /**
@@ -199,14 +230,13 @@ export function migrate(data: Saved): Saved {
 
 /** The player's own decks and games from their Arena log, kept in this browser (localStorage). */
 export class PlayerDeckRepository extends InMemoryDeckRepository {
-  constructor() {
-    const saved = PlayerDeckRepository.read()
+  constructor(saved: Saved = PlayerDeckRepository.read()) {
     super(saved.decks, saved.matches, { ranks: saved.ranks })
   }
 
-  static read(): { decks: Deck[]; matches: MatchResult[]; ranks: RankInfo[] } {
+  static read(key: string = KEY): Saved {
     try {
-      const raw = localStorage.getItem(KEY)
+      const raw = localStorage.getItem(key)
       if (raw) return migrate(JSON.parse(raw))
     } catch {
       /* nothing saved */
@@ -243,15 +273,23 @@ export class PlayerDeckRepository extends InMemoryDeckRepository {
     this.changed()
   }
 
+  /** Where the copy in this browser is kept; null: nowhere (kept for this visit only). */
+  protected storageKey(): string | null {
+    return KEY
+  }
+
   protected changed() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ decks: this.decks, matches: this.matches, ranks: this.extras.ranks }))
+      const key = this.storageKey()
+      if (key) localStorage.setItem(key, JSON.stringify({ decks: this.decks, matches: this.matches, ranks: this.extras.ranks }))
     } catch {
       /* storage full or blocked: kept for this visit only */
     }
     super.changed()
   }
 }
+
+const NO_CLOUD: CloudStatus = { state: 'off', error: null, offer: null }
 
 /** Shows either the demo data or the player's own, and switches between them. */
 export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
@@ -267,7 +305,14 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
     this.src = source ?? (player.hasData() ? 'player' : 'demo')
     this.active = this.src === 'player' ? player : demo
     demo.subscribe(() => this.src === 'demo' && this.listeners.notify())
-    player.subscribe(() => this.src === 'player' && this.listeners.notify())
+    // The account's status (reading, failed, an offer) matters whichever data is showing.
+    let status = this.cloud()
+    player.subscribe(() => {
+      const next = this.cloud()
+      const changed = next !== status
+      status = next
+      if (this.src === 'player' || changed) this.listeners.notify()
+    })
   }
 
   source = () => this.src
@@ -296,5 +341,12 @@ export class SwitchableDeckRepository implements DeckRepository, ImportTarget {
     this.setSource('player')
     return n
   }
+  cloud = () => this.account().cloud?.() ?? NO_CLOUD
+  retryCloud = () => this.account().retryCloud?.()
+  acceptLocalOffer = () => this.account().acceptLocalOffer?.() ?? Promise.resolve()
+  declineLocalOffer = () => this.account().declineLocalOffer?.()
+  canSync = () => this.account().canSync?.() ?? true
+  /** The player's repository, as one that may be backed by their account. */
+  private account = (): DeckRepository => this.player
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 }
