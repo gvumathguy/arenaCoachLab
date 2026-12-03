@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
+import { PLAN_NAMES } from '../../core/billing/products'
 import { PageHeader } from '../../components/PageHeader'
 import { PackArt } from '../../components/HeaderArt'
 import { CardName } from '../../components/CardName'
@@ -41,7 +42,7 @@ export function OverlayPage() {
       <LayoutRow />
       <KeepTrackerSwitch />
       <p className="muted ovl-only">It only shows information. It never clicks or picks for you.</p>
-      {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">Pro ranks every pick and suggests your 40 with the land split.</ProLock>}
+      {!entitled && <ProLock compact title="Free: the overlay ranks the first pick of each pack">{PLAN_NAMES.pro} ranks every pick and suggests your 40 with the land split.</ProLock>}
       <LiveOverlay full={entitled} />
       <SetPickerForDraft />
       <UsagePanel />
@@ -86,7 +87,8 @@ function LiveOverlay({ full }: { full: boolean }) {
   const { settings } = useServices()
   const model = useDraftModel(s)
   const flow = useOverlayFlow()
-  const tracks = useTracksGames()
+  const tracks = useTracksGames(flow.freeGameUsed)
+  const entitledNow = usePlan().has('limited_overlay')
   const { ratings } = model
   const ratingOf = model.rating
   const folder = useLogFolder()
@@ -112,12 +114,12 @@ function LiveOverlay({ full }: { full: boolean }) {
     return (
       <div className="panel-card overlay-tracker">
         <p className="eyebrow">{gameLabel(flow.game)}</p>
-        <GameTracker game={flow.game} names="link" />
+        <GameTracker game={flow.game} names="link" free={!entitledNow} />
       </div>
     )
   }
   if (flow.stage === 'game-unknown') return <div className="panel-card"><p className="badge badge--live">Watching</p><p><strong>{GAME_UNKNOWN.title}.</strong> {GAME_UNKNOWN.body}</p></div>
-  if (flow.stage === 'waiting-game') return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for your next game. {waitingForGameNote(tracks).replace(/This window/g, 'The pop-up')}</p></div>
+  if (flow.stage === 'waiting-game') return <div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for your next game. {waitingForGameNote(tracks, !entitledNow && flow.freeGameUsed).replace(/This window/g, 'The pop-up')}</p></div>
   if (!s) return <>{logsOff}<div className="panel-card"><p className="badge badge--live">Watching</p><p>Waiting for a draft. Start a Draft or Sealed event in Arena; the pack appears here.</p></div></>
   const picked = model.picks
   // The pick score: card quality and what your counted picks need (set-aside and late picks don't steer).
@@ -134,7 +136,7 @@ function LiveOverlay({ full }: { full: boolean }) {
           <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync in the top bar.{' '}
             {full && <button type="button" className="connect__link" onClick={() => flow.complete()}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>}</p>
         ) : !full && (s.sealed || !FREE.overlayPicks.includes(s.pickNumber)) ? (
-          <ProLock compact title={s.sealed ? 'Sealed pool help is part of Pro' : `Pick ${s.pickNumber}: live pick help is part of Pro`}>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>
+          <ProLock compact title={s.sealed ? `Sealed pool help is part of ${PLAN_NAMES.pro}` : `Pick ${s.pickNumber}: live pick help is part of ${PLAN_NAMES.pro}`}>{s.sealed ? `${PLAN_NAMES.pro} ranks your pool and suggests the 40.` : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>
         ) : ranked.length ? (
           <ol className="overlay-picks" aria-label="Pack, best first">
             {ranked.map((r, i) => <PackRow key={`${r.card.grpId}-${i}`} r={r} stat={statOf(ratingOf(r.card))} />)}
@@ -145,7 +147,7 @@ function LiveOverlay({ full }: { full: boolean }) {
         </p>
       </div>
       {full ? <BuildPanel model={model} sealed={s.sealed} onLands={(n) => settings.set({ limitedLands: clampLands(n) })} /> : (
-        <div className="panel-card overlay-build"><h2 className="panel-card__h">Your build</h2><ProLock compact title="Your suggested 40 is part of Pro">Land count, playables against slots, the basics split and Copy for Arena.</ProLock></div>
+        <div className="panel-card overlay-build"><h2 className="panel-card__h">Your build</h2><ProLock compact title={`Your suggested 40 is part of ${PLAN_NAMES.pro}`}>Land count, playables against slots, the basics split and Copy for Arena.</ProLock></div>
       )}
       <div className="panel-card">
         <h2 className="panel-card__h">Your picks <span className="num muted">{picked.length}</span></h2>

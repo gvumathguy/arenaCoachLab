@@ -238,6 +238,44 @@ The account is the source of truth; what the browser keeps is a cache.
 - Deleting the account signs the player out here before any local clean-up, so nothing
   reaches for the deleted account.
 
+## Purchases at the swap: what to create in RevenueCat and the stores
+
+Not done here: RevenueCat is not wired into the Lab (the checkout is the fake
+`LocalSubscriptionService`), and nothing was called or changed in RevenueCat, App Store
+Connect, Play Console or Stripe. The split (owner's decision, 2026-12-03) lives in
+`src/core/billing/tiers.ts` (what's free) and `products.ts` (ids, names, prices,
+entitlements). Paid is the "AI tools" group only: Coach, Overlay (draft overlay and deck
+tracker) and Export. For the owner (RevenueCat console, sandbox first, then production):
+
+1. **New one-time product `mtgac_remove_ads`**, $10, **non-consumable** (Stripe: one-time
+   price; RevenueCat: a non-subscription product that is *not* consumable), attached to the
+   existing entitlement `ad_free`. Shown only to signed-in players who still see ads.
+2. **New subscriptions** (none exist in RevenueCat yet): `mtgac_pro_monthly` ($7.99),
+   `mtgac_pro_yearly` ($69), `mtgac_procoach_monthly` ($19.99), `mtgac_procoach_yearly`
+   ($179). Entitlements: Pro = `limited_overlay`, `export_pack`, `ad_free`; Pro + Coach =
+   those plus `coach`. Names and prices are placeholders; change them in `products.ts`
+   (`PLAN_NAMES`, `PRICE`) and in RevenueCat together; the ids stay.
+3. **Coach volume per plan** (Pro 10, Pro + Coach 50, free 5 a week): the server's `quota.ts`
+   decides (SWAP_PLAN 6.3). It needs to tell Pro from Pro + Coach from legacy Coach (20).
+   The Lab uses an internal `pro` entitlement for that; in RevenueCat use a **new**
+   entitlement id (for example `pro_plan`), never the retired `pro` id, and have the
+   webhook (`functions/src/entitlements.ts`) mirror it like the others.
+4. **Export credits** as today: 2 a month on monthly plans, 24 a year on yearly ones, 1 per
+   `mtgac_data_export` (consumable, unchanged), 50 a year on legacy All access. Granting
+   them per renewal is server work (webhook), not a RevenueCat setting.
+5. **Offering**: a current offering with the four plan packages (monthly, annual) plus
+   `mtgac_remove_ads` and `mtgac_data_export`. The legacy products stay in RevenueCat, out
+   of the offering.
+6. **Legacy products stay honored, unchanged**: `mtgac_adfree_monthly` (`ad_free`),
+   `mtgac_coach_monthly` (`coach`), `mtgac_all_yearly` (`ad_free`, `coach`, `export_pack`,
+   `limited_overlay`), `mtgac_limited_overlay_monthly` (`limited_overlay`). Since everything
+   outside the AI tools is free now, none of them loses anything; no migration.
+7. **Stores** (only if the phone or desktop apps keep selling during the month they stay
+   listed, SWAP_PLAN 6.7): the same product ids in App Store Connect / Play Console, Remove
+   ads as a non-consumable in-app product. Otherwise nothing changes in the stores.
+8. The free trial (3 days, `TRIAL` in `products.ts`) has no RevenueCat product; it is the
+   app's own. Decide at the swap whether it stays, becomes a store introductory offer, or goes.
+
 ## Differences that need the owner's decision
 
 1. **Local data at sign-in: decided**, see "Whose data" above. One reading to confirm:

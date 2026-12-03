@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Link } from 'react-router'
-import { PRODUCTS, TRIAL, periodLabel, type BillingProduct } from '../../core/billing/products'
+import { PLAN_NAMES, PRODUCTS, TRIAL, periodLabel, productById, type BillingProduct } from '../../core/billing/products'
 import { FREE_FEATURES, PRO_FEATURES } from '../../core/billing/tiers'
 import { usePlan, useSettings, useUser } from '../../core/services/appServices'
 import '../../components/chip.css'
@@ -27,7 +27,7 @@ export function PlansPage() {
         <>
           {billing.canStartTrial() && (
             <div className="panel-card plans__trial">
-              <div><h2 className="panel-card__h">Try everything free for {TRIAL.days} days</h2><p className="muted">Pro and the live overlay, {TRIAL.coachQuestionsPerDay} Coach questions a day and {TRIAL.exports} data export. Once per account, no card needed.</p></div>
+              <div><h2 className="panel-card__h">Try everything free for {TRIAL.days} days</h2><p className="muted">The live overlay and deck tracker, {TRIAL.coachQuestionsPerDay} Coach questions a day and {TRIAL.exports} data export. Once per account, no card needed.</p></div>
               <button type="button" className="chip connect__primary" onClick={() => { billing.startTrial(); setMsg('Trial started.') }}>Start free trial</button>
             </div>
           )}
@@ -40,7 +40,7 @@ export function PlansPage() {
             <li className="panel-card plans__card">
               <h2 className="panel-card__h">Free</h2>
               <p className="plans__price"><span className="num">$0</span></p>
-              <p className="muted">Your own record, complete and accurate.</p>
+              <p className="muted">Your whole record and every analysis, free.</p>
               <ul className="plans__inc">{FREE_FEATURES.map((i) => <li key={i}>{i}</li>)}</ul>
             </li>
             {(['pro', 'pro_coach'] as const).map((plan) => {
@@ -49,10 +49,21 @@ export function PlansPage() {
             })}
           </ul>
           {(() => {
-            const exp = PRODUCTS.find((x) => x.period === 'once')!
+            const ads = productById('mtgac_remove_ads')!
+            // Offered only while ads show: not to anyone with ad_free from a plan, an older plan, invites or this.
+            if (billing.has('ad_free')) return owned.has(ads.id) ? <p className="muted plans__note">Ads are off for good: you bought {ads.name}.</p> : null
             return (
               <div className="panel-card plans__once">
-                <div><h2 className="panel-card__h">{exp.name}</h2><p className="muted">{exp.summary} Included with Pro.</p></div>
+                <div><h2 className="panel-card__h">{ads.name}</h2><p className="muted">{ads.summary} <span className="num">{ads.price}</span> {periodLabel(ads)}. Both plans include it.</p></div>
+                <button type="button" className="chip chip--sm connect__primary" onClick={async () => { await billing.purchase(ads.id); setMsg(`${ads.name}: test purchase done, no charge.`) }}>{ads.name} for {ads.price}</button>
+              </div>
+            )
+          })()}
+          {(() => {
+            const exp = productById('mtgac_data_export')!
+            return (
+              <div className="panel-card plans__once">
+                <div><h2 className="panel-card__h">{exp.name}</h2><p className="muted">{exp.summary} Included with {PLAN_NAMES.pro}.</p></div>
                 <button type="button" className="chip chip--sm" onClick={async () => { await billing.purchase(exp.id); setMsg('Data export: test purchase done, no charge.') }}>Buy for {exp.price}</button>
               </div>
             )
@@ -62,7 +73,7 @@ export function PlansPage() {
               <h2 className="panel-card__h">Your earlier plans</h2>
               <ul className="plans__legacy">
                 {PRODUCTS.filter((p) => p.legacy && owned.has(p.id)).map((p) => (
-                  <li key={p.id}><span>{p.name} · <span className="num">{p.price}</span> {periodLabel(p.period)}{p.entitlements.includes('pro') ? ' · includes Pro' : ''}</span><button type="button" className="chip chip--sm" onClick={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }}>Cancel</button></li>
+                  <li key={p.id}><span>{p.name} · <span className="num">{p.price}</span> {periodLabel(p)}</span><button type="button" className="chip chip--sm" onClick={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }}>Cancel</button></li>
                 ))}
               </ul>
             </div>
@@ -82,7 +93,7 @@ function PlanCard({ p, has, extra, buy, cancel }: { p: BillingProduct; has: bool
   return (
     <li className={`panel-card plans__card ${p.plan === 'pro' ? 'plans__card--main' : ''}`}>
       <h2 className="panel-card__h">{p.name}</h2>
-      <p className="plans__price"><span className="num">{p.price}</span> <span className="muted">{periodLabel(p.period)}</span></p>
+      <p className="plans__price"><span className="num">{p.price}</span> <span className="muted">{periodLabel(p)}</span></p>
       <p className="muted">{p.summary}</p>
       <ul className="plans__inc">{(extra ?? p.includes).map((i) => <li key={i}>{i}</li>)}</ul>
       {has ? (
