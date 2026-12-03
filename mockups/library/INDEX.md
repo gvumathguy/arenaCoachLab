@@ -8,6 +8,7 @@ art, mana symbol files or other brands' logos are stored here.
 
 | Area | Options | Recommended | Date |
 |---|---|---|---|
+| App icon and favicon (card-game mark) | `../logo/index.html` board, `../logo/board.png`; A Fanned hand · B Card crest · C Coach’s card · D Spark frame (`../logo/logo-{a,b,c,d}.svg`, `-maskable.svg`) | **A · Fanned hand** | 2026-12-03 |
 | Brand mark | `brand/a.html` Ledger badge · `brand/b.html` Mosaic step · `brand/c.html` One line (SVG sketches: `brand/{a,b,c}.svg`, `brand/logo-{a,b,c}.svg`) | **C · One line** | 2026-12-02 |
 | Landing page (arenacoach.io) | `landing/a.html` Proof first · `landing/b.html` Quiet ledger · `landing/c.html` Try it now | **A · Proof first** (with C's drop zone as the closing call to action) | 2026-12-02 |
 | Match page / play by play | `match/a.html` Review graph · `match/b.html` Turn rail · `match/c.html` Scrubber and board | **A · Review graph** (B's rail for the phone list, C's Play/step controls) | 2026-12-02 |

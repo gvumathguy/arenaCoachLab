@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Arena Coach</title>
+  <rect width="64" height="64" fill="#14181e"/>
+  <g transform="translate(32 32) scale(0.74) translate(-32 -32)">
+  <rect x="21" y="10" width="26" height="38" rx="3.5" transform="rotate(12 34 29)" fill="#536f8b" stroke="#14181e" stroke-width="2.6" paint-order="stroke"/>
+  <rect x="18" y="13" width="26" height="38" rx="3.5" transform="rotate(-6 31 32)" fill="#ebe7e1" stroke="#14181e" stroke-width="2.6" paint-order="stroke"/>
+  <g transform="rotate(35 31 32)">
+    <path d="M31 15 L37.2 32 L24.8 32 Z" fill="#2f6b75"/>
+    <path d="M31 49 L37.2 32 L24.8 32 Z" fill="#a9822f"/>
+    <circle cx="31" cy="32" r="2.1" fill="#ebe7e1"/>
+  </g>
+  </g>
+</svg>

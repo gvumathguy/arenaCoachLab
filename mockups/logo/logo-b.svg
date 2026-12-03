@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Arena Coach</title>
+  <rect width="64" height="64" rx="14" fill="#14181e"/>
+  <g transform="translate(32 32) scale(1.1) translate(-32 -32)">
+  <path d="M32 6.5 L53 13 V30 C53 44 44 53 32 58 C20 53 11 44 11 30 V13 Z" fill="#2f6b75" stroke="#d4b06a" stroke-width="3.2" stroke-linejoin="round"/>
+  <rect x="23" y="16" width="18" height="26" rx="2.8" fill="#ebe7e1"/>
+  <path d="M32 23 Q33.2 27.8 38 29 Q33.2 30.2 32 35 Q30.8 30.2 26 29 Q30.8 27.8 32 23Z" fill="#2f6b75"/>
+  </g>
+</svg>

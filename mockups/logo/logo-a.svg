@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Arena Coach</title>
+  <rect width="64" height="64" rx="14" fill="#14181e"/>
+  <g transform="translate(32 32) scale(1.1) translate(-32 -32)">
+  <rect x="20" y="15" width="24" height="34" rx="3.5" transform="rotate(-28 32 52)" fill="#536f8b" stroke="#14181e" stroke-width="2.6" paint-order="stroke"/>
+  <rect x="20" y="15" width="24" height="34" rx="3.5" transform="rotate(28 32 52)" fill="#4f8f9a" stroke="#14181e" stroke-width="2.6" paint-order="stroke"/>
+  <rect x="20" y="15" width="24" height="34" rx="3.5" fill="#ebe7e1" stroke="#14181e" stroke-width="2.6" paint-order="stroke"/>
+  <path d="M32 23 Q34.2 29.8 41 32 Q34.2 34.2 32 41 Q29.8 34.2 23 32 Q29.8 29.8 32 23Z" fill="#2f6b75"/>
+  </g>
+</svg>
