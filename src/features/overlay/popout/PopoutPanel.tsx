@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
+import { PLAN_NAMES } from '../../../core/billing/products'
 import { useLogFolder, usePlan, useServices } from '../../../core/services/appServices'
 import { detectOs } from '../../../core/services/logSource'
 import { overlayNotice } from '../../../core/draft/overlayNotice'
@@ -37,7 +38,7 @@ export function PopoutPanel() {
   const navigate = useNavigate()
   const entitled = usePlan().has('limited_overlay')
   const flow = useOverlayFlow()
-  const tracks = useTracksGames()
+  const tracks = useTracksGames(flow.freeGameUsed)
   const tracked = flow.stage === 'tracking' ? flow.game : null
   const [view, setView] = useState<View>('pack')
   const [fresh, setFresh] = useState<string | null>(null)
@@ -144,7 +145,7 @@ export function PopoutPanel() {
     body = (
       <>
         <PopHeader where={where} fresh={false} live={liveKind} />
-        <GameTracker game={tracked} />
+        <GameTracker game={tracked} free={!entitled} />
       </>
     )
   } else if (flow.stage === 'game-unknown') {
@@ -163,7 +164,7 @@ export function PopoutPanel() {
         <PopHeader where={where} fresh={false} live={liveKind} />
         <div className="pop-wait">
           <h1 className="pop-title">Waiting for your next game</h1>
-          <p className="pop-meta">{waitingForGameNote(tracks)}</p>
+          <p className="pop-meta">{waitingForGameNote(tracks, !entitled && flow.freeGameUsed)}</p>
         </div>
       </>
     )
@@ -190,10 +191,10 @@ export function PopoutPanel() {
         <PopHeader where={where} fresh={!!fresh} live={liveKind} />
         <PopTracker ref={picksBtn} model={model} onPicks={() => openView('picks')} />
         <div className="pop-lock">
-          <h1 className="pop-lock-title"><LockIcon />Pick {s.pickNumber}: live pick help is part of Pro</h1>
+          <h1 className="pop-lock-title"><LockIcon />Pick {s.pickNumber}: live pick help is part of {PLAN_NAMES.pro}</h1>
           <p>{last ? 'Free ranks the first pick of each pack; that was the last one this draft.' : `Free ranks the first pick of each pack. Pack ${s.packNumber + 1} pick 1 is free again.`}</p>
-          <p className="pop-reg">Pro ranks every pick in two lists and suggests your 40.</p>
-          <button type="button" className="pop-link" onClick={() => toLab('/app/plans')}>See Pro</button>
+          <p className="pop-reg">{PLAN_NAMES.pro} ranks every pick in two lists and suggests your 40.</p>
+          <button type="button" className="pop-link" onClick={() => toLab('/app/plans')}>See {PLAN_NAMES.pro}</button>
         </div>
       </>
     )
@@ -251,7 +252,7 @@ function announcement(s: DraftState | null, model: DraftModel, locked: boolean):
   if (s.complete) return s.sealed ? 'Sealed pool ready.' : 'Draft complete.'
   if (!s.pack.length) return ''
   const head = `Pack ${s.packNumber}, pick ${s.pickNumber}.`
-  if (locked) return `${head} Pick help is part of Pro.`
+  if (locked) return `${head} Pick help is part of ${PLAN_NAMES.pro}.`
   const { mode, overall, inColours } = model.lists
   const say = (c: Ranked | undefined) => (c ? `${c.name}${spokenGrade(model.grade(c)?.letter)}.` : 'nothing.')
   if (mode === 'single') return `${head} Best card: ${say(overall[0])}`
@@ -395,9 +396,9 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
         <h1 className="pop-title">{title}</h1>
         {!entitled ? (
           <div className="pop-lock">
-            <h2 className="pop-lock-title"><LockIcon />{s.sealed ? 'Sealed pool help is part of Pro' : 'Your suggested 40 is part of Pro'}</h2>
-            <p>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Land count, the basics split and Copy for Arena.'}</p>
-            <button type="button" className="pop-link" onClick={() => toLab('/app/plans')}>See Pro</button>
+            <h2 className="pop-lock-title"><LockIcon />{s.sealed ? `Sealed pool help is part of ${PLAN_NAMES.pro}` : `Your suggested 40 is part of ${PLAN_NAMES.pro}`}</h2>
+            <p>{s.sealed ? `${PLAN_NAMES.pro} ranks your pool and suggests the 40.` : 'Land count, the basics split and Copy for Arena.'}</p>
+            <button type="button" className="pop-link" onClick={() => toLab('/app/plans')}>See {PLAN_NAMES.pro}</button>
           </div>
         ) : (
           <>

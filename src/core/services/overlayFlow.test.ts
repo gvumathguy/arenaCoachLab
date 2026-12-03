@@ -109,15 +109,54 @@ describe('OverlayFlow', () => {
     expect([f.stage, f.fading, f.inEvent]).toEqual(['draft', null, false])
   })
 
-  it('not entitled: never the tracker; an open window fades at the first match, once', () => {
+  it('not entitled: the event’s first game tracks (the free taste); its game 2 fades an open window, once', () => {
     const f = opened()
     f.step(input({ draft: done, entitled: false }))
+    expect(f.freeGameUsed).toBe(false)
     f.step(input({ game: game(), entitled: false }))
-    expect([f.stage, f.fading]).toEqual(['draft', 'match'])
+    expect([f.stage, f.fading, f.freeGameUsed]).toEqual(['tracking', null, true])
+    f.step(input({ game: game({ over: true }), entitled: false }))
+    expect(f.stage).toBe('tracking') // the finished free game stays up
+    f.step(input({ game: game({ gameNumber: 2 }), entitled: false }))
+    expect(f.fading).toBe('match')
     f.windowClosed()
     f.windowOpened()
-    f.step(input({ game: game(), entitled: false }))
+    // Reopened during that match: still not tracked (the free game was game 1), and no second fade.
+    f.step(input({ game: game({ gameNumber: 2 }), entitled: false }))
     expect([f.stage, f.fading]).toEqual(['draft', null])
+    // The event’s next match isn’t tracked either.
+    f.step(input({ game: game({ matchId: 'm2' }), entitled: false }))
+    expect(f.stage).toBe('draft')
+  })
+
+  it('not entitled: a new event (home screen, or a new draft) has a new free game; the switch off tracks nothing', () => {
+    const f = opened()
+    f.step(input({ draft: done, entitled: false, scene: 'DeckBuilder' }))
+    f.step(input({ game: game(), entitled: false, scene: 'DeckBuilder' }))
+    f.step(input({ game: game({ over: true }), entitled: false, scene: 'Home' }))
+    expect(f.fading).toBe('home')
+    f.windowClosed()
+    f.windowOpened()
+    f.step(input({ draft: draft({ event: 'QuickDraft_TST_2' }), entitled: false }))
+    expect(f.freeGameUsed).toBe(false)
+    f.step(input({ draft: { ...done, event: 'QuickDraft_TST_2' }, entitled: false }))
+    f.step(input({ game: game({ matchId: 'm9' }), entitled: false }))
+    expect(f.stage).toBe('tracking')
+    // A new draft mid-event also starts a new event.
+    f.step(input({ draft: draft({ event: 'QuickDraft_TST_3' }), entitled: false }))
+    expect(f.freeGameUsed).toBe(false)
+
+    const off = opened()
+    off.step(input({ draft: done, entitled: false, keepTracker: false }))
+    off.step(input({ game: game(), entitled: false, keepTracker: false }))
+    expect([off.stage, off.fading, off.freeGameUsed]).toEqual(['draft', 'match', false])
+  })
+
+  it('not entitled: a game 2 seen first is not the event’s first game', () => {
+    const f = opened()
+    f.step(input({ draft: done, entitled: false }))
+    f.step(input({ game: game({ gameNumber: 2 }), entitled: false }))
+    expect([f.stage, f.freeGameUsed]).toEqual(['draft', false])
   })
 
   it('only Limited games with a deck list track; a game that ended before anyone looked never shows', () => {
