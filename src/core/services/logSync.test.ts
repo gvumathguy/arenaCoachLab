@@ -7,6 +7,7 @@ import { InMemoryLogSource, type ReadResult } from './logSource'
 import { AutoSync, LogSyncService } from './logSyncService'
 import { runAutoSync } from './autoSync'
 import { setRealClock } from '../clock'
+import { logFingerprint, logFingerprints, rawLogKey } from '../log/fingerprint'
 
 const log = (name: string) => readFileSync(join(__dirname, '../log/fixtures', name), 'utf8')
 const cards = new InMemoryCardService([
@@ -43,6 +44,17 @@ describe('LogSyncService', () => {
     expect(win).toMatchObject({ won: true, bo: 'Bo3', gameWins: 2, gameLosses: 1, opponentName: 'Opponent One', onPlay: true })
     expect(repo.allMatches().find((m) => m.id === 'match-0003-draw')?.draw).toBe(true)
     expect(sync.report).toMatchObject({ games: 3, playerName: 'TestPlayer#12345' })
+  })
+
+  it('passes on what it read as log fingerprints, keyed as the live app keys logs', async () => {
+    const source = new InMemoryLogSource([{ name: 'Player.log', text: log('player_full.log') }])
+    const repo = new InMemoryDeckRepository([], [])
+    const sync = new LogSyncService(source, cards, repo, { minStepMs: 0, fingerprints: logFingerprints })
+    const spy = vi.spyOn(repo, 'importData')
+    await sync.sync()
+    const meta = spy.mock.calls[0][0].sync!
+    const text = log('player_full.log')
+    expect(meta.fingerprints).toEqual({ [rawLogKey('Player.log', text)]: await logFingerprint(text) })
   })
 
   it('adds nothing twice', async () => {

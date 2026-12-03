@@ -3,7 +3,7 @@
 For the Firebase **emulators only** (see `docs/BACKEND.md`). Nothing here is deployed, and
 `firebase.json` at the repo root (Hosting) does not reference it.
 
-- `firebase.emulator.json`: the emulators (Auth 9099, Firestore 8080). Not named `firebase.json`
+- `firebase.emulator.json`: the emulators (Auth 9099, Firestore 8080, functions 5001). Not named `firebase.json`
   on purpose: a `firebase deploy` run in this folder finds no rules config. Always run with
   `--config backend/firebase.emulator.json --project demo-arenacoach` (the npm scripts do).
 - `firestore.rules`: an unchanged **copy** of the live app's rules, so the Lab's writes are
@@ -15,3 +15,21 @@ For the Firebase **emulators only** (see `docs/BACKEND.md`). Nothing here is dep
   checked by `src/core/services/backend/liveShape.test.ts` (`UPDATE_FIXTURES=1 npx vitest run
   src/core/services/backend/liveShape` to regenerate). For the live repo's Dart tests to read, so
   both sides test against the same documents; never edit it by hand.
+- `functions/`: **test only**, a stand-in for the live `deleteAccount` callable, run by the
+  functions emulator (`npm run test:emulator` and `npm run emulators` install it with
+  `npm ci --prefix backend/functions` first). It deletes `users/{uid}` recursively, then the
+  login. It throws at load unless `FUNCTIONS_EMULATOR` is set and the project id starts with
+  `demo-`. Never deploy it; live's real functions live in the live repo.
+
+## Seeding what the server writes (tests)
+
+Documents only the server or an admin writes (`blocked/{uid}`, `users/{uid}.forceSignOutAt`)
+are seeded in the emulator tests through the emulators' REST APIs with the owner token, which
+skips the rules (`src/core/services/backend/emulator/backend.emu.ts`, `asServer` and
+`asServerFields`):
+
+- Firestore: `PATCH http://127.0.0.1:8080/v1/projects/demo-arenacoach/databases/(default)/documents/<path>`
+  with `Authorization: Bearer owner` and `{"fields": {...}}` (add
+  `?updateMask.fieldPaths=<field>` to leave the other fields alone); `DELETE` the same URL to remove it.
+- Auth (an admin disabling a login): `POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-arenacoach/accounts:update`
+  with `Authorization: Bearer owner` and `{"localId": "<uid>", "disableUser": true}`.

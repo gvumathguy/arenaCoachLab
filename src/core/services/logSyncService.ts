@@ -105,12 +105,15 @@ export class LogSyncService implements SyncService {
   private readonly cards: CardService
   private readonly target: ImportTarget
   private readonly minStepMs: number
+  /** With the backend on: what was read, for users/{uid}.logFingerprints (core/log/fingerprint.ts). */
+  private readonly fingerprints?: (files: LogText[]) => Promise<Record<string, string>>
   private readonly replays?: ReplayStore
   private readonly canSync: () => boolean
 
   /** `canSync`: false when there is nowhere to save (the backend is on and nobody is signed in); the log is then not read. */
-  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore; canSync?: () => boolean } = {}) {
+  constructor(source: LogSource, cards: CardService, target: ImportTarget, opts: { minStepMs?: number; replays?: ReplayStore; canSync?: () => boolean; fingerprints?: (files: LogText[]) => Promise<Record<string, string>> } = {}) {
     this.replays = opts.replays
+    this.fingerprints = opts.fingerprints
     this.canSync = opts.canSync ?? (() => true)
     this.source = source
     this.cards = cards
@@ -266,7 +269,7 @@ export class LogSyncService implements SyncService {
     const parsed = await this.step('parsing', quiet, async () => {
       const logs: ParsedLog[] = []
       for (const f of read.files) logs.push(await parseLogAsync(f.text))
-      return mergeLogs(logs)
+      return { ...mergeLogs(logs), fingerprints: this.fingerprints ? await this.fingerprints(read.files).catch(() => undefined) : undefined }
     })
     // Arena's own line at the top of the newest log is the answer; without it, JSON traffic means on.
     this.setDetailed(parsed.detailedLogs ?? (parsed.detailedLogsEnabled ? 'on' : 'off'))
@@ -276,7 +279,7 @@ export class LogSyncService implements SyncService {
       await this.cards.resolve(cardIds(parsed))
       const data = importParsed(parsed, this.cards)
       // Whose log, from where and when: saved with the games when they go to the player's account.
-      const added = this.target.importData({ ...data, sync: { at: new Date().toISOString(), source: SYNC_SOURCE, logsRead: read.files.length, detailedLogsEnabled: parsed.detailedLogsEnabled, playerId: parsed.playerId, playerName: data.playerName } })
+      const added = this.target.importData({ ...data, sync: { at: new Date().toISOString(), source: SYNC_SOURCE, logsRead: read.files.length, detailedLogsEnabled: parsed.detailedLogsEnabled, playerId: parsed.playerId, playerName: data.playerName, fingerprints: parsed.fingerprints } })
       // Replays go to their own store (this browser), not into the saved games.
       if (this.replays && Object.keys(data.replays).length) await this.replays.putMany(data.replays)
       return { data, added }

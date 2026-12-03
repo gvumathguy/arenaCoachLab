@@ -12,7 +12,14 @@ export interface AppUser {
   createdAt: string
 }
 
-export class AuthError extends Error {}
+export class AuthError extends Error {
+  /** The backend's error code (`user-disabled`, `redirecting`…), when there is one. */
+  readonly code?: string
+  constructor(message: string, code?: string) {
+    super(message)
+    this.code = code
+  }
+}
 
 /** Sign-in (live app: Firebase Auth, anonymous first, then email, Google or Apple). */
 export interface AuthService {
@@ -21,6 +28,12 @@ export interface AuthService {
   readonly guests?: boolean
   /** True for real accounts (emails are really sent); unset on the in-browser fake. */
   readonly real?: boolean
+  /** Resolves once it is known who is signed in (the real backend restores its session first); unset: known at once. */
+  ready?(): Promise<void>
+  /** False until `ready` has resolved; unset: known at once. */
+  isReady?(): boolean
+  /** A sign-in that failed on the way back from Google's page, said once on the sign-in screen (then null). */
+  takeRedirectError?(): string | null
   continueAsGuest(): AppUser
   createAccount(email: string, password: string): Promise<AppUser>
   signIn(email: string, password: string): Promise<AppUser>

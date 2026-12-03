@@ -5,6 +5,9 @@ import { setRealClock } from '../clock'
 import { CONFIG } from '../config'
 import { BackendAuthService } from './backend/backendAuthService'
 import { CloudDeckRepository } from './backend/cloudDeckRepository'
+import { AccountSettings } from './backend/accountSettings'
+import { SessionGuard } from './backend/sessionGuard'
+import { logFingerprints } from '../log/fingerprint'
 import { BundledCardService, InMemoryCardService, type CardService } from './cardService'
 import { FakeCoachService, type CoachService } from './coachService'
 import { InMemoryDeckRepository, PlayerDeckRepository, SwitchableDeckRepository, type CloudStatus, type DeckRepository } from './deckRepository'
@@ -51,6 +54,10 @@ export interface AppServices {
   replays: ReplayStore
   /** Draft picks the player set aside or counted (the overlay's Your picks view). */
   draftMarks: DraftMarksStore
+  /** With the backend on: blocks, an admin's sign-out and the day-idle sign-out (unset: nothing ends a session but the player). */
+  session?: SessionGuard
+  /** With the backend on: the settings kept on the account (Discord name, tutorial seen). */
+  accountSettings?: AccountSettings
   /** Per deck: cards marked Keep and swaps turned down (the deck page's suggestions). */
   deckPrefs: DeckPrefsStore
   /** The auto-sync timer (the app only; tests pass one when they need it). */
@@ -99,8 +106,11 @@ export function createAppServices(): AppServices {
   // The real backend (docs/BACKEND.md) only when the flag is on; its Firebase code is fetched then, never before.
   const backend = CONFIG.backend ? import('./backend/firebaseBackend').then((m) => m.startBackend({ target: CONFIG.backendTarget })) : null
   const auth: AuthService = backend ? new BackendAuthService(backend.then((b) => b.auth), { onDelete }) : new LocalAuthService({ onDelete })
+  const session = backend ? new SessionGuard({ auth, session: backend.then((b) => b.session) }) : undefined
+  const blocked = () => session?.isBlocked() ?? false
   const player = backend
     ? new CloudDeckRepository({
+        blocked,
         cloud: backend.then((b) => b.cloud),
         auth,
         cards,
@@ -114,8 +124,9 @@ export function createAppServices(): AppServices {
   decks.subscribe(() => setRealClock(decks.source() === 'player'))
   const logs = new BrowserLogSource()
   const replays = new IdbReplayStore()
-  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync() })
+  const sync = new LogSyncService(logs, cards, decks, { replays, canSync: () => decks.canSync(), ...(backend ? { fingerprints: logFingerprints } : {}) })
   const settings = new LocalSettingsStore()
+  const accountSettings = backend ? new AccountSettings({ cloud: backend.then((b) => b.cloud), auth, settings, blocked }) : undefined
   const deckPrefs = new SwitchableDeckPrefsStore(() => decks.source() === 'demo', new MemoryDeckPrefsStore(), new LocalDeckPrefsStore(), decks.subscribe)
   // Choices for decks that are gone go too: now, and after each Sync. Only once the player has data (an empty read proves nothing).
   const pruneDeckPrefs = () => { if (decks.player.hasData()) deckPrefs.prune(decks.player.listDecks().map((d) => d.id)) }
@@ -147,6 +158,8 @@ export function createAppServices(): AppServices {
     draftMarks: new SwitchableDraftMarksStore(() => decks.source() === 'demo', new MemoryDraftMarksStore(), new LocalDraftMarksStore(), decks.subscribe),
     archetypes: new BundledArchetypeService(),
     deckPrefs,
+    ...(session ? { session } : {}),
+    ...(accountSettings ? { accountSettings } : {}),
   }
 }
 

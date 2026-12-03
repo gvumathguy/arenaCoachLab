@@ -43,6 +43,8 @@ export interface SyncMeta {
   /** The Wizards account the log came from. */
   playerId?: string
   playerName?: string
+  /** What was read: log key → fingerprint (core/log/fingerprint.ts), merged into users/{uid}.logFingerprints. */
+  fingerprints?: Record<string, string>
 }
 
 /** The version of the Lab's additive block. */
@@ -453,5 +455,6 @@ export function userDocUpdate(sync: SyncMeta, entry: Doc, totals: { totalMatches
     arenaAccountTags: sync.playerId ? clean({ [sync.playerId]: sync.playerName }) : undefined,
     rank: rankToLive(ranks),
     labRanks: ranks.length ? ranks.map((r) => clean({ ...r })) : undefined,
+    logFingerprints: sync.fingerprints && Object.keys(sync.fingerprints).length ? { ...sync.fingerprints } : undefined,
   })
 }

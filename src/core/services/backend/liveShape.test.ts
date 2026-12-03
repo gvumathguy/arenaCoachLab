@@ -324,6 +324,12 @@ describe('writing the live shape', () => {
       arenaAccountTags: { WIZ123: 'Player#12345' },
     })
   })
+  it('writes what was read as logFingerprints (merged into the map, so the old app’s own entries stay)', () => {
+    const sync = { at: '2026-12-01T10:00:00.000Z', source: 'web (Lab)', logsRead: 1, detailedLogsEnabled: true, fingerprints: { 'Player.log_1a2b': 'lab1:120:abc' } }
+    const entry = syncEntry(sync, { decksSeen: 0, matchesSeen: 0, newMatches: 0 })
+    expect(userDocUpdate(sync, entry, { totalMatches: 0, totalDecks: 0 }).logFingerprints).toEqual({ 'Player.log_1a2b': 'lab1:120:abc' })
+    expect(userDocUpdate({ ...sync, fingerprints: {} }, entry, { totalMatches: 0, totalDecks: 0 })).not.toHaveProperty('logFingerprints')
+  })
 })
 
 describe('round trip', () => {

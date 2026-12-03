@@ -83,20 +83,41 @@ export class BackendAuthService implements AuthService {
 
   constructor(gateway: Promise<AuthGateway>, opts: { onDelete?: (uid: string) => void } = {}) {
     this.onDelete = opts.onDelete ?? (() => {})
-    this.gateway = gateway.then((g) => {
+    this.gateway = gateway.then(async (g) => {
       g.onChange((u) => this.set(u))
+      await g.ready()
       this.set(g.current())
+      // Back from Google's page (the sign-in window was blocked): that sign-in finishes here.
+      try {
+        const u = await g.redirectResult()
+        if (u) this.set(u)
+      } catch (e) {
+        if (e instanceof GatewayError) this.redirectError = authErrorMessage(e.code)
+      }
       return g
     })
     // A backend that can't start is reported by the action that needs it.
     this.gateway.catch(() => {})
+    void this.ready().then(() => {
+      this.started = true
+      this.listeners.notify()
+    })
   }
+
+  private started = false
+  private redirectError: string | null = null
 
   user = () => this.current
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 
   /** Resolves when the backend has answered who is signed in (or could not start). */
   ready = (): Promise<void> => this.gateway.then(() => {}, () => {})
+  isReady = () => this.started
+  takeRedirectError = () => {
+    const e = this.redirectError
+    this.redirectError = null
+    return e
+  }
 
   private set(u: RemoteUser | null) {
     const next = u ? toAppUser(u) : null
@@ -115,15 +136,17 @@ export class BackendAuthService implements AuthService {
     try {
       return await action(g)
     } catch (e) {
-      if (e instanceof GatewayError) throw new AuthError(authErrorMessage(e.code, e.message === e.code ? undefined : e.message))
+      if (e instanceof GatewayError) throw new AuthError(authErrorMessage(e.code, e.message === e.code ? undefined : e.message), e.code)
       throw e
     }
   }
 
   private async signedIn(action: (g: AuthGateway) => Promise<RemoteUser>): Promise<AppUser> {
-    const u = await this.run(action)
-    this.set(u)
-    return this.current!
+    await this.run(action)
+    // Who the backend has now, not who the sign-in returned: a block seen at once may have signed them out meanwhile.
+    this.set((await this.gateway).current())
+    if (!this.current) throw new AuthError(authErrorMessage('signed-out'), 'signed-out')
+    return this.current
   }
 
   continueAsGuest(): AppUser {

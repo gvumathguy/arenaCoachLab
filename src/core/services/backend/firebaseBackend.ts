@@ -14,12 +14,12 @@ import {
   signInWithRedirect, signOut, type Auth, type User, type UserCredential,
 } from 'firebase/auth'
 import {
-  arrayUnion, collection, connectFirestoreEmulator, deleteField, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, serverTimestamp, setDoc, waitForPendingWrites, writeBatch,
+  Timestamp, arrayUnion, collection, connectFirestoreEmulator, deleteField, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, onSnapshot, serverTimestamp, setDoc, waitForPendingWrites, writeBatch,
   type DocumentReference, type Firestore,
 } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
 import { backendSetup, type BackendTarget } from './firebaseConfig'
-import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser } from './gateway'
+import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 
 export interface StartOptions {
@@ -30,9 +30,11 @@ export interface StartOptions {
   name?: string
   /** How "Continue with Google" signs in; the default opens Google's window (tests pass a credential sign-in). */
   googleSignIn?: (auth: Auth) => Promise<UserCredential>
+  /** How long the profile write after a sign-in may hold the sign-in up (default 5 s; it is best effort). */
+  profileWriteTimeoutMs?: number
   /** How long reading the account may take before it fails with "try again" (default 20 s). */
   readTimeoutMs?: number
-  /** The server's `deleteAccount`; the default calls the function of that name (tests pass a stand-in: no functions emulator yet). */
+  /** The server's `deleteAccount`; the default calls the callable of that name (on the emulators: the test-only stand-in in backend/functions). */
   deleteAccountCall?: () => Promise<void>
 }
 
@@ -77,21 +79,20 @@ export function startBackend(opts: StartOptions): StartedBackend {
 
   const userRef = (uid: string) => doc(db, 'users', uid)
 
+  const PROFILE_WRITE_MS = opts.profileWriteTimeoutMs ?? 5_000
   /** The profile write the live app does after every sign-in (best effort; the account is signed in either way). */
   async function afterSignIn(cred: UserCredential): Promise<RemoteUser> {
     const u = cred.user
     try {
       const isNew = getAdditionalUserInfo(cred)?.isNewUser ?? false
-      await setDoc(userRef(u.uid), { displayName: u.displayName ?? u.email, ...(isNew ? { createdAt: new Date().toISOString() } : {}) }, { merge: true })
+      // Bounded: a write still waiting when the account is signed out again (a block seen at once) is
+      // kept for that user by the SDK and would never answer, leaving the sign-in hanging.
+      await withTimeout(setDoc(userRef(u.uid), { displayName: u.displayName ?? u.email, ...(isNew ? { createdAt: new Date().toISOString() } : {}) }, { merge: true }), PROFILE_WRITE_MS, 'Saving your profile')
     } catch {
       /* best effort */
     }
     return remote(u)
   }
-
-  // Back from Google's page (the window was blocked, so the sign-in went through a redirect):
-  // the profile write a window sign-in makes. Nothing to do when there was no redirect.
-  void getRedirectResult(auth).then((cred) => (cred ? afterSignIn(cred) : undefined)).catch(() => {})
 
   const google = () => {
     const p = new GoogleAuthProvider()
@@ -113,6 +114,13 @@ export function startBackend(opts: StartOptions): StartedBackend {
 
   const authGateway: AuthGateway = {
     current: () => (auth.currentUser ? remote(auth.currentUser) : null),
+    ready: () => auth.authStateReady(),
+    // Back from Google's page (the window was blocked, so the sign-in went through a redirect):
+    // the profile write a window sign-in makes. Null when there was no redirect.
+    redirectResult: async () => {
+      const cred = await guard(getRedirectResult(auth))
+      return cred ? afterSignIn(cred) : null
+    },
     onChange: (fn) => onIdTokenChanged(auth, (u) => fn(u ? remote(u) : null)),
     async createAccount(email, password) {
       const cred = await guard(createUserWithEmailAndPassword(auth, email, password))
@@ -237,7 +245,38 @@ export function startBackend(opts: StartOptions): StartedBackend {
       // As the live app: the synced profile fields go, and an account that had synced counts as past the tutorial.
       if ((await guard(getDoc(user))).exists()) await guard(setDoc(user, { ...Object.fromEntries(SYNCED_USER_FIELDS.map((k) => [k, deleteField()])), tutorialDone: true }, { merge: true }))
     },
+    readUser: (uid) => withTimeout(guard(getDocFromServer(userRef(uid))).then((d) => d.data()), READ_MS, 'Reading your account'),
+    // Replaced whole, as live (the rules take only its known keys; updatedAt must be the server's time).
+    saveStatsSummary: (uid, summary) => guard(setDoc(doc(userRef(uid), 'stats', 'summary'), { ...summary, updatedAt: serverTimestamp() })),
+    setDiscord: (uid, name) => guard(setDoc(userRef(uid), { discord: name ? name : deleteField() }, { merge: true })),
+    markTutorialSeen: (uid) => guard(setDoc(userRef(uid), { tutorialDone: true, tutorialSeenAt: serverTimestamp() }, { merge: true })),
   }
 
-  return { auth: authGateway, cloud, app, db, stop: () => deleteApp(app) }
+  const session: SessionGateway = {
+    // A block only as the server has it: a cached one may have been lifted since (it would sign the player
+    // straight back out after an unblock); "not blocked" from either. Repeats dropped (live `serverConfirmed`).
+    watchBlocked(uid, on, onError) {
+      let last: string | undefined
+      return onSnapshot(doc(db, 'blocked', uid), { includeMetadataChanges: true }, (s) => {
+        if (s.exists() && s.metadata.fromCache) return
+        const reason = s.exists() && typeof s.data().reason === 'string' ? (s.data().reason as string) : ''
+        const now = s.exists() ? `b:${reason}` : 'none'
+        if (now === last) return
+        last = now
+        on(s.exists() ? { reason } : null)
+      }, () => onError())
+    },
+    watchForceSignOut(uid, on) {
+      let last: number | undefined
+      return onSnapshot(userRef(uid), (s) => {
+        const at = s.data()?.forceSignOutAt
+        const ms = at instanceof Timestamp ? at.toMillis() : undefined
+        if (ms === last) return
+        last = ms
+        on(ms)
+      }, () => {})
+    },
+  }
+
+  return { auth: authGateway, cloud, session, app, db, stop: () => deleteApp(app) }
 }

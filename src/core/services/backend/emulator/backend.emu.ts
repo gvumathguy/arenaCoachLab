@@ -4,13 +4,16 @@
  * `npm run test:emulator`; never part of `npm test`.
  */
 import { FirebaseError } from 'firebase/app'
-import { GoogleAuthProvider, deleteUser, getAuth, signInWithCredential } from 'firebase/auth'
+import { GoogleAuthProvider, getAuth, signInWithCredential } from 'firebase/auth'
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { Deck, MatchResult } from '../../../models'
 import { InMemoryCardService } from '../../cardService'
 import { BackendAuthService } from '../backendAuthService'
+import { AccountSettings } from '../accountSettings'
 import { CloudDeckRepository } from '../cloudDeckRepository'
+import { ADMIN_SIGN_OUT_MESSAGE, SessionGuard } from '../sessionGuard'
+import { LocalSettingsStore } from '../../settingsStore'
 import { startBackend, type StartedBackend } from '../firebaseBackend'
 import { EMULATOR_PROJECT } from '../firebaseConfig'
 import { GatewayError } from '../gateway'
@@ -30,13 +33,7 @@ function device(): StartedBackend {
     name: `device-${++n}`,
     // The Auth emulator takes a made-up Google id token; no window to open in tests.
     googleSignIn: (auth) => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: 'google-1', email: 'google@example.com', email_verified: true, name: 'Google Player' }))),
-    // Stands in for the server's `deleteAccount` function (no functions emulator in this step): the same end state.
-    deleteAccountCall: async () => {
-      const u = getAuth(b.app).currentUser!
-      await b.cloud.resetSynced(u.uid)
-      await deleteDoc(doc(b.db, 'users', u.uid))
-      await deleteUser(u)
-    },
+    // deleteAccount: the real call, to the test-only stand-in on the functions emulator (backend/functions).
   })
   started.push(b)
   return b
@@ -163,8 +160,12 @@ describe('accounts (Firebase Auth emulator)', () => {
     await repo.whenIdle()
     repo.importData({ decks: [deck], matches: GAMES, sync: SYNC })
     await repo.whenIdle()
+    expect((await serverDocs(`users/${u.uid}/arenaGames`)).length).toBe(2)
     await auth.deleteAccount()
     expect(auth.user()).toBeNull()
+    // The callable (on the functions emulator) deleted users/{uid}, everything under it, and the login.
+    expect(await serverDoc(`users/${u.uid}`)).toBeNull()
+    for (const c of ['arenaGames', 'arenaMatches', 'arenaDecks', 'syncs', 'stats']) expect(await serverDocs(`users/${u.uid}/${c}`)).toEqual([])
     await expect(auth.signIn('a@example.com', 'secret-one')).rejects.toThrow('Wrong email or password.')
     // A new account with the same email is another uid: the old one's data is gone with it.
     const again = player(device())
@@ -522,5 +523,156 @@ describe('the live rules (backend/firestore.rules)', () => {
     const mine = doc(a.db, 'users', ua.uid)
     expect((await getDocs(collection(mine, 'arenaMatches'))).size).toBe(1)
     await setDoc(doc(mine, 'stats', 'summary'), { v: 1, updatedAt: serverTimestamp(), d: {}, mo: {}, t: {} })
+  })
+})
+
+/** Reads a document as the server would (null when missing). */
+async function serverDoc(path: string): Promise<unknown> {
+  const res = await fetch(`http://${HOST}:8080/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}`, { headers: { Authorization: 'Bearer owner' } })
+  return res.status === 404 ? null : res.json()
+}
+/** Lists a collection as the server would. */
+async function serverDocs(path: string): Promise<unknown[]> {
+  const res = await fetch(`http://${HOST}:8080/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}`, { headers: { Authorization: 'Bearer owner' } })
+  return ((await res.json()) as { documents?: unknown[] }).documents ?? []
+}
+/** Sets fields of a document as the server would, leaving its other fields alone. */
+async function asServerFields(path: string, fields: Record<string, unknown>) {
+  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&')
+  const res = await fetch(`http://${HOST}:8080/v1/projects/${EMULATOR_PROJECT}/databases/(default)/documents/${path}?${mask}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
+}
+const until = async (ok: () => boolean, what: string, ms = 10_000) => {
+  const end = Date.now() + ms
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`)
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
+const memoryStore = () => {
+  const m = new Map<string, string>()
+  return { get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => void m.set(k, v), remove: (k: string) => void m.delete(k) }
+}
+
+describe('what ends a session (server-written documents, seeded through the emulator REST API)', () => {
+  async function signedIn() {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('s@example.com', 'secret-one')
+    const guard = new SessionGuard({ auth, session: Promise.resolve(b.session), store: memoryStore() })
+    await until(() => guard.view().checked, 'the block check')
+    return { b, auth, repo, u, guard }
+  }
+
+  it('a block an admin writes (blocked/{uid}) signs the player out and shows the reason', async () => {
+    const { auth, u, guard, repo } = await signedIn()
+    expect(guard.view()).toEqual({ checked: true, blocked: null, suspended: null })
+    await asServer(`blocked/${u.uid}`, { blockedAt: { timestampValue: new Date().toISOString() }, blockedBy: { stringValue: 'admin-uid' }, reason: { stringValue: 'Spam in ladders' } })
+    await until(() => auth.user() === null, 'the sign-out')
+    expect(guard.view().suspended).toEqual({ reason: 'Spam in ladders' })
+    // Nothing is written meanwhile.
+    expect(repo.canSync()).toBe(false)
+  })
+
+  it('an account blocked before signing in is signed out at once', async () => {
+    const b = device()
+    const { auth } = player(b)
+    const u = await auth.createAccount('t@example.com', 'secret-one')
+    auth.signOut()
+    await b.auth.signOut()
+    await asServer(`blocked/${u.uid}`, { reason: { stringValue: '' } })
+    const guard = new SessionGuard({ auth, session: Promise.resolve(b.session), store: memoryStore() })
+    // The block is seen while the sign-in finishes: it ends signed out (the blocked page shows, not the app).
+    await expect(auth.signIn('t@example.com', 'secret-one')).rejects.toMatchObject({ code: 'signed-out' })
+    expect(auth.user()).toBeNull()
+    expect(guard.view().suspended).toEqual({ reason: '' })
+  })
+
+  it('a sign-in refused because an admin disabled the account comes back as user-disabled', async () => {
+    const b = device()
+    const { auth } = player(b)
+    const u = await auth.createAccount('d@example.com', 'secret-one')
+    auth.signOut()
+    await b.auth.signOut()
+    const res = await fetch(`http://${HOST}:9099/identitytoolkit.googleapis.com/v1/projects/${EMULATOR_PROJECT}/accounts:update`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: u.uid, disableUser: true }) })
+    expect(res.ok).toBe(true)
+    await expect(auth.signIn('d@example.com', 'secret-one')).rejects.toMatchObject({ code: 'user-disabled', message: 'This account has been disabled.' })
+  })
+
+  it('an admin’s sign-out on all devices (forceSignOutAt newer than this sign-in) signs the player out with the live message', async () => {
+    const { auth, u, guard } = await signedIn()
+    await asServerFields(`users/${u.uid}`, { forceSignOutAt: { timestampValue: new Date(Date.now() - 60_000).toISOString() } })
+    await new Promise((r) => setTimeout(r, 500))
+    expect(auth.user()?.uid).toBe(u.uid)
+    await asServerFields(`users/${u.uid}`, { forceSignOutAt: { timestampValue: new Date(Date.now() + 1000).toISOString() } })
+    await until(() => auth.user() === null, 'the sign-out')
+    expect(guard.takeMessage()).toBe(ADMIN_SIGN_OUT_MESSAGE)
+  })
+})
+
+describe('what a Sync writes besides the games (live rules)', () => {
+  it('writes the stats summary, logFingerprints (keeping the old app’s), the sync profile and arenaAccounts', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    const mine = doc(b.db, 'users', u.uid)
+    await setDoc(mine, { logFingerprints: { 'Player.log_old': 'p7:10:abc', tabs: 'x' } }, { merge: true })
+    await repo.whenIdle()
+    repo.importData({ decks: [deck], matches: GAMES, sync: { ...SYNC, fingerprints: { 'Player.log_1a2b': 'lab1:120:def' } } })
+    await repo.whenIdle()
+    expect(repo.cloud()).toMatchObject({ state: 'ready', error: null })
+    const user = (await getDoc(mine)).data()!
+    expect(user).toMatchObject({
+      logFingerprints: { 'Player.log_old': 'p7:10:abc', tabs: 'x', 'Player.log_1a2b': 'lab1:120:def' },
+      arenaAccounts: ['WIZ123'], arenaPlayerId: 'WIZ123', arenaPlayerName: 'Player#12345', lastLogSyncSource: 'web (Lab)', archiveMatchCount: 1,
+    })
+    const summary = (await getDoc(doc(mine, 'stats', 'summary'))).data()!
+    expect(summary.v).toBe(1)
+    expect(summary.updatedAt).toBeInstanceOf(Timestamp)
+    expect(Object.keys(summary.d as object)).toEqual(['2026-12-01'])
+  })
+
+  it('a blocked player’s stats summary is refused by the rules', async () => {
+    const b = device()
+    const { auth, repo } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    await repo.whenIdle()
+    await asServer(`blocked/${u.uid}`, { reason: { stringValue: 'test' } })
+    await denied(b.cloud.saveStatsSummary(u.uid, { v: 1, asOf: '2026-12-01', d: {}, mo: {}, t: {} }))
+  })
+})
+
+describe('settings kept on the account (live rules)', () => {
+  it('saves and reads the Discord name and the tutorial flag; theme and season day stay on the device', async () => {
+    const b = device()
+    const { auth } = player(b)
+    const u = await auth.createAccount('a@example.com', 'secret-one')
+    const settings = new LocalSettingsStore()
+    const account = new AccountSettings({ cloud: Promise.resolve(b.cloud), auth, settings })
+    await until(() => account.ready(), 'the account read')
+    expect(settings.get().showTutorial).toBe(true)
+    settings.set({ discordName: 'lumen_vale', showTutorial: false, theme: 'light', seasonDay: 4 })
+    const mine = doc(b.db, 'users', u.uid)
+    await until(() => false, 'nothing', 300).catch(() => {})
+    let user = (await getDoc(mine)).data()!
+    expect(user.discord).toBe('lumen_vale')
+    expect(user.tutorialDone).toBe(true)
+    expect(user.tutorialSeenAt).toBeInstanceOf(Timestamp)
+    expect(user).not.toHaveProperty('theme')
+    expect(user).not.toHaveProperty('seasonDay')
+
+    // Another device reads them back.
+    const other = device()
+    const p2 = player(other)
+    await p2.auth.signIn('a@example.com', 'secret-one')
+    const settings2 = new LocalSettingsStore()
+    const account2 = new AccountSettings({ cloud: Promise.resolve(other.cloud), auth: p2.auth, settings: settings2 })
+    await until(() => account2.ready() && settings2.get().discordName !== '', 'the second device’s read')
+    expect(settings2.get()).toMatchObject({ discordName: 'lumen_vale', showTutorial: false })
+
+    settings2.set({ discordName: '' })
+    await until(() => false, 'nothing', 300).catch(() => {})
+    user = (await getDoc(mine)).data()!
+    expect(user).not.toHaveProperty('discord')
   })
 })

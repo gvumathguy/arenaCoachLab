@@ -18,6 +18,8 @@ describe('BackendAuthService', () => {
     auth.subscribe(() => n++)
     expect(auth.user()).toBeNull()
     await auth.ready()
+    await Promise.resolve()
+    n = 0
     await gateway.createAccount('a@example.com', 'secret-one')
     expect(auth.user()).toMatchObject({ email: 'a@example.com', anonymous: false, admin: false, createdAt: '2026-12-02T00:00:00.000Z' })
     expect(n).toBe(1)
@@ -42,7 +44,7 @@ describe('BackendAuthService', () => {
   it('says what went wrong in the live app’s words', async () => {
     const { auth } = setup()
     await auth.createAccount('a@example.com', 'secret-one')
-    await expect(auth.signIn('a@example.com', 'nope')).rejects.toThrow(new AuthError('Wrong email or password.'))
+    await expect(auth.signIn('a@example.com', 'nope')).rejects.toThrow(new AuthError('Wrong email or password.', 'invalid-credential'))
     await expect(auth.createAccount('a@example.com', 'secret-one')).rejects.toThrow('An account with that email already exists. Sign in instead.')
     await expect(auth.sendPasswordReset('nope')).rejects.toBeInstanceOf(AuthError)
     expect(authErrorMessage('weak-password')).toBe('Choose a stronger password (at least 6 characters).')
@@ -126,5 +128,56 @@ describe('BackendAuthService', () => {
     const auth = new BackendAuthService(Promise.reject<AuthGateway>(new Error('refused')))
     await expect(auth.signIn('a@example.com', 'secret-one')).rejects.toThrow('Accounts are unavailable right now.')
     expect(auth.user()).toBeNull()
+  })
+
+  describe('the way back from Google’s page (getRedirectResult)', () => {
+    it('signs the player in when the page returns from a Google sign-in, before it says it is ready', async () => {
+      const gateway = new FakeAuthGateway()
+      gateway.pendingRedirect = 'google'
+      const auth = new BackendAuthService(Promise.resolve(gateway))
+      expect(auth.isReady()).toBe(false)
+      await auth.ready()
+      expect(auth.isReady()).toBe(true)
+      expect(auth.user()).toMatchObject({ email: 'player@gmail.example' })
+      expect(auth.takeRedirectError()).toBeNull()
+    })
+
+    it('a failed return is said once on the sign-in screen, in the live app’s words', async () => {
+      const gateway = new FakeAuthGateway()
+      gateway.pendingRedirect = 'error'
+      const auth = new BackendAuthService(Promise.resolve(gateway))
+      await auth.ready()
+      expect(auth.user()).toBeNull()
+      expect(auth.takeRedirectError()).toBe('That email already uses another sign-in method. Sign in with that one.')
+      expect(auth.takeRedirectError()).toBeNull()
+    })
+
+    it('no redirect: nothing happens, and a saved session is picked up', async () => {
+      const gateway = new FakeAuthGateway()
+      gateway.restore({ uid: 'kept', email: 'k@example.com', anonymous: false, emailVerified: true, providers: ['password'] })
+      const auth = new BackendAuthService(Promise.resolve(gateway))
+      await auth.ready()
+      expect(auth.user()?.uid).toBe('kept')
+      expect(auth.takeRedirectError()).toBeNull()
+    })
+  })
+
+  it('keeps the backend’s error code on the error (a disabled account shows the blocked page)', async () => {
+    const { auth, gateway } = setup()
+    await auth.createAccount('b@example.com', 'secret-one')
+    auth.signOut()
+    gateway.disabled.add('b@example.com')
+    await expect(auth.signIn('b@example.com', 'secret-one')).rejects.toMatchObject({ code: 'user-disabled', message: 'This account has been disabled.' })
+  })
+
+  it('a sign-in that was signed out again before it finished (a block seen at once) leaves nobody signed in', async () => {
+    const { auth, gateway } = setup()
+    await auth.createAccount('c@example.com', 'secret-one')
+    auth.signOut()
+    await auth.ready()
+    const off = gateway.onChange((u) => { if (u) void gateway.signOut() })
+    await expect(auth.signIn('c@example.com', 'secret-one')).rejects.toMatchObject({ code: 'signed-out' })
+    expect(auth.user()).toBeNull()
+    off()
   })
 })
