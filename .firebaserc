@@ -5,8 +5,14 @@
   "targets": {
     "mtg-arena-coach": {
       "hosting": {
-        "lab": ["arenacoach-lab"]
+        "lab": [
+          "arenacoach-lab"
+        ],
+        "production": [
+          "mtg-arena-coach"
+        ]
       }
     }
-  }
+  },
+  "etags": {}
 }
