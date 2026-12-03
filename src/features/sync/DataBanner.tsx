@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useDataSource, useServices, useSyncState } from '../../core/services/appServices'
+import { PRODUCTION } from '../../core/build'
 import './sync.css'
 
 /** Says whose games are showing, and switches between demo games and the player's own. */
@@ -14,7 +15,8 @@ export function DataBanner() {
     return (
       <div className="data-banner">
         <p>Your games from Arena{when ? <span className="muted"> · last synced {when}</span> : null}</p>
-        <button type="button" className="chip chip--sm" onClick={() => decks.setSource?.('demo')}>Show demo games</button>
+        {/* No demo switch on the dashboard in production (owner's decision, 2026-12-03). */}
+        {PRODUCTION ? null : <button type="button" className="chip chip--sm" onClick={() => decks.setSource?.('demo')}>Show demo games</button>}
       </div>
     )
   }

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from '../../test/renderApp'
@@ -11,7 +11,7 @@ afterEach(() => localStorage.clear())
 /** Fake services showing the player's own tickets (an empty store), not the demo's. */
 function playerTickets() {
   const services = createFakeServices({ stepMs: 0, delayMs: 0 })
-  services.tickets = new LocalTicketService({ auth: services.auth as LocalAuthService, isDemo: () => false })
+  services.tickets = new LocalTicketService({ auth: services.auth as LocalAuthService })
   return services
 }
 
@@ -150,5 +150,67 @@ describe('Your issues and the thread (live MyIssuesPage, IssueThreadPage)', () =
   it('a ticket that isn’t there says so', () => {
     renderApp('/app/settings/issues/nope', playerTickets())
     expect(screen.getByText('This issue isn’t available.')).toBeInTheDocument()
+  })
+
+  it('a long unbroken subject is cut with … in the title', async () => {
+    const services = playerTickets()
+    const t = await services.tickets.submit({ category: 'bug', subject: 'x'.repeat(110), body: 'b', contactMethod: 'chat' })
+    renderApp(`/app/settings/issues/${t.id}`, services)
+    const h = screen.getByRole('heading', { level: 1 })
+    expect(h.textContent).toBe(`${'x'.repeat(60)}…`)
+  })
+
+  it('announces only support replies that arrive after the thread opened (the list itself isn’t a live region)', async () => {
+    const services = playerTickets()
+    const auth = services.auth as LocalAuthService
+    const t = await services.tickets.submit({ category: 'bug', subject: 'Help', body: 'b', contactMethod: 'chat' })
+    renderApp(`/app/settings/issues/${t.id}`, services)
+    expect(screen.getByRole('list', { name: 'Conversation' })).not.toHaveAttribute('aria-live')
+    const announce = () => screen.getByTestId('issue-announce').textContent
+    expect(announce()).toBe('')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Add a message' }), 'More info{Enter}')
+    expect(announce()).toBe('')
+    const me = auth.user()
+    ;(auth as unknown as { current: unknown }).current = { uid: 'admin-1', email: 'boss@example.com', anonymous: false, admin: true, createdAt: '' }
+    await act(() => services.tickets.adminReply(t, 'Fixed now.'))
+    ;(auth as unknown as { current: unknown }).current = me
+    await waitFor(() => expect(announce()).toBe('New reply from support: Fixed now.'))
+  })
+})
+
+describe('Settings › Reset Lab data', () => {
+  it('puts the demo tickets back as they were', async () => {
+    const { services } = renderApp('/app/settings')
+    await services.tickets.submit({ category: 'bug', subject: 'Made on demo', body: 'b', contactMethod: 'chat' })
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Lab data' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }))
+    let mine: { subject: string }[] = []
+    services.tickets.watchMine((l) => { mine = l })()
+    expect(mine.map((t) => t.subject)).not.toContain('Made on demo')
+    expect(mine.length).toBeGreaterThan(0)
+  })
+})
+
+describe('Submit an issue: review fixes', () => {
+  it('after a failed submit, focus goes to the first field that needs fixing', async () => {
+    renderApp('/app/settings/issues/new', playerTickets())
+    await userEvent.click(screen.getByRole('button', { name: 'Submit and open chat' }))
+    expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveFocus()
+    await fill('Subject', 'S')
+    await userEvent.click(screen.getByRole('button', { name: 'Submit and open chat' }))
+    expect(screen.getByRole('textbox', { name: 'What happened?' })).toHaveFocus()
+  })
+
+  it('checks the cleaned reply-to address and refuses one over 254 characters', async () => {
+    renderApp('/app/settings/issues/new', playerTickets())
+    await userEvent.click(screen.getByRole('radio', { name: 'Email me' }))
+    await fill('Subject', 'S')
+    await fill('What happened?', 'B')
+    const email = screen.getByRole('textbox', { name: 'Reply to' })
+    await userEvent.click(email)
+    await userEvent.paste(`${'a'.repeat(250)}@example.com`)
+    await userEvent.click(screen.getByRole('button', { name: 'Submit and open email' }))
+    expect(screen.getByText('Enter the address we should reply to')).toBeInTheDocument()
+    expect(email).toHaveFocus()
   })
 })

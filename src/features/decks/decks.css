@@ -336,3 +336,10 @@
 .deck-versions__cards { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 2px var(--space-3); }
 .deck-versions__rate { margin: 0; font-size: 14px; color: var(--ink-muted); }
 .deck-versions + .deck-btn { margin-top: var(--space-4); }
+
+/* Stat highlights: a chip under a row's name (Matchups, Most played); a flagged Win rate tile drops the deck's
+   wash so the tint (and the brass or red number on it) stays readable. */
+.deck-mu__name, .deck-played__name { display: grid; justify-items: start; gap: var(--space-1); }
+.deck-page .deck-stat.hl-tile { background-image: none; }
+.deck-stat--ring .hl-chip, .deck-stat--ring .hl-early { margin-top: var(--space-2); }
+.deck-stat--ring .hl-early { display: block; }

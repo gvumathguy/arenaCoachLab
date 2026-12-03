@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
-import { useCloud, useDataSource, useServices, useSettings } from '../../core/services/appServices'
+import { useCloud, useDataSource, useLogFolder, useServices, useSettings } from '../../core/services/appServices'
+import { DISPLAY_SIZES } from '../../core/settings/uiScale'
+import { ordinal } from '../../core/settings/season'
 import { ImportOldApp } from '../sync/ImportOldApp'
 import { ConnectLog } from '../sync/ConnectLog'
 import { SyncedFromPanel } from '../sync/SyncedFromPanel'
@@ -16,11 +18,30 @@ import { Link } from 'react-router'
 import { usePlan } from '../../core/services/appServices'
 import { useTheme } from '../../hooks/useTheme'
 import { NotInLab } from '../shell/NotInLab'
+import { PRODUCTION } from '../../core/build'
 import { AboutSection, AppearanceSettings, DiscordSetting, SeasonSetting } from './sections'
 import '../../components/chip.css'
 import '../formats.css'
 import './settings.css'
 
+const MODE_LABEL = { dark: 'Dark', light: 'Light', system: 'System theme' } as const
+
+/** The page says its state before its boxes: theme, display size, season, the log, the data shown and the plan. */
+function SettingsGlance() {
+  const { mode } = useTheme()
+  const settings = useSettings()
+  const folder = useLogFolder()
+  const source = useDataSource()
+  const billing = usePlan()
+  const size = DISPLAY_SIZES.find((d) => d.id === settings.displaySize)?.label ?? 'Auto'
+  const log = folder.state === 'ok' ? `Log: ${folder.name || 'connected'}` : folder.state ? 'Log: needs a look' : 'Log: not connected'
+  const items = [MODE_LABEL[mode], `${size} size`, `Season starts the ${ordinal(settings.seasonDay)}`, log, source === 'demo' ? 'Demo data' : 'Your games', billing.planLabel()]
+  return (
+    <ul className="settings-glance" aria-label="Settings at a glance">
+      {items.map((t) => <li key={t}>{t}</li>)}
+    </ul>
+  )
+}
 
 export function SettingsPage() {
   const { set } = useTheme()
@@ -44,6 +65,8 @@ export function SettingsPage() {
     if (svc.decks.source?.() === 'player') svc.decks.setSource?.('demo')
     svc.ladders.reset()
     svc.deckPrefs.clear()
+    // The demo's made-up tickets back as they were (the player's own are support's, not Lab data).
+    svc.tickets.resetDemo()
     svc.sync.reset()
     svc.settings.reset()
     set('dark')
@@ -54,6 +77,7 @@ export function SettingsPage() {
   return (
     <section className="container fmt settings">
       <PageHeader title="Settings">
+        <SettingsGlance />
         <nav className="jump" aria-label="Settings sections">
           {[['appearance', 'Appearance'], ['arena-log', 'Arena log'], ['plan', 'Plan'], ['sharing', 'Sharing'], ['help', 'Help'], ['about', 'About'], ['reset', 'Reset data']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a>)}
         </nav>
@@ -103,10 +127,12 @@ export function SettingsPage() {
       <div className="panel-card" id="plan">
         <h2 className="panel-card__h">Plan</h2>
         <p style={{ margin: 0 }}>{billing.planLabel()}</p>
-        <label className="settings__check">
-          <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
-          <span>Lab tester: everything included <span className="muted">(every paid feature unlocked for testing; turn off to see the free experience)</span></span>
-        </label>
+        {!PRODUCTION && (
+          <label className="settings__check">
+            <input type="checkbox" checked={settings.labAllAccess !== false} onChange={(e) => svc.settings.set({ labAllAccess: e.target.checked })} />
+            <span>Lab tester: everything included <span className="muted">(every paid feature unlocked for testing; turn off to see the free experience)</span></span>
+          </label>
+        )}
         <div className="settings__row">
           <Link className="chip chip--sm" to="/app/plans">See plans</Link>
           <Link className="chip chip--sm" to="/app/account">Account</Link>

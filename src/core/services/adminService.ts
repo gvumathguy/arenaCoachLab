@@ -2,7 +2,7 @@ import { int, mulberry32, pick } from '../rand'
 import {
   ACCOUNTS_PAGE, BROADCAST_MAX, DEFAULT_MONITORING, onlineFromStatus,
   type AbuseRow, type AccessAttempt, type AccountRow, type AdminData, type BlockedInfo, type Broadcast, type ErrorAlertTargets, type ErrorMonitoring,
-  type ErrorReport, type FoundPlayer, type LadderWebhooks, type LiveIssue, type OnlineUser, type PlayerSummaries, type StatData, type UserBrief,
+  type CompInfo, type CompPlan, type ErrorReport, type FoundPlayer, type LadderWebhooks, type LiveIssue, type OnlineUser, type PlayerSummaries, type StatData, type UserBrief,
 } from '../admin/model'
 import { HEALTH_MAX_PAGE, crashFingerprint, rangeContains, type CrashIssueDoc, type HealthPage, type HealthRange } from '../admin/health'
 import type { IssueTicket } from '../tickets'
@@ -63,6 +63,12 @@ export interface AdminService {
   findPlayer(email: string): Promise<FoundPlayer | null>
   /** live's listUsers callable: every Auth account, a page at a time. */
   listAccounts(pageToken?: string, limit?: number): Promise<{ accounts: AccountRow[]; next?: string }>
+  /** These accounts' complimentary plans (users/{uid}.compPlan; missing: free). */
+  compPlans(uids: string[]): Promise<Record<string, CompInfo>>
+  /** Every account with a complimentary plan. */
+  compAccounts(): Promise<Record<string, CompInfo>>
+  /** Grants a complimentary plan (null: back to free): users/{uid}.compPlan, compBy (this admin), compAt (server time). Pending live's rules change. */
+  setCompPlan(uid: string, plan: CompPlan | null): Promise<void>
 }
 
 export const ADMINS_ONLY = 'Admins only.'
@@ -229,8 +235,9 @@ function seed(now: number) {
   }
   const blocked = new Map<string, BlockedInfo>([['u019', { uid: 'u019', blockedAt: new Date(now - 6 * D).toISOString(), blockedBy: 'admin', reason: 'Repeated abusive messages to support.', emailStatus: 'sent' }]])
   accounts[18].disabled = true
+  const comp = new Map<string, CompInfo>([['u003', { plan: 'pro', by: 'admin', at: new Date(now - 12 * D).toISOString() }], ['u006', { plan: 'pro_coach', by: 'admin', at: new Date(now - 2 * D).toISOString() }]])
   const overlay: [string, Record<string, unknown>][] = Array.from({ length: 34 }, (_, i) => [accounts[i % 17].uid, { v: 1, event: 'QuickDraft_FDN', set: 'FDN', opens: int(r, 1, 6), packs: 3, picks: 42, top: int(r, 10, 30), strong: int(r, 5, 20), completedAt: new Date(now - int(r, 0, 60) * D - int(r, 0, 20) * H).toISOString() }])
-  return { accounts, briefs, errors, crashIssues, abuse, attempts, status, blocked, overlay }
+  return { accounts, briefs, errors, crashIssues, abuse, attempts, status, blocked, overlay, comp }
 }
 
 /**
@@ -398,7 +405,7 @@ export class FakeAdminService implements AdminService {
     return this.ok(() => void (this.hooks = { results: hooks.results.trim(), created: hooks.created.trim() }))
   }
   playerSummaries() {
-    return this.ok(() => { const docs = sampleSummaries(this.seededAt); return { docs, reads: docs.length, truncated: false } })
+    return this.ok(() => { const docs = sampleSummaries(this.seededAt); return { docs, reads: docs.length, truncated: false, uids: docs.map((_, i) => this.data.accounts[i].uid) } })
   }
   overlayDrafts() {
     return this.ok(() => this.data.overlay)
@@ -422,6 +429,20 @@ export class FakeAdminService implements AdminService {
       if (e.length < 3 || !/^[^\s@]+@[^\s@]+$/.test(e)) throw new Error('Enter a full email address.')
       const a = this.data.accounts.find((x) => x.email === e)
       return a ? { uid: a.uid, email: a.email, name: a.name, disabled: a.disabled } : null
+    })
+  }
+  compPlans(uids: string[]) {
+    return this.ok(() => Object.fromEntries(uids.filter((u) => this.data.comp.has(u)).map((u) => [u, this.data.comp.get(u)!])))
+  }
+  compAccounts() {
+    return this.ok(() => Object.fromEntries(this.data.comp))
+  }
+  setCompPlan(uid: string, plan: CompPlan | null) {
+    return this.ok(() => {
+      const by = this.gate().uid
+      if (plan !== null && plan !== 'pro' && plan !== 'pro_coach') throw new Error('Unknown plan.')
+      if (plan) this.data.comp.set(uid, { plan, by, at: new Date(this.now()).toISOString() })
+      else this.data.comp.delete(uid)
     })
   }
   listAccounts(pageToken?: string, limit = ACCOUNTS_PAGE) {

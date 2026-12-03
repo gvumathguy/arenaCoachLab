@@ -81,3 +81,12 @@ a.lresults__link { text-decoration: none; }
 .lform__warn { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--warn); font-size: 14px; line-height: 1.45; }
 .lform__warn strong { color: var(--warn); }
 .lform__warn ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+
+/* Ladders list: your season in one row, and a dashed card for the next ladder. */
+.ladders-season { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ladders-season li { font-size: 14px; color: var(--ink-muted); padding: 6px 12px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); }
+.ladders-season .num { font-family: var(--font-mono); color: var(--ink); }
+.fcard.ladders-new { width: 100%; height: 100%; min-height: 120px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 1px dashed var(--line-strong); box-shadow: none; align-content: center; }
+button.ladders-new { cursor: pointer; transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease; }
+@media (hover: hover) { button.ladders-new:hover { border-color: var(--section, var(--accent)); background: var(--surface); } }
+button.ladders-new:focus-visible { outline: 2px solid var(--section, var(--accent)); outline-offset: 2px; }

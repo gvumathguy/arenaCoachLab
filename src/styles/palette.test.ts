@@ -118,6 +118,26 @@ describe('palette', () => {
     expect(ratio(warn, mix(warn, hex(theme, 'surface'), 0.2)), 'warn on its 20% chip').toBeGreaterThanOrEqual(4.5)
   })
 
+  // Stat highlights (highlight.css): the chip and the number sit on the tile's tint, the chip's own
+  // wash over that tint, in both themes (mockups/stat-highlights/SPEC.md).
+  it.each(['dark', 'light'] as const)('stat highlight chips and numbers pass 4.5:1 on their tinted tiles (%s)', (theme) => {
+    const b = block(theme)
+    const pctOf = (name: string) => Number(b.match(new RegExp(`--${name}:\\s*([\\d.]+)%`))![1]) / 100
+    expect(b).toMatch(/--hl-good:\s*var\(--brass\)/)
+    expect(b).toMatch(/--hl-bad:\s*var\(--warn\)/)
+    const surface = hex(theme, 'surface')
+    for (const fg of ['brass', 'warn']) {
+      const c = hex(theme, fg)
+      const tile = mix(c, surface, pctOf('hl-tint'))
+      // The chip's background mixes over --surface; it sits on the tile.
+      const chip = mix(c, surface, pctOf('hl-chip'))
+      expect(ratio(c, tile), `${fg} number on its tint`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(c, chip), `${fg} chip text on its chip`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(hex(theme, 'ink'), tile), `ink on the ${fg} tint`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(hex(theme, 'ink-muted'), tile), `ink-muted on the ${fg} tint`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('warnings and cautions use --warn, never brass', () => {
     const css = (f: string) => read(join(SRC, f))
     const rule = (text: string, sel: string) => {

@@ -245,5 +245,15 @@ export const validAlertEmail = (s: string) => !s.trim() || /^[^@\s]+@[^@\s]+\.[^
 export interface LadderWebhooks { results: string; created: string }
 
 /** What playerSummaries read (All players). */
-export interface PlayerSummaries { docs: Record<string, unknown>[]; reads: number; truncated: boolean }
+export interface PlayerSummaries { docs: Record<string, unknown>[]; reads: number; truncated: boolean; /** Each doc's account (same order), for the Complimentary filter only; never shown. */ uids?: string[] }
 export const MAX_SUMMARIES = 5000
+
+// ---- Complimentary plans (users/{uid}.compPlan; pending live rules change) ----
+
+/** A plan an admin grants without a purchase: users/{uid}.compPlan (absent: free), with compBy (admin uid) and compAt (server time). */
+export type CompPlan = 'pro' | 'pro_coach'
+export const COMP_PLANS: { id: CompPlan | ''; label: string }[] = [{ id: '', label: 'Free' }, { id: 'pro', label: 'Pro (complimentary)' }, { id: 'pro_coach', label: 'Pro + Coach (complimentary)' }]
+export interface CompInfo { plan: CompPlan; by: string; at?: string }
+/** A stored compPlan, failing closed: anything but the two plans is free. */
+export const compPlanOf = (v: unknown): CompPlan | undefined => (v === 'pro' || v === 'pro_coach' ? v : undefined)
+export const compPlanLabel = (p: CompPlan) => (p === 'pro' ? 'Pro' : 'Pro + Coach')

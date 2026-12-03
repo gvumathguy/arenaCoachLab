@@ -202,25 +202,34 @@ Added 2026-12-03, ported from live's `support_tickets.dart` (`FirestoreSupportTi
   and takes the next one; a slot taken meanwhile (refused) moves to the next. After 5: "You can
   submit up to 5 issues a day. Please add to an open one instead." When every slot is refused
   (a blocked account): "Couldn’t submit the issue right now. Please email us instead." (live's words).
+  Within 10 minutes of UTC midnight a refused submit tries once more with the neighbouring day
+  (this clock and the server's may be on different days); if that fails too: "Couldn’t submit the
+  issue right now. Try again in a minute."
+- Free text is cleaned as live's `sanitize.dart` (line endings, control and invisible characters,
+  markup and stray `<` `>`, capped by code points); the reply-to address is cleaned, then checked,
+  and refused (never cut) over 254 characters.
 - Messages `{from: user|admin, text, at}`; the player's reply stamps `lastSeenAt` in the same batch.
   Reopen writes only `status: open` (the rules allow nothing else). Opening Your issues clears
   `users/{uid}.supportUnread`; opening a thread with a new reply stamps `lastSeenAt`.
 - Admin calls are the live ones, for the Admin page builder: `adminList` (newest 100 + every
   open or in-progress, sorted oldest open first), `adminCounts` (four count queries, as live),
-  `openTicketCount` (the Admin nav badge), `userTickets`, `adminReply` (message, stamp, in progress,
-  `supportUnread` in one batch), `markReplied`, `setStatus` (closing writes `closedAt, closedBy,
+  `openTicketCount` (the Admin nav badge), `userTickets`, `adminReply` (message, stamp, in progress;
+  then `supportUnread` as its own write that may be refused: the rules let admins only update an
+  existing `users/{uid}`), `markReplied`, `setStatus` (closing writes `closedAt, closedBy,
   closedByEmail, closedMonth`), `setRemoved`, `deleteTickets` (ticket, then its messages and
   notes), `openAdminThread` / `adminStartThread` (`{uid}_admin_{ms}`), `adminNotes` /
   `addAdminNote` / `deleteAdminNote`. The rules gate them; the local fake checks the account's
   admin flag.
-- Flag off (`LocalTicketService`): the player's own tickets in this browser (`acl-tickets-v1`),
-  and while demo data shows, a separate in-memory set (the demo player's two tickets, one with
+- While demo data shows, the demo's in-memory tickets, whatever the flag (`SwitchableTicketService`),
+  so nothing written on demo data reaches the account. Otherwise flag off: the player's own tickets
+  in this browser (`acl-tickets-v1`, forgotten when the account is deleted); flag on: Firestore.
+  Reset Lab data puts the demo set back. The demo set is the demo player's two tickets, one with
   an unread reply, and other accounts' tickets with notes and an admin-started thread, for the
-  Admin page). The two never mix.
+  Admin page. The two never mix.
 - Not built here: the floating Help button and
   its "New message from support" toast, "Email me" opening the mail app with the issue number
-  (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line), and the `adminReply` write to
-  `users/{uid}` assumes that document exists (live's does too: the sign-in profile write makes it).
+  (live's `issueEmailUri`; the Lab shows a Not-in-the-Lab line). An account without a
+  `users/{uid}` document gets support's reply but no unread dot (live's batch would fail instead).
   Every ticket query is equality filters or one `orderBy` (as live's), so no composite index is
   needed; live's `firestore.indexes.json` has none for tickets either.
 
@@ -310,6 +319,44 @@ The account is the source of truth; what the browser keeps is a cache.
   them in the browser and never asks again.
 - Deleting the account signs the player out here before any local clean-up, so nothing
   reaches for the deleted account.
+
+## Purchases at the swap: what to create in RevenueCat and the stores
+
+Not done here: RevenueCat is not wired into the Lab (the checkout is the fake
+`LocalSubscriptionService`), and nothing was called or changed in RevenueCat, App Store
+Connect, Play Console or Stripe. The split (owner's decision, 2026-12-03) lives in
+`src/core/billing/tiers.ts` (what's free) and `products.ts` (ids, names, prices,
+entitlements). Paid is the "AI tools" group only: Coach, Overlay (draft overlay and deck
+tracker) and Export. For the owner (RevenueCat console, sandbox first, then production):
+
+1. **New one-time product `mtgac_remove_ads`**, $10, **non-consumable** (Stripe: one-time
+   price; RevenueCat: a non-subscription product that is *not* consumable), attached to the
+   existing entitlement `ad_free`. Shown only to signed-in players who still see ads.
+2. **New subscriptions** (none exist in RevenueCat yet): `mtgac_pro_monthly` ($7.99),
+   `mtgac_pro_yearly` ($69), `mtgac_procoach_monthly` ($19.99), `mtgac_procoach_yearly`
+   ($179). Entitlements: Pro = `limited_overlay`, `export_pack`, `ad_free`; Pro + Coach =
+   those plus `coach`. Names and prices are placeholders; change them in `products.ts`
+   (`PLAN_NAMES`, `PRICE`) and in RevenueCat together; the ids stay.
+3. **Coach volume per plan** (Pro 10, Pro + Coach 50, free 5 a week): the server's `quota.ts`
+   decides (SWAP_PLAN 6.3). It needs to tell Pro from Pro + Coach from legacy Coach (20).
+   The Lab uses an internal `pro` entitlement for that; in RevenueCat use a **new**
+   entitlement id (for example `pro_plan`), never the retired `pro` id, and have the
+   webhook (`functions/src/entitlements.ts`) mirror it like the others.
+4. **Export credits** as today: 2 a month on monthly plans, 24 a year on yearly ones, 1 per
+   `mtgac_data_export` (consumable, unchanged), 50 a year on legacy All access. Granting
+   them per renewal is server work (webhook), not a RevenueCat setting.
+5. **Offering**: a current offering with the four plan packages (monthly, annual) plus
+   `mtgac_remove_ads` and `mtgac_data_export`. The legacy products stay in RevenueCat, out
+   of the offering.
+6. **Legacy products stay honored, unchanged**: `mtgac_adfree_monthly` (`ad_free`),
+   `mtgac_coach_monthly` (`coach`), `mtgac_all_yearly` (`ad_free`, `coach`, `export_pack`,
+   `limited_overlay`), `mtgac_limited_overlay_monthly` (`limited_overlay`). Since everything
+   outside the AI tools is free now, none of them loses anything; no migration.
+7. **Stores** (only if the phone or desktop apps keep selling during the month they stay
+   listed, SWAP_PLAN 6.7): the same product ids in App Store Connect / Play Console, Remove
+   ads as a non-consumable in-app product. Otherwise nothing changes in the stores.
+8. The free trial (3 days, `TRIAL` in `products.ts`) has no RevenueCat product; it is the
+   app's own. Decide at the swap whether it stays, becomes a store introductory offer, or goes.
 
 ## Differences that need the owner's decision
 

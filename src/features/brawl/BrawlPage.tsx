@@ -14,6 +14,8 @@ import '../formats.css'
 import { isDefaultFilter } from '../../core/analysis/filters'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
 import { FILTER_SCOPES, useFiltered, usePageFilter } from '../analysis/useFilter'
+import { flagClass, HighlightChip, type Flag } from '../../components/Highlight'
+import { MIN, recordFlags, whyLine } from '../../core/analysis/highlight'
 
 /** The variants on a commander's card (and, lower-cased, in the URL: `?variant=historic`). */
 const SHORT: Record<BrawlVariant, string> = { 'Standard Brawl': 'Standard', 'Historic Brawl': 'Historic', 'Competitive Brawl': 'Competitive' }
@@ -49,6 +51,10 @@ export function BrawlPage() {
     .map((c) => ({ c, gs: gamesOfCommander(c, games, deckOf) }))
     .filter((x) => !narrowed || x.gs.length)
   const listed = visibleDecks(bDecks)
+  // The deck rule on the filtered games: one standout and one needs work at most in each grid.
+  const cmdFlags = recordFlags(commanders, (x) => record(x.gs), MIN.deck)
+  const deckFlags = recordFlags(listed, (d) => record(games.filter((m) => m.deckId === d.id)), MIN.deck)
+  const chip = (flag: Flag, r: { wins: number; losses: number }) => <HighlightChip flag={flag} why={whyLine(flag, r.wins, r.wins + r.losses, 'matches')} />
   return (
     <section className="container fmt">
       <FormatHeader
@@ -67,15 +73,18 @@ export function BrawlPage() {
       <FormatProfileView p={p} name={variant ?? 'Brawl'} />
       <h2 className="fmt__h2">Commanders</h2>
       <ul className="cards3" aria-label="Commanders">
-        {commanders.map(({ c, gs }) => {
+        {commanders.map((row) => {
+          const { c, gs } = row
           const r = record(gs)
+          const flag = cmdFlags.get(row) ?? null
           const played = variants.length > 1 ? variants.filter((v) => gs.some((m) => variantOf(m) === v)) : []
           return (
             <li key={c.id}>
-              <Link to={`/app/brawl/${c.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}><CardArrow />
+              <Link to={`/app/brawl/${c.id}`} className={`fcard card-link ${flagClass(flag)}`} style={{ ['--deck-g' as string]: deckAccent(c.colors).gradient }}><CardArrow />
                 <span className="fcard__top"><span className="fcard__name">{c.name}</span><ManaPips colors={c.colors} size={16} /></span>
                 <span className="fcard__meta">{matchCount(r)} {matchCount(r) === 1 ? 'match' : 'matches'}{played.length ? ` · ${played.map((v) => SHORT[v]).join(' · ')}` : ''}</span>
-                <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
+                {chip(flag, r)}
+                <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num hl-num">{formatPercent(winRate(gs))}</span></span>
               </Link>
             </li>
           )
@@ -87,12 +96,14 @@ export function BrawlPage() {
           {listed.map((d) => {
             const gs = games.filter((m) => m.deckId === d.id)
             const r = record(gs)
+            const flag = deckFlags.get(d) ?? null
             return (
               <li key={d.id}>
-                <Link to={`/app/decks/${d.id}`} className="fcard card-link" style={{ ['--deck-g' as string]: deckAccent(d.colors).gradient }}><CardArrow />
+                <Link to={`/app/decks/${d.id}`} className={`fcard card-link ${flagClass(flag)}`} style={{ ['--deck-g' as string]: deckAccent(d.colors).gradient }}><CardArrow />
                   <span className="fcard__top"><span className="fcard__name">{d.name}</span><ManaPips colors={d.colors} size={16} /></span>
                   <span className="fcard__meta">{colorLabel(d.colors)}{deckSize(d) ? ` · ${deckSize(d)} cards` : ''}</span>
-                  <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num">{formatPercent(winRate(gs))}</span></span>
+                  {chip(flag, r)}
+                  <span className="fcard__stats"><span className="num">{formatRecord(r)}</span><span className="fcard__big num hl-num">{formatPercent(winRate(gs))}</span></span>
                 </Link>
               </li>
             )

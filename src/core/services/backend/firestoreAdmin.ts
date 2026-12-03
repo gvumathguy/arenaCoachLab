@@ -13,13 +13,13 @@ import { FirebaseError } from 'firebase/app'
 import type { Auth } from 'firebase/auth'
 import { onValue, ref, type Database } from 'firebase/database'
 import {
-  Timestamp, collection, collectionGroup, doc, documentId, getCountFromServer, getDoc, getDocs, limit as qLimit, onSnapshot, orderBy, query, serverTimestamp, setDoc,
+  Timestamp, collection, collectionGroup, deleteField, doc, documentId, getCountFromServer, getDoc, getDocs, limit as qLimit, onSnapshot, orderBy, query, serverTimestamp, setDoc,
   startAfter, updateDoc, where, writeBatch, type DocumentData, type Firestore, type Query, type QueryDocumentSnapshot, type QueryConstraint,
 } from 'firebase/firestore'
 import { httpsCallable, type Functions } from 'firebase/functions'
 import {
-  ACCOUNTS_PAGE, ADMIN_LIST_DOC, MAX_SUMMARIES, PLAN_PRODUCTS, adminDocMatches, adminNamesMatch, monitoringFrom, onlineFromStatus, safe, userBrief,
-  type AbuseRow, type AccountRow, type AdminData, type BlockedInfo, type Broadcast, type ErrorReport, type LiveIssue,
+  ACCOUNTS_PAGE, ADMIN_LIST_DOC, MAX_SUMMARIES, PLAN_PRODUCTS, adminDocMatches, adminNamesMatch, compPlanOf, monitoringFrom, onlineFromStatus, safe, userBrief,
+  type AbuseRow, type CompInfo, type AccountRow, type AdminData, type BlockedInfo, type Broadcast, type ErrorReport, type LiveIssue,
 } from '../../admin/model'
 import { HEALTH_MAX_PAGE, crashIssueFrom, type CrashIssueDoc, type HealthRange } from '../../admin/health'
 import { ticketFromDoc } from '../../tickets'
@@ -61,6 +61,16 @@ export async function checkAdmin(db: Firestore, u: { uid: string; email?: string
   } catch {
     return false
   }
+}
+
+/** users/{uid} docs' complimentary plans (anything but the two plans: free). */
+function compFrom(docs: QueryDocumentSnapshot[]): Record<string, CompInfo> {
+  const out: Record<string, CompInfo> = {}
+  for (const d of docs) {
+    const plan = compPlanOf(d.data().compPlan)
+    if (plan) out[d.id] = { plan, by: str(d.data().compBy), at: isoTime(d.data().compAt) }
+  }
+  return out
 }
 
 export function createFirestoreAdmin(db: Firestore, auth: Auth, functions: Functions, rtdb: Database, now: () => number = Date.now): AdminService {
@@ -239,17 +249,18 @@ export function createFirestoreAdmin(db: Firestore, auth: Auth, functions: Funct
       // Ordered by document path: needs no index, and pages resume after the last doc.
       const base = query(collectionGroup(db, 'stats'), orderBy(documentId()))
       const docs: Record<string, unknown>[] = []
+      const uids: string[] = []
       let reads = 0, read = 0
       let after: QueryDocumentSnapshot | undefined
       while (read < MAX_SUMMARIES) {
         const snap = await getDocs(query(base, ...(after ? [startAfter(after)] : []), qLimit(Math.min(SUMMARY_PAGE, MAX_SUMMARIES - read))))
         reads += snap.docs.length || 1
         read += snap.docs.length
-        docs.push(...snap.docs.filter((d) => d.id === 'summary' && typeof d.data().v === 'number').map((d) => d.data()))
-        if (snap.docs.length < SUMMARY_PAGE) return { docs, reads, truncated: false }
+        for (const d of snap.docs) if (d.id === 'summary' && typeof d.data().v === 'number') { docs.push(d.data()); uids.push(d.ref.parent.parent?.id ?? '') }
+        if (snap.docs.length < SUMMARY_PAGE) return { docs, reads, truncated: false, uids }
         after = snap.docs[snap.docs.length - 1]
       }
-      return { docs, reads, truncated: true }
+      return { docs, reads, truncated: true, uids }
     },
     async overlayDrafts() {
       const snap = await getDocs(query(collectionGroup(db, 'overlayDrafts'), orderBy(documentId()), qLimit(2000)))
@@ -279,6 +290,18 @@ export function createFirestoreAdmin(db: Firestore, auth: Auth, functions: Funct
     async findPlayer(email) {
       const r = await call<{ found: boolean; uid?: string; email?: string; name?: string; disabled?: boolean }>('findPlayer', { email: email.trim() })
       return r.found && r.uid ? { uid: r.uid, email: str(r.email), name: str(r.name), disabled: r.disabled === true } : null
+    },
+    async compPlans(uids) {
+      return compFrom(await byIds('users', uids))
+    },
+    async compAccounts() {
+      return compFrom((await getDocs(query(collection(db, 'users'), where('compPlan', 'in', ['pro', 'pro_coach'])))).docs)
+    },
+    async setCompPlan(uid, plan) {
+      const by = me()
+      if (plan !== null && !compPlanOf(plan)) throw new Error('Unknown plan.')
+      // Back to free keeps who did it and when (the rules take compBy and compAt with either).
+      await updateDoc(doc(db, 'users', uid), { compPlan: plan ?? deleteField(), compBy: by, compAt: serverTimestamp() })
     },
     async listAccounts(pageToken, n = ACCOUNTS_PAGE) {
       const r = await call<{ users: Record<string, unknown>[]; pageToken: string | null }>('listUsers', { limit: n, ...(pageToken ? { pageToken } : {}) })

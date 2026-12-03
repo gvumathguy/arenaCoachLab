@@ -5,7 +5,7 @@
  */
 import { FirebaseError } from 'firebase/app'
 import { createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
-import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { startBackend, type StartedBackend } from '../firebaseBackend'
 import { EMULATOR_PROJECT } from '../firebaseConfig'
@@ -17,8 +17,8 @@ const HOST = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':'
 let n = 0
 const started: StartedBackend[] = []
 
-function device(): StartedBackend {
-  const b = startBackend({ target: 'emulator', host: HOST, name: `tickets-${++n}` })
+function device(now?: () => number): StartedBackend {
+  const b = startBackend({ target: 'emulator', host: HOST, name: `tickets-${++n}`, ticketsNow: now })
   started.push(b)
   return b
 }
@@ -39,10 +39,10 @@ const denied = async (p: Promise<unknown>) => {
 }
 
 /** A signed-in player on their own device, with the profile document live writes at sign-in. */
-async function player(email: string): Promise<{ b: StartedBackend; uid: string; tickets: TicketService }> {
-  const b = device()
+async function player(email: string, opts: { profile?: boolean; now?: () => number } = {}): Promise<{ b: StartedBackend; uid: string; tickets: TicketService }> {
+  const b = device(opts.now)
   const cred = await createUserWithEmailAndPassword(getAuth(b.app), email, 'secret-one')
-  await setDoc(doc(b.db, 'users', cred.user.uid), { displayName: email }, { merge: true })
+  if (opts.profile !== false) await setDoc(doc(b.db, 'users', cred.user.uid), { displayName: email }, { merge: true })
   return { b, uid: cred.user.uid, tickets: b.tickets }
 }
 
@@ -184,6 +184,44 @@ describe('support tickets: other accounts are refused', () => {
     // Every slot is refused, so live's "try again later" words (the rules refuse, nothing is written).
     await expect(p.tickets.submit(draft())).rejects.toThrow('Couldn’t submit the issue right now. Please email us instead.')
     expect(await once<IssueTicket[]>((on, err) => p.tickets.watchMine(on, err))).toEqual([])
+  })
+})
+
+describe('support tickets: edges', () => {
+  it('an admin reply and a new thread reach a player who has no profile document (the unread flag is skipped)', async () => {
+    const p = await player('noprofile@example.com', { profile: false })
+    const a = await admin()
+    const t = await p.tickets.submit(draft())
+    await a.tickets.adminReply(t, 'Here is the answer.')
+    const msgs = await until<IssueMessage[]>((on) => p.tickets.watchMessages(t.id, on), (l) => l.length === 1)
+    expect(msgs[0].text).toBe('Here is the answer.')
+    expect((await getDoc(doc(a.b.db, 'supportTickets', t.id))).data()).toMatchObject({ status: 'in_progress' })
+    const thread = await a.tickets.adminStartThread(p.uid, 'Hello from support.')
+    expect((await getDoc(doc(a.b.db, 'supportTickets', thread.id))).exists()).toBe(true)
+  })
+
+  it('just after UTC midnight on a fast client clock, the issue is filed under the server’s day', async () => {
+    const tomorrow = new Date()
+    tomorrow.setUTCHours(24, 1, 0, 0)
+    const p = await player('midnight@example.com', { now: () => tomorrow.getTime() })
+    const t = await p.tickets.submit(draft())
+    expect(t.id).toBe(`${p.uid}_${issueDay(Date.now())}_1`)
+    expect((await getDoc(doc(p.b.db, 'supportTickets', t.id))).data()?.day).toBe(issueDay(Date.now()))
+  })
+})
+
+describe('support tickets: deleting a long thread', () => {
+  it('deletes a ticket with more messages than one batch holds', async () => {
+    const p = await player('long@example.com')
+    const a = await admin()
+    const t = await p.tickets.submit(draft())
+    for (let round = 0; round < 2; round++) {
+      const batch = writeBatch(a.b.db)
+      for (let i = 0; i < 260; i++) batch.set(doc(collection(a.b.db, 'supportTickets', t.id, 'messages')), { from: 'admin', text: `m${round}-${i}`, at: serverTimestamp() })
+      await batch.commit()
+    }
+    await a.tickets.deleteTickets([t])
+    expect((await getDocs(collection(a.b.db, 'supportTickets', t.id, 'messages'))).size).toBe(0)
   })
 })
 

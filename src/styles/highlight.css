@@ -1,0 +1,42 @@
+/* Stat highlights, option A "Tint and chip" (mockups/stat-highlights/SPEC.md).
+   A flagged tile: a whisper of brass (standout) or --warn (needs work) in its surface and edge,
+   a labelled chip, and its number in the same colour. `.hl-tile` doubles the class so the tint
+   wins over each tile's own background, which loads later with its feature's CSS.
+   No coloured bar down a side. Contrast (measured on the tinted surfaces): ≥ 5:1 in both themes. */
+.hl-tile.is-standout {
+  background-color: color-mix(in srgb, var(--hl-good) var(--hl-tint), var(--surface));
+  border-color: color-mix(in srgb, var(--hl-good) var(--hl-edge), var(--card-edge));
+}
+.hl-tile.is-weak {
+  background-color: color-mix(in srgb, var(--hl-bad) var(--hl-tint), var(--surface));
+  border-color: color-mix(in srgb, var(--hl-bad) var(--hl-edge), var(--card-edge));
+}
+.hl-tile.is-standout .hl-num { color: var(--hl-good); }
+.hl-tile.is-weak .hl-num { color: var(--hl-bad); }
+/* A pair in a list (Analysis Summary) has no box to tint: the number and the chip carry it. */
+.hl-pair.is-standout .hl-num { color: var(--hl-good); }
+.hl-pair.is-weak .hl-num { color: var(--hl-bad); }
+
+/* Placement: under the name/meta or sub line, never in the top-right corner (the open arrow's). */
+:is(.kpi, .a-kpi, .yg__tile, .fstrip__item, .deck-stat, .fprof__results) > .hl-chip { margin-top: var(--space-1); }
+.sumgrid__flag, .tile__flag { margin: var(--space-1) 0 0; }
+
+/* The chip carries its own colour, so a table row can hold one without a tinted tile. */
+.hl-chip {
+  display: inline-flex; align-items: center; gap: 4px; width: max-content; max-width: 100%;
+  padding: 3px 9px 3px 7px; border-radius: var(--radius-pill);
+  font: 600 12px/1.3 var(--font-text); letter-spacing: 0.01em; white-space: nowrap;
+}
+.hl-chip--standout { color: var(--hl-good); background: color-mix(in srgb, var(--hl-good) var(--hl-chip), var(--surface)); }
+.hl-chip--weak { color: var(--hl-bad); background: color-mix(in srgb, var(--hl-bad) var(--hl-chip), var(--surface)); }
+.hl-ico {
+  width: 12px; height: 12px; flex: none; stroke: currentColor; fill: none;
+  stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.hl-early { font-size: 12px; color: var(--ink-muted); }
+
+/* One settle when a page first shows its flags (data-enter); filter changes re-render without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .hl-chip[data-enter] { animation: hl-chip-in 320ms var(--ease-out) both 200ms; }
+  @keyframes hl-chip-in { from { opacity: 0; transform: translateY(3px) scale(0.96); } }
+}

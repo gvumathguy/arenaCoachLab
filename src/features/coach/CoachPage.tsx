@@ -3,20 +3,21 @@ import { PageHeader } from '../../components/PageHeader'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { deckAccent, deckWash } from '../../core/mana'
-import type { Deck } from '../../core/models'
-import { useDecks, usePlan, useServices, useUser } from '../../core/services/appServices'
-import { visibleDecks } from '../../core/stats'
+import type { Deck, MatchResult } from '../../core/models'
+import { useDecks, useMatches, usePlan, useServices, useUser } from '../../core/services/appServices'
+import { formatPercent, visibleDecks } from '../../core/stats'
+import { flaggedMatchups } from '../../core/analysis/advice'
+import { CoachArt } from '../../components/HeaderArt'
 import { AllDecks } from '../decks/AllDecks'
 import '../decks/decks.css'
 import { CoachUsage, coachAllowance, safetyCheck, sanitize } from '../../core/coachQuota'
 import { AdSlot } from '../account/AdSlot'
 import { Message, type ChatMessage } from './Message'
-import { Icon } from '../shell/Icon'
+import { Icon, iconPath } from '../shell/Icon'
 import '../../components/button.css'
 import '../../components/chip.css'
 import './coach.css'
 
-const SUGGESTIONS = ['When should I mulligan?', 'What should I sideboard?', 'How many lands should I run?']
 
 /**
  * Ask the Coach anything; a deck is optional. "Ask about a deck" opens the same
@@ -35,14 +36,50 @@ export function CoachPage() {
   const found = decks.getDeck(params.get('deck') ?? '')
   const deck = found && !found.deletedInArena ? found : undefined
   const fromDeckPage = params.get('from') === 'deck'
+  const matches = useMatches()
+  const shown = visibleDecks(decks.listDecks())
+  const games = deck ? matches.filter((m) => m.deckId === deck.id) : matches
+  const last = games.reduce<string>((a, m) => (m.playedAt > a ? m.playedAt : a), '')
+  // What the Coach is looking at: every game or one deck's, with the counts, and the deck picker as the last pill.
   const picker = (
-    <div className="coach__deckpick">
-      <AllDecks decks={visibleDecks(decks.listDecks())} currentId={deck?.id ?? ''} trigger="button" label={deck ? `Deck: ${deck.name}` : 'Ask about a deck'} title="Ask about a deck" onPick={(d) => setParams({ deck: d.id })} />
-      {deck && <button type="button" className="connect__link" onClick={() => setParams({})}>No deck</button>}
+    <div className="coach-glance" role="group" aria-label="What the Coach can see">
+      <span className="coach-glance__lead">Looking at</span>
+      {deck ? (
+        <span className="coach-glance__pill coach-glance__pill--deck"><span className="coach-glance__dot" aria-hidden="true" />{deck.name}
+          <button type="button" className="coach-glance__x" aria-label="No deck" onClick={() => setParams({})}><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
+        </span>
+      ) : <span className="coach-glance__pill"><span className="coach-glance__dot" aria-hidden="true" />All your games</span>}
+      {games.length > 0 && <span className="coach-glance__pill"><b className="num">{games.length.toLocaleString('en')}</b> {games.length === 1 ? 'game' : 'games'}</span>}
+      {!deck && shown.length > 0 && <span className="coach-glance__pill"><b className="num">{shown.length}</b> {shown.length === 1 ? 'deck' : 'decks'}</span>}
+      {last && <span className="coach-glance__pill">last match <b className="num">{DAY.format(new Date(last))}</b></span>}
+      <span className="coach-glance__pick">
+        <AllDecks decks={shown} currentId={deck?.id ?? ''} trigger="button" label={deck ? 'Change deck' : 'Ask about a deck'} title="Ask about a deck" onPick={(d) => setParams({ deck: d.id })} />
+      </span>
     </div>
   )
   // Each deck, and the general chat, keeps its own conversation.
-  return <Conversation key={deck?.id ?? 'general'} deck={deck} picker={picker} backTo={deck && fromDeckPage ? 'deck' : 'coach'} />
+  return <Conversation key={deck?.id ?? 'general'} deck={deck} picker={picker} starters={starterGroups(games)} backTo={deck && fromDeckPage ? 'deck' : 'coach'} />
+}
+
+const DAY = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
+
+interface Starter { q: string; note?: ReactNode }
+interface StarterGroup { title: string; icon: 'analysis' | 'limited' | 'decks'; starters: Starter[] }
+
+/**
+ * The empty chat's starters, by topic. "From your games" asks about the player's clearest needs-work
+ * and standout matchups, only when they pass the stat-highlight rule (left out with neither).
+ */
+function starterGroups(games: readonly MatchResult[]): StarterGroup[] {
+  const { best, worst } = flaggedMatchups(games)
+  const own: Starter[] = []
+  if (worst) own.push({ q: `Why do I lose to ${worst.archetype}?`, note: <><span className="starter__warn">Needs work</span> · {formatPercent(worst.winRate)} over {worst.games} games</> })
+  if (best) own.push({ q: `What’s working against ${best.archetype}?`, note: <>{formatPercent(best.winRate)} over {best.games} games</> })
+  return [
+    ...(own.length ? [{ title: 'From your games', icon: 'analysis' as const, starters: own }] : []),
+    { title: 'Mulligans and mana', icon: 'limited', starters: [{ q: 'When should I mulligan?' }, { q: 'How many lands should I run?' }] },
+    { title: 'Sideboarding', icon: 'decks', starters: [{ q: 'What should I sideboard?' }, { q: 'Why am I worse after sideboarding?' }] },
+  ]
 }
 
 const usage = new CoachUsage()
@@ -64,7 +101,7 @@ function saveThread(uid: string, deckId: string, messages: ChatMessage[]) {
   }
 }
 
-function Conversation({ deck, picker, backTo }: { deck?: Deck; picker: ReactNode; backTo: 'deck' | 'coach' }) {
+function Conversation({ deck, picker, starters, backTo }: { deck?: Deck; picker: ReactNode; starters: StarterGroup[]; backTo: 'deck' | 'coach' }) {
   const { coach, auth } = useServices()
   const user = useUser()
   const billing = usePlan()
@@ -142,6 +179,7 @@ function Conversation({ deck, picker, backTo }: { deck?: Deck; picker: ReactNode
             : <Link className="coach__back" to="/app/coach"><span aria-hidden="true">←</span> Back to the Coach</Link>
         }
         title={deck ? <><span className="coach__h1-lead">Ask the Coach</span> <span className="coach__deck">{deck.name}</span></> : 'Ask the Coach'}
+        art={<CoachArt path={iconPath('coach')} />}
       >
         {picker}
         <p className="coach__plan">
@@ -158,12 +196,27 @@ function Conversation({ deck, picker, backTo }: { deck?: Deck; picker: ReactNode
       </PageHeader>
 
       <div className="chat">
-        <ol className="chat__log" role="log" aria-live="polite" aria-label="Conversation" ref={logRef}>
-          {messages.length === 0 && (
-            <li className="chat__empty">
-              {deck ? <>The coach knows {deck.name}'s list and its record. Ask about a hand, a matchup or the mana.</> : <>Ask about your games, a matchup, the mana or a card. For answers that use a deck's list and record, pick it with Ask about a deck.</>}
-            </li>
-          )}
+        {messages.length === 0 && (
+          <div className="starters">
+            <p className="starters__lede">
+              {deck ? <>The coach knows {deck.name}’s list and its record. Ask about a hand, a matchup or the mana, or start here.</> : <>Ask about your games, a matchup, the mana or a card, or start here.</>}
+            </p>
+            <div className="starters__grid">
+              {starters.map((g) => (
+                <section key={g.title} className="starters__group" aria-label={g.title}>
+                  <h2 className="starters__h"><Icon name={g.icon} size={18} />{g.title}</h2>
+                  {g.starters.map((s) => (
+                    <button key={s.q} type="button" className="starter" onClick={() => void send(s.q)}>
+                      <span className="starter__q">{s.q}</span>
+                      {s.note && <small className="starter__note">{s.note}</small>}
+                    </button>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
+        <ol className={`chat__log ${messages.length === 0 && !waiting ? 'is-empty' : ''}`} role="log" aria-live="polite" aria-label="Conversation" ref={logRef}>
           {messages.map((m) => (
             <Message key={m.id} message={m} />
           ))}
@@ -186,14 +239,6 @@ function Conversation({ deck, picker, backTo }: { deck?: Deck; picker: ReactNode
             )}
           </AnimatePresence>
         </ol>
-
-        {messages.length === 0 && (
-          <div className="chat__suggest">
-            {SUGGESTIONS.map((q) => (
-              <button key={q} type="button" className="chip" onClick={() => void send(q)}>{q}</button>
-            ))}
-          </div>
-        )}
 
         {user && left === 0 && (
           <div className="sync-problem" role="alert">

@@ -5,7 +5,7 @@ const WATCHES = ['watchBroadcast', 'watchIssues', 'watchOnline'] as const
 const CALLS = [
   'load', 'sendBroadcast', 'clearBroadcast', 'forceSignOut', 'countHealth', 'crashPage', 'flaggedPage', 'ticketsInRange', 'accessAttempts', 'userBriefs',
   'crashIssues', 'saveCrashIssues', 'errorMonitoring', 'saveErrorMonitoring', 'ladderWebhooks', 'saveLadderWebhooks', 'playerSummaries', 'overlayDrafts',
-  'blockedList', 'setBlocked', 'findPlayer', 'listAccounts',
+  'blockedList', 'setBlocked', 'findPlayer', 'listAccounts', 'compPlans', 'compAccounts', 'setCompPlan',
 ] as const satisfies readonly (keyof AdminService)[]
 
 /**

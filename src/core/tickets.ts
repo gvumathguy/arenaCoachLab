@@ -108,9 +108,26 @@ export interface TicketCounts {
 /** A refusal said to the player in these words. */
 export class IssueFailure extends Error {}
 
-/** Free text as stored: no control or invisible characters (the shared `sanitize`), trimmed and capped. Line breaks are kept. */
+/**
+ * Free text as stored (live `cleanIssueText`, sanitize.dart): line endings made \n, control and
+ * invisible characters out (the shared `sanitize`), markup and stray angle brackets out, trimmed,
+ * then capped at `max` code points (never splitting an emoji) and trimmed at the end again.
+ */
 export function cleanIssueText(s: string, max: number): string {
-  return sanitize(sanitize(s, 1_000_000).trim(), max)
+  const text = sanitize(s.replace(/\r\n?/g, '\n'), Number.MAX_SAFE_INTEGER)
+    .replace(/<[^<>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .trim()
+  const points = Array.from(text)
+  return points.length <= max ? text : points.slice(0, max).join('').trimEnd()
+}
+
+/** The reply-to address as stored: cleaned, never cut (one over the cap is refused instead). */
+export const cleanEmail = (s: string | undefined) => cleanIssueText(s ?? '', Number.MAX_SAFE_INTEGER)
+/** Whether the cleaned address can be stored: the pattern, and within the rules' 254 characters. */
+export const emailOk = (s: string | undefined) => {
+  const e = cleanEmail(s)
+  return EMAIL_PATTERN.test(e) && Array.from(e).length <= ISSUE_LIMITS.email
 }
 
 /** The UTC day a ticket is filed under (the rules compare it with the server's date). */
@@ -134,7 +151,7 @@ export function issueFields(uid: string, d: IssueDraft, day: string, slot: numbe
     subject: cleanIssueText(d.subject, ISSUE_LIMITS.subject),
     body: cleanIssueText(d.body, ISSUE_LIMITS.body),
     contactMethod: d.contactMethod,
-    ...(d.contactMethod === 'email' ? { email: cleanIssueText(d.email ?? '', ISSUE_LIMITS.email) } : {}),
+    ...(d.contactMethod === 'email' ? { email: cleanEmail(d.email) } : {}),
     status: 'open',
     device: (d.device ?? '').slice(0, 80),
     appVersion: (d.appVersion ?? '').slice(0, 40),
@@ -157,7 +174,7 @@ export const adminThreadFields = (uid: string, adminUid: string) => ({
 export function checkDraft(d: IssueDraft): void {
   if (!cleanIssueText(d.subject, ISSUE_LIMITS.subject)) throw new IssueFailure('Add a short subject')
   if (!cleanIssueText(d.body, ISSUE_LIMITS.body)) throw new IssueFailure('Tell us what happened')
-  if (d.contactMethod === 'email' && !EMAIL_PATTERN.test((d.email ?? '').trim())) throw new IssueFailure('Enter the address we should reply to')
+  if (d.contactMethod === 'email' && !emailOk(d.email)) throw new IssueFailure('Enter the address we should reply to')
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')

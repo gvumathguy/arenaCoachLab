@@ -244,10 +244,10 @@ describe('filters last for the session', () => {
 })
 
 describe('free plan', () => {
-  it('Overview and Games are open; the deeper tabs show what Pro adds', async () => {
+  it('every tab is open: no lock and no Pro mark (Analysis is free; only the AI tools are paid)', async () => {
     renderApp('/app/analysis/cards')
-    expect(await screen.findByTestId('pro-lock')).toHaveTextContent('Cards is part of Pro')
-    expect(screen.getByRole('tab', { name: /Matchups/ })).toHaveTextContent('Pro')
-    expect(screen.getByRole('tab', { name: 'Overview' })).not.toHaveTextContent('Pro')
+    expect(await screen.findByRole('tabpanel', { name: 'Cards' })).toBeInTheDocument()
+    expect(screen.queryByTestId('pro-lock')).toBeNull()
+    for (const t of screen.getAllByRole('tab')) expect(t).not.toHaveTextContent('Pro')
   })
 })

@@ -44,6 +44,7 @@ export class AccountSettings {
   /** The Discord name the account holds as far as this browser knows (null: not known; nothing is written until it is). */
   private discord: string | null = null
   private sawTutorial = false
+  private comp: unknown = undefined
 
   constructor(opts: AccountSettingsOptions) {
     this.opts = opts
@@ -55,6 +56,8 @@ export class AccountSettings {
 
   /** The signed-in account's settings have been read (or could not be); true when nobody is signed in. */
   ready = () => this.loaded
+  /** users/{uid}.compPlan as read at sign-in (a complimentary plan an admin granted; the billing service fails closed on it). */
+  compPlan = () => this.comp
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 
   private follow() {
@@ -65,6 +68,7 @@ export class AccountSettings {
     this.uid = uid
     this.discord = null
     this.sawTutorial = false
+    this.comp = undefined
     // The previous account's Discord name leaves this browser with it.
     if (previous && this.opts.settings.get().discordName) this.opts.settings.set({ discordName: '' })
     if (!uid) {
@@ -88,6 +92,7 @@ export class AccountSettings {
     if (ok) {
       this.discord = cleanDiscordName(user?.discord) ?? ''
       this.sawTutorial = accountSawTutorial(user)
+      this.comp = user?.compPlan
       settings.set({ discordName: this.discord, showTutorial: !this.sawTutorial })
     } else {
       // Unreadable (offline): no tutorial, as live. The Discord name the account holds is unknown, so this

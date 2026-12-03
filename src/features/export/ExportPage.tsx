@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
-import { fromBackup, toBackup, toCsv, toJson } from '../../core/export'
+import { dateSpan, EXPORT_COLUMNS, exportRows, fileSize, fromBackup, toBackup, toCsv, toJson, type ExportRow } from '../../core/export'
+import { LedgerArt } from '../../components/HeaderArt'
+import './export.css'
 import { downloadText } from '../../core/download'
 import { useRef } from 'react'
 import { useDataSource, useMatches, usePlan, useServices } from '../../core/services/appServices'
@@ -38,6 +40,9 @@ export function ExportPage() {
   const games = [...matches].filter((m) => deck === 'all' || m.deckId === deck).sort((a, b) => a.playedAt.localeCompare(b.playedAt))
   const text = kind === 'CSV' ? toCsv(games, all) : toJson(games, all)
   const preview = text.split('\n').slice(0, 14).join('\n')
+  // The size of the file Download writes (UTF-8 bytes).
+  const size = fileSize(new Blob([text]).size)
+  const sample = exportRows(games.slice(0, PREVIEW_ROWS), all)
 
   async function copy() {
     if (!allowed()) return
@@ -73,10 +78,10 @@ export function ExportPage() {
     <section className="container fmt">
       <PageHeader
         title="Export your games"
-        sub="Export · CSV and JSON"
         lede="Every game as a spreadsheet-ready CSV or as JSON. Demo games export free; your own games use a data export, as in the live app."
+        art={<LedgerArt />}
       >
-        <Manifest />
+        <Manifest span={dateSpan(games)} />
       </PageHeader>
       <div className="fbar">
         <div className="seg" role="group" aria-label="File type">
@@ -89,7 +94,7 @@ export function ExportPage() {
           </select>
         </label>
         <button type="button" className="chip" onClick={copy}>Copy {kind}</button>
-        <button type="button" className="chip" onClick={download}>Download</button>
+        <button type="button" className="chip export-download" onClick={download} aria-label={`Download ${kind} (${size})`}>Download<span className="export-download__size" aria-hidden="true"> · {size}</span></button>
       </div>
       <p role="status" className="muted">{status}</p>
       {source === 'player' && (
@@ -100,9 +105,36 @@ export function ExportPage() {
           <p>{billing.offersPurchases() ? 'You have no data exports left.' : 'Sign in to export your games.'} <Link className="connect__link" to={billing.offersPurchases() ? '/app/plans' : '/app/account'}>{billing.offersPurchases() ? 'Get one for $1.99, or start the free trial' : 'Sign in'}</Link></p>
         </div>
       )}
-      <div className="panel-card">
-        <h2 className="panel-card__h">Preview <span className="muted" style={{ fontWeight: 400 }}>· {games.length} games</span></h2>
-        <pre className="export-pre" aria-label="Preview">{preview}</pre>
+      <div className="panel-card export-preview">
+        {kind === 'CSV' ? <>
+          <h2 className="panel-card__h">Preview <span className="muted export-preview__count">· first {sample.length} of {games.length.toLocaleString('en')} games</span></h2>
+          <ul className="export-cols" aria-label="Columns in the file">
+            {EXPORT_COLUMNS.slice(0, SHOWN_COLUMNS).map((c) => <li key={c}>{c}</li>)}
+            {EXPORT_COLUMNS.length > SHOWN_COLUMNS && <li title={EXPORT_COLUMNS.slice(SHOWN_COLUMNS).join(', ')}>+{EXPORT_COLUMNS.length - SHOWN_COLUMNS} more</li>}
+          </ul>
+          {sample.length > 0 ? (
+            <div className="export-table-wrap">
+              <table className="export-table" aria-label="Preview">
+                <thead><tr>{PREVIEW_COLS.map((c) => <th key={c.key} scope="col" className={c.phone ? undefined : 'export-table__wide'}>{c.label}</th>)}</tr></thead>
+                <tbody>
+                  {sample.map((r, i) => (
+                    <tr key={i}>
+                      {PREVIEW_COLS.map((c) => {
+                        const v = c.value(r)
+                        const tone = c.key === 'result' ? (v === 'win' ? 'is-win' : v === 'loss' ? 'is-loss' : '') : ''
+                        return <td key={c.key} className={`${c.phone ? '' : 'export-table__wide'} ${tone}`}>{v}</td>
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="muted">No games to export yet.</p>}
+          <p className="muted export-preview__note">Win and loss are words in the file; the tint is only in this preview.</p>
+        </> : <>
+          <h2 className="panel-card__h">Preview <span className="muted export-preview__count">· {games.length.toLocaleString('en')} games</span></h2>
+          <pre className="export-pre" aria-label="Preview">{preview}</pre>
+        </>}
       </div>
       <div className="panel-card">
         <h2 className="panel-card__h">Backup and restore</h2>
@@ -119,8 +151,8 @@ export function ExportPage() {
   )
 }
 
-/** What an export holds, counted from your data: games, matches, decks, opponents. */
-function Manifest() {
+/** What an export holds, counted from your data: games, matches, decks, opponents, and the days the export covers. */
+function Manifest({ span }: { span: string }) {
   const { decks } = useServices()
   const matches = useMatches()
   const matchIds = new Set(matches.map((m) => m.matchId ?? m.id))
@@ -129,6 +161,20 @@ function Manifest() {
   return (
     <ul className="manifest" aria-label="What an export holds">
       {items.map(([k, n]) => <li key={k}><span className="num">{n.toLocaleString('en')}</span> {k}</li>)}
+      {span && <li>{span}</li>}
     </ul>
   )
 }
+
+/** Rows in the CSV preview table, and its columns (phones keep date, deck and result). */
+const PREVIEW_ROWS = 6
+const SHOWN_COLUMNS = 8
+const PREVIEW_COLS: { key: string; label: string; phone?: boolean; value: (r: ExportRow) => string | number }[] = [
+  { key: 'date', label: 'date', phone: true, value: (r) => r.date },
+  { key: 'deck', label: 'deck', phone: true, value: (r) => r.deck },
+  { key: 'format', label: 'format', value: (r) => r.format },
+  { key: 'result', label: 'result', phone: true, value: (r) => r.result },
+  { key: 'play', label: 'play', value: (r) => r.play },
+  { key: 'opponent', label: 'opponent', value: (r) => r.opponent_archetype || r.opponent_deck_type },
+  { key: 'turns', label: 'turns', value: (r) => r.turns },
+]

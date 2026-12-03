@@ -37,6 +37,13 @@
   --grp-lab: var(--petrol);
   --series-1: #4f97de;
   --series-2: #c9843f;
+  /* Stat highlights (highlight.css). The aliases sit in both theme blocks: a property pointing at
+     another resolves where it is declared, so a :root-only alias would keep dark brass in light. */
+  --hl-good: var(--brass);  /* standout: brass, its highlight job */
+  --hl-bad: var(--warn);    /* needs work: the negatives red, never --loss */
+  --hl-tint: 7%;            /* surface wash */
+  --hl-chip: 14%;           /* chip background */
+  --hl-edge: 42%;           /* border mix */
 }
 
 [data-theme='light'] {
@@ -74,6 +81,11 @@
   --grp-ai: #3d4652;
   --grp-account: #5d6670;
   --grp-lab: var(--petrol);
+  --hl-good: var(--brass);
+  --hl-bad: var(--warn);
+  --hl-tint: 6%;
+  --hl-chip: 11%;
+  --hl-edge: 48%;
 }
 
 :root {

@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../build'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BRAIN_ENTRIES, type BrainEntry } from '../brain/entries'
 import { FIXTURE_COMMANDERS, FIXTURE_DECKS, FIXTURE_LADDERS, FIXTURE_MATCHES, FIXTURE_RANKS, FIXTURE_RUNS, SYNC_NEW_MATCHES } from '../fixtures'
@@ -27,7 +28,7 @@ import { LocalOverlayUsageStore, MemoryOverlayUsageStore, type OverlayUsageStore
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
 import { deferredAdmin } from './deferredAdmin'
-import { LocalTicketService, deferredTickets, type TicketService } from './ticketService'
+import { LocalTicketService, SwitchableTicketService, deferredTickets, type TicketService } from './ticketService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService, type LadderStore } from './ladderService'
@@ -112,7 +113,7 @@ export function createAppServices(): AppServices {
   const cards = new BundledCardService()
   // Deleting the account deletes the player's synced data too (live: deleteAccount function).
   // Ladders saved in this browser go too: they hold your name and results.
-  const onDelete = () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset(); deckPrefs.clear() }
+  const onDelete = () => { decks.player.reset(); decks.setSource('demo'); logs.disconnect(); sync.reset(); void replays.clear(); ladders.reset(); deckPrefs.clear(); tickets.forgetLocal() }
   // The real backend (docs/BACKEND.md) only when the flag is on; its Firebase code is fetched then, never before.
   const backend = CONFIG.backend ? import('./backend/firebaseBackend').then((m) => m.startBackend({ target: CONFIG.backendTarget })) : null
   // Google's redirect return counts as activity for the day-idle check (the guard is made just below).
@@ -146,13 +147,21 @@ export function createAppServices(): AppServices {
   const pruneDeckPrefs = () => { if (decks.player.hasData()) deckPrefs.prune(decks.player.listDecks().map((d) => d.id)) }
   pruneDeckPrefs()
   decks.player.subscribe(pruneDeckPrefs)
-  const ladders = new InMemoryLadderService(FIXTURE_LADDERS, {
+  // Production has no made-up ladders (owner's decision, 2026-12-03); any saved earlier are dropped.
+  const ladders = new InMemoryLadderService(PRODUCTION ? [] : FIXTURE_LADDERS, {
     store: browserStore,
+    dropIds: PRODUCTION ? FIXTURE_LADDERS.map((l) => l.id) : undefined,
     isAdmin: () => auth.user()?.admin ?? false,
     you: () => ({ name: auth.user()?.displayName ?? 'LabPlayer#20481', deckName: decks.listDecks()[0]?.name }),
   })
-  // The player's own tickets in this browser, the demo's made-up ones while demo data shows; Firestore with the backend on.
-  const tickets: TicketService = backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, isDemo: () => decks.source() === 'demo', store: browserStore, subscribeSource: decks.subscribe })
+  // Support tickets: the demo's made-up ones (in memory) while demo data shows, whatever the backend flag;
+  // otherwise the player's own, in this browser or (backend on) on the account in Firestore.
+  const tickets: TicketService = new SwitchableTicketService({
+    isDemo: () => decks.source() === 'demo',
+    demo: new LocalTicketService({ auth, demo: true }),
+    player: backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, store: browserStore }),
+    subscribeSource: decks.subscribe,
+  })
   return {
     decks,
     sync,
@@ -163,7 +172,8 @@ export function createAppServices(): AppServices {
     cards,
     logs,
     auth,
-    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
+    // A complimentary plan an admin granted comes from the account (backend on), read at sign-in.
+    billing: new LocalSubscriptionService(auth, { allAccess: { get: () => !PRODUCTION && settings.get().labAllAccess !== false, subscribe: settings.subscribe }, ...(accountSettings ? { comp: { get: () => accountSettings.compPlan(), subscribe: accountSettings.subscribe } } : {}) }),
     support: new FakeSupportService(),
     tickets,
     // The Admin page: live's collections, callables and Realtime Database presence with the backend on; made-up data off.
@@ -216,7 +226,7 @@ function accounts(pro = false) {
   const auth = new LocalAuthService()
   const allAccess = pro ? { get: () => true, subscribe: () => () => {} } : undefined
   // Tests show the demo's tickets; nothing is kept between tests.
-  const tickets = new LocalTicketService({ auth, isDemo: () => true })
+  const tickets = new LocalTicketService({ auth, demo: true })
   return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }), tickets, admin: new FakeAdminService({ auth, tickets }) }
 }
 
@@ -431,11 +441,6 @@ export function useReplay(gameId: string | undefined) {
     }
   }, [gameId, replays])
   return state.id === gameId ? { loading: false, replay: state.replay } : { loading: !!gameId, replay: undefined }
-}
-
-/** Whether the account has Pro (full replays, every flag, deep analysis). */
-export function usePro() {
-  return usePlan().has('pro')
 }
 
 /** The last match-end sync (re-renders when one lands); null before any. */

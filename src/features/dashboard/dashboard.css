@@ -22,21 +22,28 @@
 
 /* Deck grid */
 .deck-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-4); }
-.deck-card { display: grid; gap: var(--space-3); padding: var(--space-5) var(--space-4) var(--space-4); min-height: 196px; overflow: hidden; }
+.deck-card { display: grid; gap: var(--space-3); height: 100%; padding: var(--space-5) var(--space-4) var(--space-4); min-height: 196px; overflow: hidden; }
 .deck-card__edge { position: absolute; left: var(--space-4); right: var(--space-4); top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--deck-g); }
 .deck-card__top { display: grid; gap: 6px; }
 .deck-card__name { display: block; font: 600 18px/1.2 var(--font-display); letter-spacing: -0.01em; }
 .deck-card__meta { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
 .deck-card__stats { display: flex; justify-content: space-between; align-items: baseline; margin-top: auto; }
 .deck-card__rate { font: 500 28px/1 var(--font-mono); letter-spacing: -0.02em; color: var(--ink); }
-.deck-card__rate.is-up { color: var(--win); }
-.deck-card__rate.is-down { color: var(--loss); }
 .deck-card__rec { font: 400 14px var(--font-mono); color: var(--ink-muted); }
 .deck-card__wl { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
 .deck-card__wl b { background: var(--win); opacity: 0.85; }
 .deck-card__wl s { background: var(--loss); opacity: 0.55; }
 .deck-card__foot { display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-muted); }
 .deck-card__open { color: var(--petrol-text); font-weight: 600; }
+
+/* Phones: two columns of deck cards. The card is the link (it keeps its arrow), so "Open deck" goes and the Early line fits. */
+@media (max-width: 560px) {
+  .deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .deck-card { min-height: 0; padding: var(--space-4) var(--space-3) var(--space-3); }
+  .deck-card__rate { font-size: 24px; }
+  .deck-card__foot { font-size: 13px; }
+  .deck-card__open { display: none; }
+}
 
 @media (max-width: 720px) {
   .tiles { grid-template-columns: 1fr 1fr; }

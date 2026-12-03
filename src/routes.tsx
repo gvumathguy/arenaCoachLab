@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import type { ReactNode } from 'react'
+import { Suspense, lazy, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { PageTransition } from './components/PageTransition'
 import { useEffect } from 'react'
@@ -10,7 +10,9 @@ import { CoachPage } from './features/coach/CoachPage'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { DeckPage } from './features/decks/DeckPage'
 import { AnalysisPage } from './features/analysis/AnalysisPage'
-import { BrainPage } from './features/brain/BrainPage'
+import { PRODUCTION } from './core/build'
+// The Brain page is the Lab's own: fetched only when opened, and absent from the production build.
+const BrainPage = lazy(() => import('./features/brain/BrainPage').then((m) => ({ default: m.BrainPage })))
 import { MatchPage } from './features/match/MatchPage'
 import { BrawlPage } from './features/brawl/BrawlPage'
 import { CommanderPage } from './features/brawl/CommanderPage'
@@ -157,7 +159,7 @@ function AppPages() {
           <Route path="/app/settings/issues/new" element={page(<SubmitIssuePage />)} />
           <Route path="/app/settings/issues/:ticketId" element={page(<IssueThreadPage />)} />
           <Route path="/app/tutorial" element={page(<TutorialPage />)} />
-          <Route path="/app/brain" element={page(<BrainPage />)} />
+          {!PRODUCTION && <Route path="/app/brain" element={page(<Suspense fallback={null}><BrainPage /></Suspense>)} />}
           <Route path="/app/account" element={page(<AccountPage />)} />
           <Route path="/app/plans" element={page(<PlansPage />)} />
           <Route path="/app/u/:shareId" element={page(<PublicProfilePage />)} />

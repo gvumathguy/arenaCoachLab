@@ -8,6 +8,17 @@ import { renderApp } from '../../test/renderApp'
 
 afterEach(() => localStorage.clear())
 
+describe('Ladders list: your season and the next ladder', () => {
+  it('says your season across running ladders and offers a ladder card that opens the sheet', async () => {
+    renderApp('/app/ladders')
+    const season = await screen.findByRole('list', { name: 'Your season' })
+    expect(season).toHaveTextContent(/\d+ ladders? running/)
+    expect(season).toHaveTextContent(/matches? played this season/)
+    await userEvent.click(screen.getByRole('button', { name: /Create or join a ladder/ }))
+    expect(screen.getByRole('dialog', { name: 'Create a ladder' })).toBeInTheDocument()
+  })
+})
+
 describe('join requests', () => {
   it('the organizer approves a request: the player joins the standings', async () => {
     const { services } = renderApp('/app/ladders/office')

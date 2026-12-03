@@ -22,9 +22,9 @@ describe('backend config', () => {
     expect(s.options.databaseURL).not.toContain(LIVE_WEB_CONFIG.databaseURL)
   })
 
-  it('refuses every target but the emulator', () => {
-    expect(() => backendSetup('production')).toThrow(/emulator only/i)
-    expect(() => backendSetup('staging')).toThrow(/emulator only/i)
+  it('refuses every target but the emulator outside a production build', () => {
+    expect(() => backendSetup('live')).toThrow(/production build only/i)
+    expect(() => backendSetup('staging')).toThrow(/emulator or live only/i)
   })
 })
 

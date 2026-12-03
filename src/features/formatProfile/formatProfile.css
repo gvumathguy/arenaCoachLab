@@ -48,3 +48,6 @@
 .mbar .is-screw { background: var(--brass); }
 .mbar .is-flood { background: var(--petrol); }
 .mbar .is-both { background: var(--loss); }
+/* Stat highlights: the chip (or the Early line) beside the big rate. */
+.fprof__big { flex-wrap: wrap; row-gap: var(--space-2); }
+.fprof__big .hl-chip, .fprof__big .hl-early { align-self: center; letter-spacing: 0.01em; }

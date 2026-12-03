@@ -70,17 +70,11 @@ describe('replay on the match page', () => {
     expect(screen.queryByText(/worth a look|nothing flagged/)).toBeNull()
   })
 
-  it('free: an older game’s replay is Pro; a recent one shows the full play by play with no lock', async () => {
+  it('free: every game keeps its full replay, the oldest too, with no lock', async () => {
     const newest = [...FIXTURE_MATCHES].sort((a, b) => b.playedAt.localeCompare(a.playedAt))
     const old = newest[newest.length - 1]
-    const r = { ...games[0].replay, turns: games[0].replay.turns.map((t, i) => (t.mine && i < 6 ? { ...t, offered: { land: true, castable: [67440] } } : t)) }
-    const a = renderApp(`/app/matches/${old.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [old.id]: r }) })
-    expect(await screen.findByTestId('pro-lock')).toHaveTextContent('Replays of older games are part of Pro')
-    a.unmount()
-    const recent = newest[0]
-    renderApp(`/app/matches/${recent.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [recent.id]: r }) })
+    renderApp(`/app/matches/${old.matchId}`, { ...createFakeServices({ stepMs: 0, delayMs: 0 }), cards, replays: new MemoryReplayStore({ [old.id]: games[0].replay }) })
     await screen.findByRole('list', { name: 'Play by play' })
-    expect(document.querySelectorAll('.pbp__flag')).toHaveLength(0)
     expect(screen.queryByTestId('pro-lock')).toBeNull()
   })
 

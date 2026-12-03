@@ -96,7 +96,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 | Abuse safety check and lockout | Partial | Word list refuses; no lockout |
 | Saved conversations | **Real** (this browser) | |
 | Support chat (10 a day, not stored) | Fake | Canned answers |
-| Submit an issue, Your issues (thread, reply, reopen, unread dot on Settings) | **Real** (this browser; demo shows made-up tickets) | Live's `supportTickets` in Firestore with the backend flag on (emulator only, `docs/BACKEND.md`); "Email me" doesn't open the mail app in the Lab |
+| Submit an issue, Your issues (thread, reply, reopen, unread dot on Settings) | **Real** (this browser; demo shows made-up tickets) | Live's `supportTickets` in Firestore with the backend flag on (emulator only, `docs/BACKEND.md`); "Email me" doesn't open the mail app in the Lab. Inherited limit: Your issues reads at most 50 tickets in id order (oldest day first) and sorts them here, as live does; newest-first from the server (`orderBy createdAt desc` with the `uid` filter) needs a composite index live's `firestore.indexes.json` doesn't have |
 
 ## Accounts, plans, money
 
@@ -104,7 +104,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 |---|---|---|
 | Sign in: guest, email, Google, Apple; password reset | Fake | `LocalAuthService` in this browser; Apple not shown |
 | Delete account and data | **Real** for local data | |
-| RevenueCat catalogue: Ad-free, AI Coach, All access yearly, Data export, Limited Overlay | Fake checkout, **new plans** | Offered: Free, Pro ($7.99/mo, $69/yr) and Pro + Coach ($19.99/mo, $179/yr), plus the one-off Data export. The live catalogue stays as earlier plans (hidden, honored; Coach, Overlay and All access include Pro). Every free limit is in `core/billing/tiers.ts`: replays of the newest 10 games, one play flag written out per game, overlay on pick 1 of each pack, Analysis Overview and Games, 5 Coach questions a week (Pro 10, Pro + Coach 50). Before the swap: create the new products in RevenueCat and map the old ones |
+| RevenueCat catalogue: Ad-free, AI Coach, All access yearly, Data export, Limited Overlay | Fake checkout, **new plans** | Owner's decision (2026-12-03): paid is the "AI tools" group only (Coach, Overlay with the deck tracker, Export); everything else is free, as in live (every Analysis tab, replays of every game, play flags, deck pages, ladders, sync). Offered: Free, Pro = Overlay + Export ($7.99/mo, $69/yr), Pro + Coach ($19.99/mo, $179/yr), a one-time Remove ads ($10, `mtgac_remove_ads`, entitlement `ad_free`; shown to free players who still see ads) and the one-off Data export. Either plan turns ads off. The live catalogue stays as earlier plans (hidden, honored as sold). Free tastes in `core/billing/tiers.ts`: overlay on pick 1 of each pack, the deck tracker in the first game of each Limited event, 5 Coach questions a week (Pro 10, Pro + Coach 50). Names and prices: `PLAN_NAMES` / `PRICE` in `products.ts`. Before the swap: the RevenueCat list in `docs/BACKEND.md` ("Purchases at the swap") |
 | 3-day trial, restore purchases, cancel | Fake | The trial now includes Pro and the overlay ("try everything") |
 | Paid exports (credits) | Fake credits, **real** files | Demo data exports free |
 | Ads (AdMob/AdSense), hidden for Ad-free | Fake | House ad placeholder |

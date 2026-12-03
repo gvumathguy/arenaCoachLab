@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIXTURE_DECKS } from './fixtures'
 import type { MatchResult } from './models'
-import { toCsv, toJson } from './export'
+import { dateSpan, EXPORT_COLUMNS, exportRows, fileSize, toCsv, toJson } from './export'
 
 const g: MatchResult = { id: 'x', deckId: 'ember-rush', playedAt: '2026-11-20T10:00:00Z', won: true, opponentColors: ['R'], onPlay: true, turns: 8, bo: 'Bo3', gameNo: 2, minutes: 11.5, opponentArchetype: 'Red, "fast" decks' }
 
@@ -24,6 +24,24 @@ describe('export', () => {
     const parsed = JSON.parse(toJson([g], FIXTURE_DECKS))
     expect(parsed).toHaveLength(1)
     expect(parsed[0]).toMatchObject({ deck: 'Ember Rush', result: 'win', turns: 8 })
+  })
+})
+
+describe('export preview helpers', () => {
+  it('gives the rows behind the file, with the column names', () => {
+    expect(EXPORT_COLUMNS).toHaveLength(14)
+    expect(exportRows([g], FIXTURE_DECKS)[0]).toMatchObject({ date: '2026-11-20', deck: 'Ember Rush', result: 'win', play: 'play', turns: 8 })
+  })
+  it('says a file size the way a person would', () => {
+    expect(fileSize(0)).toBe('0 KB')
+    expect(fileSize(300)).toBe('1 KB')
+    expect(fileSize(48_900)).toBe('48 KB')
+    expect(fileSize(1024 * 1024 * 2.46)).toBe('2.5 MB')
+  })
+  it('says the first and last day of the games', () => {
+    expect(dateSpan([])).toBe('')
+    expect(dateSpan([g])).toBe('Nov 20')
+    expect(dateSpan([{ ...g, playedAt: '2026-09-01T12:00:00Z' }, g, { ...g, playedAt: '2026-11-27T12:00:00Z' }])).toBe('Sep 1 – Nov 27')
   })
 })
 

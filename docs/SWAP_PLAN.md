@@ -117,7 +117,8 @@ Each item: write the class, unit-test it against the emulator, keep the interfac
       = Firebase uid, entitlements read from `users/{uid}` mirror fields
       (`isAdFree`, `adFreeExpiresAt`, `isCoach`, ... per `ENTITLEMENT_FIELD_PREFIX`).
       Remove the Lab tester switch (`labAllAccess`).
-- [ ] **New plans:** the Lab sells Pro and Pro + Coach, which do not exist in RevenueCat. Needs:
+- [ ] **New plans** (decided 2026-12-03, see 6.2; list in `docs/BACKEND.md`, "Purchases at the swap"):
+      the Lab sells Pro, Pro + Coach and Remove ads, which do not exist in RevenueCat. Needs:
       new products/entitlements (user, RevenueCat console, sandbox + production), the webhook
       mirroring the new entitlement (`functions/src/entitlements.ts`), `quota.ts` limits (Lab:
       free 5, Pro 10, Pro + Coach 50 a week; live: free 5, Coach 20, All access 50), and the
@@ -153,7 +154,7 @@ Each item: write the class, unit-test it against the emulator, keep the interfac
 ### 3.5 Ads
 - [ ] Port AdSense: read the same `ADSENSE_CLIENT` / `ADSENSE_SLOTS` (`app/tool/adsense.conf`)
       at build time, write `ads.txt`, keep `privacy-choices.html` / `ad-choices.js` (consent),
-      hide ads for `ad_free` and the new Pro plans.
+      hide ads for `ad_free` (both plans, Remove ads, the old Ad-free, invites).
 
 ### 3.6 Site files and URLs
 - [ ] Copy `app/web/{privacy,terms,support,about,contact,404,privacy-choices}.html`, `guides/`,
@@ -238,6 +239,27 @@ said go. Pick a quiet hour (not a set release day).
 Timing: steps 2–4 can happen the day before; the merge-to-live part (5–8) is about 45 minutes,
 most of it CI.
 
+### 4.1 Fast path: deploy the Lab repo's production build (2026-12-03)
+
+`npm run build:prod` builds `dist-prod/` (`SITE_TARGET=production LAB_BACKEND=on`: no Lab tag,
+Brain or tester switch, no "Test site" line, backend on against the live project).
+`firebase.prod.json` serves it at the root with the same rewrites (`/app/**` → `link.html`;
+`/p/**`, `/og/p/**`, `/l/**`, `/og/l/**` → function `shareMeta`, us-central1) and cache headers,
+without `X-Robots-Tag`. Nothing here deploys it.
+
+Go live (owner's say-so, in the Lab repo):
+1. Firebase console › Hosting: note the site that serves arenacoach.io (`<live-site>`) and its
+   current release (Release history) for the rollback.
+2. `npx -y firebase-tools@latest target:apply hosting production <live-site> --project mtg-arena-coach`
+3. `npm ci && npm test && npm run build:prod`
+4. `npx -y firebase-tools@latest deploy --config firebase.prod.json --only hosting:production --project mtg-arena-coach`
+   (Hosting only: no rules, functions or indexes are in that file.)
+5. Check: https://arenacoach.io loads the landing without "Lab"; `/app` shows the sign-in; `curl -sI https://arenacoach.io | grep -i robots` prints nothing; a `/p/<id>` link preview shows the name.
+
+Roll back to the Flutter build: Hosting console › `<live-site>` › Release history › the release
+noted in step 1 › Roll back (seconds; the Flutter files come back as they were). Or from the live
+repo's `main`: re-run its `deploy.yml` (it builds and deploys the Flutter app to the same site).
+
 ## 5. Archiving the old app
 
 - [ ] **Tag** the last Flutter release on `main` before the swap merge:
@@ -272,9 +294,15 @@ and Safari users lack folder access and use upload/drop (Lab already explains th
 1. **Schema mismatch (match vs game records).** Risk: players' history looks different or
    desktop apps stop seeing new syncs. *Recommend:* Lab reads and writes the live shape
    (3.2) and stores extra detail additively in `arenaGames`; no conversion script.
-2. **New plans vs live catalogue.** Changing prices at the same time as the platform doubles the
-   risk. *Recommend:* launch the swap with the live catalogue honored and the new Pro plans on
-   sale; existing subscribers keep their entitlements (mapped in `tiers.ts`); no forced migration.
+2. **New plans vs live catalogue. Decided (owner, 2026-12-03):** paid is the "AI tools" group
+   only (Coach, Overlay with the deck tracker, Export); everything else is free. Two plans: Pro
+   (Overlay + Export, $7.99/mo, $69/yr) and Pro + Coach ($19.99/mo, $179/yr), export credits as
+   before; either turns ads off. New one-time Remove ads ($10, `mtgac_remove_ads`, `ad_free`).
+   Free tastes: 5 Coach questions a week, the overlay on pick 1 of each pack, the deck tracker in
+   the first game of each Limited event. The live catalogue stays honored with its entitlements;
+   no forced migration. Built in the Lab (`tiers.ts`, `products.ts`); what to create in
+   RevenueCat: `docs/BACKEND.md`, "Purchases at the swap". The audit's "Analysis free in live,
+   Pro in the Lab" difference is resolved: Analysis and replays are free in the Lab too.
 3. **Coach quotas differ** (Coach 20 vs Pro + Coach 50). *Recommend:* server `quota.ts` is the
    only source; set the Lab's display from `getCoachQuota`, not `tiers.ts` constants.
 4. **Folder access lost at the move.** Browsers keep folder permission per site, so every player

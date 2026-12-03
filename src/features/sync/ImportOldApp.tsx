@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../../core/build'
 import { useRef, useState } from 'react'
 import { importOldApp, readOldAppExport } from '../../core/import/oldAppExport'
 import { useServices } from '../../core/services/appServices'
@@ -29,7 +30,7 @@ export function ImportOldApp() {
   }
   return (
     <div className="import-old" data-testid="import-old-app">
-      <h3 className="import-old__h">Bring your history from the old app <span className="brand__tag">Lab</span></h3>
+      <h3 className="import-old__h">Bring your history from the old app{!PRODUCTION && <> <span className="brand__tag">Lab</span></>}</h3>
       <p className="muted">For testing before the swap: Arena’s log only keeps your recent sessions, and your older matches are in the old app. Export them there (Settings › Your data › Export my data) and choose the .zip here (or its games, decks, deck_lists and cards_per_game files, CSV or JSON). Games already synced keep their play by play. After the swap your history comes with your account, so this goes away.</p>
       <div className="settings__row">
         <button type="button" className="chip chip--sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Importing…' : 'Choose the export (.zip)'}</button>

@@ -13,7 +13,7 @@ function memStore() {
 async function setup(asAdmin = true) {
   const auth = new LocalAuthService()
   await auth.createAccount(asAdmin ? 'admin@arenacoach.lab' : 'p@example.com', 'longpassword')
-  const tickets = new LocalTicketService({ auth, isDemo: () => true })
+  const tickets = new LocalTicketService({ auth, demo: true })
   const store = memStore()
   return { auth, tickets, store, admin: new FakeAdminService({ auth, tickets, store }) }
 }
