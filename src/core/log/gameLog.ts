@@ -92,6 +92,8 @@ export interface ArenaGame {
   endedAt?: string
   /** The 60/40/100 Arena connected with this game, or the client submitted for it after sideboarding. */
   deckCards: number[]
+  /** The sideboard sent with that list (empty when the log gives none). */
+  sideCards: number[]
   /** Arena's `gameInfo.matchWinCondition` (`MatchWinCondition_Best2of3`, `MatchWinCondition_SingleElimination`). */
   matchWinCondition?: string
   turns: number
@@ -149,6 +151,7 @@ class GameBuilder {
   startedAt?: string
   endedAt?: string
   deckCards: number[] = []
+  sideCards: number[] = []
   matchWinCondition?: string
   offersSeen = false
   // This turn's offers (your turns only).
@@ -173,6 +176,7 @@ export class GameLogReader {
   private game?: GameBuilder
   private done: ArenaGame[] = []
   private lastDeck: number[] = []
+  private lastSide: number[] = []
   /** Games already over: Arena repeats the game-over state (game complete, then match complete); later messages for them are ignored. */
   private finished = new Set<string>()
 
@@ -208,8 +212,12 @@ export class GameLogReader {
       const dc = arr(map(map(p.submitDeckResp).deck).deckCards).filter(isNum)
       if (!dc.length) return
       this.lastDeck = dc
+      this.lastSide = arr(map(map(p.submitDeckResp).deck).sideboardCards).filter(isNum)
       // The next game may already have begun (no turn yet): it takes the new list too.
-      if (this.game && this.game.gameNumber > 1 && this.game.turn === 0) this.game.deckCards = dc
+      if (this.game && this.game.gameNumber > 1 && this.game.turn === 0) {
+        this.game.deckCards = dc
+        this.game.sideCards = this.lastSide
+      }
     } catch {
       /* skip a malformed message */
     }
@@ -226,7 +234,10 @@ export class GameLogReader {
     const seats = arr(msg.systemSeatIds).filter(isNum)
     if (type === 'GREMessageType_ConnectResp') {
       const dc = arr(map(map(msg.connectResp).deckMessage).deckCards).filter(isNum)
-      if (dc.length) this.lastDeck = dc
+      if (dc.length) {
+        this.lastDeck = dc
+        this.lastSide = arr(map(map(msg.connectResp).deckMessage).sideboardCards).filter(isNum)
+      }
       if (seats.length === 1) this.seat = seats[0]
       return
     }
@@ -258,6 +269,7 @@ export class GameLogReader {
       this.game = new GameBuilder(mid, gnum)
       this.game.startedAt = at?.toISOString()
       this.game.deckCards = this.lastDeck
+      this.game.sideCards = this.lastSide
     }
     if (winCondition) this.game.matchWinCondition = winCondition
     this.state(this.game, gsm, info, at)
@@ -550,6 +562,7 @@ export class GameLogReader {
       startedAt: g.startedAt,
       endedAt: g.endedAt,
       deckCards: g.deckCards,
+      sideCards: g.sideCards,
       ...(g.matchWinCondition ? { matchWinCondition: g.matchWinCondition } : {}),
       turns: g.turn,
       myTurns: turns.filter((t) => t.mine).length,

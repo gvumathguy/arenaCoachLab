@@ -19,6 +19,7 @@
     "flash": "NODE_USE_ENV_PROXY=1 node scripts/build-flash.mts",
     "facts": "NODE_USE_ENV_PROXY=1 node scripts/build-facts.mts",
     "site": "node scripts/import-site.mts",
+    "deck-catalog": "node scripts/build-deck-catalog.mts",
     "archetypes": "NODE_USE_ENV_PROXY=1 node scripts/build-archetypes.mts"
   },
   "dependencies": {

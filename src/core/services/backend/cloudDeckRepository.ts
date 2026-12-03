@@ -208,6 +208,11 @@ export class CloudDeckRepository extends PlayerDeckRepository {
     return this.uid ? cacheKey(this.uid) : null
   }
 
+  /** The account is where games are saved (its failures show in `cloud()`); this browser's copy is only a cache. */
+  saveFailed() {
+    return false
+  }
+
   private update(change: Partial<CloudStatus>) {
     const next = { ...this.status, ...change }
     if (next.state === this.status.state && next.error === this.status.error && next.offer === this.status.offer) return

@@ -229,6 +229,8 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
       oppNames.add(c.name)
     }
   }
+  const nonland = (ids: number[]) => ids.filter((id) => !isLandId(id)).map(name)
+  const tally = (ids: number[]): [number, number][] => [...ids.reduce((acc, id) => acc.set(id, (acc.get(id) ?? 0) + 1), new Map<number, number>())]
   const drawn = [...new Set([...g.openingHand, ...g.drawn.map(([, c]) => c)].filter((id) => !isLandId(id)).map(name))]
   const start = g.startedAt ? Date.parse(g.startedAt) : NaN
   const end = g.endedAt ? Date.parse(g.endedAt) : NaN
@@ -263,6 +265,10 @@ function gameResult(g: ArenaGame, m: ArenaMatch, first: ArenaGame, cards: CardSe
     ...(g.turns > 0 || g.openingHand.length ? { keptCards: Math.max(0, 7 - g.mulligans), landsInOpener: g.openingLands } : {}),
     landsByTurn,
     drawn,
+    ...(g.turns > 0 || g.openingHand.length ? { opening: [...new Set(nonland(g.openingHand))] } : {}),
+    cast: nonland(g.cast.map(([, id]) => id)),
+    // Game 1 only: the list as saved when the match began (later games are sideboarded).
+    ...(g.gameNumber === 1 && g.deckCards.length ? { list: { main: tally(g.deckCards), ...(g.sideCards?.length ? { side: tally(g.sideCards) } : {}) } } : {}),
     timeline: {
       life: mine.map((t) => t.life),
       board: mine.map((t) => [t.battlefield[0].filter((c) => !c.land).length, t.battlefield[1].filter((c) => !c.land).length] as [number, number]),
@@ -279,7 +285,7 @@ export function cardIds(log: ParsedLog): number[] {
   for (const d of Object.values(log.decks)) for (const c of [...d.mainboard, ...d.sideboard, ...(d.commander ?? []), ...(d.companions ?? [])]) ids.add(c.grpId)
   // Games: what was drawn, cast and seen, so names, lands and colors are known.
   for (const g of log.games ?? []) {
-    for (const id of [...g.openingHand, ...g.oppCards, ...g.deckCards]) ids.add(id)
+    for (const id of [...g.openingHand, ...g.oppCards, ...g.deckCards, ...(g.sideCards ?? [])]) ids.add(id)
     for (const [, id] of [...g.drawn, ...g.cast, ...g.oppCast]) ids.add(id)
   }
   return [...ids]
