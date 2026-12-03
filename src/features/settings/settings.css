@@ -23,3 +23,5 @@
 .settings__discord-save { min-height: 44px; }
 .settings__error { margin: 0; font-size: 13px; color: var(--warn); }
 .settings .sel select { min-height: 44px; font-size: 16px; }
+.support__person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: 14px; }
+.support__issue-link { min-height: 44px; text-decoration: none; }

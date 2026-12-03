@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useServices } from '../../core/services/appServices'
 import type { SupportMessage } from '../../core/services/supportService'
 import { sanitize } from '../../core/coachQuota'
@@ -53,6 +54,10 @@ export function SupportChat() {
         <button type="submit" className="chip chip--sm" disabled={!draft.trim() || busy || left === 0}>Ask</button>
       </form>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>{left} of {support.limit} messages left today · this chat isn’t saved</p>
+      <div className="support__person">
+        <span>Need a person? We reply in the app or by email.</span>
+        <Link className="chip chip--sm support__issue-link" to="/app/settings/issues/new">Submit an issue</Link>
+      </div>
     </div>
   )
 }

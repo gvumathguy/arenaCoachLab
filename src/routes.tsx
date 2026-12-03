@@ -24,6 +24,9 @@ import { PlayerPage } from './features/ladders/PlayerPage'
 import { SeasonResultsPage } from './features/ladders/SeasonResultsPage'
 import { OverlayPage } from './features/overlay/OverlayPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { SubmitIssuePage } from './features/support/SubmitIssuePage'
+import { MyIssuesPage } from './features/support/MyIssuesPage'
+import { IssueThreadPage } from './features/support/IssueThreadPage'
 import { TutorialPage } from './features/tutorial/TutorialPage'
 import { AccountPage } from './features/account/AccountPage'
 import { PlansPage } from './features/account/PlansPage'
@@ -44,6 +47,7 @@ export function depthOf(pathname: string): number {
   if (section === 'matches') return 3
   if (section === 'ladders' && parts[3] === 'players') return 3
   if (section === 'ladders' && parts[3] === 'results') return 3
+  if (section === 'settings' && parts[2] === 'issues' && parts[3]) return 3
   if (section === 'analysis' || section === 'constructed') return 1
   return parts[2] ? 2 : 1
 }
@@ -149,6 +153,9 @@ function AppPages() {
           <Route path="/app/export" element={page(<ExportPage />)} />
           <Route path="/app/overlay" element={page(<OverlayPage />)} />
           <Route path="/app/settings" element={page(<SettingsPage />)} />
+          <Route path="/app/settings/issues" element={page(<MyIssuesPage />)} />
+          <Route path="/app/settings/issues/new" element={page(<SubmitIssuePage />)} />
+          <Route path="/app/settings/issues/:ticketId" element={page(<IssueThreadPage />)} />
           <Route path="/app/tutorial" element={page(<TutorialPage />)} />
           <Route path="/app/brain" element={page(<BrainPage />)} />
           <Route path="/app/account" element={page(<AccountPage />)} />

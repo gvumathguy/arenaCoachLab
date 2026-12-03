@@ -7,6 +7,7 @@ import { ConnectLog } from '../sync/ConnectLog'
 import { SyncedFromPanel } from '../sync/SyncedFromPanel'
 import { InviteSection } from '../account/InviteSection'
 import { SupportChat } from './SupportChat'
+import { SupportIssueLinks } from '../support/IssueParts'
 import { enableDraftNotifications } from '../draftPrompt/DraftPrompt'
 import { KeepTrackerSwitch } from '../overlay/GameTracker'
 import { SharePanel } from '../social/SharePanel'
@@ -124,6 +125,7 @@ export function SettingsPage() {
 
       <div className="panel-card" id="help">
         <h2 className="panel-card__h">Support and community</h2>
+        <SupportIssueLinks />
         <SupportChat />
         <DiscordSetting />
         <div className="settings__row">

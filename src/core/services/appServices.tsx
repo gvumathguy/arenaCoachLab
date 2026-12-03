@@ -26,6 +26,7 @@ import { BundledCardFactsService, InMemoryCardFactsService, type CardFactsServic
 import { LocalOverlayUsageStore, MemoryOverlayUsageStore, type OverlayUsageStore } from './overlayUsageStore'
 import { FakeSupportService, type SupportService } from './supportService'
 import { FakeAdminService, type AdminService } from './adminService'
+import { LocalTicketService, deferredTickets, type TicketService } from './ticketService'
 import { LocalReadyService, LocalShareService, type ReadyService, type ShareService } from './socialService'
 import { LocalAuthService, LocalSubscriptionService, type AuthService, type SubscriptionService } from './accountService'
 import { InMemoryLadderService, type LadderService, type LadderStore } from './ladderService'
@@ -46,6 +47,8 @@ export interface AppServices {
   auth: AuthService
   billing: SubscriptionService
   support: SupportService
+  /** Support tickets: Submit an issue, Your issues, and the admin side (this browser, or Firestore with the backend on). */
+  tickets: TicketService
   ready: ReadyService
   share: ShareService
   admin: AdminService
@@ -159,6 +162,8 @@ export function createAppServices(): AppServices {
     auth,
     billing: new LocalSubscriptionService(auth, { allAccess: { get: () => settings.get().labAllAccess !== false, subscribe: settings.subscribe } }),
     support: new FakeSupportService(),
+    // The player's own tickets in this browser, the demo's made-up ones while demo data shows; Firestore with the backend on.
+    tickets: backend ? deferredTickets(backend.then((b) => b.tickets)) : new LocalTicketService({ auth, isDemo: () => decks.source() === 'demo', store: browserStore, subscribeSource: decks.subscribe }),
     ...social(decks),
     autoSync: new AutoSync(sync),
     matchEndWatch: new MatchEndWatch(logs, sync, decks),
@@ -206,7 +211,8 @@ export function createFakeServices(opts: { stepMs?: number; delayMs?: number; pr
 function accounts(pro = false) {
   const auth = new LocalAuthService()
   const allAccess = pro ? { get: () => true, subscribe: () => () => {} } : undefined
-  return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }) }
+  // Tests show the demo's tickets; nothing is kept between tests.
+  return { auth, billing: new LocalSubscriptionService(auth, { allAccess }), support: new FakeSupportService({ delayMs: 0 }), tickets: new LocalTicketService({ auth, isDemo: () => true }) }
 }
 
 const ServicesContext = createContext<AppServices | null>(null)

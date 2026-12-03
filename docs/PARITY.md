@@ -96,6 +96,7 @@ Decks come only from Arena: the app never adds, edits, hides or deletes one (dec
 | Abuse safety check and lockout | Partial | Word list refuses; no lockout |
 | Saved conversations | **Real** (this browser) | |
 | Support chat (10 a day, not stored) | Fake | Canned answers |
+| Submit an issue, Your issues (thread, reply, reopen, unread dot on Settings) | **Real** (this browser; demo shows made-up tickets) | Live's `supportTickets` in Firestore with the backend flag on (emulator only, `docs/BACKEND.md`); "Email me" doesn't open the mail app in the Lab |
 
 ## Accounts, plans, money
 

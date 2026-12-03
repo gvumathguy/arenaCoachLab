@@ -1,6 +1,6 @@
 /**
- * The Firebase side of the backend: the only file (with its emulator tests)
- * that imports the Firebase SDK. The app loads it with a dynamic import, and
+ * The Firebase side of the backend: the only file (with firestoreTickets.ts, which it
+ * imports, and the emulator tests) that imports the Firebase SDK. The app loads it with a dynamic import, and
  * only when `CONFIG.backend` is on.
  *
  * Emulator only for now: `backendSetup` refuses other targets, the project id
@@ -21,6 +21,8 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 import { backendSetup, type BackendTarget } from './firebaseConfig'
 import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
+import { createFirestoreTickets } from './firestoreTickets'
+import type { TicketService } from '../ticketService'
 
 export interface StartOptions {
   target: BackendTarget
@@ -42,6 +44,8 @@ export interface StartedBackend extends Backend {
   /** For tests: the SDK handles and a clean shutdown. */
   app: FirebaseApp
   db: Firestore
+  /** Support tickets ("Submit an issue", "Your issues" and the admin side), live's documents. */
+  tickets: TicketService
   stop(): Promise<void>
 }
 
@@ -283,5 +287,5 @@ export function startBackend(opts: StartOptions): StartedBackend {
     },
   }
 
-  return { auth: authGateway, cloud, session, app, db, stop: () => deleteApp(app) }
+  return { auth: authGateway, cloud, session, tickets: createFirestoreTickets(db, auth), app, db, stop: () => deleteApp(app) }
 }
