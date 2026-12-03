@@ -2,9 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { Lines } from '../../components/charts/Lines'
 import { couldDoBetter, gameLine, moments } from '../../core/analysis/matchReport'
 import { matchOutcome } from '../../core/analysis/util'
-import { useDataSource, useOpponentLabels, usePro, useReplay, useServices } from '../../core/services/appServices'
-import { FREE } from '../../core/billing/tiers'
-import { ProLock } from '../account/ProLock'
+import { useDataSource, useOpponentLabels, useReplay, useServices } from '../../core/services/appServices'
 import { ReplayView } from './ReplayView'
 import { PageHeader } from '../../components/PageHeader'
 import { ManaPips } from '../../components/ManaPips'
@@ -42,10 +40,6 @@ export function MatchPage() {
   const swings = tl ? moments(g).filter((m) => /dealt|took/.test(m.text)).map((m) => [m.turn - 1.5, m.turn - 0.5] as [number, number]) : []
   const { replay, loading } = useReplay(g.id)
   const own = useDataSource() === 'player'
-  const pro = usePro()
-  // Free: full replays of the newest games; older ones keep their summary and charts.
-  const recent = new Set([...decks.allMatches()].sort((a, b) => b.playedAt.localeCompare(a.playedAt)).slice(0, FREE.recentReplays).map((m) => m.id))
-  const replayOpen = pro || recent.has(g.id)
 
   return (
     <section className="container matchp">
@@ -81,9 +75,7 @@ export function MatchPage() {
         ))}
       </div>
 
-      {replay && !replayOpen ? (
-        <div className="panel-card"><h2 className="panel-card__h">Replay</h2><ProLock title="Replays of older games are part of Pro">Your newest {FREE.recentReplays} games always have their replay on the free plan. This game’s summary and charts stay below.</ProLock></div>
-      ) : replay ? <ReplayView key={g.id} replay={replay} /> : own && !loading && (
+      {replay ? <ReplayView key={g.id} replay={replay} /> : own && !loading && (
         <div className="panel-card" data-testid="no-replay">
           <h2 className="panel-card__h">Replay</h2>
           <p className="muted">{tl

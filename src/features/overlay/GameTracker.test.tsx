@@ -80,10 +80,16 @@ describe('deck tracker in the pop-up', () => {
     expect(screen.queryByRole('region', { name: 'Deck tracker' })).toBeNull()
   })
 
-  it('the free plan has no tracker, switch or not (the overlay plan includes it, as in the live app)', async () => {
+  it('the free plan tracks the first game of the event and says Pro tracks every game', async () => {
     renderWithDraft(popServices(gameStart(), { keepTracker: true, pro: false }), <PopoutPanel />)
-    expect(await screen.findByText('Waiting for a draft')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Deck tracker' })).toBeNull()
+    const tracker = await screen.findByRole('region', { name: 'Deck tracker' })
+    expect(within(tracker).getByText('Free: the tracker covers the first game of each event. Pro tracks every game.')).toBeInTheDocument()
+  })
+
+  it('the overlay plan has no free note', async () => {
+    renderWithDraft(popServices(gameStart(), { keepTracker: true }), <PopoutPanel />)
+    const tracker = await screen.findByRole('region', { name: 'Deck tracker' })
+    expect(tracker).not.toHaveTextContent(/Free:/)
   })
 
   it('a constructed game is not tracked (the overlay is for Limited events)', async () => {
@@ -128,7 +134,7 @@ describe('deck tracker on the Overlay page and in Settings', () => {
     expect(screen.queryByRole('region', { name: 'Deck tracker' })).toBeNull()
   })
 
-  it('Settings has the switch for the overlay plan, off to start, and not on the free plan', async () => {
+  it('Settings has the switch, off to start; on the free plan it says the tracker covers the first game of each event', async () => {
     const user = userEvent.setup()
     const svc = popServices(null)
     const { unmount } = renderApp('/app/settings', svc)
@@ -138,7 +144,6 @@ describe('deck tracker on the Overlay page and in Settings', () => {
     expect(svc.settings.get().keepTracker).toBe(true)
     unmount()
     renderApp('/app/settings', popServices(null, { pro: false }))
-    expect(await screen.findByRole('checkbox', { name: /Sync automatically/ })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: /Keep the deck tracker/ })).toBeNull()
+    expect(await screen.findByRole('checkbox', { name: /Keep the deck tracker during games.*free: the first game of each event/ })).toBeInTheDocument()
   })
 })

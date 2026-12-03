@@ -23,7 +23,7 @@ export interface FlowInput {
   missingStart: boolean
   /** Settings: keep the deck tracker during games. */
   keepTracker: boolean
-  /** The plan includes the overlay (the tracker is part of it, as in the live app). */
+  /** The plan includes the overlay: the tracker in every game (without it, the event's first game only). */
   entitled: boolean
 }
 
@@ -33,7 +33,8 @@ export interface FlowInput {
  * - the draft, then its finished build until Complete (or the first game);
  * - in every game of the event (Bo3 games 2 and 3 too) the deck tracker, when
  *   the plan includes it and "Keep the deck tracker" is on, or the pop-up was
- *   opened during that match;
+ *   opened during that match; without the plan, only in the event's first game
+ *   (game 1 of the first match seen; the free taste, tiers.ts `FREE.trackerGames`);
  * - with the tracker off, the pop-up fades when the event's first match starts;
  * - back on Arena's home screen the event is over and the pop-up fades.
  * The pop-up's owner reports the window opening and closing, and closes it
@@ -64,6 +65,13 @@ export class OverlayFlow {
   private lastScene: string | null = null
   /** The pop-up has been open during this event (so there is something to reopen). */
   private wasOpen = false
+  /** Without the plan: the match whose game 1 is this event's free tracked game. */
+  private freeMatch: string | null = null
+
+  /** Without the plan: this event's free tracked game has started (later games aren't tracked). */
+  get freeGameUsed() {
+    return this.freeMatch != null
+  }
 
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
   /** Goes up whenever anything a screen shows changed. */
@@ -90,6 +98,7 @@ export class OverlayFlow {
     if (!this.inEvent) {
       this.sawDraft = this.deckDone = false
       this.tracked = null
+      this.freeMatch = null
     }
     // The screen Arena is on now is not "going home".
     this.lastScene = null
@@ -159,6 +168,7 @@ export class OverlayFlow {
         this.wasOpen = false
         this.deckDone = false
         this.tracked = null
+        this.freeMatch = null
         if (this.open) {
           this.fading = 'home'
           return
@@ -177,7 +187,7 @@ export class OverlayFlow {
     }
     if (g && draftOver) {
       this.inEvent = true
-      if (entitled && (keepTracker || this.optIn === g.matchId)) {
+      if ((keepTracker || this.optIn === g.matchId) && (entitled || this.freeGame(g))) {
         this.setStage('tracking', g)
         return
       }
@@ -194,10 +204,19 @@ export class OverlayFlow {
       if (this.sawDraft || s.sealed) this.inEvent = true
       this.setStage(this.deckDone ? 'waiting-game' : 'draft', null)
     } else {
+      // A draft in progress: a new event, with its own free game.
       this.sawDraft = this.inEvent = true
       this.deckDone = false
+      this.freeMatch = null
       this.setStage('draft', null)
     }
+  }
+
+  /** Without the plan: is this the event's free game? The first game 1 seen takes it. */
+  private freeGame(g: MatchGameState): boolean {
+    if (g.gameNumber !== 1) return false
+    if (this.freeMatch == null && !g.over) this.freeMatch = g.matchId
+    return this.freeMatch === g.matchId
   }
 
   private setStage(stage: OverlayStage, game: MatchGameState | null) {

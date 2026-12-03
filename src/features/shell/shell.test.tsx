@@ -16,6 +16,9 @@ describe('brand', () => {
     renderApp('/app')
     const home = await screen.findByRole('link', { name: /arena coach home/i })
     expect(within(home).getByTestId('logo').tagName.toLowerCase()).toBe('svg')
+    // C3: the card back (brass rim) with a steel card fanned behind it, no trend arrow.
+    expect(within(home).getByTestId('logo').querySelector('[transform="rotate(-6) translate(-15 -42)"] [stroke="#d4b06a"]')).not.toBeNull()
+    expect(within(home).getByTestId('logo').querySelector('polyline')).toBeNull()
   })
 })
 

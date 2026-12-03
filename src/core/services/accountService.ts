@@ -254,7 +254,8 @@ export class LocalSubscriptionService implements SubscriptionService {
   }
   has = (e: Entitlement) => this.entitlements().has(e)
   offersPurchases = () => !!this.uid()
-  canStartTrial = () => this.offersPurchases() && !this.plan.trial && this.plan.products.length === 0
+  /** Once per account, and not alongside a plan (a one-time unlock such as Remove ads doesn't count). */
+  canStartTrial = () => this.offersPurchases() && !this.plan.trial && !this.plan.products.some((id) => productById(id)?.period !== 'once')
   startTrial() {
     if (!this.canStartTrial()) return
     const start = this.clock()
@@ -264,7 +265,8 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (!this.uid()) return 'signed-out' as const
     const p = productById(productId)
     if (!p) return 'unknown' as const
-    const products = p.period === 'once' || this.plan.products.includes(p.id) ? this.plan.products : [...this.plan.products, p.id]
+    // A data export is used up (its credit is what's kept); plans and one-time unlocks are kept, once.
+    const products = p.consumable || this.plan.products.includes(p.id) ? this.plan.products : [...this.plan.products, p.id]
     this.write({ ...this.plan, products, exportCredits: this.plan.exportCredits + p.exportCredits })
     return 'ok' as const
   }
@@ -287,10 +289,10 @@ export class LocalSubscriptionService implements SubscriptionService {
     if (this.tester()) return 'Lab tester: everything included'
     if (!this.uid()) return 'Signed out'
     if (this.auth.user()?.admin) return 'Admin (everything included)'
-    const names = this.plan.products.map((id) => productById(id)?.name).filter(Boolean)
+    const names = this.plan.products.map((id) => productById(id)).filter((p) => p && p.period !== 'once').map((p) => p!.name)
     if (names.length) return names.join(' + ')
     if (this.trialActive()) return 'Free trial'
-    return 'Free'
+    return this.has('ad_free') ? 'Free, no ads' : 'Free'
   }
   subscribe = (fn: () => void) => this.listeners.subscribe(fn)
 }

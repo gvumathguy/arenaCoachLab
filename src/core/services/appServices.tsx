@@ -429,11 +429,6 @@ export function useReplay(gameId: string | undefined) {
   return state.id === gameId ? { loading: false, replay: state.replay } : { loading: !!gameId, replay: undefined }
 }
 
-/** Whether the account has Pro (full replays, every flag, deep analysis). */
-export function usePro() {
-  return usePlan().has('pro')
-}
-
 /** The last match-end sync (re-renders when one lands); null before any. */
 export function useMatchEnded() {
   const { matchEndWatch: w } = useServices()

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { CardName } from '../../components/CardName'
 import { pct, trackerView } from '../../core/draft/deckTracker'
 import type { MatchGameState } from '../../core/log/matchLog'
+import { PLAN_NAMES } from '../../core/billing/products'
 import { useCards, usePlan, useServices, useSettings } from '../../core/services/appServices'
 import { PopColours } from './popout/PopParts'
 import './tracker.css'
@@ -12,8 +13,9 @@ import './tracker.css'
  * left and the chance to draw it. Your own list and your own cards only.
  * `names`: 'link' on the page (the name opens the card); 'plain' in the
  * pop-up, where a card preview would open in the Lab's tab, not the window.
+ * `free`: the player has no overlay plan, so this is the event's free game.
  */
-export function GameTracker({ game, names = 'plain' }: { game: MatchGameState; names?: 'plain' | 'link' }) {
+export function GameTracker({ game, names = 'plain', free = false }: { game: MatchGameState; names?: 'plain' | 'link'; free?: boolean }) {
   const cards = useCards()
   // Cards the bundled list doesn't know yet (the newest set): look them up so names show.
   const unknown = [...game.deck.keys()].filter((id) => !cards.byId(id)).join(',')
@@ -25,6 +27,7 @@ export function GameTracker({ game, names = 'plain' }: { game: MatchGameState; n
   const share = v.lands + v.spells > 0 ? v.lands / (v.lands + v.spells) : 0
   return (
     <section className="trk" aria-label="Deck tracker">
+      {free && <p className="trk-note trk-free">{FREE_TRACKER_NOTE}</p>}
       <p className="trk-left"><b>{v.left}</b> of {v.deckSize} cards left</p>
       <div className="trk-kinds">
         <span>Lands <b>{v.lands}</b></span>
@@ -78,39 +81,57 @@ export const GAME_UNKNOWN = {
   body: 'Its start, with your deck list, is too far back in Arena’s log. Join the game from the start to track it; your next game will be tracked.',
 } as const
 
+/** Said on the free game's tracker, so the next game not being tracked is no surprise. */
+export const FREE_TRACKER_NOTE = `Free: the tracker covers the first game of each event. ${PLAN_NAMES.pro} tracks every game.`
+
 /** "Game 2", "Game 2 · over": the header line above the tracker. */
 export const gameLabel = (g: MatchGameState) => `Game ${g.gameNumber}${g.over ? ' · over' : ''}`
 
 /** Said before the first match when the tracker is off (or not in the plan), so the window closing is no surprise. */
 export const CLOSES_AT_MATCH = 'This window closes when your first match starts.'
 
-/** After Complete (or between the event's matches): what happens next, by the switch and the plan. */
-export function waitingForGameNote(tracks: boolean): string {
-  return tracks
-    ? 'The deck tracker starts as soon as a game of this event begins. This window fades away when you go back to Arena’s home screen.'
-    : `Good luck. ${CLOSES_AT_MATCH}`
-}
-
-/** The switch is on and the plan includes the overlay: the event's games are tracked. */
-export function useTracksGames(): boolean {
-  const keep = useSettings().keepTracker === true
-  return usePlan().has('limited_overlay') && keep
+/**
+ * After Complete (or between the event's matches): what happens next, by the switch and the plan.
+ * `freeUsed`: no overlay plan, and this event's free tracked game is behind them.
+ */
+export function waitingForGameNote(tracks: boolean, freeUsed = false): string {
+  if (tracks) return 'The deck tracker starts as soon as a game of this event begins. This window fades away when you go back to Arena’s home screen.'
+  if (freeUsed) return `Good luck. Free tracks the first game of each event; ${PLAN_NAMES.pro} tracks every game. This window closes when your next game starts.`
+  return `Good luck. ${CLOSES_AT_MATCH}`
 }
 
 /**
- * "Keep the deck tracker during games" (live: the switch on the Overlay page).
- * Only with the overlay plan, as in the live app; on the Overlay page and in Settings.
+ * The switch is on and a game of the event will be tracked: every game with the overlay
+ * plan, the event's first game without it (`freeUsed`: that game has started).
+ */
+export function useTracksGames(freeUsed: boolean): boolean {
+  const keep = useSettings().keepTracker === true
+  const entitled = usePlan().has('limited_overlay')
+  return keep && (entitled || !freeUsed)
+}
+
+/**
+ * "Keep the deck tracker during games" (live: the switch on the Overlay page, overlay plan only).
+ * Shown to everyone: without the plan it covers the event's first game (the free taste).
+ * On the Overlay page and in Settings.
  */
 export function KeepTrackerSwitch() {
   const { settings } = useServices()
   const on = useSettings().keepTracker === true
-  if (!usePlan().has('limited_overlay')) return null
+  const free = !usePlan().has('limited_overlay')
+  const what = on
+    ? free
+      ? 'free: the first game of each event, with cards left in your library and draw odds'
+      : 'the overlay stays through your Limited games: cards left in your library and draw odds'
+    : free
+      ? 'free: the first game of each event; off: the overlay fades away when your first match starts'
+      : 'off: the overlay fades away when your first match starts'
   return (
     <label className="settings__check">
       <input type="checkbox" checked={on} onChange={(e) => settings.set({ keepTracker: e.target.checked })} />
       <span>
         Keep the deck tracker during games{' '}
-        <span className="muted">({on ? 'the overlay stays through your Limited games: cards left in your library and draw odds' : 'off: the overlay fades away when your first match starts'})</span>
+        <span className="muted">({what})</span>
       </span>
     </label>
   )
