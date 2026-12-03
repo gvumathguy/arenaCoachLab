@@ -72,11 +72,11 @@ function PopoutRow() {
   )
 }
 
-/** "Choose your set", told which set the log names (when a draft is being followed). */
+/** The fallback set, hidden while a draft is followed (the log names the set then). */
 function SetPickerForDraft() {
   const live = useLiveDraft()
   useSyncExternalStore(live.subscribe, live.snapshot)
-  return <SetPicker logSet={live.state()?.setCode} />
+  return live.state()?.setCode ? null : <SetPicker />
 }
 
 function LiveOverlay({ full }: { full: boolean }) {

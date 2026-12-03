@@ -198,30 +198,24 @@ describe('notices', () => {
 })
 
 describe('choose your set', () => {
-  it('offers recent sets and Arena\'s cubes with a confidence each, and explains the one picked', async () => {
+  it('shows the fallback set on one line with its confidence; Change searches every set and cube', async () => {
     const user = userEvent.setup()
     const { services: svc } = renderApp('/app/overlay', services(null))
-    const region = await screen.findByRole('region', { name: 'Choose your set' })
-    const tiles = within(within(region).getByRole('list', { name: 'Sets' })).getAllByRole('button')
-    // (After these come the sets of the demo runs.)
-    expect(tiles.slice(0, 4).map((t) => t.textContent?.replace(/(High|Good|Fair|Early)\d+$/, ''))).toEqual(['Star TrekTRK', 'Reality FractureFRA', 'Arena CubeCube', 'Power CubeCube'])
-    expect(tiles[0]).toHaveAttribute('aria-pressed', 'true')
-    expect(within(region).getByText(/confidence/).parentElement).toHaveTextContent(/^(High|Good|Fair|Early) confidence · \d+ of 100$/)
-    expect(within(region).getByText(/^No game results for this set here yet/)).toBeInTheDocument()
-    await user.click(tiles[3])
-    expect(svc.settings.get().overlaySet).toBe('special:Power Cube')
-    expect(within(region).getByText(/Cube cards are judged on paper/)).toBeInTheDocument()
-    await user.click(within(region).getByRole('button', { name: 'Sealed' }))
-    expect(svc.settings.get().overlaySealed).toBe(true)
-    expect(within(region).getByText(/^Use the suggested build as a starting point/)).toBeInTheDocument()
-    // Any set: search by name or code.
-    await user.click(within(region).getByRole('button', { name: 'Any set or cube' }))
+    const region = await screen.findByRole('region', { name: 'Set' })
+    expect(within(region).getByText('Star Trek')).toBeInTheDocument()
+    expect(within(region).getByText(/confidence/)).toHaveTextContent(/^(High|Good|Fair|Early) confidence · \d+$/)
+    expect(within(region).queryByRole('button', { name: 'Sealed' })).not.toBeInTheDocument()
+    await user.click(within(region).getByRole('button', { name: 'Change' }))
+    // Recent sets and Arena's cubes first.
+    const rows = within(within(region).getByRole('list', { name: 'Every set and cube' })).getAllByRole('button')
+    expect(rows.slice(0, 4).map((r) => r.textContent)).toEqual(['Star TrekTRK', 'Reality FractureFRA', 'Arena CubeCube', 'Power CubeCube'])
     await user.type(within(region).getByRole('searchbox'), 'old')
     const found = within(within(region).getByRole('list', { name: 'Every set and cube' })).getAllByRole('button')
     expect(found).toHaveLength(1)
     await user.click(found[0])
     expect(svc.settings.get().overlaySet).toBe('OLD')
-    expect(within(region).getByRole('heading', { name: 'Old Set' })).toBeInTheDocument()
+    expect(within(region).getByText('Old Set')).toBeInTheDocument()
+    expect(within(region).queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('the set picked stands in when the log does not name one: its ratings rank the pack', async () => {
