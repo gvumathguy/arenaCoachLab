@@ -94,6 +94,27 @@ describe('billing', () => {
     expect(b.useExportCredit()).toBe(false)
   })
 
+  it('Remove ads is kept for good, once, without blocking the trial', async () => {
+    const auth = new LocalAuthService()
+    const b = new LocalSubscriptionService(auth)
+    await auth.createAccount('r@b.co', 'longpassword')
+    expect(await b.purchase('mtgac_remove_ads')).toBe('ok')
+    expect(await b.purchase('mtgac_remove_ads')).toBe('ok')
+    expect(b.state().products).toEqual(['mtgac_remove_ads'])
+    expect([...b.entitlements()]).toEqual(['ad_free'])
+    expect(b.state().exportCredits).toBe(0)
+    expect(b.planLabel()).toBe('Free, no ads')
+    expect(b.canStartTrial()).toBe(true)
+    auth.signOut()
+    expect(b.has('ad_free')).toBe(false)
+    await auth.signIn('r@b.co', 'longpassword')
+    expect(b.has('ad_free')).toBe(true)
+    // A data export is used up, not kept.
+    await b.purchase('mtgac_data_export')
+    expect(b.state().products).toEqual(['mtgac_remove_ads'])
+    expect(b.state().exportCredits).toBe(1)
+  })
+
   it('plans are kept per account', async () => {
     const auth = new LocalAuthService()
     const b = new LocalSubscriptionService(auth)
@@ -117,7 +138,7 @@ describe('account screens', () => {
     expect(await screen.findByRole('link', { name: 'new@player.co' })).toBeInTheDocument()
   })
 
-  it('Plans shows Free, Pro and Pro + Coach; buying Pro unlocks it and hides ads', async () => {
+  it('Plans shows Free, Pro and Pro + Coach; buying Pro unlocks the overlay and hides ads', async () => {
     const { services } = renderApp('/app/plans')
     services.auth.continueAsGuest()
     expect(await screen.findByRole('heading', { name: 'Free' })).toBeInTheDocument()
@@ -128,19 +149,59 @@ describe('account screens', () => {
     expect(card).toHaveTextContent('$69')
     await userEvent.click(within(card as HTMLElement).getByRole('button', { name: /Subscribe/ }))
     expect(within(card as HTMLElement).getByText('Active')).toBeInTheDocument()
-    expect(services.billing.has('pro')).toBe(true)
+    expect(services.billing.has('limited_overlay')).toBe(true)
     expect(services.billing.has('ad_free')).toBe(true)
     expect(services.billing.has('coach')).toBe(false)
   })
 
-  it('someone on an earlier plan sees it, with what it includes', async () => {
+  it('someone on an earlier plan sees it, with its price, and keeps what it was sold with', async () => {
     const { services } = renderApp('/app/plans')
     await act(async () => {
       services.auth.continueAsGuest()
       await services.billing.purchase('mtgac_limited_overlay_monthly')
     })
-    expect(await screen.findByRole('heading', { name: 'Your earlier plans' })).toBeInTheDocument()
-    expect(screen.getByText(/Limited Overlay · .* includes Pro/)).toBeInTheDocument()
+    const earlier = await screen.findByRole('heading', { name: 'Your earlier plans' })
+    expect(earlier.closest('.panel-card')).toHaveTextContent('Limited Overlay · $9.99 per month')
+    // Honored as sold: the overlay, so no free-overlay lock.
+    expect(services.billing.has('limited_overlay')).toBe(true)
+  })
+
+  it('free players are offered Remove ads; it goes once ads are off from any source', async () => {
+    const { services } = renderApp('/app/plans')
+    await act(async () => services.auth.continueAsGuest())
+    const once = await screen.findByRole('heading', { name: 'Remove ads' })
+    const box = once.closest('.panel-card') as HTMLElement
+    expect(box).toHaveTextContent('$10')
+    expect(box).toHaveTextContent('one time')
+    await userEvent.click(within(box).getByRole('button', { name: /Remove ads for \$10/ }))
+    expect(services.billing.has('ad_free')).toBe(true)
+    expect(screen.queryByRole('heading', { name: 'Remove ads' })).toBeNull()
+    expect(screen.getByText(/Ads are off for good/)).toBeInTheDocument()
+  })
+
+  it('Remove ads is not offered to a Pro subscriber or to someone signed out', async () => {
+    const a = renderApp('/app/plans')
+    expect(await screen.findByText(/Sign in to see plans/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Remove ads' })).toBeNull()
+    a.unmount()
+    const { services } = renderApp('/app/plans')
+    await act(async () => {
+      services.auth.continueAsGuest()
+      await services.billing.purchase('mtgac_pro_monthly')
+    })
+    expect(await screen.findByRole('heading', { name: 'Pro + Coach' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Remove ads' })).toBeNull()
+  })
+
+  it('the ad offers the one-time Remove ads to someone who can buy', async () => {
+    const a = renderApp('/app')
+    const ad = await screen.findByRole('complementary', { name: 'Advertisement' })
+    expect(within(ad).queryByRole('link')).toBeNull() // signed out: no purchase offer
+    a.unmount()
+    const { services } = renderApp('/app')
+    await act(async () => services.auth.continueAsGuest())
+    const ad2 = await screen.findByRole('complementary', { name: 'Advertisement' })
+    expect(within(ad2).getByRole('link', { name: 'Remove ads for $10, once' })).toHaveAttribute('href', '/app/plans')
   })
 
   it('shows an ad on the dashboard for free users', async () => {

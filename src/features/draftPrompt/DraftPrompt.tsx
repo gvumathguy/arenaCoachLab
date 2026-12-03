@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { PLAN_NAMES } from '../../core/billing/products'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { usePlan, useServices, useSettings } from '../../core/services/appServices'
 import type { DraftStart } from '../../core/services/draftWatch'
@@ -70,7 +71,7 @@ export function DraftPrompt() {
         <strong>{what}.</strong>{' '}
         {subscribed
           ? 'Open the overlay beside Arena: it ranks each pack and suggests your build.'
-          : 'Open the overlay beside Arena: it ranks the first pick of each pack for free; Pro ranks every pick and suggests your 40.'}
+          : `Open the overlay beside Arena: it ranks the first pick of each pack for free; ${PLAN_NAMES.pro} ranks every pick and suggests your 40.`}
       </div>
       <div className="draft-prompt__actions">
         {popout.supported && (
@@ -78,7 +79,7 @@ export function DraftPrompt() {
           <button type="button" className="chip chip--sm connect__primary" onClick={() => { void popout.openWindow().then((ok) => { if (ok) draftWatch?.dismiss() }) }}>Pop out</button>
         )}
         <button type="button" className={`chip chip--sm ${popout.supported ? '' : 'connect__primary'}`} onClick={() => navigate('/app/overlay')}>Open overlay</button>
-        {!subscribed && <Link className="chip chip--sm" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See Pro</Link>}
+        {!subscribed && <Link className="chip chip--sm" to="/app/plans" onClick={() => draftWatch?.dismiss()}>See {PLAN_NAMES.pro}</Link>}
         <button type="button" className="chip chip--sm" onClick={() => draftWatch?.dismiss()}>Not now</button>
         <button type="button" className="connect__link" onClick={() => { settings.set({ draftPrompt: false }); draftWatch?.dismiss() }}>Don’t show again</button>
       </div>

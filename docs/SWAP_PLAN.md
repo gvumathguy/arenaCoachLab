@@ -117,7 +117,8 @@ Each item: write the class, unit-test it against the emulator, keep the interfac
       = Firebase uid, entitlements read from `users/{uid}` mirror fields
       (`isAdFree`, `adFreeExpiresAt`, `isCoach`, ... per `ENTITLEMENT_FIELD_PREFIX`).
       Remove the Lab tester switch (`labAllAccess`).
-- [ ] **New plans:** the Lab sells Pro and Pro + Coach, which do not exist in RevenueCat. Needs:
+- [ ] **New plans** (decided 2026-12-03, see 6.2; list in `docs/BACKEND.md`, "Purchases at the swap"):
+      the Lab sells Pro, Pro + Coach and Remove ads, which do not exist in RevenueCat. Needs:
       new products/entitlements (user, RevenueCat console, sandbox + production), the webhook
       mirroring the new entitlement (`functions/src/entitlements.ts`), `quota.ts` limits (Lab:
       free 5, Pro 10, Pro + Coach 50 a week; live: free 5, Coach 20, All access 50), and the
@@ -153,7 +154,7 @@ Each item: write the class, unit-test it against the emulator, keep the interfac
 ### 3.5 Ads
 - [ ] Port AdSense: read the same `ADSENSE_CLIENT` / `ADSENSE_SLOTS` (`app/tool/adsense.conf`)
       at build time, write `ads.txt`, keep `privacy-choices.html` / `ad-choices.js` (consent),
-      hide ads for `ad_free` and the new Pro plans.
+      hide ads for `ad_free` (both plans, Remove ads, the old Ad-free, invites).
 
 ### 3.6 Site files and URLs
 - [ ] Copy `app/web/{privacy,terms,support,about,contact,404,privacy-choices}.html`, `guides/`,
@@ -272,9 +273,15 @@ and Safari users lack folder access and use upload/drop (Lab already explains th
 1. **Schema mismatch (match vs game records).** Risk: players' history looks different or
    desktop apps stop seeing new syncs. *Recommend:* Lab reads and writes the live shape
    (3.2) and stores extra detail additively in `arenaGames`; no conversion script.
-2. **New plans vs live catalogue.** Changing prices at the same time as the platform doubles the
-   risk. *Recommend:* launch the swap with the live catalogue honored and the new Pro plans on
-   sale; existing subscribers keep their entitlements (mapped in `tiers.ts`); no forced migration.
+2. **New plans vs live catalogue. Decided (owner, 2026-12-03):** paid is the "AI tools" group
+   only (Coach, Overlay with the deck tracker, Export); everything else is free. Two plans: Pro
+   (Overlay + Export, $7.99/mo, $69/yr) and Pro + Coach ($19.99/mo, $179/yr), export credits as
+   before; either turns ads off. New one-time Remove ads ($10, `mtgac_remove_ads`, `ad_free`).
+   Free tastes: 5 Coach questions a week, the overlay on pick 1 of each pack, the deck tracker in
+   the first game of each Limited event. The live catalogue stays honored with its entitlements;
+   no forced migration. Built in the Lab (`tiers.ts`, `products.ts`); what to create in
+   RevenueCat: `docs/BACKEND.md`, "Purchases at the swap". The audit's "Analysis free in live,
+   Pro in the Lab" difference is resolved: Analysis and replays are free in the Lab too.
 3. **Coach quotas differ** (Coach 20 vs Pro + Coach 50). *Recommend:* server `quota.ts` is the
    only source; set the Lab's display from `getCoachQuota`, not `tiers.ts` constants.
 4. **Folder access lost at the move.** Browsers keep folder permission per site, so every player
