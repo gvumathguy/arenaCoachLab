@@ -3,9 +3,8 @@
  * imports, and the emulator tests) that imports the Firebase SDK. The app loads it with a dynamic import, and
  * only when `CONFIG.backend` is on.
  *
- * Emulator only for now: `backendSetup` refuses other targets, the project id
- * is a `demo-` one, and every product is connected to its local emulator
- * before it is used.
+ * The emulators (a `demo-` project, every product connected to its local emulator before
+ * it is used) or, in a production build only, the live project (`checkStart`).
  */
 import { deleteApp, initializeApp, FirebaseError, type FirebaseApp } from 'firebase/app'
 import {
@@ -18,7 +17,7 @@ import {
   type DocumentReference, type Firestore,
 } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
-import { backendSetup, type BackendTarget } from './firebaseConfig'
+import { backendSetup, checkStart, type BackendTarget } from './firebaseConfig'
 import { GatewayError, SYNCED_USER_FIELDS, withTimeout, type AuthGateway, type Backend, type CloudWrite, type DocWrite, type PlayerCloud, type RemoteUser, type SessionGateway } from './gateway'
 import type { Doc, LiveDocs } from './liveShape'
 import { createFirestoreTickets } from './firestoreTickets'
@@ -75,15 +74,19 @@ const BATCH = 400
 
 export function startBackend(opts: StartOptions): StartedBackend {
   const setup = backendSetup(opts.target, opts.host)
-  if (!setup.options.projectId.startsWith('demo-')) throw new Error('The backend may only start on a demo project (emulators).')
+  checkStart(opts.target, setup)
   const app = initializeApp(setup.options, opts.name ?? 'arenacoach-lab')
   const auth = getAuth(app)
-  connectAuthEmulator(auth, setup.emulators.auth, { disableWarnings: true })
   const db = getFirestore(app)
-  connectFirestoreEmulator(db, setup.emulators.firestore.host, setup.emulators.firestore.port)
   const functions = getFunctions(app, 'us-central1')
-  connectFunctionsEmulator(functions, setup.emulators.functions.host, setup.emulators.functions.port)
-  if (!auth.emulatorConfig) throw new Error('Firebase Auth is not on the emulator: refusing to start.')
+  // The emulator target: every product on its local emulator before anything is used. The live
+  // target (production build only, checked above) connects to the live project as the old app does.
+  if (setup.emulators) {
+    connectAuthEmulator(auth, setup.emulators.auth, { disableWarnings: true })
+    connectFirestoreEmulator(db, setup.emulators.firestore.host, setup.emulators.firestore.port)
+    connectFunctionsEmulator(functions, setup.emulators.functions.host, setup.emulators.functions.port)
+    if (!auth.emulatorConfig) throw new Error('Firebase Auth is not on the emulator: refusing to start.')
+  }
 
   const userRef = (uid: string) => doc(db, 'users', uid)
 

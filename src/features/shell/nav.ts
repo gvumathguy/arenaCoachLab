@@ -1,15 +1,24 @@
+import { PRODUCTION } from '../../core/build'
+
 export type NavGroupId = 'games' | 'formats' | 'ai' | 'account' | 'lab'
 export interface NavItem { id: string; label: string; path: string; icon: IconName; phone: 'bar' | 'more'; group: NavGroupId; adminOnly?: boolean }
 export type IconName = 'more' | 'dash' | 'decks' | 'analysis' | 'coach' | 'constructed' | 'limited' | 'brawl' | 'ladders' | 'export' | 'overlay' | 'settings' | 'tutorial' | 'brain'
 
-/** The real app's nav groups (app/lib/features/home/nav_groups.dart), plus the Lab's own. */
-export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
+const ALL_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: 'games', label: 'Your games' },
   { id: 'formats', label: 'Formats' },
   { id: 'ai', label: 'AI tools' },
   { id: 'account', label: 'Account' },
   { id: 'lab', label: 'Lab' },
 ]
+
+/** The nav groups a build shows: the production build has no Lab group (no Brain page). */
+export function navGroupsFor(production = PRODUCTION): { id: NavGroupId; label: string }[] {
+  return production ? ALL_GROUPS.filter((g) => g.id !== 'lab') : ALL_GROUPS
+}
+
+/** The real app's nav groups (app/lib/features/home/nav_groups.dart), plus the Lab's own in the test build. */
+export const NAV_GROUPS = navGroupsFor()
 
 /** The real app's sections in its nav order, minus Admin, plus Analysis, Tutorial and the Lab's Brain page. */
 export const NAV: NavItem[] = [
@@ -42,9 +51,9 @@ export function sectionOf(pathname: string): string {
   return seg
 }
 
-/** The sections a user sees: Admin only for admins. */
-export function navFor(admin: boolean): NavItem[] {
-  return NAV.filter((n) => !n.adminOnly || admin)
+/** The sections a user sees: Admin only for admins; the Lab's own (Brain) only in the test build. */
+export function navFor(admin: boolean, production = PRODUCTION): NavItem[] {
+  return NAV.filter((n) => (!n.adminOnly || admin) && !(production && n.group === 'lab'))
 }
 
 /** Where Settings opens while support's reply is unread: at Your issues. */

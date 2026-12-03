@@ -18,6 +18,7 @@ import { MatchEndNotice } from '../sync/MatchEndNotice'
 import { ShellSyncNote } from '../sync/ConnectLog'
 import { TopbarSync } from '../sync/TopbarSync'
 import { NewVersion } from './NewVersion'
+import { PRODUCTION } from '../../core/build'
 import { MobileTag } from './MobileTag'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import '../../components/sheet.css'
@@ -55,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo size={26} />
             <span className="brand__name">Arena Coach</span>
             {/* On a phone the Mobile mark takes this place (the real app drops "Lab"). */}
-            {!mobile && <span className="brand__tag">Lab</span>}
+            {!mobile && !PRODUCTION && <span className="brand__tag">Lab</span>}
           </a>
           <MobileTag />
           </div>

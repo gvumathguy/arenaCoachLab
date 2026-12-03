@@ -239,6 +239,27 @@ said go. Pick a quiet hour (not a set release day).
 Timing: steps 2–4 can happen the day before; the merge-to-live part (5–8) is about 45 minutes,
 most of it CI.
 
+### 4.1 Fast path: deploy the Lab repo's production build (2026-12-03)
+
+`npm run build:prod` builds `dist-prod/` (`SITE_TARGET=production LAB_BACKEND=on`: no Lab tag,
+Brain or tester switch, no "Test site" line, backend on against the live project).
+`firebase.prod.json` serves it at the root with the same rewrites (`/app/**` → `link.html`;
+`/p/**`, `/og/p/**`, `/l/**`, `/og/l/**` → function `shareMeta`, us-central1) and cache headers,
+without `X-Robots-Tag`. Nothing here deploys it.
+
+Go live (owner's say-so, in the Lab repo):
+1. Firebase console › Hosting: note the site that serves arenacoach.io (`<live-site>`) and its
+   current release (Release history) for the rollback.
+2. `npx -y firebase-tools@latest target:apply hosting production <live-site> --project mtg-arena-coach`
+3. `npm ci && npm test && npm run build:prod`
+4. `npx -y firebase-tools@latest deploy --config firebase.prod.json --only hosting:production --project mtg-arena-coach`
+   (Hosting only: no rules, functions or indexes are in that file.)
+5. Check: https://arenacoach.io loads the landing without "Lab"; `/app` shows the sign-in; `curl -sI https://arenacoach.io | grep -i robots` prints nothing; a `/p/<id>` link preview shows the name.
+
+Roll back to the Flutter build: Hosting console › `<live-site>` › Release history › the release
+noted in step 1 › Roll back (seconds; the Flutter files come back as they were). Or from the live
+repo's `main`: re-run its `deploy.yml` (it builds and deploys the Flutter app to the same site).
+
 ## 5. Archiving the old app
 
 - [ ] **Tag** the last Flutter release on `main` before the swap merge:

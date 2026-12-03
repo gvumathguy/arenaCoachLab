@@ -1,3 +1,4 @@
+import { PRODUCTION } from '../../core/build'
 import { useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Link } from 'react-router'
@@ -16,7 +17,8 @@ export function PlansPage() {
   const owned = new Set(billing.state().products)
   const [msg, setMsg] = useState('')
   const [period, setPeriod] = useState<'month' | 'year'>('month')
-  const tester = useSettings().labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
+  const labAllAccess = useSettings().labAllAccess
+  const tester = !PRODUCTION && labAllAccess !== false && billing.planLabel().startsWith('Lab tester')
   return (
     <section className="container fmt plans">
       <PageHeader title="Plans" tint="brass" sub={<>Your plan: <strong>{billing.planLabel()}</strong>{billing.trialActive() && billing.state().trial ? ` · trial ends ${new Date(billing.state().trial!.endsAt).toLocaleDateString()}` : ''}</>} />
@@ -28,7 +30,7 @@ export function PlansPage() {
           {billing.canStartTrial() && (
             <div className="panel-card plans__trial">
               <div><h2 className="panel-card__h">Try everything free for {TRIAL.days} days</h2><p className="muted">The live overlay and deck tracker, {TRIAL.coachQuestionsPerDay} Coach questions a day and {TRIAL.exports} data export. Once per account, no card needed.</p></div>
-              <button type="button" className="chip connect__primary" onClick={() => { billing.startTrial(); setMsg('Trial started.') }}>Start free trial</button>
+              <button type="button" className="chip connect__primary" onClick={() => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); billing.startTrial(); setMsg('Trial started.') }}>Start free trial</button>
             </div>
           )}
           <div className="seg plans__period" role="radiogroup" aria-label="Billing period">
@@ -45,7 +47,7 @@ export function PlansPage() {
             </li>
             {(['pro', 'pro_coach'] as const).map((plan) => {
               const p = PRODUCTS.find((x) => x.plan === plan && x.period === period)!
-              return <PlanCard key={p.id} p={p} has={owned.has(p.id)} extra={plan === 'pro' ? PRO_FEATURES : undefined} buy={async () => { await billing.purchase(p.id); setMsg(`${p.name}: test purchase done, no charge.`) }} cancel={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }} />
+              return <PlanCard key={p.id} p={p} has={owned.has(p.id)} extra={plan === 'pro' ? PRO_FEATURES : undefined} buy={async () => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); await billing.purchase(p.id); setMsg(`${p.name}: test purchase done, no charge.`) }} cancel={() => { billing.cancel(p.id); setMsg(`${p.name} cancelled.`) }} />
             })}
           </ul>
           {(() => {
@@ -55,7 +57,7 @@ export function PlansPage() {
             return (
               <div className="panel-card plans__once">
                 <div><h2 className="panel-card__h">{ads.name}</h2><p className="muted">{ads.summary} <span className="num">{ads.price}</span> {periodLabel(ads)}. Both plans include it.</p></div>
-                <button type="button" className="chip chip--sm connect__primary" onClick={async () => { await billing.purchase(ads.id); setMsg(`${ads.name}: test purchase done, no charge.`) }}>{ads.name} for {ads.price}</button>
+                <button type="button" className="chip chip--sm connect__primary" onClick={async () => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); await billing.purchase(ads.id); setMsg(`${ads.name}: test purchase done, no charge.`) }}>{ads.name} for {ads.price}</button>
               </div>
             )
           })()}
@@ -64,7 +66,7 @@ export function PlansPage() {
             return (
               <div className="panel-card plans__once">
                 <div><h2 className="panel-card__h">{exp.name}</h2><p className="muted">{exp.summary} Included with {PLAN_NAMES.pro}.</p></div>
-                <button type="button" className="chip chip--sm" onClick={async () => { await billing.purchase(exp.id); setMsg('Data export: test purchase done, no charge.') }}>Buy for {exp.price}</button>
+                <button type="button" className="chip chip--sm" onClick={async () => { if (PRODUCTION) return setMsg('Plans aren\u2019t on sale yet: purchases open soon.'); await billing.purchase(exp.id); setMsg('Data export: test purchase done, no charge.') }}>Buy for {exp.price}</button>
               </div>
             )
           })()}

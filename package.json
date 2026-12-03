@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:prod": "tsc -b && SITE_TARGET=production LAB_BACKEND=on vite build --outDir dist-prod",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
