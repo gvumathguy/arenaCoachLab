@@ -14,7 +14,6 @@
   --display-tracking: -0.03em;
   --display-tracking-xl: -0.04em;
   --sp-link: #a3bdd6;
-  --logo-badge: #161a20;
 }
 /* Light, when the app is set to it (or to System on a light device): the app's light tokens (tokens.css). */
 :root[data-theme="light"] {
