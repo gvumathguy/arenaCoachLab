@@ -9,6 +9,7 @@ import type { OverlayLayout } from '../../../core/services/settingsStore'
 import { OverlayTally } from '../../../core/draft/overlayUsage'
 import { useDraftModel } from '../useDraftModel'
 import { useTheme } from '../../../hooks/useTheme'
+import { watchActivity } from '../../account/activity'
 import { copyStyles, mirrorStyles } from './copyStyles'
 import { PopoutPanel } from './PopoutPanel'
 import './popout.css'
@@ -154,7 +155,7 @@ const windowTimers = (w: Window): Scheduler => ({ setInterval: (fn, ms) => w.set
  * pop-up is open the timers run on the pop-up's window, which stays visible.
  */
 export function PopoutProvider({ children }: { children: ReactNode }) {
-  const { logs, settings, billing, cards, overlayUsage } = useServices()
+  const { logs, settings, billing, cards, overlayUsage, session } = useServices()
   const { theme } = useTheme()
   const layout = useSettings().overlayLayout ?? 'auto'
   const [screens, setScreens] = useState<number | null>(null)
@@ -208,6 +209,14 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
   }, [flow, live, game, settings, billing])
   useSyncExternalStore(flow.subscribe, flow.snapshot)
 
+  // New lines read for the draft or the game are activity (backend on: the day-idle sign-out).
+  useEffect(() => {
+    if (!session) return
+    const touched = () => session.touched()
+    const offs = [live.subscribe(touched), game.subscribe(touched)]
+    return () => offs.forEach((off) => off())
+  }, [session, live, game])
+
   const openWindow = useCallback(async () => {
     const api = pipApi()
     if (!supported || !api || opening.current || cleanup.current) return false
@@ -247,11 +256,14 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
       if (win.innerWidth > 0 && win.innerHeight > 0) size = { w: win.innerWidth, h: win.innerHeight }
     }
     win.addEventListener('resize', onResize)
+    // The pop-up's clicks and key presses never reach the tab: they count as activity here.
+    const unwatch = session ? watchActivity(win, () => session.touched()) : () => {}
     let done = false
     const onClose = () => {
       if (done) return
       done = true
       win.removeEventListener('resize', onResize)
+      unwatch()
       if (size.w > 0 && size.h > 0) saveSize(size.w, size.h, layout)
       unmirror()
       live.reschedule(tabTimers())
@@ -267,7 +279,7 @@ export function PopoutProvider({ children }: { children: ReactNode }) {
     win.addEventListener('pagehide', onClose, { once: true })
     setPip(win)
     return true
-  }, [supported, handle, live, game, flow, theme, layout, compact, overlayUsage])
+  }, [supported, handle, live, game, flow, theme, layout, compact, overlayUsage, session])
 
   const close = useCallback(() => {
     pip?.close()

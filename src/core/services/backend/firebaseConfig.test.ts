@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import emulatorConfig from '../../../../backend/firebase.emulator.json?raw'
 import { GatewayError, withTimeout } from './gateway'
 import { CONFIG } from '../../config'
 import { EMULATOR_PROJECT, LIVE_WEB_CONFIG, backendSetup } from './firebaseConfig'
@@ -45,3 +46,24 @@ describe('withTimeout', () => {
     }
   })
 })
+
+describe('the emulator config can never deploy (backend/firebase.emulator.json)', () => {
+  const config = JSON.parse(emulatorConfig) as {
+    firestore: { predeploy?: string[] }
+    functions: { predeploy?: string[] }[]
+    hosting?: unknown
+  }
+  const failsDeploy = (hooks: string[] | undefined) => {
+    expect(hooks?.length).toBeGreaterThan(0)
+    expect(hooks!.join(' ')).toMatch(/emulator only/)
+    expect(hooks![0]).toMatch(/exit 1\s*$/)
+  }
+
+  it('fails `firebase deploy` for the rules before anything is uploaded', () => failsDeploy(config.firestore.predeploy))
+  it('fails `firebase deploy` for the functions stand-in before anything is uploaded', () => {
+    expect(config.functions.length).toBeGreaterThan(0)
+    for (const f of config.functions) failsDeploy(f.predeploy)
+  })
+  it('has no Hosting entry', () => expect(config.hosting).toBeUndefined())
+})
+

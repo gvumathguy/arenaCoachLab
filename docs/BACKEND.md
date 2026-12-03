@@ -1,6 +1,9 @@
-# The Lab's real backend (step 1: accounts and synced games, emulator only)
+# The Lab's real backend (steps 1 and 2: accounts, synced games, sessions; emulator only)
 
-Written 2026-12-02. Covers `docs/SWAP_PLAN.md` 3.1 and the first two items of 3.2.
+Step 1 written 2026-12-02 (`docs/SWAP_PLAN.md` 3.1 and the first two items of 3.2). Step 2
+added 2026-12-03: the sign-in gate, blocks and forced or idle sign-outs, the rest of what a
+Sync writes, the settings kept on the account, account deletion on the functions emulator,
+and the Google redirect return (see "Step 2" below).
 
 ## Safety rules (owner's decision, 2026-12-02)
 
@@ -16,7 +19,11 @@ Written 2026-12-02. Covers `docs/SWAP_PLAN.md` 3.1 and the first two items of 3.
   `backend/firebase.emulator.json` and is only ever passed with `--config`, so a stray
   `firebase deploy` run inside `backend/` finds no rules to deploy (the CLI falls back to the root
   config, Hosting only, as anywhere else in the repo). The root
-  `firebase.json` (Hosting) does not mention rules or emulators.
+  `firebase.json` (Hosting) does not mention rules or emulators. And even
+  `firebase deploy --config backend/firebase.emulator.json` uploads nothing: its rules and
+  functions entries carry a `predeploy` hook that fails with "emulator only" (the CLI cancels a
+  deploy whose predeploy fails; the emulators never run predeploy). `firebaseConfig.test.ts`
+  reads the file to keep it so.
 
 ## The flag
 
@@ -27,7 +34,9 @@ Written 2026-12-02. Covers `docs/SWAP_PLAN.md` 3.1 and the first two items of 3.
 | `auth` | `LocalAuthService` (this browser) | `BackendAuthService` on Firebase Auth |
 | the player's decks and games | `PlayerDeckRepository` (this browser) | `CloudDeckRepository`: the account in Firestore (live shape) is the source of truth; this browser keeps a copy per account |
 | Firebase code | never loaded | fetched then (`firebaseBackend` chunk, 587 kB, 177 kB gzipped) |
-| guests | allowed | none: a sign-in is required, as in the live app |
+| guests | allowed | none: a sign-in is required, as in the live app. Signed out, every page but a shared profile (`/app/u/<id>`) and a ladder's invite page (`/app/ladders/<id>`) shows the sign-in screen instead |
+| blocks, an admin's sign-out, a day idle | nothing | the blocked page and the sign-outs, as live (`SessionGuard`) |
+| Discord name, tutorial seen | this browser | the account (`users/{uid}.discord`, `tutorialDone`, `tutorialSeenAt`) |
 | Sync while signed out | saves in this browser | refused before the log is read ("sign in to your account first") |
 
 `CONFIG.backendTarget` is `'emulator'`; `'staging'` and `'production'` exist as names only
@@ -35,22 +44,24 @@ and throw. Everything else (plans, Coach, support, ladders, sharing, admin) stay
 both modes.
 
 To try it locally: `npm run emulators` in one terminal, set `backend: true` (do not commit
-it), `npm run dev`. The account screen then signs up against the Auth emulator and a Sync
-saves to the Firestore emulator. Not done yet for that mode: a sign-in gate in front of the
-app (screens still open signed out, showing demo data; a Sync then says to sign in), and the
-Coach page's "guest on first question" path, which now throws "Sign in to continue."
+it), `npm run dev`. The sign-in screen then signs up against the Auth emulator and a Sync
+saves to the Firestore emulator. Not done yet for that mode: the Coach page's "guest on
+first question" path, which throws "Sign in to continue." (unreachable now: the Coach page is
+behind the sign-in).
 
 ## Running the emulators and the tests
 
 | Command | What it does |
 |---|---|
 | `npm test` | The normal suite. Needs no emulator: mapping, repository and auth service tests run on in-memory fakes. |
-| `npm run test:emulator` | Starts the Auth and Firestore emulators (`backend/firebase.emulator.json`, project `demo-arenacoach`, rules `backend/firestore.rules`), runs `src/core/services/backend/emulator/*.emu.ts`, stops them. |
+| `npm run test:emulator` | Installs the test-only functions stand-in (`npm ci --prefix backend/functions`), starts the Auth, Firestore and functions emulators (`backend/firebase.emulator.json`, project `demo-arenacoach`, rules `backend/firestore.rules`), runs `src/core/services/backend/emulator/*.emu.ts`, stops them. |
 | `npm run emulators` | Starts the same emulators and leaves them running (for `npm run dev` with the flag on). |
 
 Needs Java (the Firestore emulator) and `npx` (firebase-tools is fetched by `npx -y
 firebase-tools@15.37.0`, pinned in the two scripts; it is not a dependency). The first run
-downloads the Firestore emulator jar. The emulator tests are named `.emu.ts` so the normal
+downloads the Firestore emulator jar. `backend/functions` (firebase-functions and
+firebase-admin, pinned, with its own lockfile) holds only the stand-in `deleteAccount`
+callable; it refuses to load outside the emulator or on a project that isn't `demo-`. The emulator tests are named `.emu.ts` so the normal
 runner never picks them up.
 
 `backend/firestore.rules` is an unchanged copy of the live rules (see `backend/README.md`);
@@ -60,14 +71,123 @@ re-copy it when the live rules change.
 
 | Service | With the flag on | Tested |
 |---|---|---|
-| `AuthService` | Real: create account (verification email sent), sign in, Google (window, falling back to a redirect when blocked; the redirect's result is picked up at start), password reset (the same answer whether or not the address has an account), sign out, delete account (the server's `deleteAccount` function), set a password on a Google account (`setPassword`, no screen yet). Profile write to `users/{uid}` (`displayName`, `createdAt` on a new account) after each sign-in, as live. New passwords need 8 characters (checked before anything is sent). Error messages are the live app's. | Emulator: all but two. Linking a password to a Google account can't be checked there (the Auth emulator refuses a password whose email is the account's own; real Auth allows it). `deleteAccount` runs with a stand-in for the function (no functions emulator in this step). |
-| `PlayerDeckRepository` | Real: reads `users/{uid}`, `arenaDecks`, `arenaMatches`, `arenaGames`; a Sync writes those plus the sync fields on `users/{uid}` and a `syncs` entry. "Delete my data" deletes everything synced to the account, the old app's documents included (live's `resetSyncedData`), and says so before it does. | Unit (documents built from the Dart `toMap` code) and emulator (live rules). |
+| `AuthService` | Real: create account (verification email sent), sign in, Google (window, falling back to a redirect when blocked; the redirect's result is picked up at start), password reset (the same answer whether or not the address has an account), sign out, delete account (the server's `deleteAccount` function), set a password on a Google account (`setPassword`, no screen yet). Profile write to `users/{uid}` (`displayName`, `createdAt` on a new account) after each sign-in, as live. New passwords need 8 characters (checked before anything is sent). Error messages are the live app's. | Emulator: all but one. Linking a password to a Google account can't be checked there (the Auth emulator refuses a password whose email is the account's own; real Auth allows it). `deleteAccount` is called for real, on the functions emulator, against a test-only stand-in (`backend/functions/index.js`: deletes `users/{uid}` recursively, then the login; live's function also deletes presence, billing and analytics documents the Lab never writes). The Google redirect return (`getRedirectResult`) is covered on fakes (no browser redirect in the emulator tests). |
+| `PlayerDeckRepository` | Real: reads `users/{uid}`, `arenaDecks`, `arenaMatches`, `arenaGames`; a Sync writes those plus the sync fields on `users/{uid}` (with `logFingerprints`), a `syncs` entry and `stats/summary`. Writes nothing while the account is blocked. "Delete my data" deletes everything synced to the account, the old app's documents included (live's `resetSyncedData`), and says so before it does. | Unit (documents built from the Dart `toMap` code) and emulator (live rules). |
+| `SessionGuard` (new) | Real: watches `blocked/{uid}` and `users/{uid}.forceSignOutAt`; the day-idle sign-out | Unit (fakes) and emulator (documents seeded as the server through the emulator REST API) |
+| `AccountSettings` (new) | Real: `discord`, `tutorialDone`/`tutorialSeenAt` on `users/{uid}` | Unit and emulator (live rules) |
 | Subscription, Coach, support, ladders, ready, share, admin, telemetry, exports, referrals, trial | Fake, as before | - |
 
-Not built in this step, from SWAP_PLAN 3.2's auth item: honoring `forceSignOutAt` and
-`blocked/{uid}`, the admin flag (always false on the real service), Apple sign-in, referral
-codes at sign-up. Also not written: `stats/summary` (the admin's all-players view) and
-`logFingerprints`.
+Still not built from SWAP_PLAN 3.2's auth item: the admin flag (always false on the real
+service), Apple sign-in, referral codes at sign-up.
+
+## Step 2 (2026-12-03)
+
+### 1. The sign-in gate (`src/features/account/SignInGate.tsx`)
+
+Owner's decision: sign-in required, as live. With the flag on, `AppRoutes` sits behind
+`SignInGate`; off, the gate renders the app untouched (a test proves a signed-out visitor
+still opens every page). Signed out, the visitor sees only `SignInScreen` (no shell, no nav,
+no demo data): live's login page, in its words: Sign in / Create your account (password
+twice, 8 characters) / Reset your password ("Check <email> for a link to reset your
+password."), Continue with Google, "New here? Create an account", the Google-account hint
+after a wrong password, the Terms and Privacy links. The address never changes, so after
+signing in the visitor is on the page they were going to (a new account on `/app` gets the
+setup tutorial, as live). While Firebase restores a saved session, and until the block check
+and the account's settings have answered, a short "Loading your account…" shows instead of
+a flash of the sign-in screen.
+
+Public without signing in: a shared profile (`/app/u/<id>`) and a ladder's invite page
+(`/app/ladders/<id>`). The landing and the site pages are other HTML files and never pass
+through the gate. **No demo path:** the live app has none on its login page, so none was kept.
+**No verification notice:** live sends the verification email at sign-up and says nothing about
+it on the login page (only Settings' diagnostics show "Email verified"); the Lab does the same.
+
+### 2. Blocks, an admin's sign-out, a day idle (`src/core/services/backend/sessionGuard.ts`)
+
+Ported from live's `blocked_users.dart` (`BlockAccess`) and `inactivity.dart`:
+
+- One listener on the account's own `blocked/{uid}` while signed in; its first answer is the
+  sign-in check (at most 5 s; a slow or failed read lets the app in, a later answer can still
+  block). A listener that fails (offline, a dropped stream) is attached again after 2 s,
+  doubling up to a minute, while the same account is signed in. Until the check has answered
+  nothing is written (a Sync, auto-sync and the account settings wait), since auto-sync
+  runs outside the gate. A block counts only as the server has it (a cached one may have been lifted).
+  Blocked: signed out at once, and the blocked page stays ("Your account has been blocked",
+  the support address as a mailto link, "Reason: …", "You can’t sign in, write support
+  tickets or share your profile while it is blocked.", Email support, Back to sign in). A
+  sign-in refused as `user-disabled` (live's `setBlocked` disables the login) shows it too,
+  from the sign-in window or from Google's redirect return.
+  Nothing is written while blocked: the repository refuses Syncs and Delete my data, and
+  the account settings write nothing.
+- `users/{uid}.forceSignOutAt` newer than this browser's sign-in: signed out, and the sign-in
+  screen says "You were signed out. Sign in again to continue." The sign-in is the account's
+  own sign-in time from Firebase Auth (`user.metadata.lastSignInTime`, the ID token's
+  sign-in), both server times. **Better than live**, which compares with when the app
+  started: there, a session signed in before the admin's sign-out but opened again after it
+  stays signed in; here it is signed out.
+- A day without a click, tap, scroll or key press: signed out with "You were signed out after
+  a day without activity. Sign in again to continue." The last interaction is kept in this
+  browser (`acl-last-interaction`, saved at most once a minute) and checked at sign-in, at
+  start, when the tab shows again and every 5 minutes. Nothing goes to the server. What
+  counts: presses anywhere in the tab, signed in or not (live's listener wraps the login
+  page too), and in the draft overlay's pop-up window while it is open (its events never
+  reach the tab); a sign-in (the screen's button, and the account's sign-in time, so
+  Google's redirect return counts too); and new lines in the Arena log, read by a Sync or by
+  the live draft and game readers. A player back after days signs in and stays signed in; a
+  session restored from days ago is still signed out.
+
+Found on the way and fixed: a sign-in that a block signed out again before it finished could
+leave the Lab showing the player as signed in (it trusted the sign-in's own answer). It now
+asks Firebase who is signed in. And the profile write after a sign-in is bounded (5 s): when
+the account is signed out while it is pending, the SDK keeps it for that user and it would
+never answer. A write that fails or runs out of time is logged as a console warning.
+
+### 3. What a Sync writes (live `saveLogArchive`, `publishStatsSummary`)
+
+Written by the Lab now, in live's shape, accepted by the rules copy (emulator tests):
+
+| Live | The Lab |
+|---|---|
+| `users/{uid}/stats/summary` (`player_summary.dart`, v1) | `playerSummary.ts`: per-day (91) and per-month counts per `<format>|<Bo1/Bo3>` bucket in live's field order, decks (`k`), commanders (`c`) and cards seen (`cd`) per window. Written after a Sync that saved something, skipped when the same as the last one this browser wrote; never fails a Sync. **Not built:** the player's archetypes (`a`) and archetype matchups (`x`); the Lab has no classifier for the player's own deck yet. **Kept:** the stored summary is read first and live's `a`/`x` boards are carried over per window and bucket (live's Coach, Admin and draft ratings read them); the Lab's days, months and its own boards replace live's. Still within the rules' caps (91 days, 30 buckets) and the 20 kB size: months go first, then the carried matchups, then archetypes. When the stored summary can't be read, nothing is written |
+| `users/{uid}.logFingerprints` | Written whole, as live does, from the map read just before: the old app's entries stay as they are (a log it parsed itself keeps its own entry, so it doesn't read it again), this Sync's are added, and only the newest 50 of the Lab's own entries are kept, so the map never grows forever. Keys are live's (`rawLogKey`: file name + FNV of the first 4 KB); values start `lab1:` rather than live's `p<parser>:` so the old app never mistakes a log the Lab read for one it parsed itself (it would then skip it, and the Lab stores less per game), and end `@<sync time>` (to know which are newest). When the map can't be read, this Sync's entries are merged in as before |
+| the sync profile (`arenaPlayerName`, `arenaPlayerId`, `lastLogSyncAt`, `lastLogSyncSource`, `lastLogSync`, counts, `arenaAccountTags`, `rank`) and `arenaAccounts` | Already written in step 1 (unchanged) |
+
+Live computes these in functions instead (not ported, they run on the server whatever app
+syncs): `adminOnSync` (counts each new `syncs` entry's matches for the admin dashboard; the
+Lab's entries count), `adminRollup` (admin aggregates every 15 minutes, and a one-time
+backfill of every player's summary from their stored games), `deleteAccount`, `setBlocked`
+(writes `blocked/{uid}`, disables the login, takes the shared profile down), and the
+entitlement mirror from RevenueCat.
+
+### 4. Settings on the account (`src/core/services/backend/accountSettings.ts`)
+
+Checked in live: `settings_store.dart` is per device, so **theme, display size, the clickable
+outline and the season day stay in this browser** (also with the flag on). On the account
+(`users/{uid}`): the Discord name (`discord`, cleaned as live's `cleanDiscordName` before it
+is written, removed when cleared, live's `setDiscordName`; Settings says it is saved to the account)
+and the tutorial (`tutorialDone: true`, `tutorialSeenAt`: server time, live's
+`setTutorialSeen`). At sign-in the account is read: its Discord name shows, and the tutorial
+opens only for an account that has never seen it (or synced), even in a browser that
+finished it for another account, as live. Replaying the tutorial from Settings writes
+nothing (live: local only). Signing out takes the Discord name off this browser. An
+unreadable account (offline) opens no tutorial and overwrites nothing: this browser's Discord
+name is not taken for the account's, and none is written until a later read works. Live also keeps the
+avatar, nav order, share settings and `logLocationConfirmed` on the account; the Lab has no
+such settings yet.
+
+### 5. Account deletion
+
+Delete account calls the `deleteAccount` callable; on the emulators that is the test-only
+stand-in in `backend/functions` (see above). The emulator test checks `users/{uid}`, its
+subcollections and the login are gone. Live's real function was neither built nor run.
+
+### 6. Back from Google's page
+
+`AuthGateway.redirectResult()` (Firebase `getRedirectResult`) is asked once at start, before
+the service says it is ready (so the sign-in screen doesn't flash). A sign-in that finished
+there signs the player in (with the profile write) and counts as activity; one that failed
+is said once on the sign-in screen in live's words, and one refused as `user-disabled` shows
+the blocked page. Covered with the fake gateway.
 
 ## How the Lab's data maps to the live shape
 
@@ -153,18 +273,33 @@ The account is the source of truth; what the browser keeps is a cache.
    the old app is retired at the swap; a problem if both keep running for long.
 9. **Replays** stay in the browser (not written), as SWAP_PLAN 6.10 recommends.
 10. **Sync history fields.** `source` is `web (Lab)`; `decksSeen` counts the decks the
-    synced games used (live counts decks in the log). `logFingerprints` is not written, so
-    the old app on the same account re-reads a log the Lab already synced (it writes
-    nothing twice; only the read is repeated).
-11. **`stats/summary` is not written**, so Admin › All players in the old app shows stale
-    numbers for players who only sync with the Lab. Belongs to the admin step.
+    synced games used (live counts decks in the log). `logFingerprints` is written since
+    step 2 with the Lab's own `lab1:` prints, so the old app on the same account still
+    re-reads a log the Lab already synced (it writes nothing twice; only the read is
+    repeated). That is on purpose (see step 2, item 3); confirm.
+11. **`stats/summary`** is written since step 2, without the archetype boards (`a`, `x`):
+    Admin › All players in the old app shows a Lab-only player's activity, decks, commanders
+    and cards, but no deck types or matchups. A player who used the old app keeps its `a`/`x`
+    boards (carried over, so they age until the old app syncs again). Confirm, or ask for a
+    deck classifier.
 12. **Account rules.** New passwords: 8 characters, as the fake (Firebase alone takes 6; an
     old 6-character password still signs in). A new account gets a verification email. Admins: none on the client
     until the admin step reads the server's allowlist.
 13. **Delete account** calls the live `deleteAccount` function. It exists in the live
-    project; in the emulator setup there is no functions emulator yet, so with the flag on
-    in dev the button fails with "Could not delete your account" until a later step runs
-    the functions emulator.
+    project; on the emulators a test-only stand-in answers (`backend/functions`, run by
+    `npm run emulators` too, so the button works in dev with the flag on).
+14. **Public pages with the flag on (step 2).** A shared profile and a ladder's invite page
+    open without signing in; everything else needs it. The Lab's ladders are still local
+    fakes, so a ladder link opened signed out shows what this browser holds; cloud ladders
+    are out of scope. Confirm the list.
+15. **The idle sign-out counts per browser**, as live: a tab used daily in one browser does
+    not keep another browser's session alive. 24 hours, live's value.
+16. **A blocked player's own profile writes.** The rules let a blocked owner still update
+    `users/{uid}` (only subcollections check `isBlocked()`); the Lab's client writes nothing
+    while blocked, as live's does, but the rules don't enforce it for that document.
+    A rules change belongs to the live repo, if wanted.
+17. **The settings the Lab keeps on the account are live's two** (Discord name, tutorial).
+    Theme and season day stay per browser as in live; say if they should follow the account.
 
 ## Risks
 
@@ -172,7 +307,9 @@ The account is the source of truth; what the browser keeps is a cache.
   write's fields. `cloud.read` waits and asks again (covered by the emulator test "reads it
   back the same on another device"); keep that if the read path changes.
 - The main bundle grew by the Lab's own backend code (mapping, repository, auth service; no
-  Firebase): 943.0 → 960.8 kB, 294.7 → 299.9 kB gzipped, flag off.
+  Firebase): 943.0 → 960.8 kB, 294.7 → 299.9 kB gzipped, flag off. Step 2 (gate, session
+  guard, account settings, summary, fingerprints): 1,059.8 → 1,077.5 kB, 332.5 → 338.1 kB
+  gzipped, flag off (measured against `main` at #87).
 - **Accepted: the 4 `npm audit` findings** (`@grpc/grpc-js` through `@firebase/firestore`).
   They are in the SDK's Node build only, which this repo uses just for the emulator tests.
   The built site does not contain the package: `grep -c "grpc-js\|@grpc" dist/assets/*.js`
@@ -182,5 +319,9 @@ The account is the source of truth; what the browser keeps is a cache.
 - A live deck is rewritten (list, name, edit time, owner tag, `savedAt`) only when the Lab
   sees a newer edit of it in the log. The reviewer asked for "never"; without this, a deck
   first synced by the old app would show its old list forever on other devices.
-- Not covered by a test: picking up a Google redirect result at start (`getRedirectResult`;
-  no browser redirect in the emulator tests).
+- The Google redirect return is covered on fakes only (no browser redirect in the emulator
+  tests); the Firebase side is three lines (`getRedirectResult`, then the profile write).
+- `backend/functions` is a second `package.json` (firebase-functions, firebase-admin): test
+  only. Its code throws unless it runs on the functions emulator under a `demo-` project, so
+  even a deploy pointed at it by hand would fail at load.
+- The blocked page's support link uses live's support address (public on the site's pages).

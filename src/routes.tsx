@@ -30,6 +30,7 @@ import { PlansPage } from './features/account/PlansPage'
 import { PublicProfilePage } from './features/social/PublicProfilePage'
 import { AdminPage } from './features/admin/AdminPage'
 import { AppShell } from './features/shell/AppShell'
+import { SignInGate } from './features/account/SignInGate'
 import { sectionOf } from './features/shell/nav'
 import { useFlowDirection } from './hooks/useFlowDirection'
 
@@ -100,7 +101,16 @@ function PlayerRoute() {
   return ladders.player(ladderId, playerId) ? <PlayerPage /> : <Navigate to={`/app/ladders/${ladderId}`} replace />
 }
 
+/** The app's pages; with the backend on, behind the sign-in (features/account/SignInGate). */
 export function AppRoutes() {
+  return (
+    <SignInGate>
+      <AppPages />
+    </SignInGate>
+  )
+}
+
+function AppPages() {
   const location = useLocation()
   const dir = useFlowDirection(depthOf(location.pathname))
   // First visit in this browser: the setup tutorial opens by itself, once (it marks itself shown).

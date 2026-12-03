@@ -17,6 +17,8 @@ export interface RemoteUser {
   providers: string[]
   /** ISO 8601. */
   createdAt?: string
+  /** The last sign-in, as Firebase Auth has it (ISO 8601): a restored session keeps its old one. */
+  signedInAt?: string
 }
 
 /** A backend failure with Firebase's error code (without its `auth/` prefix). */
@@ -32,6 +34,8 @@ export class GatewayError extends Error {
 export interface AuthGateway {
   /** The signed-in user; null when signed out or before the first answer. */
   current(): RemoteUser | null
+  /** Resolves once Firebase knows whether this browser is signed in (the saved session restored, or none). */
+  ready(): Promise<void>
   /** Called on sign-in, sign-out and profile changes. Returns an unsubscribe function. */
   onChange(fn: (user: RemoteUser | null) => void): () => void
   /** Creates the account, sends the verification email and writes the profile (users/{uid}). */
@@ -39,6 +43,11 @@ export interface AuthGateway {
   signIn(email: string, password: string): Promise<RemoteUser>
   signInWithGoogle(): Promise<RemoteUser>
   sendPasswordReset(email: string): Promise<void>
+  /**
+   * Back from Google's page (the sign-in window was blocked, so it went through a redirect): the
+   * signed-in user, with the profile write a window sign-in makes. Null when there was no redirect.
+   */
+  redirectResult(): Promise<RemoteUser | null>
   /** Adds an email-and-password login to an account made with Google. */
   setPassword(password: string): Promise<void>
   signOut(): Promise<void>
@@ -67,6 +76,8 @@ export interface CloudWrite {
   arenaAccount?: string
   /** A new users/{uid}/syncs entry. */
   sync?: Doc
+  /** users/{uid}.logFingerprints, replaced whole (the Lab prunes its own old entries). */
+  fingerprints?: Doc
 }
 
 /** The player's synced documents in Firestore. */
@@ -83,6 +94,33 @@ export interface PlayerCloud {
    * games, matches, decks, syncs, stats and the synced profile fields; marks the tutorial as seen.
    */
   resetSynced(uid: string): Promise<void>
+  /** users/{uid} alone, from the server (the settings kept on the account). */
+  readUser(uid: string): Promise<Doc | undefined>
+  /** users/{uid}/stats/summary from the server (undefined: none yet). */
+  readStatsSummary(uid: string): Promise<Doc | undefined>
+  /** users/{uid}/stats/summary, replaced whole; the store adds `updatedAt` (server time), as the live app does. */
+  saveStatsSummary(uid: string, summary: Doc): Promise<void>
+  /** users/{uid}.discord (the live `setDiscordName`); null removes it. */
+  setDiscord(uid: string, name: string | null): Promise<void>
+  /** users/{uid}.tutorialDone and tutorialSeenAt (server time), the live `setTutorialSeen`. */
+  markTutorialSeen(uid: string): Promise<void>
+}
+
+/** blocked/{uid}, as much as the player's own app reads of it. */
+export interface BlockedDoc {
+  /** What the admin wrote ('' for none). */
+  reason: string
+}
+
+/** The two server-written documents that end a session (the live app's blocked_users.dart and inactivity.dart). */
+export interface SessionGateway {
+  /**
+   * The account's own blocked/{uid}, live: null when not blocked. A block is reported only as the
+   * server has it (a cached one may since have been lifted). Returns an unsubscribe function.
+   */
+  watchBlocked(uid: string, on: (blocked: BlockedDoc | null) => void, onError: () => void): () => void
+  /** users/{uid}.forceSignOutAt, live, in milliseconds (undefined: never set). Returns an unsubscribe function. */
+  watchForceSignOut(uid: string, on: (atMs: number | undefined) => void): () => void
 }
 
 /** Rejects with a `timeout` GatewayError when `work` takes longer than `ms`. */
@@ -102,4 +140,5 @@ export const SYNCED_USER_FIELDS = ['arenaPlayerName', 'arenaPlayerId', 'arenaAcc
 export interface Backend {
   auth: AuthGateway
   cloud: PlayerCloud
+  session: SessionGateway
 }

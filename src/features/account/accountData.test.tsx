@@ -94,12 +94,13 @@ describe('Sync with the backend on', () => {
 })
 
 describe('account screen (backend on)', () => {
-  it('a password reset says the same thing for any address, in real words', async () => {
+  it('a password reset says the same thing for any address, in the live app’s words (the sign-in screen in front of the app)', async () => {
     const { services } = backendServices()
     renderApp('/app/account', services)
-    await userEvent.type(await screen.findByLabelText('Email'), 'nobody@example.com')
-    await userEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
-    expect(await screen.findByText('If that address has an account, we sent a link to reset the password.')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Forgot password?' }))
+    await userEvent.type(screen.getByLabelText('Email'), 'nobody@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(await screen.findByText('Check nobody@example.com for a link to reset your password.')).toBeInTheDocument()
     expect(screen.queryByText(/Not in the Lab/)).toBeNull()
   })
 })
