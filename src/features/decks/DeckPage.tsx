@@ -15,6 +15,8 @@ import { RecentMatches } from './RecentMatches'
 import { DeckMatchups, FullList, MostPlayed, SideboardPlans, Suggestions } from './DeckViews'
 import { useDeckAdvice } from './useDeckAdvice'
 import { WinRing } from './WinRing'
+import { EarlyLine, flagClass, HighlightChip } from '../../components/Highlight'
+import { judgeRate, MIN, whyLine } from '../../core/analysis/highlight'
 import { DeckHistoryCard, ExportDeckSheet } from './DeckSheets'
 import { useMemo, useState } from 'react'
 import { FilterBar, FilterEmpty } from '../analysis/FilterBar'
@@ -47,6 +49,8 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const advice = useDeckAdvice(deck, matches, filtered, everyDeck)
   const hidden = played.length > 0 && matches.length === 0
   const s = deckSummary(deck, matches)
+  // The Win rate tile: the deck rule (20 decided matches), on the filtered games.
+  const rateJudge = judgeRate(s.record.wins, s.record.wins + s.record.losses, MIN.deck)
   const accent = deckAccent(deck.colors)
   const cards = deck.cards.reduce((n, c) => n + c.count, 0)
   const pickable = visibleDecks(decks.listDecks()).filter((d) => d.format !== 'Brawl' || d.id === deckId)
@@ -128,11 +132,13 @@ export function DeckPage({ deckId }: { deckId: string }) {
 
             {tab === 'overview' && (<>
             {!hidden && <div className="deck-stats">
-                <div className="deck-stat deck-stat--ring">
+                <div className={`deck-stat deck-stat--ring ${flagClass(rateJudge.flag)}`}>
                   <WinRing rate={s.winRate} color={accent.solid} />
                   <div>
                     <p className="deck-stat__lbl">Win rate</p>
-                    <p className="deck-stat__num num" data-testid="deck-rate">{formatPercent(s.winRate)}</p>
+                    <p className="deck-stat__num num hl-num" data-testid="deck-rate">{formatPercent(s.winRate)}</p>
+                    <HighlightChip flag={rateJudge.flag} why={whyLine(rateJudge.flag, s.record.wins, s.record.wins + s.record.losses, 'matches')} />
+                    <EarlyLine text={rateJudge.early} />
                   </div>
                 </div>
                 <div className="deck-stat">

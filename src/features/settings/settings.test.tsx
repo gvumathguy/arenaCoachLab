@@ -118,6 +118,18 @@ describe('Settings › Season', () => {
     expect(new LocalSettingsStore().get().seasonDay).toBe(15)
     expect(screen.getByTestId('season-now').textContent).toMatch(/^This season: .+ to .+\.$/)
     expect(screen.getByTestId('season-now').textContent).not.toBe(before)
+    // The at-a-glance row follows.
+    expect(screen.getByRole('list', { name: 'Settings at a glance' })).toHaveTextContent('Season starts the 15th')
+  })
+})
+
+describe('Settings › At a glance', () => {
+  it('says the page’s state before its boxes', async () => {
+    renderApp('/app/settings')
+    const glance = await screen.findByRole('list', { name: 'Settings at a glance' })
+    const items = within(glance).getAllByRole('listitem').map((li) => li.textContent)
+    expect(items).toEqual(expect.arrayContaining(['Auto size', 'Season starts the 1st', 'Log: not connected', 'Demo data']))
+    expect(items[0]).toMatch(/^(Dark|Light|System theme)$/)
   })
 })
 

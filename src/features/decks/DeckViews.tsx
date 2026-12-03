@@ -7,6 +7,8 @@ import { deckHealth, nextSteps } from '../../core/analysis/advice'
 import { MIN_DRAWN_SHOWN, MIN_OPENED_SHOWN, deckShape, mostPlayed, type DeckStats } from '../../core/analysis/deckCards'
 import { MIN_SUGGESTION_GAMES, swapInsight, type ShownSwap } from '../../core/analysis/deckSwaps'
 import { matchups } from '../../core/analysis/matchups'
+import { flagRate, MIN, pickFlags, rateStrength, whyLine } from '../../core/analysis/highlight'
+import { HighlightChip } from '../../components/Highlight'
 import { sideboardPlans } from '../../core/analysis/sideboard'
 import { MANA } from '../../core/mana'
 import type { Deck, MatchResult } from '../../core/models'
@@ -129,6 +131,8 @@ export function DeckMatchups({ games }: { games: MatchResult[] }) {
   const named = enough.filter((m) => m.archetype !== 'Unknown deck')
   const best = [...named].sort((a, b) => (b.winRate ?? 0) - (a.winRate ?? 0))[0]
   const worst = [...named].sort((a, b) => (a.winRate ?? 1) - (b.winRate ?? 1))[0]
+  // One standout and one needs work at most, by the matchup rule (8 games); "Unknown deck" is never flagged.
+  const flags = pickFlags(rows, (m) => (m.archetype === 'Unknown deck' ? null : flagRate(m.wins, m.games, MIN.matchup)), (m) => rateStrength(m.wins, m.games))
   return (
     <div className="panel-card">
       <h2 className="panel-card__h">Matchups</h2>
@@ -142,12 +146,14 @@ export function DeckMatchups({ games }: { games: MatchResult[] }) {
           <ul className="deck-mu">
             {rows.map((m) => {
               const rated = m.games >= MIN_MATCHUP_GAMES
+              const flag = flags.get(m) ?? null
               return (
-                <li key={m.archetype} className="deck-mu__row">
-                  <span className="deck-mu__name"><OpponentName name={m.archetype} type={m.deckType} /></span>
+                <li key={m.archetype} className={`deck-mu__row ${flag ? `hl-pair is-${flag}` : ''}`}>
+                  {/* The chip sits under the name: each row is its own grid, so a chip after the rate would push the columns out of line. */}
+                  <span className="deck-mu__name"><OpponentName name={m.archetype} type={m.deckType} /><HighlightChip flag={flag} why={whyLine(flag, m.wins, m.games, 'games')} /></span>
                   <span className="deck-mu__games num">{plural(m.games, 'game')}</span>
                   <span className="deck-mu__rec num">{m.wins}–{m.losses}{m.draws ? `–${m.draws}` : ''}</span>
-                  <span className="deck-mu__rate num">{rated ? formatPercent(m.winRate) : <span className="muted" title={`Needs ${MIN_MATCHUP_GAMES} games`}>—</span>}</span>
+                  <span className="deck-mu__rate num hl-num">{rated ? formatPercent(m.winRate) : <span className="muted" title={`Needs ${MIN_MATCHUP_GAMES} games`}>—</span>}</span>
                   {rated && m.postBoardGames >= MIN_MATCHUP_GAMES && <span className="deck-mu__more">After sideboarding: {formatPercent(m.postBoard)} of {m.postBoardGames} games</span>}
                 </li>
               )
@@ -164,6 +170,9 @@ export function DeckMatchups({ games }: { games: MatchResult[] }) {
 /** The cards cast most, and how those games went (the live app's "Most played"). */
 export function MostPlayed({ stats }: { stats: DeckStats }) {
   const rows = mostPlayed(stats)
+  // Games won when it was cast: flagged from 20 games, one standout and one needs work at most.
+  const wins = (c: (typeof rows)[number]) => Math.round((c.winRateCast ?? 0) * c.castGames)
+  const flags = pickFlags(rows, (c) => flagRate(wins(c), c.castGames, MIN.card), (c) => rateStrength(wins(c), c.castGames))
   return (
     <div className="panel-card">
       <h2 className="panel-card__h">Most played</h2>
@@ -171,13 +180,16 @@ export function MostPlayed({ stats }: { stats: DeckStats }) {
         <>
           <p className="muted deck-note">The cards you cast most, and how those games went.</p>
           <ul className="deck-played">
-            {rows.map((c) => (
-              <li key={c.card}>
-                <CardName name={c.card} className="deck-played__name" />
-                <span className="deck-played__n num">cast {c.casts}× in {plural(c.castGames, 'game')}</span>
-                <span className="deck-played__rate num">{c.castGames >= MIN_DRAWN_SHOWN ? `${formatPercent(c.winRateCast)} won` : <span className="muted">too few games</span>}</span>
-              </li>
-            ))}
+            {rows.map((c) => {
+              const flag = flags.get(c) ?? null
+              return (
+                <li key={c.card} className={flag ? `hl-pair is-${flag}` : undefined}>
+                  <span className="deck-played__name"><CardName name={c.card} /><HighlightChip flag={flag} why={whyLine(flag, wins(c), c.castGames, 'games cast')} /></span>
+                  <span className="deck-played__n num">cast {c.casts}× in {plural(c.castGames, 'game')}</span>
+                  <span className="deck-played__rate num hl-num">{c.castGames >= MIN_DRAWN_SHOWN ? `${formatPercent(c.winRateCast)} won` : <span className="muted">too few games</span>}</span>
+                </li>
+              )
+            })}
           </ul>
           <p className="muted deck-foot">From the {plural(stats.castKnown, 'game')} with casts recorded{stats.castKnown < stats.games ? ` (of ${stats.games}; games synced before casts were kept have none)` : ''}. A win rate shows from {MIN_DRAWN_SHOWN} games the card was cast in.</p>
         </>

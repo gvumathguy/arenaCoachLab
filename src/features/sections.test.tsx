@@ -66,8 +66,16 @@ describe('Export', () => {
     const write = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true })
     renderApp('/app/export')
-    const preview = await screen.findByLabelText(/preview/i)
-    expect(preview.textContent!.startsWith('date,deck,format')).toBe(true)
+    // The CSV preview is a table of the first rows, with the result as a word.
+    const preview = await screen.findByRole('table', { name: 'Preview' })
+    expect(within(preview).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['date', 'deck', 'format', 'result', 'play', 'opponent', 'turns'])
+    expect(within(preview).getAllByRole('row')).toHaveLength(7)
+    for (const cell of preview.querySelectorAll('td.is-win, td.is-loss')) expect(cell.textContent).toMatch(/^(win|loss)$/)
+    expect(screen.getByText(/first 6 of \d+ games/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Columns in the file' })).toHaveTextContent(/\+6 more/)
+    // The manifest says the days the export covers; Download says the file's size.
+    expect(screen.getByRole('list', { name: 'What an export holds' })).toHaveTextContent(/[A-Z][a-z]{2} \d+ – [A-Z][a-z]{2} \d+/)
+    expect(screen.getByRole('button', { name: /^Download CSV \(\d+(\.\d)? (KB|MB)\)$/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /copy/i }))
     expect(write).toHaveBeenCalledWith(expect.stringContaining('date,deck,format'))
     await userEvent.click(screen.getByRole('button', { name: 'JSON' }))

@@ -1,4 +1,4 @@
-.coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); max-width: 860px; }
+.coach { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); max-width: 1040px; }
 .coach__head { display: grid; gap: var(--space-3); }
 .coach__head h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 500; letter-spacing: -0.035em; }
 .coach__h1-lead { color: var(--ink-muted); }
@@ -42,3 +42,32 @@
 .quota i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .quota i.is-left { background: var(--deck, var(--petrol)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
 .matchp__opp { display: inline-flex; align-items: center; gap: 6px; }
+
+/* What the Coach is looking at: a row of pills under the title; the deck picker is the dashed last one. */
+.coach-glance { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+.coach-glance__lead { margin-right: 2px; }
+.coach-glance__pill { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-muted); }
+.coach-glance__pill b { font: 500 13px var(--font-mono); color: var(--ink); }
+.coach-glance__pill--deck { color: var(--ink); font-weight: 600; padding-right: 4px; }
+.coach-glance__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--deck, var(--petrol)); flex: none; }
+.coach-glance__x { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }
+@media (hover: hover) { .coach-glance__x:hover { background: var(--surface-2); color: var(--ink); } }
+.coach-glance__x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.coach-glance__pick .all-decks-btn { min-height: 30px; padding: 0 12px; border-style: dashed; border-color: var(--line-strong); font-size: 13px; font-weight: 500; color: var(--ink); background: transparent; }
+
+/* The empty chat: starters grouped by topic (the player's own matchups first, when they pass the rule). */
+.chat__log.is-empty { min-height: 0; }
+.starters { display: grid; gap: var(--space-4); }
+.starters__lede { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.starters__grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--space-4); }
+.starters__grid:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
+.starters__group { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.starters__h { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.starters__h svg { color: var(--section, var(--accent)); flex: none; }
+.starter { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border-radius: var(--radius-m); border: 1px solid var(--line-strong); background: none; color: var(--ink); font: 500 14px/1.35 var(--font-text); cursor: pointer; transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) { .starter:hover { background: var(--surface-2); border-color: var(--card-edge); } }
+.starter:active { transform: scale(0.985); }
+.starter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.starter__note { font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+.starter__warn { color: var(--warn); font-weight: 600; }
+@media (max-width: 760px) { .starters__grid, .starters__grid:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); } }

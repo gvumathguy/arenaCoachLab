@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
-import { useCloud, useDataSource, useServices, useSettings } from '../../core/services/appServices'
+import { useCloud, useDataSource, useLogFolder, useServices, useSettings } from '../../core/services/appServices'
+import { DISPLAY_SIZES } from '../../core/settings/uiScale'
+import { ordinal } from '../../core/settings/season'
 import { ImportOldApp } from '../sync/ImportOldApp'
 import { ConnectLog } from '../sync/ConnectLog'
 import { SyncedFromPanel } from '../sync/SyncedFromPanel'
@@ -21,6 +23,24 @@ import '../../components/chip.css'
 import '../formats.css'
 import './settings.css'
 
+const MODE_LABEL = { dark: 'Dark', light: 'Light', system: 'System theme' } as const
+
+/** The page says its state before its boxes: theme, display size, season, the log, the data shown and the plan. */
+function SettingsGlance() {
+  const { mode } = useTheme()
+  const settings = useSettings()
+  const folder = useLogFolder()
+  const source = useDataSource()
+  const billing = usePlan()
+  const size = DISPLAY_SIZES.find((d) => d.id === settings.displaySize)?.label ?? 'Auto'
+  const log = folder.state === 'ok' ? `Log: ${folder.name || 'connected'}` : folder.state ? 'Log: needs a look' : 'Log: not connected'
+  const items = [MODE_LABEL[mode], `${size} size`, `Season starts the ${ordinal(settings.seasonDay)}`, log, source === 'demo' ? 'Demo data' : 'Your games', billing.planLabel()]
+  return (
+    <ul className="settings-glance" aria-label="Settings at a glance">
+      {items.map((t) => <li key={t}>{t}</li>)}
+    </ul>
+  )
+}
 
 export function SettingsPage() {
   const { set } = useTheme()
@@ -56,6 +76,7 @@ export function SettingsPage() {
   return (
     <section className="container fmt settings">
       <PageHeader title="Settings">
+        <SettingsGlance />
         <nav className="jump" aria-label="Settings sections">
           {[['appearance', 'Appearance'], ['arena-log', 'Arena log'], ['plan', 'Plan'], ['sharing', 'Sharing'], ['help', 'Help'], ['about', 'About'], ['reset', 'Reset data']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>{label}</a>)}
         </nav>

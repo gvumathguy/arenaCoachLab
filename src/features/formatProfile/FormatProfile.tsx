@@ -9,6 +9,8 @@ import { letterClass } from '../../core/analysis/util'
 import { COLORLESS, MANA } from '../../core/mana'
 import type { ManaColor } from '../../core/models'
 import { formatPercent, formatRecord } from '../../core/stats'
+import { EarlyLine, flagClass, HighlightChip } from '../../components/Highlight'
+import { judgeRate, MIN, whyLine } from '../../core/analysis/highlight'
 import './formatProfile.css'
 
 const fill = (c: ManaColor | 'C') => (c === 'C' ? COLORLESS : MANA[c].fill)
@@ -65,11 +67,14 @@ const MANA_KIND = { normal: 'Smooth', screw: 'Screw', flood: 'Flood', both: 'Bot
 /** How you play a format: results, how games open, and who you face. */
 export function FormatProfileView({ p, name }: { p: FormatProfile; name: string }) {
   if (!p.games) return <div className="panel-card"><p className="muted">No {name} games yet. Play one and it shows up here after a Sync.</p></div>
+  // The format rule (20 decided matches) on the page's filtered games.
+  const judged = judgeRate(p.wins, p.wins + p.losses, MIN.format)
   return (
     <div className="fprof">
-      <section className="panel-card fprof__results" aria-label="Results">
+      <section className={`panel-card fprof__results ${flagClass(judged.flag)}`} aria-label="Results">
         <h2 className="panel-card__h">Results</h2>
-        <p className="fprof__big"><span className="num">{formatPercent(p.winRate)}</span><span className="fprof__rec num">{formatRecord(p)}</span></p>
+        <p className="fprof__big"><span className="num hl-num">{formatPercent(p.winRate)}</span><span className="fprof__rec num">{formatRecord(p)}</span>
+          <HighlightChip flag={judged.flag} why={whyLine(judged.flag, p.wins, p.wins + p.losses, 'matches')} /><EarlyLine text={judged.early} /></p>
         <span className="fprof__dots" aria-label={`Last ${p.last10.length}, newest first: ${p.last10.join(' ')}`}>
           {p.last10.map((l, i) => <i key={i} className={letterClass(l)} />)}
         </span>

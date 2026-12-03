@@ -49,18 +49,55 @@ describe('Dashboard', () => {
     expect(rec.querySelector('.is-loss')).toHaveTextContent(String(losses))
   })
 
-  it('Theme A: each deck card shows its games, a win/loss bar, a colored rate and "Open deck"', async () => {
+  it('Theme A: each deck card shows its games (or how early it is), a win/loss bar, a plain rate and "Open deck"', async () => {
     renderApp('/app')
     const grid = await screen.findByRole('list', { name: 'Decks' })
-    const ember = FIXTURE_DECKS.find((d) => d.id === 'ember-rush')!
-    const games = FIXTURE_MATCHES.filter((m) => m.deckId === ember.id)
-    const card = within(grid).getByRole('link', { name: /ember rush/i })
-    const r = record(games)
-    expect(card).toHaveTextContent(`${r.wins + r.losses} matches`)
-    expect(card).toHaveTextContent('Open deck')
-    expect(card.querySelector('.deck-card__wl')).not.toBeNull()
-    const rate = card.querySelector('.deck-card__rate')!
-    expect(rate).toHaveClass((winRate(games) ?? 0) > 0.5 ? 'is-up' : 'is-down')
+    const card = (name: RegExp) => within(grid).getByRole('link', { name })
+    const gilded = FIXTURE_MATCHES.filter((m) => m.deckId === FIXTURE_DECKS.find((d) => d.name === 'Gilded Bastion')!.id)
+    const r = record(gilded)
+    expect(card(/gilded bastion/i)).toHaveTextContent(`${r.wins + r.losses} matches`)
+    expect(card(/gilded bastion/i)).toHaveTextContent('Open deck')
+    expect(card(/gilded bastion/i).querySelector('.deck-card__wl')).not.toBeNull()
+    // Under 20 matches: no flag, a line saying how far along it is.
+    const ember = FIXTURE_MATCHES.filter((m) => m.deckId === 'ember-rush')
+    const er = record(ember)
+    expect(card(/ember rush/i)).toHaveTextContent(`Early · ${er.wins + er.losses} of 20`)
+    expect(card(/prism court/i)).toHaveTextContent('Early · 10 of 20')
+    expect(within(card(/prism court/i)).queryByText(/standout|needs work/i)).toBeNull()
+    // Rates are plain ink: no deck is coloured just for being above or below 50%.
+    expect(grid.querySelectorAll('.deck-card__rate.is-up, .deck-card__rate.is-down')).toHaveLength(0)
+    expect(winRate(ember)).not.toBeNull()
+  })
+
+  it('flags at most one standout and one needs-work deck, by the 80% interval rule', async () => {
+    renderApp('/app')
+    const grid = await screen.findByRole('list', { name: 'Decks' })
+    expect(within(grid).getAllByText('Standout')).toHaveLength(1)
+    expect(within(grid).getAllByText('Needs work')).toHaveLength(1)
+    const gilded = within(grid).getByRole('link', { name: /gilded bastion/i })
+    expect(gilded).toHaveClass('is-standout')
+    expect(within(gilded).getByText('Standout')).toBeInTheDocument()
+    // The full sentence is there for screen readers and as the chip's title.
+    expect(gilded).toHaveTextContent(/Standout: 67% over 45 matches/)
+    expect(within(grid).getByRole('link', { name: /thornwake ramp/i })).toHaveClass('is-weak')
+    // Skyforge Draft (14–7) passes too, but loses to Gilded Bastion in the grid.
+    expect(within(grid).getByRole('link', { name: /skyforge draft/i })).not.toHaveClass('is-standout')
+    // The format strip: Limited standout, Pioneer needs work; Standard passes but loses to Limited.
+    const formats = screen.getByRole('list', { name: 'Your formats' })
+    expect(within(formats).getByRole('link', { name: /^Limited/ })).toHaveClass('is-standout')
+    expect(within(formats).getByRole('link', { name: /^Pioneer/ })).toHaveClass('is-weak')
+    expect(within(formats).getByRole('link', { name: /^Standard/ })).not.toHaveClass('hl-tile')
+    // The overall match win rate (51% over 331) is not flagged.
+    expect(screen.getByTestId('stat-rate').closest('.tile')).not.toHaveClass('hl-tile')
+  })
+
+  it('computes flags on the filtered games', async () => {
+    // One week: every deck is under its minimum, so nothing is flagged and the cards say how early they are.
+    renderApp('/app?period=custom&from=2026-11-20&to=2026-11-26')
+    const grid = await screen.findByRole('list', { name: 'Decks' })
+    expect(within(grid).queryByText('Standout')).toBeNull()
+    expect(within(grid).queryByText('Needs work')).toBeNull()
+    expect(within(grid).getAllByText(/^Early · \d+ of 20$/).length).toBeGreaterThan(0)
   })
 
   it('Theme A: next steps are numbered', async () => {

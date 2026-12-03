@@ -1,0 +1,14 @@
+/* Export: the data looks like data. The CSV preview is a real table; the file holds words, the tint is only here. */
+.export-download__size { font-family: var(--font-mono); font-size: 13px; color: var(--ink-muted); }
+.export-preview__count { font-weight: 400; }
+.export-cols { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.export-cols li { font: 12px/1.4 var(--font-mono); padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink-muted); }
+.export-table-wrap { overflow-x: auto; }
+.export-table { width: 100%; border-collapse: collapse; font: 13px/1.5 var(--font-mono); }
+.export-table th { text-align: left; font: 600 12px var(--font-text); color: var(--ink-muted); padding: 6px 10px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.export-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; color: var(--ink); }
+.export-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.export-table td.is-win { color: var(--win); }
+.export-table td.is-loss { color: var(--loss); }
+.export-preview__note { margin: var(--space-3) 0 0; font-size: 13px; }
+@media (max-width: 640px) { .export-table__wide { display: none; } }
