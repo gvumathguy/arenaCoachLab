@@ -26,6 +26,49 @@ function star(cx, cy, ro, ri, n = 5) {
 }
 const gap = (fill) => `fill="${fill}" stroke="${C.tile}" stroke-width="2.6" paint-order="stroke"`
 
+// WUBRG in the app's standard shades (src/core/mana.ts), the same five as today's mark
+const WUBRG = ['#F4ECD0', '#4B9FE0', '#8A7B8E', '#B3261E', '#3FA862']
+
+// Card-back takes: today's mark (steel bars and the five WUBRG dashes in a brass-rimmed frame,
+// without the trend arrow) becomes the back of a trading card. Each has a full drawing and a 16px
+// drawing with fewer, thicker shapes.
+function cVariants() {
+  // one card back, drawn in a 30 x 42 box at the origin
+  const cardBack = (small) => {
+    const bars = small
+      ? [[4, 12, 9.5], [12.5, 17, 9.5]] // two thick bars
+      : [[5, 10, 5], [12.5, 15, 5], [20, 20, 5]]
+    const barSvg = bars.map(([x, h, w]) => `<rect x="${x}" y="${30 - h}" width="${w}" height="${h}" rx="1.2" fill="${C.steel}"/>`).join('')
+    const dashes = small
+      ? WUBRG.map((c, k) => `<rect x="${r1(4 + k * 4.4)}" y="32.5" width="4.4" height="4.5" fill="${c}"/>`).join('')
+      : WUBRG.map((c, k) => `<rect x="${r1(4.2 + k * 4.5)}" y="33" width="3.6" height="2.8" rx="1.4" fill="${c}"/>`).join('')
+    return `<rect x="0" y="0" width="30" height="42" rx="4" fill="#161a20" stroke="${C.brass}" stroke-width="${small ? 3 : 2.4}"/>${small ? '' : `<rect x="3" y="3" width="24" height="36" rx="2.2" fill="none" stroke="${C.brass}" stroke-opacity=".35" stroke-width=".8"/>`}${barSvg}${dashes}`
+  }
+  const plain = (fill) => `<rect x="0" y="0" width="30" height="42" rx="4" fill="${fill}" stroke="${C.tile}" stroke-width="2.6" paint-order="stroke"/>`
+  const takes = {
+    // single card back, upright
+    c2: (sm) => `<g transform="translate(17 11)">${cardBack(sm)}</g>`,
+    // card back with one card fanned behind it
+    c3: (sm) => `<g transform="translate(32 54) scale(0.94)">
+      <g transform="rotate(14) translate(-15 -42)">${plain(C.steelDeep)}</g>
+      <g transform="rotate(-6) translate(-15 -42)"><rect x="-1.3" y="-1.3" width="32.6" height="44.6" rx="5" fill="${C.tile}"/>${cardBack(sm)}</g>
+    </g>`,
+    // a short stack (deck) with the card back on top, tilted a few degrees
+    c4: (sm) => `<g transform="translate(32 32) rotate(-8) scale(0.92) translate(-17.5 -24)">
+      <g transform="translate(5 5.5)">${plain("#3a4756")}</g>
+      <g transform="translate(2.5 2.75)">${plain(C.steelDeep)}</g>
+      ${cardBack(sm)}
+    </g>`,
+  }
+  const lines = {
+    c2: 'Today’s mark, minus the trend arrow, becomes the back of one upright trading card: steel bars over the five colour dashes in a brass rim. Simplest; the bars still hint at stats.',
+    c3: 'The same card back with a second card fanned behind it, so it reads as "cards" (a hand) at once while keeping today’s bars and colours.',
+    c4: 'The card back on top of a short deck, tilted a few degrees: "your deck", which is what the app tracks.',
+  }
+  const names = { c2: 'Card back', c3: 'Card back, fanned pair', c4: 'Card back on a deck' }
+  return ['c2', 'c3', 'c4'].map((id) => ({ id, name: names[id], line: lines[id] + ' The 16px drawing has two thick bars and a solid colour strip.', glyph: takes[id](false), glyph16: takes[id](true) }))
+}
+
 const directions = [
   {
     id: 'a', name: 'Fanned hand',
@@ -56,6 +99,7 @@ const directions = [
     <circle cx="31" cy="32" r="2.1" fill="${C.ink}"/>
   </g>`,
   },
+  ...cVariants(),
   {
     id: 'd', name: 'Spark frame',
     line: 'A brass card frame around a five-point petrol star: the frame says "card", the star nods at the five colours without being a mana symbol. Most ownable, a little more abstract.',
@@ -80,6 +124,7 @@ const maskable = (d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64
 
 for (const d of directions) {
   d.icon = icon(d); d.mask = maskable(d)
+  if (d.glyph16) { d.icon16 = icon({ glyph: d.glyph16 }); writeFileSync(join(here, `logo-${d.id}-16.svg`), d.icon16) }
   writeFileSync(join(here, `logo-${d.id}.svg`), d.icon)
   writeFileSync(join(here, `logo-${d.id}-maskable.svg`), d.mask)
 }
@@ -89,23 +134,23 @@ const todayIcon = readFileSync(join(here, '../../public/favicon.svg'), 'utf8')
 const todayLine = 'The current mark: a line chart and bars in a rounded square. Reads as a trading or finance app, which is why it is being replaced.'
 
 const sizes = [16, 32, 64, 192]
-const sizeCell = (i) => `<div class="cell sizes">${sizes.map((s) => `<figure><img src="${i}" width="${s}" height="${s}" alt=""><figcaption>${s}${s === 192 ? ' (shown at 150)' : ''}</figcaption></figure>`).join('')}
-      <figure><canvas class="px" data-src="${i}" width="16" height="16"></canvas><figcaption>16 px, ×4</figcaption></figure>
+const sizeCell = (i, i16 = i) => `<div class="cell sizes">${sizes.map((s) => `<figure><img src="${s === 16 ? i16 : i}" width="${s}" height="${s}" alt=""><figcaption>${s}${s === 192 ? ' (shown at 150)' : ''}</figcaption></figure>`).join('')}
+      <figure><canvas class="px" data-src="${i16}" width="16" height="16"></canvas><figcaption>16 px, ×4</figcaption></figure>
       <figure><canvas class="px" data-src="${i}" width="32" height="32"></canvas><figcaption>32 px, ×2</figcaption></figure>
     </div>`
 const row = (d) => {
   const rec = d.id === RECOMMENDED
-  const i = uri(d.icon), m = uri(d.mask)
+  const i = uri(d.icon), m = uri(d.mask), i16 = d.icon16 ? uri(d.icon16) : i
   return `
 <section class="dir${rec ? ' dir--rec' : ''}">
   <header><h2>${d.id.toUpperCase()} · ${d.name}${rec ? ' <span class="rec">Recommended</span>' : ''}</h2><p>${d.line}</p></header>
   <div class="cells">
-    ${sizeCell(i)}
+    ${sizeCell(i, i16)}
     <div class="cell bars">
       <div class="bar bar--dark"><img src="${i}" width="26" height="26" alt=""><b>Arena Coach</b><span class="tag">Lab</span><i></i><span class="lnk">Decks</span></div>
       <div class="bar bar--light"><img src="${i}" width="26" height="26" alt=""><b>Arena Coach</b><span class="tag">Lab</span><i></i><span class="lnk">Decks</span></div>
-      <div class="tabs tabs--dark"><span class="tab tab--on"><img src="${i}" width="16" height="16" alt="">Arena Coach<em>×</em></span><span class="tab"><span class="ph"></span>Deck notes<em>×</em></span></div>
-      <div class="tabs tabs--light"><span class="tab tab--on"><img src="${i}" width="16" height="16" alt="">Arena Coach<em>×</em></span><span class="tab"><span class="ph"></span>Deck notes<em>×</em></span></div>
+      <div class="tabs tabs--dark"><span class="tab tab--on"><img src="${i16}" width="16" height="16" alt="">Arena Coach<em>×</em></span><span class="tab"><span class="ph"></span>Deck notes<em>×</em></span></div>
+      <div class="tabs tabs--light"><span class="tab tab--on"><img src="${i16}" width="16" height="16" alt="">Arena Coach<em>×</em></span><span class="tab"><span class="ph"></span>Deck notes<em>×</em></span></div>
     </div>
     <div class="cell phone">
       <div class="home">
@@ -160,12 +205,12 @@ const html = `<!doctype html>
   .foot { color:var(--muted); font-size:13px; margin-top:18px }
 </style></head><body>
 <h1>Arena Coach · logo directions</h1>
-<p class="lede">Four marks that read as a card-game companion, each at favicon and app-icon sizes (the dashed boxes are the real 16 and 32 pixel renders, enlarged), beside the wordmark on the dark and light top bars, as a browser tab, and on a phone home screen cut from the maskable file. Same palette as the app: petrol, brass and steel blue on near-black. No mana symbols, card art or other brands' marks.</p>
+<p class="lede">Four marks, plus three card-back takes under C (today’s bars and five colours as the back of a card), that read as a card-game companion, each at favicon and app-icon sizes (the dashed boxes are the real 16 and 32 pixel renders, enlarged), beside the wordmark on the dark and light top bars, as a browser tab, and on a phone home screen cut from the maskable file. Same palette as the app: petrol, brass and steel blue on near-black. No mana symbols, card art or other brands' marks.</p>
 ${row(directions.find((d) => d.id === RECOMMENDED))}
 ${directions.filter((d) => d.id !== RECOMMENDED).map(row).join('')}
 <section class="dir"><header><h2>Today</h2><p>${todayLine}</p></header>
   <div class="cells">${sizeCell(uri(todayIcon))}</div></section>
-<p class="foot">Sources: mockups/logo/logo-{a,b,c,d}.svg (favicon, top bar) and logo-{a,b,c,d}-maskable.svg (192 and 512 app icons). Regenerate with node mockups/logo/build.mjs.</p>
+<p class="foot">Sources: mockups/logo/logo-{a,b,c,c2,c3,c4,d}.svg (favicon, top bar), logo-*-maskable.svg (192 and 512 app icons) and logo-{c2,c3,c4}-16.svg (the 16px drawings, used in the tabs and 16 slots). Regenerate with node mockups/logo/build.mjs.</p>
 <script>
   for (const c of document.querySelectorAll('canvas.px')) { const im = new Image(); im.onload = () => c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.src = c.dataset.src }
 </script>

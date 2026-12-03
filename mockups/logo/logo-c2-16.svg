@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Arena Coach</title>
+  <rect width="64" height="64" rx="14" fill="#14181e"/>
+  <g transform="translate(32 32) scale(1.1) translate(-32 -32)"><g transform="translate(17 11)"><rect x="0" y="0" width="30" height="42" rx="4" fill="#161a20" stroke="#d4b06a" stroke-width="3"/><rect x="4" y="18" width="9.5" height="12" rx="1.2" fill="#7b98b6"/><rect x="12.5" y="13" width="9.5" height="17" rx="1.2" fill="#7b98b6"/><rect x="4" y="32.5" width="4.4" height="4.5" fill="#F4ECD0"/><rect x="8.4" y="32.5" width="4.4" height="4.5" fill="#4B9FE0"/><rect x="12.8" y="32.5" width="4.4" height="4.5" fill="#8A7B8E"/><rect x="17.2" y="32.5" width="4.4" height="4.5" fill="#B3261E"/><rect x="21.6" y="32.5" width="4.4" height="4.5" fill="#3FA862"/></g>
+  </g>
+</svg>
