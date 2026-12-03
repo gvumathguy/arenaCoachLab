@@ -88,8 +88,17 @@ What I learned:
   from 34% of the first, never three; late = pick 10+ and graded C or lower (ATA 8+ without win
   rates); grades are the Lab's own half-sd bands around the set's mean, not 17Lands' letters.
 
+## Run 6 (2026-12-03): stat highlights and bare pages
+What I learned:
+- **Colour every number and nothing stands out.** The dashboard colours all ten deck rates green or red (even 2–8), so a highlight needs the default to go neutral first. That is the biggest change in the spec.
+- **Honest thresholds need one rule, not a table of magic numbers.** An 80% Wilson interval plus a 55/45 gap plus a per-stat minimum explains itself and kills the current "Best card: 100% when drawn" (5 draws).
+- **Alias tokens must be declared in both theme blocks.** `--hl-good: var(--brass)` set only in `:root` keeps dark brass in light mode (1.9:1); caught by measuring every chip on its tinted surface.
+- **The design check flags coloured glow** (option B), which is a fair strike against it on top of weak tiles being nearly invisible.
+- **Bare pages are the ones without art from their own information**: Sign in, Coach, Export. Settings is long but flat; Ladders has art but an empty half.
+
 ## What I'd research next
 0. **The pop-up in a real Chrome window over Arena** (now spec section 7: exclusive fullscreen, legibility, sideboard moves, timer throttling): open a Document PiP prototype from the Lab beside windowed and borderless Arena at 1080p and 1440p, check legibility at 300 px and whether the log records sideboard moves during a draft (rule 4's other wording).
+0b. **Settings at-a-glance strip and the Ladders list's empty half** (stat-highlights SPEC.md, "Next").
 1. **Deck page with traced line art**: references for contour illustration next to data
    (editorial sports graphics, topographic map styles) and the soft blended seams the user wants;
    include the "Ask the Coach about this deck" button from run 3.

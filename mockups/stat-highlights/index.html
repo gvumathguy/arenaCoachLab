@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stat highlights and quieter pages · Arena Coach Lab mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Urbanist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Copied from src/styles/tokens.css (2026-12-03) ===== */
+:root,[data-theme='dark']{color-scheme:dark;--bg:#0d0f12;--bg-raise:#12151a;--surface:#161b21;--surface-2:#1f262e;--line:rgb(255 255 255 / .10);--card-edge:rgb(255 255 255 / .14);--line-strong:rgb(255 255 255 / .16);--ink:#ebe7e1;--ink-muted:#9aa1aa;--ink-faint:#6b727c;--accent:#7b98b6;--accent-strong:#a3bdd6;--accent-ink:#0d1520;--petrol:#4f8f9a;--petrol-text:#6fb0bb;--brass:#d4b06a;--on-brass:#1b1408;--win:#8fc0a0;--loss:#dd938a;--warn:#ef7b5c;--shadow:0 1px 0 rgb(255 255 255 / .04) inset,0 20px 40px -24px rgb(0 0 0 / .7);--grp-games:#a3bdd6;--grp-formats:var(--brass);--grp-ai:#ebe7e1;--grp-account:#9aa1aa;--grp-lab:var(--petrol);--series-1:#4f97de;--series-2:#c9843f}
+[data-theme='light']{color-scheme:light;--bg:#ece8e1;--bg-raise:#e1ddd5;--surface:#fcfcfb;--surface-2:#e8e9eb;--card-edge:rgb(20 28 38 / .22);--line:rgb(26 23 20 / .09);--line-strong:rgb(26 23 20 / .18);--ink:#1b1815;--ink-muted:#56514b;--ink-faint:#8a847d;--accent:#46698c;--accent-strong:#2f5172;--accent-ink:#f4f7fa;--petrol:#2f6b75;--petrol-text:#2a636c;--brass:#7d5f22;--on-brass:#fcfcfb;--win:#31643f;--loss:#923b32;--warn:#a23a1a;--shadow:0 1px 2px rgb(26 23 20 / .08),0 16px 32px -20px rgb(26 23 20 / .32);--series-1:#3a74b0;--series-2:#b06b2b;--grp-games:#46698c;--grp-formats:var(--brass);--grp-ai:#3d4652;--grp-account:#5d6670;--grp-lab:var(--petrol)}
+:root{--mana-w:#f4ecd0;--mana-u:#4b9fe0;--mana-b:#8a7b8e;--mana-r:#b3261e;--mana-g:#3fa862;--mana-c:#b9b4aa;--font-display:'Urbanist',system-ui,sans-serif;--font-text:'Urbanist',system-ui,sans-serif;--font-mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;--radius-s:8px;--radius-m:14px;--radius-l:22px;--radius-pill:999px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:72px;--ease-out:cubic-bezier(.23,1,.32,1);--dur-fast:180ms;--dur-ui:260ms}
+
+/* ===== Copied from base.css, cards.css, dashboard.css, formats.css, pageHeader.css (trimmed) ===== */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#07080a;color:var(--ink);font-family:var(--font-text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel-card,.tile,.deck-card{background:var(--surface);border:1px solid var(--card-edge);border-radius:var(--radius-l);box-shadow:var(--shadow)}
+.panel-card{padding:var(--space-5);min-width:0}
+.panel-card__h{display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-4);font-size:16px;font-weight:600}
+.panel-card__h::before{content:'';flex:none;width:3px;height:14px;border-radius:2px;background:var(--section,var(--accent))}
+.panel-card__h::after{content:'';flex:1;height:1px;background:var(--line)}
+.deck-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--space-4)}
+.deck-card{position:relative;display:grid;gap:var(--space-3);padding:var(--space-5) var(--space-4) var(--space-4);min-height:196px;overflow:hidden}
+.deck-card__edge{position:absolute;left:var(--space-4);right:var(--space-4);top:0;height:3px;border-radius:0 0 3px 3px;background:var(--deck-g)}
+.deck-card__top{display:grid;gap:6px}
+.deck-card__name{display:block;font:600 18px/1.2 var(--font-display);letter-spacing:-.01em}
+.deck-card__meta{display:flex;align-items:center;gap:var(--space-2);font-size:13px;color:var(--ink-muted)}
+.deck-card__stats{display:flex;justify-content:space-between;align-items:baseline;margin-top:auto}
+.deck-card__rate{font:500 28px/1 var(--font-mono);letter-spacing:-.02em;color:var(--ink)}
+.deck-card__rec{font:400 14px var(--font-mono);color:var(--ink-muted)}
+.deck-card__wl{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-2)}
+.deck-card__wl b{background:var(--win);opacity:.85}.deck-card__wl s{background:var(--loss);opacity:.55}
+.deck-card__foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:var(--space-3);border-top:1px solid var(--line);font-size:14px;color:var(--ink-muted)}
+.deck-card__open{color:var(--petrol-text);font-weight:600}
+.pips{display:inline-flex;gap:3px}.pips i{width:17px;height:17px;border-radius:50%;display:inline-grid;place-items:center;font:700 11px/1 var(--font-text);color:#111;font-style:normal}
+.fstrip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-3)}
+.fstrip__item{position:relative;display:grid;gap:var(--space-2);padding:var(--space-4);border-radius:var(--radius-m);background:var(--surface);border:1px solid var(--line)}
+.fstrip__name{font:600 16px/1.2 var(--font-display)}
+.fstrip__stats{display:flex;align-items:baseline;gap:var(--space-2);font-size:14px}
+.fstrip__rate{font:500 26px/1 var(--font-display);letter-spacing:-.02em}
+.muted{color:var(--ink-muted)}
+.fstrip__band{display:flex;gap:2px;height:5px;margin-top:var(--space-1)}.fstrip__band i{display:block;min-width:4px;border-radius:3px}
+.kpis{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.kpi{position:relative;display:grid;gap:var(--space-1);align-content:start;padding:var(--space-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);min-width:0}
+.kpi__lbl{font-size:12px;color:var(--ink-muted)}.kpi__val{font:500 22px/1.15 var(--font-display);letter-spacing:-.02em}.kpi__sub{font-size:12px;color:var(--ink-muted)}
+.phead{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-5);flex-wrap:wrap;padding-bottom:var(--space-2)}
+.phead__main{display:grid;gap:var(--space-3);min-width:0;flex:1 1 320px}
+.phead__art{position:absolute;z-index:-1;right:0;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:var(--section,var(--accent))}
+.phead__title{font-size:56px;font-weight:500;letter-spacing:-.035em;line-height:1.02;margin:var(--space-2) 0 0}
+.phead__sub{margin:0;color:var(--ink-muted);font-size:15px}
+.phead__lede{margin:0;color:var(--ink-muted);max-width:62ch}
+.manifest{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.manifest li{font-size:13px;color:var(--ink-muted);padding:6px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.manifest .num{font-family:var(--font-mono);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:500 15px var(--font-text)}
+.btn--primary{background:var(--brass);border-color:var(--brass);color:var(--on-brass);font-weight:600}
+.field{display:grid;gap:6px;font-size:14px;color:var(--ink-muted)}
+.field span.input{height:44px;border-radius:12px;background:var(--bg-raise);border:1px solid var(--line-strong)}
+.seg{display:flex;padding:4px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);gap:4px;width:max-content}
+.seg b{padding:6px 14px;border-radius:var(--radius-pill);font-weight:500;font-size:15px;color:var(--ink-muted)}
+.seg b.on{background:var(--ink);color:var(--bg)}
+
+/* ===== NEW: highlight tokens (shared by every option) ===== */
+:root,[data-theme='dark']{--hl-good:var(--brass);--hl-bad:var(--warn);--hl-tint:7%;--hl-chip:14%;--hl-edge:42%}
+[data-theme='light']{--hl-good:var(--brass);--hl-bad:var(--warn);--hl-tint:6%;--hl-chip:11%;--hl-edge:48%}
+.hl-ico{width:12px;height:12px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hl-early{font-size:12px;color:var(--ink-muted)}
+
+/* Option A: soft tint + labelled chip */
+.opt-a .is-standout{background:color-mix(in srgb,var(--hl-good) var(--hl-tint),var(--surface));border-color:color-mix(in srgb,var(--hl-good) var(--hl-edge),var(--card-edge))}
+.opt-a .is-weak{background:color-mix(in srgb,var(--hl-bad) var(--hl-tint),var(--surface));border-color:color-mix(in srgb,var(--hl-bad) var(--hl-edge),var(--card-edge))}
+.opt-a .hl-chip{display:inline-flex;align-items:center;gap:4px;width:max-content;padding:3px 9px 3px 7px;border-radius:var(--radius-pill);font:600 12px/1.3 var(--font-text);letter-spacing:.01em}
+.opt-a .is-standout .hl-chip{color:var(--hl-good);background:color-mix(in srgb,var(--hl-good) var(--hl-chip),var(--surface))}
+.opt-a .is-weak .hl-chip{color:var(--hl-bad);background:color-mix(in srgb,var(--hl-bad) var(--hl-chip),var(--surface))}
+.opt-a .is-standout .hl-num{color:var(--hl-good)}
+.opt-a .is-weak .hl-num{color:var(--hl-bad)}
+
+/* Option B: edge glow on standout, quiet caption on weak */
+.opt-b .is-standout{border-color:color-mix(in srgb,var(--hl-good) 55%,transparent);background:radial-gradient(140% 90% at 50% -30%,color-mix(in srgb,var(--hl-good) 18%,transparent),transparent 62%),var(--surface);box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--hl-good) 22%,transparent),0 10px 30px -14px color-mix(in srgb,var(--hl-good) 55%,transparent)}
+[data-theme='light'] .opt-b .is-standout{background:radial-gradient(140% 90% at 50% -30%,color-mix(in srgb,var(--hl-good) 11%,transparent),transparent 62%),var(--surface)}
+.opt-b .hl-chip{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.3 var(--font-text)}
+.opt-b .is-standout .hl-chip{color:var(--hl-good)}
+.opt-b .is-weak .hl-chip{color:var(--hl-bad)}
+.opt-b .is-standout .hl-num{color:var(--ink)}
+
+/* Option C: underline under the number + icon-and-word caption, no surface change */
+.opt-c :is(.is-standout,.is-weak) .hl-num{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.opt-c .is-standout .hl-num{text-decoration-color:var(--hl-good)}
+.opt-c .is-weak .hl-num{text-decoration-color:var(--hl-bad);text-decoration-style:dashed}
+.opt-c .hl-chip{display:inline-flex;align-items:center;gap:4px;font:500 12px/1.3 var(--font-text);color:var(--ink-muted)}
+.opt-c .is-standout .hl-ico{color:var(--hl-good)}.opt-c .is-weak .hl-ico{color:var(--hl-bad)}
+
+/* entrance: one soft settle when a tile first qualifies (reduced motion: none) */
+@media (prefers-reduced-motion:no-preference){.board-live .opt-a .is-standout .hl-chip,.board-live .opt-a .is-weak .hl-chip{animation:chipIn 320ms var(--ease-out) both 200ms}@keyframes chipIn{from{opacity:0;transform:translateY(3px) scale(.96)}}}
+
+/* ===== Board layout ===== */
+.board{width:1600px;margin:0 auto;padding:56px 48px 64px;background:#07080a}
+.b-head{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:end;margin-bottom:40px}
+.b-head h1{font-size:44px;font-weight:600;letter-spacing:-.03em;color:#ebe7e1}
+.b-head p{color:#b4bac2;font-size:17px;max-width:70ch;margin-top:12px}
+.rec{border:1px solid rgb(212 176 106 / .45);border-radius:18px;padding:20px 22px;background:#12151a;color:#ebe7e1}
+.rec h2{font-size:20px;margin-bottom:6px}.rec p{font-size:15px;color:#b4bac2;margin:0}
+.rec b{color:#d4b06a}
+.b-sec{margin-top:56px}
+.b-sec>h2{font-size:30px;color:#ebe7e1;letter-spacing:-.02em}
+.b-sec>p.lede{color:#b4bac2;font-size:16px;margin:8px 0 22px;max-width:110ch}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.theme{background:var(--bg);color:var(--ink);border-radius:20px;padding:24px;border:1px solid rgb(255 255 255 / .08);display:grid;gap:22px;align-content:start}
+.theme__tag{font:500 12px var(--font-mono);color:var(--ink-muted)}
+.theme h3{font-size:18px;font-weight:600;margin-bottom:10px}
+.grp{--section:var(--grp-games)}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.rule{background:#12151a;border:1px solid rgb(255 255 255 / .1);border-radius:14px;padding:16px;color:#ebe7e1}
+.rule h3{font-size:16px;margin-bottom:6px}.rule p{font-size:14px;color:#b4bac2}
+.rule code{font:12px var(--font-mono);color:#d4b06a}
+.optlabel{display:flex;align-items:baseline;gap:14px}
+.optlabel span{font:500 13px var(--font-mono);color:#9aa1aa}
+.optlabel .badge-rec{font:600 12px var(--font-text);color:#1b1408;background:#d4b06a;padding:3px 10px;border-radius:999px}
+/* before / after */
+.ba{display:grid;grid-template-columns:1fr 390px;gap:20px;align-items:start}
+.ba__col{display:grid;gap:10px;align-content:start}
+.ba__cap{font:500 13px var(--font-mono);color:#9aa1aa}
+.ba img{width:100%;border-radius:14px;border:1px solid rgb(255 255 255 / .1);display:block}
+.side{display:grid;gap:20px;align-content:start}
+.frame{background:var(--bg);color:var(--ink);border-radius:18px;border:1px solid rgb(255 255 255 / .1);overflow:hidden;position:relative}
+.frame--desk{padding:44px 40px 40px}
+.frame--phone{padding:28px 16px 28px;width:390px}
+.notes{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.notes div{background:#12151a;border:1px solid rgb(255 255 255 / .08);border-radius:12px;padding:12px 14px;font-size:14px;color:#b4bac2}
+.notes b{color:#ebe7e1;display:block;margin-bottom:2px}
+.fan{margin-top:56px;font-size:12px;color:#9aa1aa;max-width:120ch}
+/* phone variants of tile layouts */
+.is-phone .deck-grid{grid-template-columns:1fr 1fr;gap:12px}.is-phone .deck-card__foot{font-size:13px}.is-phone .deck-card__open{display:none}
+.is-phone .deck-card{min-height:0;padding:18px 14px 14px}
+.is-phone .deck-card__rate{font-size:24px}
+.is-phone .fstrip{grid-template-columns:1fr 1fr}
+.is-phone .kpis{grid-template-columns:1fr 1fr}
+.is-phone .phead__title{font-size:40px}
+.is-phone .phead__art{display:none}
+
+/* ===== page "after" pieces ===== */
+.glance{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--ink-muted)}
+.glance .g{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface)}
+.glance .g b{font:500 13px var(--font-mono);color:var(--ink)}
+.glance .dot{width:7px;height:7px;border-radius:50%;background:var(--petrol)}
+.signin-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;margin-top:28px}
+.adds{display:grid;gap:4px}
+.adds li{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.adds li:first-child{border-top:0}
+.adds svg,.st-group svg{width:22px;height:22px;stroke:var(--section);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.adds .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2)}
+.adds b{display:block;font-weight:600;font-size:15px}.adds span{font-size:14px;color:var(--ink-muted)}
+.kept{margin-top:14px;padding:14px;border-radius:14px;background:var(--bg-raise);border:1px solid var(--line);font-size:14px;color:var(--ink-muted)}
+.kept .row{display:flex;gap:18px;margin-top:8px}.kept .row div{display:grid}.kept .row b{font:500 20px var(--font-mono);color:var(--ink)}
+.coach-box{margin-top:24px;padding:22px;border-radius:var(--radius-l);background:var(--surface);border:1px solid var(--card-edge);box-shadow:var(--shadow);display:grid;gap:18px}
+.st-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+.st-group{display:grid;gap:8px;align-content:start}
+.st-group h3{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.st-group h3 svg{width:18px;height:18px}
+.starter{display:grid;gap:2px;padding:10px 14px;border-radius:14px;border:1px solid var(--line-strong);font-size:14px;color:var(--ink)}
+.starter small{font-size:12px;color:var(--ink-muted)}
+.starter small .w{color:var(--warn)}
+.composer{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 8px 0 18px;border-radius:999px;border:1px solid var(--line-strong);background:var(--bg-raise);color:var(--ink-muted);font-size:15px}
+.composer i{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:block}
+.quota{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-muted)}
+.quota .d{display:flex;gap:4px}.quota .d i{width:8px;height:8px;border-radius:50%;background:var(--petrol)}
+.csv{margin-top:22px;border-radius:var(--radius-l);border:1px solid var(--card-edge);background:var(--surface);box-shadow:var(--shadow);padding:20px;overflow:hidden}
+.csv table{width:100%;border-collapse:collapse;font:12px/1.5 var(--font-mono)}
+.csv th{text-align:left;font:600 12px var(--font-text);color:var(--ink-muted);padding:6px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+.csv td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--ink)}
+.csv tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.csv .w{color:var(--win)}.csv .l{color:var(--loss)}
+.csv .fade{color:var(--ink-muted);font:13px var(--font-text);margin-top:10px}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.cols span{font:12px var(--font-mono);padding:3px 8px;border-radius:6px;background:var(--surface-2);color:var(--ink-muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.actions small{font-size:13px;color:var(--ink-muted)}
+</style>
+</head>
+<body>
+<div class="board board-live">
+
+<header class="b-head">
+  <div>
+    <h1>Stat highlights and quieter pages</h1>
+    <p>Two asks from the owner: mark the stats that are clearly good or clearly weak, without shouting, and give the barest pages some character. Same demo numbers in every option, taken from the Lab's demo data on 2026-12-03. Flags follow one honest rule: a win rate counts only when it clears 50% even after allowing for luck.</p>
+  </div>
+  <div class="rec">
+    <h2>Recommendation: <b>A · Tint and chip</b></h2>
+    <p>It reads the same on a big deck card, a small KPI tile and a 390 phone, says the word every time ("Standout", "Needs work"), and keeps brass for highlights and red for negatives, as preferences.md asks. B looks lovely on standouts but leaves weak tiles almost invisible; C is the quietest and gets lost on dense pages.</p>
+  </div>
+</header>
+
+<section class="b-sec">
+  <h2>When a stat earns a flag</h2>
+  <p class="lede">80% Wilson interval on the win rate, plus a minimum sample and a minimum gap from even. At most one standout and one needs-work per group of tiles, so a flag stays rare. Full table in SPEC.md.</p>
+  <div class="rules">
+    <div class="rule"><h3>Standout</h3><p>Rate ≥ 55% <b>and</b> the interval's low end is above 50%. <code>lo80 &gt; 0.50</code></p></div>
+    <div class="rule"><h3>Needs work</h3><p>Rate ≤ 45% <b>and</b> the interval's high end is below 50%. <code>hi80 &lt; 0.50</code></p></div>
+    <div class="rule"><h3>Minimum samples</h3><p>Decks and formats 20 matches · matchups 8 games · cards 20 games drawn · play/draw and sideboard gaps 15 games a side.</p></div>
+    <div class="rule"><h3>Below the minimum</h3><p>No flag and no coloured number. A quiet line says how far along it is: "Early · 10 of 20 matches".</p></div>
+  </div>
+</section>
+
+<div id="options"></div>
+
+<section class="b-sec">
+  <h2>A on a phone (390), both themes</h2>
+  <p class="lede">Two columns of deck cards; the chip stays on one line ("Needs work" is the longest label, 12px). Prism Court sits below the minimum, so it says so instead of turning red at 20%.</p>
+  <div class="pair" id="phones"></div>
+</section>
+
+<section class="b-sec">
+  <h2>The barest pages, ranked</h2>
+  <p class="lede">From screenshots of every section at 1280 and 390 in both themes. Ranked by how bare they feel: words on the page, empty space, and whether the header has art drawn from the page's own information (Dashboard, Analysis, Ladders and Overlay do).</p>
+  <div class="rules" style="grid-template-columns:repeat(6,1fr)">
+    <div class="rule"><h3>1 · Sign in</h3><p>39 words. A form floating in empty space; subtitle "Account".</p></div>
+    <div class="rule"><h3>2 · Coach</h3><p>56 words. A large empty box with one centred sentence.</p></div>
+    <div class="rule"><h3>3 · Export</h3><p>No header art; raw CSV text as the only picture.</p></div>
+    <div class="rule"><h3>4 · Settings</h3><p>Long but flat: eleven identical boxes, nothing at a glance.</p></div>
+    <div class="rule"><h3>5 · Ladders list</h3><p>Has rung art; three cards, then half a screen of nothing.</p></div>
+    <div class="rule"><h3>6 · Tutorial</h3><p>Plain but purposeful; fine as a step-through.</p></div>
+  </div>
+</section>
+
+<section class="b-sec" id="page-signin">
+  <h2>1 · Sign in: say what an account adds</h2>
+  <p class="lede">Header art from what accounts do (one record across devices), a second column listing what signing in adds, and the player's own numbers that would come along. No illustration, no stock art.</p>
+  <div class="ba">
+      <div class="ba__col"><span class="ba__cap">After · desktop, dark</span><div class="frame frame--desk" data-theme="dark" style="--section:var(--grp-account)" data-page="signin"></div></div>
+      <div class="side"><div class="ba__col"><span class="ba__cap">Before · today at 1280, dark</span><img src="before/account-1280-dark.jpg" alt="Sign in page today"></div>
+      <div class="ba__col"><span class="ba__cap">After · 390, light</span><div class="frame frame--phone is-phone" data-theme="light" style="--section:var(--grp-account)" data-page="signin"></div></div></div>
+    </div>
+</section>
+
+<section class="b-sec" id="page-coach">
+  <h2>2 · Coach: show what it can see, and start from your games</h2>
+  <p class="lede">The Coach head drawn as traced contours (the deck pages' line-art hand), a strip saying what the Coach is looking at, and starters grouped by topic with two drawn from the player's own matchups.</p>
+  <div class="ba">
+      <div class="ba__col"><span class="ba__cap">After · desktop, dark</span><div class="frame frame--desk" data-theme="dark" style="--section:var(--grp-ai)" data-page="coach"></div></div>
+      <div class="side"><div class="ba__col"><span class="ba__cap">Before · today at 1280, dark</span><img src="before/coach-1280-dark.jpg" alt="Coach page today"></div>
+      <div class="ba__col"><span class="ba__cap">After · 390, light</span><div class="frame frame--phone is-phone" data-theme="light" style="--section:var(--grp-ai)" data-page="coach"></div></div></div>
+    </div>
+</section>
+
+<section class="b-sec" id="page-export">
+  <h2>3 · Export: make the data look like data</h2>
+  <p class="lede">Ledger line art (rows of cells running into a file), the date range in the strip, the preview as a real table with results tinted, and the file size next to Download.</p>
+  <div class="ba">
+      <div class="ba__col"><span class="ba__cap">After · desktop, dark</span><div class="frame frame--desk" data-theme="dark" style="--section:var(--grp-ai)" data-page="export"></div></div>
+      <div class="side"><div class="ba__col"><span class="ba__cap">Before · today at 1280, dark</span><img src="before/export-1280-dark.jpg" alt="Export page today"></div>
+      <div class="ba__col"><span class="ba__cap">After · 390, light</span><div class="frame frame--phone is-phone" data-theme="light" style="--section:var(--grp-ai)" data-page="export"></div></div></div>
+    </div>
+</section>
+
+<p class="fan">Arena Coach is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Mockup only: demo data, invented card names, no card art or mana symbol files.</p>
+</div>
+
+<script>
+const ICON = {
+  good: '<svg class="hl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z"/></svg>',
+  bad: '<svg class="hl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6.5 6.5 4-4L21 17M21 11v6h-6"/></svg>',
+}
+const chip = (k, why) => k === 'good'
+  ? `<span class="hl-chip" title="${why}">${ICON.good}Standout</span>`
+  : `<span class="hl-chip" title="${why}">${ICON.bad}Needs work</span>`
+const cls = (k) => k === 'good' ? 'is-standout' : k === 'bad' ? 'is-weak' : ''
+const PIP = { W: 'var(--mana-w)', U: 'var(--mana-u)', B: 'var(--mana-b)', R: 'var(--mana-r)', G: 'var(--mana-g)' }
+const pips = (cs) => `<span class="pips">${cs.map((c) => `<i style="background:${PIP[c]};color:${c === 'W' ? '#111' : '#fff'}">${c}</i>`).join('')}</span>`
+const grad = (cs) => cs.length === 1 ? PIP[cs[0]] : `linear-gradient(90deg, ${cs.map((c) => PIP[c]).join(', ')})`
+
+const DECKS = [
+  { name: 'Gilded Bastion', cs: ['W'], fmt: 'Standard', rate: '67%', w: 30, l: 15, n: 45, k: 'good', why: 'Above even even after allowing for luck: 67% over 45 matches' },
+  { name: 'Thornwake Ramp', cs: ['R', 'G'], fmt: 'Pioneer', rate: '40%', w: 18, l: 27, n: 45, k: 'bad', why: 'Below even even after allowing for luck: 40% over 45 matches' },
+  { name: 'Mindsilt Tempo', cs: ['U', 'B'], fmt: 'Historic', rate: '51%', w: 23, l: 22, n: 45 },
+  { name: 'Prism Court', cs: ['W', 'U', 'R', 'G'], fmt: 'Historic', rate: '20%', w: 2, l: 8, n: 10, early: "Early · 10 of 20" },
+]
+const FORMATS = [
+  { f: 'Standard', rate: '63%', rec: '46–27', band: [['W', 3], ['R', 2], ['B', 1]] },
+  { f: 'Historic', rate: '45%', rec: '25–30', band: [['U', 3], ['B', 2], ['R', 1]] },
+  { f: 'Pioneer', rate: '41%', rec: '24–35', band: [['R', 2], ['G', 3], ['U', 1]], k: 'bad', why: '41% over 59 matches' },
+  { f: 'Limited', rate: '68%', rec: '30–14', band: [['W', 2], ['U', 2], ['B', 1], ['R', 1]], k: 'good', why: '68% over 44 matches' },
+  { f: 'Brawl', rate: '45%', rec: '45–55', band: [['W', 1], ['R', 2], ['G', 1]] },
+]
+const KPIS = [
+  { lbl: 'Best card', val: 'Opal Feast', sub: '71% when drawn · 45 games', k: 'good', why: '71% over 45 games drawn' },
+  { lbl: 'Trouble card', val: 'Frost Rally', sub: '37% when drawn · 38 games', k: 'bad', why: '37% over 38 games drawn' },
+  { lbl: 'Cards seen', val: '349', sub: 'distinct cards drawn' },
+]
+
+function deckCard(d, opt) {
+  const flag = d.k ? chip(d.k, d.why) : ''
+  const metaChip = opt === 'b' && d.k ? flag : ''
+  const topChip = opt !== 'b' && opt !== 'c' && d.k ? flag : ''
+  const capC = opt === 'c' && d.k ? flag : ''
+  const weakCapB = ''
+  return `<li><div class="deck-card ${cls(d.k)}" style="--deck-g:${grad(d.cs)}">
+    <span class="deck-card__edge" aria-hidden="true"></span>
+    <span class="deck-card__top"><span class="deck-card__name">${d.name}</span>
+      <span class="deck-card__meta">${pips(d.cs)} ${d.fmt}</span>${topChip}${metaChip}</span>
+    <span class="deck-card__stats"><span class="deck-card__rate num hl-num">${d.rate}</span><span class="deck-card__rec num">${d.w}–${d.l}</span></span>
+    <span class="deck-card__wl" aria-hidden="true"><b style="flex-grow:${d.w}"></b><s style="flex-grow:${d.l}"></s></span>
+    <span class="deck-card__foot"><span>${d.early ? `<span class="hl-early">${d.early}</span>` : capC || `${d.n} matches`}</span><span class="deck-card__open">Open deck</span></span>
+  </div></li>`
+}
+function fItem(x, opt) {
+  const flag = x.k ? chip(x.k, x.why) : ''
+  return `<li><div class="fstrip__item ${cls(x.k)}">
+    <span class="fstrip__name">${x.f}</span>
+    <span class="fstrip__stats"><span class="fstrip__rate num hl-num">${x.rate}</span><span class="muted num">${x.rec}</span></span>
+    <span class="fstrip__band" aria-hidden="true">${x.band.map(([c, g]) => `<i style="flex-grow:${g};background:${PIP[c]}"></i>`).join('')}</span>
+    ${flag}
+  </div></li>`
+}
+function kpi(x) {
+  return `<li class="kpi ${cls(x.k)}"><span class="kpi__lbl">${x.lbl}</span><span class="kpi__val hl-num">${x.val}</span><span class="kpi__sub">${x.sub}</span>${x.k ? chip(x.k, x.why) : ''}</li>`
+}
+function tiles(opt, theme, phone) {
+  const decks = phone ? DECKS : DECKS
+  return `<div class="theme opt-${opt} grp ${phone ? 'is-phone' : ''}" data-theme="${theme}" ${phone ? 'style="width:390px;padding:20px 16px"' : ''}>
+    <span class="theme__tag">${theme} theme${phone ? ' · 390' : ''}</span>
+    <div><h3>Your decks</h3><ul class="deck-grid">${decks.map((d) => deckCard(d, opt)).join('')}</ul></div>
+    ${phone ? '' : `<div><h3>By format</h3><ul class="fstrip">${FORMATS.map((x) => fItem(x, opt)).join('')}</ul></div>
+    <div><h3>Analysis · Cards</h3><ul class="kpis">${KPIS.map(kpi).join('')}</ul></div>`}
+  </div>`
+}
+const OPTS = [
+  ['a', 'A · Tint and chip', 'A whisper of brass or red in the surface and edge, a labelled chip under the name, and the number in the same colour. Symmetric: good and weak are equally easy to find.', true],
+  ['b', 'B · Edge glow', 'Standouts get a brass light from the top edge and a ring; weak tiles keep their surface and only gain a red icon-and-word caption. Celebrates more than it scolds.', false],
+  ['c', 'C · Quiet underline', 'No surface change. The number is underlined (solid brass for standout, dashed red for weak) and a muted caption carries the word. The most restrained; easy to miss.', false],
+]
+document.getElementById('options').innerHTML = OPTS.map(([o, name, line, rec]) => `
+  <section class="b-sec"><div class="optlabel"><h2>${name}</h2>${rec ? '<span class="badge-rec">Recommended</span>' : ''}<span>dashboard decks · format strip · Analysis cards</span></div>
+  <p class="lede">${line}</p>
+  <div class="pair">${tiles(o, 'dark')}${tiles(o, 'light')}</div></section>`).join('')
+document.getElementById('phones').innerHTML = tiles('a', 'dark', true) + tiles('a', 'light', true)
+
+/* ===== Page "after" mockups ===== */
+const P = (d) => `<path d="${d}"/>`
+const SYNC_ART = `<svg width="300" height="170" viewBox="0 0 300 170" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke-width="1.6" opacity=".55"><rect x="18" y="40" width="110" height="72" rx="8"/><path d="M6 122h134"/></g>
+  <g stroke-width="1.6" opacity=".75"><rect x="176" y="22" width="56" height="96" rx="10"/><path d="M198 30h12"/></g>
+  <g stroke-width="1.6" opacity=".4"><rect x="244" y="64" width="48" height="70" rx="8"/></g>
+  <path d="M128 76 C150 76 152 70 176 70" stroke-width="1.4" stroke-dasharray="2 6" opacity=".8"/>
+  <path d="M232 92 C238 92 238 99 244 99" stroke-width="1.4" stroke-dasharray="2 6" opacity=".8"/>
+  <g opacity=".7" stroke-width="1.4"><path d="M34 98v-14M46 98v-24M58 98v-18M70 98v-30M82 98v-22M94 98v-34M106 98v-26"/></g>
+  <g opacity=".85" stroke-width="1.4"><path d="M186 104v-10M194 104v-18M202 104v-14M210 104v-24M218 104v-16"/></g>
+  <circle cx="152" cy="73" r="3" fill="currentColor" stroke="none"/></svg>`
+const COACH_PATH = 'M9 21v-3H8a2 2 0 0 1-2-2v-2.5H4.3L6 10a7 7 0 1 1 10 6.3V21M11.2 8.6a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.2v.4M13 14.2h.01'
+const COACH_ART = `<svg width="260" height="200" viewBox="0 0 260 200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  ${[1.18, 1.1, 1.03, 0.96].map((s, i) => `<g transform="translate(130 104) scale(${8 * s}) translate(-12 -12)" stroke-width="${0.16 / s}" opacity="${[0.16, 0.28, 0.5, 0.85][i]}"><path d="${COACH_PATH}"/></g>`).join('')}
+  </svg>`
+const LEDGER_ART = (() => {
+  let s = '<svg width="320" height="170" viewBox="0 0 320 170" fill="none" stroke="currentColor" stroke-linecap="round"><defs><linearGradient id="lf" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/></linearGradient><mask id="lm"><rect width="320" height="170" fill="url(#lf)"/></mask></defs><g mask="url(#lm)" stroke-width="3">'
+  const widths = [[18, 30, 14, 22, 10], [22, 18, 26, 12, 16], [14, 34, 18, 20, 12], [26, 22, 12, 28, 10], [18, 28, 20, 14, 18], [20, 16, 30, 18, 12], [16, 26, 16, 24, 14]]
+  widths.forEach((row, r) => { let x = 10; const y = 22 + r * 20; row.forEach((w) => { s += `<path d="M${x} ${y}h${w}" opacity="${0.25 + r * 0.06}"/>`; x += w + 12 }) })
+  s += '</g><g stroke-width="1.6" stroke-linejoin="round" opacity=".9"><path d="M246 30h38l18 18v92h-56z"/><path d="M284 30v18h18"/><path d="M262 82v30M252 102l10 10 10-10"/></g></svg>'
+  return s
+})()
+const ICONS = {
+  devices: P('M3 6h12v9H3zM1 18h16M18 8h4v12h-4z'),
+  ladders: P('M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10'),
+  share: P('M8 12a3 3 0 1 0 0 .01M16 6a3 3 0 1 0 0 .01M16 18a3 3 0 1 0 0 .01M10.6 10.6l2.8-2.2M10.6 13.4l2.8 2.2'),
+  games: P('M4 20V10M10 20V4M16 20v-7M22 20H2'),
+  hand: P('M5 4h9l5 5v11H5zM14 4v5h5M8 13h8M8 17h5'),
+  side: P('M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM9 3v18M20 6v14'),
+}
+const ic = (k) => `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`
+
+const PAGES = {
+  signin: () => `
+    <header class="phead"><div class="phead__main"><h1 class="phead__title">Sign in</h1>
+      <p class="phead__lede">Keep your games, ladders and profile with you on any browser.</p></div>
+      <div class="phead__art" aria-hidden="true">${SYNC_ART}</div></header>
+    <div class="signin-grid">
+      <div class="panel-card" style="display:grid;gap:14px">
+        <div class="seg"><b class="on">Sign in</b><b>Create account</b></div>
+        <label class="field">Email<span class="input"></span></label>
+        <label class="field">Password<span class="input"></span></label>
+        <span class="btn btn--primary" style="justify-content:center">Sign in</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="btn" style="font-size:14px">Continue with Google</span><span class="btn" style="font-size:14px">Continue as guest</span></div>
+        <p style="font-size:13px;color:var(--ink-muted)">Lab accounts live only in this browser: no email is sent and nothing leaves the page.</p>
+      </div>
+      <div class="panel-card">
+        <h2 class="panel-card__h">What an account adds</h2>
+        <ul class="adds" style="list-style:none;margin:0;padding:0">
+          <li><span class="ic">${ic('devices')}</span><div><b>Your games on any browser</b><span>Sync on your PC, read your stats on your phone.</span></div></li>
+          <li><span class="ic">${ic('ladders')}</span><div><b>Ladders with friends</b><span>Join a league and see each player's record.</span></div></li>
+          <li><span class="ic">${ic('share')}</span><div><b>A profile you can share</b><span>One link; nothing else is public.</span></div></li>
+        </ul>
+        <div class="kept">Already in this browser, and kept when you sign in
+          <div class="row"><div><b>405</b>games</div><div><b>14</b>decks</div><div><b>Nov 27</b>last match</div></div></div>
+      </div>
+    </div>`,
+  coach: () => `
+    <header class="phead"><div class="phead__main"><h1 class="phead__title">Ask the Coach</h1>
+      <div class="glance" aria-label="What the Coach can see"><span>Looking at</span>
+        <span class="g"><span class="dot"></span>All your games</span><span class="g"><b>405</b> games</span><span class="g"><b>14</b> decks</span><span class="g">last match <b>Nov 27</b></span><span class="g" style="border-style:dashed">Ask about a deck</span></div>
+      <div class="quota"><span class="d"><i></i><i></i><i></i><i></i><i></i></span>5 of 5 questions left this week</div></div>
+      <div class="phead__art" aria-hidden="true">${COACH_ART}</div></header>
+    <div class="coach-box">
+      <div class="st-grid">
+        <div class="st-group"><h3>${ic('games')}From your games</h3>
+          <span class="starter">Why do I lose to Orzhov Control?<small><span class="w">Needs work</span> · 25% over 8 games</small></span>
+          <span class="starter">What's working against Mono Green Aggro?<small>88% over 8 games</small></span></div>
+        <div class="st-group"><h3>${ic('hand')}Mulligans and mana</h3>
+          <span class="starter">When should I mulligan?</span><span class="starter">How many lands should I run?</span></div>
+        <div class="st-group"><h3>${ic('side')}Sideboarding</h3>
+          <span class="starter">What should I sideboard?</span><span class="starter">Why am I worse after sideboarding?</span></div>
+      </div>
+      <div class="composer">Ask the Coach<i></i></div>
+    </div>`,
+  export: () => `
+    <header class="phead"><div class="phead__main"><h1 class="phead__title">Export your games</h1>
+      <p class="phead__lede">Every game as a spreadsheet-ready CSV or as JSON. Demo games export free.</p>
+      <ul class="manifest"><li><span class="num">405</span> games</li><li><span class="num">331</span> matches</li><li><span class="num">14</span> decks</li><li><span class="num">19</span> opponents</li><li>Sep 1 – Nov 27</li></ul></div>
+      <div class="phead__art" aria-hidden="true">${LEDGER_ART}</div></header>
+    <div class="actions"><div class="seg"><b class="on">CSV</b><b>JSON</b></div><span class="btn">All decks ▾</span><span class="btn">Copy CSV</span><span class="btn btn--primary">Download · 48 KB</span></div>
+    <div class="csv"><h2 class="panel-card__h">Preview · first 6 of 405 games</h2>
+      <div class="cols"><span>date</span><span>deck</span><span>format</span><span>result</span><span>play</span><span>opponent_archetype</span><span>turns</span><span>minutes</span><span>+7 more</span></div>
+      <div style="overflow:hidden"><table><thead><tr><th>date</th><th>deck</th><th>format</th><th>result</th><th>play</th><th>opponent</th><th>turns</th></tr></thead><tbody>
+      <tr><td>2026-09-01</td><td>Thornwake Ramp</td><td>Pioneer</td><td class="w">win</td><td>play</td><td>Red-Green Ramp</td><td>8</td></tr>
+      <tr><td>2026-09-02</td><td>Mindsilt Tempo</td><td>Historic</td><td class="l">loss</td><td>play</td><td>Blue-Black Control</td><td>12</td></tr>
+      <tr><td>2026-09-02</td><td>Vesk, Grave Tutor</td><td>Brawl</td><td class="w">win</td><td>draw</td><td>Mono-Red Aggro</td><td>7</td></tr>
+      <tr><td>2026-09-02</td><td>Gilded Bastion</td><td>Standard</td><td class="l">loss</td><td>play</td><td>Mono-White Aggro</td><td>8</td></tr>
+      <tr><td>2026-09-02</td><td>Gilded Bastion</td><td>Standard</td><td class="l">loss</td><td>play</td><td>Mono-White Aggro</td><td>9</td></tr>
+      <tr><td>2026-09-03</td><td>Gilded Bastion</td><td>Standard</td><td class="w">win</td><td>draw</td><td>Orzhov Aggro</td><td>5</td></tr>
+      </tbody></table></div>
+      <p class="fade">Win and loss are words in the file; the tint is only in this preview.</p></div>`,
+}
+document.querySelectorAll('[data-page]').forEach((el) => {
+  el.innerHTML = PAGES[el.dataset.page]()
+  if (el.classList.contains('is-phone')) {
+    el.querySelectorAll('.signin-grid,.st-grid').forEach((g) => (g.style.gridTemplateColumns = '1fr'))
+    el.querySelectorAll('.csv table th:nth-child(n+4), .csv table td:nth-child(n+4)').forEach((c) => { if (+[...c.parentNode.children].indexOf(c) > 3) c.style.display = 'none' })
+    el.querySelectorAll('.csv th:nth-child(3), .csv td:nth-child(3)').forEach((c) => (c.style.display = 'none'))
+  }
+})
+</script>
+</body>
+</html>

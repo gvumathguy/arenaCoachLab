@@ -8,6 +8,7 @@ art, mana symbol files or other brands' logos are stored here.
 
 | Area | Options | Recommended | Date |
 |---|---|---|---|
+| Stat highlights (standout / needs work) and character for bare pages (Sign in, Coach, Export) | `../stat-highlights/index.html` A Tint and chip · B Edge glow · C Quiet underline; before/after for the 3 barest pages; spec `../stat-highlights/SPEC.md` | **A · Tint and chip** (80% Wilson rule with minimum samples, one standout and one needs-work per group) | 2026-12-03 |
 | Brand mark | `brand/a.html` Ledger badge · `brand/b.html` Mosaic step · `brand/c.html` One line (SVG sketches: `brand/{a,b,c}.svg`, `brand/logo-{a,b,c}.svg`) | **C · One line** | 2026-12-02 |
 | Landing page (arenacoach.io) | `landing/a.html` Proof first · `landing/b.html` Quiet ledger · `landing/c.html` Try it now | **A · Proof first** (with C's drop zone as the closing call to action) | 2026-12-02 |
 | Match page / play by play | `match/a.html` Review graph · `match/b.html` Turn rail · `match/c.html` Scrubber and board | **A · Review graph** (B's rail for the phone list, C's Play/step controls) | 2026-12-02 |
