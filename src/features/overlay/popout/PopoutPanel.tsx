@@ -6,9 +6,12 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
-import { usePlan, useServices } from '../../../core/services/appServices'
+import { useLogFolder, usePlan, useServices } from '../../../core/services/appServices'
+import { detectOs } from '../../../core/services/logSource'
+import { overlayNotice } from '../../../core/draft/overlayNotice'
+import type { SuggestedDeck } from '../../../core/draft/deckBuilder'
 import { FREE } from '../../../core/billing/tiers'
-import { BASIC_NAME, DEFAULT_LANDS, MAX_LANDS, MIN_LANDS, buildToArena, clampLands, suggestBuild } from '../../../core/draft/landPlan'
+import { BASIC_NAME, DEFAULT_LANDS, MAX_LANDS, MIN_LANDS, buildToArena, clampLands, suggestBuild, type Build } from '../../../core/draft/landPlan'
 import { LATE_FROM_PICK, colourLetters, reasonFor, type Ranked } from '../../../core/draft/draftPicks'
 import { MANA_ORDER } from '../../../core/models'
 import { copyText } from '../../../core/download'
@@ -115,14 +118,23 @@ export function PopoutPanel() {
   const liveKind: LiveKind = (tracked ? tracked.over : s?.complete) ? 'done' : live.status === 'watching' ? 'auto' : 'paused'
   const where = tracked ? gameLabel(tracked) : flow.stage === 'waiting-game' ? 'Limited event' : !s ? 'Draft' : s.sealed ? 'Sealed pool' : s.complete ? 'Draft complete' : `Pack ${s.packNumber} · pick ${s.pickNumber}`
 
+  const folder = useLogFolder()
+  const notice = overlayNotice(live.status, live.detailedLogs, { folder: folder.name, mac: detectOs() === 'mac' })
+  const [reconnect, setReconnect] = useState<'' | 'asking' | 'refused'>('')
+
   let body: React.ReactNode
-  if (live.status === 'no-source' || live.status === 'needs-permission') {
+  if (notice && live.status !== 'watching') {
+    // The log can't be followed: say why, and what fixes it.
     body = (
       <>
         <PopHeader where={where} fresh={false} live="paused" />
-        <div className="pop-wait">
+        <div className="pop-wait" role="alert">
           <h1 className="pop-title">Not reading the log</h1>
-          <p className="pop-meta">Connect the MTGA folder in the Lab (or press Sync once there), then come back.</p>
+          <p className="pop-meta"><strong>{notice.title}.</strong> {notice.body}</p>
+          {notice.fix === 'reconnect' && (
+            <button type="button" className="pop-btn-line" disabled={reconnect === 'asking'} onClick={async () => { setReconnect('asking'); setReconnect((await live.reconnect()) ? '' : 'refused') }}>Reconnect log folder</button>
+          )}
+          {reconnect === 'refused' && <p className="pop-meta">Chrome didn’t give access from this window. Use Reconnect log folder on the Overlay page.</p>}
           <button type="button" className="pop-link" onClick={() => toLab('/app/overlay')}>Back to the Lab</button>
         </div>
       </>
@@ -217,7 +229,12 @@ export function PopoutPanel() {
   return (
     <main className="pop-root" aria-label="Draft pop-up">
       {fresh && <div key={fresh} className="pop-sweep" aria-hidden="true" />}
-      <div className="pop-main">{body}</div>
+      <div className="pop-main">
+        {notice && live.status === 'watching' && !tracked && (
+          <div className="pop-notice" role="alert"><strong>{notice.title}.</strong> {notice.body}</div>
+        )}
+        {body}
+      </div>
       {/* The ratings credit goes with the pick ranking; the tracker shows no ratings. */}
       {flow.stage === 'draft' && (
         <footer className="pop-foot">
@@ -340,15 +357,17 @@ function PopPicksView({ model, where, live, backRef, onBack }: { model: DraftMod
   )
 }
 
-/** Every card in the pack, sorted as Best overall (may scroll). */
+/** Every card in the pack by pick score, each with what made its score (may scroll). */
 function PopPackView({ model, where, live, backRef, onBack }: { model: DraftModel; where: string; live: LiveKind; backRef: React.Ref<HTMLButtonElement>; onBack: () => void }) {
   const counted = model.colours.colours.length > 0
+  const byScore = [...model.lists.overall].sort((a, b) => (model.rank(b)?.score ?? 0) - (model.rank(a)?.score ?? 0))
   return (
     <>
       <BackHeader where={where} live={live} backRef={backRef} onBack={onBack} />
-      <h2 className="pop-lh">The pack <span className="pop-lh-side">{model.pack.length} cards</span></h2>
+      <h2 className="pop-lh">The pack <span className="pop-lh-side">{model.pack.length} cards · pick score</span></h2>
+      <p className="pop-hint">Pick score, 0 to 100: the card’s own quality, plus or minus what your picks need.</p>
       <ol className="pop-rows pop-rows--all" aria-label="Every card in the pack">
-        {model.lists.overall.map((c, i) => <PopRow key={`${c.grpId}-${i}`} card={c} rank={i + 1} model={model} right={counted ? 'both' : 'pct'} />)}
+        {byScore.map((c, i) => <PopRow key={`${c.grpId}-${i}`} card={c} rank={i + 1} model={model} right={counted ? 'both' : 'pct'} why />)}
       </ol>
     </>
   )
@@ -360,7 +379,11 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
   const host = useHostWindow()
   const [msg, setMsg] = useState<'' | 'ok' | 'blocked'>('')
   const lands = model.lands
-  const b = suggestBuild(model.picks, lands, model.quality, model.buildColours)
+  // Up to three suggested decks once the draft is done; before that (or with too few spells) the plain build in the counted colours.
+  const decks = model.decks
+  const [tab, setTab] = useState(0)
+  const deck: SuggestedDeck | undefined = decks[Math.min(tab, decks.length - 1)]
+  const b: Build = deck ?? suggestBuild(model.picks, lands, model.quality, model.buildColours)
   const onLands = (n: number) => settings.set({ limitedLands: clampLands(n) })
   const title = s.sealed ? `Sealed pool: ${model.picks.length} cards` : `Draft complete: ${model.picks.length} cards`
   const basics = MANA_ORDER.filter((c) => b.basics[c]).sort((a, z) => b.basics[z]! - b.basics[a]!)
@@ -378,9 +401,20 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
           </div>
         ) : (
           <>
-            <p className="pop-meta">
-              {colourLetters(b.colors)}{b.colors.length ? ' ' : ''}{s.sealed ? 'from your pool' : `from ${model.colours.counted} counted picks`} · {b.playables} playables for {b.needed} slots{b.short ? ` · ${b.short} short` : ''}
-            </p>
+            {decks.length > 1 && (
+              <div className="pop-tabs" role="tablist" aria-label="Suggested decks">
+                {decks.map((d, i) => (
+                  <button key={d.title} type="button" role="tab" id={`pop-deck-tab-${i}`} aria-selected={deck === d} className="pop-tab" onClick={() => setTab(i)}>{i === 0 ? 'Best' : `Option ${i + 1}`} · {d.title}</button>
+                ))}
+              </div>
+            )}
+            {deck ? (
+              <p className="pop-meta"><strong className="pop-deck-name">{deck.name}</strong> · {deck.why.replace(/^[WUBRG]+: /, '')}</p>
+            ) : (
+              <p className="pop-meta">
+                {colourLetters(b.colors)}{b.colors.length ? ' ' : ''}{s.sealed ? 'from your pool' : `from ${model.colours.counted} counted picks`} · {b.playables} playables for {b.needed} slots{b.short ? ` · ${b.short} short` : ''}
+              </p>
+            )}
             <div className="pop-landctl" role="group" aria-label="Lands in your build">
               <button type="button" aria-label="Fewer lands" disabled={lands <= MIN_LANDS} onClick={() => onLands(lands - 1)}>−</button>
               <output aria-live="polite"><span className="pop-mono">{lands}</span> lands · <span className="pop-mono">{b.needed}</span> spells</output>
@@ -406,10 +440,26 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
                 {msg === 'blocked' && 'Copy was blocked here.'}
               </span>
             </div>
+            {deck?.landHint && <p className="pop-hint">{deck.landHint}</p>}
             <button type="button" className="pop-link" onClick={() => toLab('/app/overlay')}>Open the full build in the Lab</button>
             {/* Built it in Arena: on to the event's games (live: "Complete: start tracking games"). */}
             <button type="button" className="pop-btn-line" onClick={onComplete}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>
             {!tracks && <p className="pop-hint">{CLOSES_AT_MATCH}</p>}
+            {deck && (
+              <>
+                <dl className="pop-plan">
+                  {deck.synopsis.map(([head, text]) => (
+                    <div key={head}><dt>{head}</dt><dd>{text}</dd></div>
+                  ))}
+                </dl>
+                {deck.sideboard.length > 0 && (
+                  <div className="pop-side">
+                    <h2 className="pop-lh">Sideboard picks</h2>
+                    <p className="pop-meta">{sideboardLine(deck)}</p>
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
       </div>
@@ -417,3 +467,10 @@ function PopDone({ s, model, entitled, live, where, toLab, onComplete, tracks }:
   )
 }
 
+
+/** "2 Salt Road Packbeast · Shock": copies of one card show once, six names at most. */
+export function sideboardLine(deck: SuggestedDeck): string {
+  const count = new Map<string, number>()
+  for (const c of deck.sideboard) count.set(c.name, (count.get(c.name) ?? 0) + 1)
+  return [...count].slice(0, 6).map(([n, k]) => (k > 1 ? `${k} ${n}` : n)).join(' · ')
+}

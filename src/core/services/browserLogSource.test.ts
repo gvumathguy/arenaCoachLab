@@ -499,6 +499,60 @@ describe('BrowserLogSource: reading', () => {
     expect(await src.tail('tracker')).toBeNull()
   })
 
+  it('tailStatus says why a reader got nothing: no source, an upload, the browser\'s OK, a block, no Player.log, stuck', async () => {
+    const none = await open()
+    expect(await none.tail('overlay')).toBeNull()
+    expect(none.tailStatus('overlay')).toBe('no-source')
+
+    const dir = mtga()
+    dir.perm = 'prompt'
+    const { src } = await connected(dir)
+    await src.tail('overlay')
+    expect(src.tailStatus('overlay')).toBe('needs-permission')
+    dir.perm = 'denied'
+    await src.tail('overlay')
+    expect(src.tailStatus('overlay')).toBe('denied')
+    dir.perm = 'granted'
+    expect(await src.tail('overlay')).toMatchObject({ reset: true })
+    expect(src.tailStatus('overlay')).toBe('ok')
+    // Each reader has its own answer.
+    expect(src.tailStatus('tracker')).toBe('ok')
+    expect(await src.tail('overlay')).toBeNull() // nothing new is still fine
+    expect(src.tailStatus('overlay')).toBe('ok')
+    dir.files.delete('Player.log')
+    await src.tail('overlay')
+    expect(src.tailStatus('overlay')).toBe('no-log')
+    dir.file('Player.log', 'back\n')
+    dir.hangPermission = true
+    await src.tail('overlay')
+    expect(src.tailStatus('overlay')).toBe('stuck')
+    src.useFiles([new File(['x\n'], 'Player.log')])
+    await src.tail('overlay')
+    expect(src.tailStatus('overlay')).toBe('static')
+  })
+
+  it('tail with `top` gives the log\'s first lines on a fresh look (where Arena says whether Detailed Logs is on)', async () => {
+    const { dir, src } = await connected()
+    const f = dir.files.get('Player.log')!
+    f.body = `DETAILED LOGS: DISABLED\n${'x'.repeat(40)}\nlast\n`
+    expect(await src.tail('overlay', { backlog: 8, top: true })).toEqual({ text: 'last\n', reset: true, top: f.body })
+    dir.append('Player.log', 'more\n')
+    expect(await src.tail('overlay', { backlog: 8, top: true })).toEqual({ text: 'more\n', reset: false })
+  })
+
+  it('allow asks the browser for the folder again (from a click) and says whether it may be read', async () => {
+    const dir = mtga()
+    dir.perm = 'prompt'
+    const { src } = await connected(dir)
+    expect(await src.allow()).toBe(true)
+    expect(dir.asks).toBe(1)
+    expect(await src.tail('overlay')).toMatchObject({ reset: true })
+    dir.perm = 'prompt'
+    dir.answer = 'denied'
+    expect(await src.allow()).toBe(false)
+    expect(await (await open()).allow()).toBe(false)
+  })
+
   it('peek waits for permission without asking', async () => {
     const dir = mtga()
     dir.perm = 'prompt'

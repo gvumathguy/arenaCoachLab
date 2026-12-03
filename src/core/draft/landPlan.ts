@@ -33,6 +33,8 @@ export interface PoolCard {
   manaValue?: number
   manaCost?: string
   type: string
+  /** The full type line ("Legendary Creature — Human Knight"), for creature types and legendaries. */
+  typeLine?: string
 }
 
 /** Colored mana symbols a card asks for, by color (hybrid counts for both; no cost known: its colors once). */

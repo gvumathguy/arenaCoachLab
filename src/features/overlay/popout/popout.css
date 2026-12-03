@@ -13,6 +13,9 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
   background: var(--bg-raise); color: var(--ink); font: 14px/1.4 var(--font-text);
   container: pop / size;
 }
+/* The pop-up's document can be in quirks mode, where tables and form controls don't inherit
+   colour or font. No specificity, so any class below still sets its own. */
+:where(.pop-root) :where(table, button, input, select, textarea) { font: inherit; color: inherit; }
 .pop-root p, .pop-root h1, .pop-root h2 { margin: 0; }
 .pop-root button { cursor: pointer; }
 .pop-root :is(button, a):focus-visible { outline: 2px solid var(--petrol-text); outline-offset: 2px; border-radius: 6px; }
@@ -68,6 +71,12 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
 .pop-curve b { width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; display: block; align-self: end; }
 .pop-curve small { font: 11px/1 var(--font-mono); color: var(--ink-muted); }
 .pop-curve--tall { height: 40px; }
+/* A slot the picks are short at: an outlined bar and a marked label (the pool line says it in words). */
+.pop-curve .pop-gap b { background: transparent; box-shadow: inset 0 0 0 1px var(--warn); min-height: 4px; }
+.pop-curve .pop-gap small { color: var(--warn); font-weight: 600; }
+.pop-track-pool { grid-column: 1 / -1; }
+.pop-pool { font-size: 11px; color: var(--ink-muted); }
+.pop-short { color: var(--warn); }
 
 /* Lists */
 .pop-list { display: grid; gap: 6px; flex: none; }
@@ -90,8 +99,14 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
 .pop-pct { font: 12px/1 var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
 
 .pop-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.pop-row { display: grid; grid-template-columns: 16px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 10px; min-width: 0; }
-.pop-row--wide { grid-template-columns: 16px 28px minmax(0, 1fr) auto auto; }
+.pop-row { display: grid; grid-template-columns: 16px 28px minmax(0, 1fr) auto 22px; gap: 4px 8px; align-items: center; padding: 5px 10px; min-width: 0; }
+.pop-row--wide { grid-template-columns: 16px 28px minmax(0, 1fr) auto auto 22px; }
+.pop-row--top { background: var(--surface); border-radius: var(--radius-s); }
+.pop-why { grid-column: 3 / -1; font-size: 11px; line-height: 1.35; color: var(--ink-muted); }
+.pop-ps { font: 500 12px/1 var(--font-mono); color: var(--ink); text-align: right; white-space: nowrap; cursor: help; }
+.pop-hero-grade .pop-ps { font-size: 11px; color: var(--ink-muted); text-align: center; }
+.pop-grade--est { font: 600 15px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-muted); }
+.pop-grade--est.pop-grade--xl { font-size: 24px; color: var(--brass); }
 .pop-rank { font: 11px var(--font-mono); color: var(--ink-muted); }
 .pop-row-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .pop-name { font-size: 14px; font-weight: 400; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -154,9 +169,29 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
 .pop-act { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pop-btn-brass { border: 0; border-radius: 9px; padding: 9px 14px; background: var(--brass); color: var(--on-brass); font-weight: 650; font-size: 14px; }
 
+/* Why no packs show */
+.pop-notice { flex: none; padding: 8px 10px; border-radius: var(--pop-radius); border: 1px solid var(--warn); font-size: 12px; line-height: 1.4; color: var(--ink); }
+.pop-wait .pop-btn-line { margin-top: 4px; }
+
+/* Suggested decks */
+.pop-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.pop-tab { border: 1px solid var(--line-strong); background: transparent; color: var(--ink-muted); border-radius: 999px; padding: 5px 10px; min-height: 28px; font: 500 12px/1.2 var(--font-text); white-space: nowrap; }
+.pop-tab[aria-selected='true'] { border-color: var(--petrol-text); color: var(--petrol-text); }
+.pop-deck-name { color: var(--ink); font-weight: 600; }
+.pop-plan { margin: 0; display: grid; gap: 8px; }
+.pop-plan dt { font: 600 12px/1.3 var(--font-text); color: var(--ink); }
+.pop-plan dd { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--ink-muted); }
+.pop-side { display: grid; gap: 2px; }
+
 /* Credit, always visible */
 .pop-credit { font-size: 11px; line-height: 1.4; color: var(--ink-muted); }
 .pop-credit a { color: var(--petrol-text); }
+
+/* Rows with a breakdown under 420px: the breakdown says on or off colour, so the fit chip goes and the name keeps its room. */
+@container pop (max-width: 419px) {
+  .pop-row--why .pop-fit { display: none; }
+  .pop-row--why.pop-row--wide { grid-template-columns: 16px 28px minmax(0, 1fr) auto 22px; }
+}
 
 /* Compact: 300×420 (the player resized the window) */
 @container pop (max-width: 339px) or (max-height: 499px) {
@@ -173,6 +208,11 @@ body.pop-body { margin: 0; min-height: 0; height: 100vh; overflow: hidden; backg
   .pop-list--yours { padding-top: 6px; }
   .pop-hero { padding: 7px 10px; }
   .pop-row { padding-top: 3px; padding-bottom: 3px; }
+  .pop-row .pop-rank { display: none; }
+  .pop-row { grid-template-columns: 28px minmax(0, 1fr) auto 22px; }
+  .pop-row--wide { grid-template-columns: 28px minmax(0, 1fr) auto auto 22px; }
+  .pop-row--why.pop-row--wide { grid-template-columns: 28px minmax(0, 1fr) auto 22px; }
+  .pop-why { grid-column: 2 / -1; }
   .pop-root .pop-foot { padding-top: 6px; padding-bottom: 8px; }
 }
 
