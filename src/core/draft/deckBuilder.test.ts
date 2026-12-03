@@ -55,7 +55,7 @@ describe('buildDecks', () => {
     expect([...mvs].sort((a, b) => a - b)).toEqual(mvs)
   })
 
-  it('always plays its bombs and removal, and cuts tricks and counterspells first', () => {
+  it('always plays its bombs and removal; a trick only takes a slot past the creature count', () => {
     const trick = factsFromRow([0, TAG.combatTrick | TAG.text])
     const pool = [
       ...creatures(14, 'G'),
@@ -68,10 +68,28 @@ describe('buildDecks', () => {
     const names = d.spells.map((c) => c.name)
     expect(names).toContain('Doom')
     expect(names).toContain('Wurm Lord')
-    expect(names).not.toContain('Giant Growth')
+    // Lab: rather than a 22nd creature, the trick (live cuts tricks first, whatever the balance).
+    expect(names).toContain('Giant Growth')
+    expect(d.spells.filter((c) => c.type === 'creature')).toHaveLength(21)
     expect(d.why).toContain('1 removal')
     expect(d.synopsis.find(([h]) => h === 'Key cards')?.[1]).toMatch(/^Bombs: Wurm Lord\. Removal: Doom\./)
-    expect(d.sideboard.map((c) => c.name)).toContain('Giant Growth')
+    expect(d.synopsis.find(([h]) => h === 'Plan')?.[1]).toContain('21 creatures and 2 noncreature spells: the pool has few good noncreature spells.')
+  })
+
+  it('keeps 15 to 17 creatures when the pool has noncreature spells close in quality, and says so in the plan', () => {
+    const trick = factsFromRow([0, TAG.combatTrick | TAG.text])
+    const draw = factsFromRow([0, TAG.cardAdvantage | TAG.text])
+    const spells = [card('Brace', 'W', 1, 'Instant'), card('Rally Cry', 'W', 2, 'Instant'), card('Insight', 'U', 2, 'Sorcery'), card('Ponder Deep', 'U', 3, 'Sorcery'), card('Feint', 'U', 1, 'Instant'), card('Lift', 'W', 2, 'Instant')]
+    const pool = [...creatures(13, 'W'), ...creatures(12, 'U'), ...spells]
+    const facts: Record<string, CardFacts> = { Brace: trick, 'Rally Cry': trick, Feint: trick, Lift: trick, Insight: draw, 'Ponder Deep': draw }
+    const [d] = buildDecks(pool, inputs({ facts }))
+    const n = d.spells.filter((c) => c.type === 'creature').length
+    expect(n).toBeGreaterThanOrEqual(15)
+    expect(n).toBeLessThanOrEqual(17)
+    expect(d.synopsis.find(([h]) => h === 'Plan')?.[1]).toContain(`${n} creatures and ${23 - n} noncreature spells, a sound balance.`)
+    // A weak spell never takes a creature's place.
+    const weak = buildDecks([...creatures(13, 'W'), ...creatures(12, 'U'), card('Dud', 'W', 2, 'Sorcery')], inputs({ rated: { Dud: 0.5 } }))[0]
+    expect(weak.spells.map((c) => c.name)).not.toContain('Dud')
   })
 
   it('splashes a third colour only for a bomb or removal, and only with fixing in the pool', () => {

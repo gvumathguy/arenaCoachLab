@@ -99,7 +99,8 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
   }
   const keep = (c: PoolCard) => role(c) === 'bomb' || role(c) === 'removal'
   // Duds: combat tricks, counterspells and weakly rated cards (never bombs or removal).
-  const dud = (c: PoolCard) => !keep(c) && (has(facts(c), TAG.combatTrick) || has(facts(c), TAG.counter) || rated(c) < mean - 0.03)
+  const weak = (c: PoolCard) => !keep(c) && rated(c) < mean - 0.03
+  const dud = (c: PoolCard) => !keep(c) && (has(facts(c), TAG.combatTrick) || has(facts(c), TAG.counter) || weak(c))
   const BONUS: Record<BreadRole, number> = { bomb: 0.03, removal: 0.02, evasion: 0.01, aggressive: 0.005, filler: 0 }
   const priority = (c: PoolCard) => rated(c) + BONUS[role(c)] - (dud(c) ? 0.015 : 0)
   const byPriority = (x: PoolCard, y: PoolCard) => priority(y) - priority(x) || x.name.localeCompare(y.name)
@@ -117,7 +118,7 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
       const pair = [MANA_ORDER[a], MANA_ORDER[b]]
       const playable = spells.filter((c) => offColours(c, pair).length === 0).sort(byPriority)
       if (!playable.length) continue
-      const deck = fillCurve(playable, { size, minCreatures, maxCreatures, role, priority, dud })
+      const deck = fillCurve(playable, { size, minCreatures, maxCreatures, role, priority, dud, weak })
       const inDeck = () => new Set(deck)
       const splash: PoolCard[] = []
 
@@ -189,7 +190,7 @@ export function buildDecks(pool: PoolCard[], inputs: DeckInputs): SuggestedDeck[
         .sort((x, y) => Number(onPair(y)) - Number(onPair(x)) || byPriority(x, y))
         .slice(0, SIDEBOARD_SIZE)
 
-      const plan = synopsis({ deck, pair, splash, splashColours, fixing, facts, role, priority, avgMv, basics })
+      const plan = synopsis({ minCreatures, maxCreatures, deck, pair, splash, splashColours, fixing, facts, role, priority, avgMv, basics })
       // A low curve of creatures plays one land fewer (the live app builds it with 16 by itself).
       const lowCurve = deck.length === size && avgMv <= 2.7 && deck.filter((c) => mvOf(c) >= 5).length <= 2 && n >= minCreatures
       const built: SuggestedDeck = {
@@ -237,6 +238,7 @@ interface Fill {
   role(c: PoolCard): BreadRole
   priority(c: PoolCard): number
   dud(c: PoolCard): boolean
+  weak(c: PoolCard): boolean
 }
 
 /**
@@ -245,7 +247,7 @@ interface Fill {
  * then whatever is left; then swaps that fill a short slot or creature count
  * with a card close in quality.
  */
-function fillCurve(playable: PoolCard[], { size, minCreatures, maxCreatures, role, priority, dud }: Fill): PoolCard[] {
+function fillCurve(playable: PoolCard[], { size, minCreatures, maxCreatures, role, priority, dud, weak }: Fill): PoolCard[] {
   const deck: PoolCard[] = []
   const inDeck = new Set<PoolCard>()
   const add = (c: PoolCard) => {
@@ -272,14 +274,10 @@ function fillCurve(playable: PoolCard[], { size, minCreatures, maxCreatures, rol
     if (full()) break
     if (!inDeck.has(c) && !dud(c) && fits(c)) add(c)
   }
-  // Still short: empty curve slots first, then what fits, then over a slot's top within the creature count, then anything; duds last.
-  for (const group of [playable.filter((c) => !dud(c)), playable.filter(dud)]) {
-    const passes: ((c: PoolCard) => boolean)[] = [
-      (c) => inSlot(slot(c)) < CURVE_MIN[slot(c)] && (!isCreature(c) || creatures() < maxCreatures),
-      fits,
-      (c) => !isCreature(c) || creatures() < maxCreatures,
-      () => true,
-    ]
+  // Still short: empty curve slots first, then what fits, then over a slot's top within the creature count. Then
+  // tricks and counterspells (not weakly rated ones) before creatures past the count (Lab: live plays the 18th
+  // creature first), then anything; weak cards last.
+  const fill = (group: PoolCard[], passes: ((c: PoolCard) => boolean)[]) => {
     for (const ok of passes) {
       for (const c of group) {
         if (full()) break
@@ -287,6 +285,12 @@ function fillCurve(playable: PoolCard[], { size, minCreatures, maxCreatures, rol
       }
     }
   }
+  const underCount = (c: PoolCard) => !isCreature(c) || creatures() < maxCreatures
+  const shortPasses = [(c: PoolCard) => inSlot(slot(c)) < CURVE_MIN[slot(c)] && underCount(c), fits, underCount]
+  fill(playable.filter((c) => !dud(c)), shortPasses)
+  fill(playable.filter((c) => dud(c) && !weak(c)), shortPasses)
+  fill(playable.filter((c) => !dud(c)), [() => true])
+  fill(playable.filter(dud), [...shortPasses, () => true])
   const swap = (cut: PoolCard, c: PoolCard) => {
     deck[deck.indexOf(cut)] = c
     inDeck.delete(cut)
@@ -314,6 +318,9 @@ function fillCurve(playable: PoolCard[], { size, minCreatures, maxCreatures, rol
 }
 
 interface Plan {
+  /** Creatures the deck aims for (15 to 17, scaled with the spell count). */
+  minCreatures: number
+  maxCreatures: number
   deck: PoolCard[]
   pair: ManaColor[]
   splash: PoolCard[]
@@ -327,7 +334,7 @@ interface Plan {
 }
 
 /** The deck in plain words, from its own cards only. */
-function synopsis({ deck, pair, splash, splashColours, fixing, facts, role, priority, avgMv, basics }: Plan): { style: DeckStyle; sections: [string, string][] } {
+function synopsis({ minCreatures, maxCreatures, deck, pair, splash, splashColours, fixing, facts, role, priority, avgMv, basics }: Plan): { style: DeckStyle; sections: [string, string][] } {
   const best = [...deck].sort((x, y) => priority(y) - priority(x))
   const top = (test: (c: PoolCard) => boolean, n = 3) => [...new Set(best.filter(test).map((c) => c.name))].slice(0, n)
   const tagged = (tag: number, n = 4) => top((c) => has(facts(c), tag), n)
@@ -408,8 +415,14 @@ function synopsis({ deck, pair, splash, splashColours, fixing, facts, role, prio
         : `Keep 2–4 landers with a play by turn 3. Trade off early, then take over on turns 4–6. Save removal${save} for their best creature or fliers rather than the first thing you see.`
   const landText = MANA_ORDER.filter((c) => basics[c]).map((c) => `${basics[c]} ${BASIC_NAME[c]}`).join(', ')
 
+  // Creatures and spells (Lab): 15 to 17 creatures in 23, the rest removal, tricks and card draw.
+  const others = deck.length - creatures
+  const mix = `${creatures} creature${creatures === 1 ? '' : 's'} and ${others} noncreature spell${others === 1 ? '' : 's'}`
+  const balance =
+    creatures > maxCreatures ? `${mix}: the pool has few good noncreature spells.` : creatures < minCreatures ? `${mix}: the pool is short of good creatures, so keep yours alive.` : `${mix}, a sound balance.`
+
   const sections: [string, string][] = [
-    ['Plan', `${colours}${theme} (${style}). ${plan}`],
+    ['Plan', `${colours}${theme} (${style}). ${plan} ${balance}`],
     ['Synergies', synergies.slice(0, 3).join(' ')],
   ]
   if (key) sections.push(['Key cards', key])

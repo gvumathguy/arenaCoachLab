@@ -95,7 +95,7 @@ export function PopRow({ card, rank, model, right, className = '', enterStep, wh
   const enter = enterStep != null ? `pop-enter pop-enter--${Math.min(enterStep, 2)}` : ''
   const r = why ? model.rank(card) : undefined
   return (
-    <li className={`pop-row ${right === 'both' ? 'pop-row--wide' : ''} ${r ? `pop-row--${r.tier}` : ''} ${enter} ${className}`}>
+    <li className={`pop-row ${right === 'both' ? 'pop-row--wide' : ''} ${r ? `pop-row--${r.tier} pop-row--why` : ''} ${enter} ${className}`}>
       <span className="pop-rank" aria-hidden="true">{rank}</span>
       <span className="pop-grade-cell"><PopGrade card={card} model={model} /></span>
       <span className="pop-row-name"><span className="pop-name" title={card.name}>{card.name}</span> <PopColours colours={card.colors} /></span>
@@ -203,7 +203,7 @@ export function PoolLine({ model }: { model: DraftModel }) {
   const gaps = curveGaps(model)
   return (
     <p className="pop-pool">
-      {ctx.creatures} creature{ctx.creatures === 1 ? '' : 's'} · {ctx.removal} removal
+      {ctx.creatures} creature{ctx.creatures === 1 ? '' : 's'} · {ctx.removal} removal · {ctx.others} other spell{ctx.others === 1 ? '' : 's'}
       {gaps.length > 0 && <> · <span className="pop-short">short at {gaps.map((v) => MV_LABELS[v - 1]).join(', ')}</span></>}
     </p>
   )

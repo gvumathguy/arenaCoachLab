@@ -131,7 +131,7 @@ function LiveOverlay({ full }: { full: boolean }) {
         <p className="eyebrow">{s.sealed ? 'Sealed pool' : `${model.setCode ?? 'Draft'} · Pack ${s.packNumber}, pick ${s.pickNumber}`}</p>
         <RatingsCredit ratings={ratings} set={model.setCode} />
         {s.complete ? (
-          <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync.{' '}
+          <p>{s.sealed ? `Your pool: ${picked.length} cards.` : `Draft complete: ${picked.length} cards picked.`} Build your deck in Arena; the games will show under Limited after a Sync in the top bar.{' '}
             {full && <button type="button" className="connect__link" onClick={() => flow.complete()}>{tracks ? 'Complete: start tracking games' : 'Complete'}</button>}</p>
         ) : !full && (s.sealed || !FREE.overlayPicks.includes(s.pickNumber)) ? (
           <ProLock compact title={s.sealed ? 'Sealed pool help is part of Pro' : `Pick ${s.pickNumber}: live pick help is part of Pro`}>{s.sealed ? 'Pro ranks your pool and suggests the 40.' : 'Free ranks the first pick of each pack; the next pack’s first pick is free again.'}</ProLock>

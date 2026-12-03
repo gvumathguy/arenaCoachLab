@@ -36,6 +36,24 @@ export const DECK_SPELLS = 23
 export const CREATURE_SHARE = 0.6
 export const WANT_REMOVAL = 3
 
+/**
+ * Creatures and spells (Lab; the live app nudges only at the extremes): a 23-spell
+ * deck wants about 16 creatures (15 to 17) and 7 noncreature spells (removal,
+ * tricks, card draw). The card that fills the bigger gap gains up to `max`, more
+ * as the gap grows and as the picks left to fill it run out, scaled by how far
+ * the deck has come (`picks` of 23). Capped so it decides between cards of
+ * similar quality and never lifts a weak card over a clearly better one.
+ */
+export const BALANCE = {
+  creatures: 16,
+  spells: 7,
+  /** A Premier or Quick draft: three packs of 14. */
+  draftPicks: 42,
+  /** About one pick in three from here on is a playable in your colours. */
+  playableShare: 1 / 3,
+  max: 0.016,
+} as const
+
 const slot = (c: Pick<PoolCard, 'manaValue'>) => Math.max(1, Math.min(6, c.manaValue ?? 0))
 export const slotLabel = (v: number) => (v >= 6 ? '6+' : `${v}`)
 
@@ -97,8 +115,12 @@ export interface PickContext {
   /** `main` in WUBRG order ("WR"). */
   pair: string
   committed: boolean
+  /** On-plan creatures, removal and other noncreature spells (every pick until committed). */
   creatures: number
   removal: number
+  others: number
+  /** On-plan noncreature spells (removal that is a creature counts as a creature here). */
+  spells: number
   colorCounts: Partial<Record<ManaColor, number>>
   themes: Record<string, number>
   types: Record<string, number>
@@ -122,8 +144,6 @@ export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFact
   const themes: Record<string, number> = {}
   const names = new Set<string>()
   let colored = 0
-  let creatures = 0
-  let removal = 0
   let spells = 0
   for (const p of picked) {
     names.add(p.name)
@@ -133,19 +153,29 @@ export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFact
     for (const c of p.colors) count[c] = (count[c] ?? 0) + 1
     const v = slot(p)
     mv[v] = (mv[v] ?? 0) + 1
-    if (p.type === 'creature') {
-      creatures++
-      for (const t of subtypes(p.typeLine)) types[t] = (types[t] ?? 0) + 1
-    }
-    const f = facts(p)
-    if (has(f, TAG.removal)) removal++
-    for (const t of themesOf(f)) themes[t] = (themes[t] ?? 0) + 1
+    if (p.type === 'creature') for (const t of subtypes(p.typeLine)) types[t] = (types[t] ?? 0) + 1
+    for (const t of themesOf(facts(p))) themes[t] = (themes[t] ?? 0) + 1
   }
   const ranked = (Object.keys(count) as ManaColor[]).sort((a, b) => count[b]! - count[a]! || MANA_ORDER.indexOf(a) - MANA_ORDER.indexOf(b))
   const main = (opts.colours?.length ? [...opts.colours] : ranked).slice(0, 2)
   const total = ranked.reduce((t, c) => t + count[c]!, 0)
   const inMain = main.reduce((t, c) => t + (count[c] ?? 0), 0)
   const committed = spells >= RANKING.colorsFrom && colored > 0 && main.length > 0 && inMain / total >= 0.6
+  // What the deck has so far: once committed, only the picks that fit the plan.
+  let creatures = 0
+  let removal = 0
+  let others = 0
+  let noncreature = 0
+  for (const p of picked) {
+    if (p.type === 'land' || (committed && !p.colors.every((c) => main.includes(c)))) continue
+    const kills = has(facts(p), TAG.removal)
+    if (kills) removal++
+    if (p.type === 'creature') creatures++
+    else {
+      noncreature++
+      if (!kills) others++
+    }
+  }
   const taken = opts.taken ?? picked.length
   const mvCount = (v: number) => mv[Math.max(1, Math.min(6, v))] ?? 0
   return {
@@ -156,6 +186,8 @@ export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFact
     committed,
     creatures,
     removal,
+    others,
+    spells: noncreature,
     colorCounts: count,
     themes,
     types,
@@ -167,6 +199,35 @@ export function pickContext(picked: PoolCard[], facts: (c: PoolCard) => CardFact
       return mvCount(v) + 2 <= Math.max(1, Math.min(want, Math.round(((want * taken) / 45) * 1.5)))
     },
   }
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * Which kind of card the deck needs more, creature or noncreature spell, and by
+ * how much (see BALANCE); `by` is 0 when it rounds to no points. `have` says the
+ * counts: "you have 14 creatures, 1 removal, 2 other spells".
+ */
+export function balanceNeed(ctx: PickContext): { creature: boolean; by: number; have: string } {
+  const spells = ctx.spells
+  const have = `you have ${plural(ctx.creatures, 'creature', 'creatures')}, ${ctx.removal} removal, ${plural(ctx.others, 'other spell', 'other spells')}`
+  const deck = ctx.creatures + spells
+  const progress = Math.min(1, deck / DECK_SPELLS)
+  const left = Math.max(1, (BALANCE.draftPicks - ctx.taken) * BALANCE.playableShare)
+  const wantCreatures = Math.min(1, Math.max(0, BALANCE.creatures - ctx.creatures) / left)
+  const wantSpells = Math.min(1, Math.max(0, BALANCE.spells - spells) / left)
+  const creature = wantCreatures > wantSpells
+  const by = BALANCE.max * progress * Math.abs(wantCreatures - wantSpells)
+  return { creature, by: deltaPoints(by) >= 1 ? by : 0, have }
+}
+
+/** "removal", "a good trick", "card draw": what the card facts can tell of a noncreature spell. */
+function spellKind(f: CardFacts | undefined): string {
+  if (has(f, TAG.removal)) return 'removal'
+  if (has(f, TAG.combatTrick)) return 'a good trick'
+  if (has(f, TAG.counter)) return 'a good counterspell'
+  if (has(f, TAG.cardAdvantage)) return 'card draw'
+  return 'a good spell'
 }
 
 export type PickTier = 'top' | 'strong' | 'normal' | 'weak'
@@ -202,6 +263,7 @@ export interface RankInputs {
 export function rankPicks(pack: PoolCard[], picked: PoolCard[], inputs: RankInputs): PickRank[] {
   const ctx = pickContext(picked, inputs.facts, inputs)
   const progress = Math.max(0, Math.min(1, ctx.picks / DECK_SPELLS))
+  const balance = balanceNeed(ctx)
   const scored = pack.map((card): PickRank => {
     const base = inputs.base(card)
     let score = base
@@ -226,14 +288,12 @@ export function rankPicks(pack: PoolCard[], picked: PoolCard[], inputs: RankInpu
       const v = slot(card)
       // (Past pick 10 the synergy check weighs the curve instead.)
       if (!ctx.weighsSynergy && ctx.mvCount(v) + 0.5 < CURVE[v] * progress) adjust(0.006, `fills ${slotLabel(v)}-drop`)
-      const share = ctx.creatures / ctx.picks
-      if (creature && share < CREATURE_SHARE - 0.1) adjust(0.005, 'need creatures')
-      if (!creature && share > CREATURE_SHARE + 0.15) adjust(0.004, 'need spells')
       if (creature) {
         const shared = subtypes(card.typeLine).find((t) => (ctx.types[t] ?? 0) >= 2)
         if (shared) adjust(0.004, `synergy: ${shared}`)
       }
     }
+    if (!land && balance.by && creature === balance.creature) adjust(balance.by, `${balance.have}: ${creature ? 'a good creature' : spellKind(f)} helps more now`)
     if (has(f, TAG.removal) && ctx.removal < WANT_REMOVAL) adjust(0.008, `removal (you have ${ctx.removal})`)
     if (/\bLegendary\b/.test(card.typeLine ?? '') && ctx.names.has(card.name)) adjust(-0.03, 'already have one')
     if (ctx.weighsSynergy && !land) {

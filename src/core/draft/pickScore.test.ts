@@ -51,7 +51,8 @@ describe('pickContext', () => {
     const ctx = pickContext([...many(3, 'W', 2), ...many(2, 'U', 3), card('Stray', 'G', 4)], noFacts)
     expect(ctx.committed).toBe(true)
     expect(ctx.pair).toBe('WU')
-    expect(ctx.creatures).toBe(6)
+    // Once committed, only on-plan picks count toward creatures and spells (the green stray doesn't).
+    expect(ctx.creatures).toBe(5)
     expect(ctx.mvCount(2)).toBe(3)
     const spread = pickContext([card('a', 'W', 2), card('b', 'U', 2), card('c', 'B', 2), card('d', 'R', 2), card('e', 'G', 2)], noFacts)
     expect(spread.committed).toBe(false)
@@ -68,6 +69,55 @@ describe('pickContext', () => {
     expect(ctx.removal).toBe(1)
     expect(ctx.isGap(2)).toBe(true)
     expect(ctx.isGap(4)).toBe(false)
+  })
+})
+
+describe('creatures and spells', () => {
+  const bolt = factsFromRow([0, TAG.removal | TAG.text])
+  const trick = factsFromRow([0, TAG.combatTrick | TAG.text])
+  /** `n` white creatures over the curve, then `spells` white sorceries, as the picks that count. */
+  const pool = (n: number, spells = 0) => [...Array.from({ length: n }, (_, i) => card(`Body ${i}-${next}`, 'W', [2, 3, 4, 2, 3, 5][i % 6])), ...many(spells, 'W', 3, 'Sorcery')]
+  const removalPicks = (k: number) => Array.from({ length: k }, (_, i) => card(`Kill ${i}`, 'W', 2, 'Instant'))
+  const factsWith = (extra: Record<string, CardFacts> = {}) => (c: PoolCard) => (/^Kill /.test(c.name) ? bolt : extra[c.name])
+
+  it('counts creatures, removal and other spells from the on-plan picks', () => {
+    const ctx = pickContext([...pool(14, 2), ...removalPicks(1), card('Stray', 'B', 2, 'Instant')], factsWith(), { colours: ['W'] })
+    expect([ctx.creatures, ctx.removal, ctx.others]).toEqual([14, 1, 2])
+  })
+
+  it('late in the draft, an all-creature pool lifts a comparable removal spell or trick over a comparable creature', () => {
+    // Pack 3, pick 8: 26 picks, 23 of them creatures and 3 removal (so removal has no bonus of its own).
+    const picked = [...pool(23), ...removalPicks(3)]
+    const pack = [card('Soldier', 'W', 3), card('Smite', 'W', 3, 'Instant'), card('Brace', 'W', 3, 'Instant')]
+    const r = rankPicks(pack, picked, { base: flat, facts: factsWith({ Smite: bolt, Brace: trick }), taken: 36 })
+    const by = Object.fromEntries(r.map((x) => [x.card.name, x]))
+    expect(by.Smite.score).toBeGreaterThan(by.Soldier.score + 0.01)
+    expect(by.Brace.score).toBeGreaterThan(by.Soldier.score + 0.01)
+    expect(r.at(-1)!.card.name).toBe('Soldier')
+    expect(by.Smite.reasons).toContain('you have 23 creatures, 3 removal, 0 other spells: removal helps more now')
+    expect(by.Brace.reasons).toContain('you have 23 creatures, 3 removal, 0 other spells: a good trick helps more now')
+  })
+
+  it('early in the draft the effect is small', () => {
+    const r = rankPicks([card('Soldier', 'W', 3), card('Brace', 'W', 3, 'Instant')], pool(4), { base: flat, facts: factsWith({ Brace: trick }), taken: 4 })
+    const [a, b] = r
+    expect(Math.abs(a.score - b.score)).toBeLessThan(0.003)
+  })
+
+  it('never lifts a spell over a clearly stronger creature (the nudge is capped)', () => {
+    const picked = pool(30)
+    const pack = [card('Champion', 'W', 3), card('Smite', 'W', 3, 'Instant')]
+    // Twelve points of card quality apart; Smite also gets removal's own bonus (no removal yet).
+    const base = (c: PoolCard) => (c.name === 'Champion' ? 0.55 + 0.025 : 0.55)
+    const r = rankPicks(pack, picked, { base, facts: factsWith({ Smite: bolt }), taken: 40 })
+    expect(r[0].card.name).toBe('Champion')
+  })
+
+  it('a pool of spells wants creatures, said plainly', () => {
+    const picked = [...pool(4, 12), ...removalPicks(3)]
+    const r = rankPicks([card('Soldier', 'W', 3), card('Ponder', 'W', 3, 'Sorcery')], picked, { base: flat, facts: factsWith(), taken: 32 })
+    expect(r[0].card.name).toBe('Soldier')
+    expect(r[0].reasons).toContain('you have 4 creatures, 3 removal, 12 other spells: a good creature helps more now')
   })
 })
 
@@ -106,15 +156,13 @@ describe('rankPicks', () => {
     const bolt = card('Bolt', 'R', 4, 'Instant')
     const r = rankPicks([two, spell, bolt], picked, { base: flat, facts: facts({ Bolt: factsFromRow([0, TAG.removal | TAG.text]) }) })
     const by = Object.fromEntries(r.map((x) => [x.card.name, x]))
-    expect(by.Two.reasons).toEqual(expect.arrayContaining(['fills 2-drop', 'need creatures']))
+    expect(by.Two.reasons).toContain('fills 2-drop')
     expect(by.Bolt.reasons).toContain('removal (you have 0)')
     expect(by.Spell.reasons).toEqual([])
-    expect(r.map((x) => x.card.name)).toEqual(['Two', 'Bolt', 'Spell'])
-    // Too many creatures: a spell is wanted.
-    const beasts = rankPicks([card('Trick', 'G', 2, 'Instant')], many(6, 'G', 3), { base: flat, facts: noFacts })
-    expect(beasts[0].reasons).toContain('need spells')
+    // Three picks in: the creature need is only a nudge (a point at most), so removal still leads.
+    expect(r.map((x) => x.card.name)).toEqual(['Bolt', 'Two', 'Spell'])
+    expect(by.Two.adjustments.find((a) => /creature helps more now/.test(a.reason))?.by ?? 0).toBeLessThan(0.003)
   })
-
   it('rewards a creature type you collect and refuses a second copy of a legendary', () => {
     const picked = [...many(2, 'W', 2, 'Creature — Human Knight'), card('Bystander', 'W', 3, 'Creature — Bird'), card('Old King', 'W', 4, 'Legendary Creature — Human Noble')]
     const again = { ...card('Old King', 'W', 4, 'Legendary Creature — Human Noble') }

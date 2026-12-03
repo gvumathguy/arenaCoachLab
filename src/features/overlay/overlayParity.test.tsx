@@ -89,10 +89,11 @@ describe('pick score', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('No win rates for TST yet: the ranking is an estimate')
   })
 
-  it('the tracker box counts creatures and removal and says where the curve is short', async () => {
+  it('the tracker box counts creatures, removal and other spells and says where the curve is short', async () => {
     // Fifteen picks, none at two mana: the two-drop slot is short.
     renderWithDraft(services([packLine([2, 3], 2, 1, [...Array(14).fill(5), 2])]), <PopoutPanel />)
-    expect(await screen.findByText(/14 creatures · 1 removal/)).toHaveTextContent(/short at .*2/)
+    // The black Hex is off the red plan, so it isn't counted.
+    expect(await screen.findByText(/14 creatures · 0 removal · 0 other spells/)).toHaveTextContent(/short at .*2/)
     expect(screen.getByRole('img', { name: /Counted picks by mana value: .*short at/ })).toBeInTheDocument()
   })
 })
@@ -251,7 +252,8 @@ describe('your overlay', () => {
   it('a draft already finished when the overlay first sees it is not counted', async () => {
     const svc = services([packLine([8, 2], 1, 1, []), doneLine([8])])
     renderApp('/app/overlay', svc)
-    await screen.findByText(/Draft complete: 1 cards picked/)
+    // Copy that points at Sync says where it is.
+    expect(await screen.findByText(/Draft complete: 1 cards picked/)).toHaveTextContent('after a Sync in the top bar.')
     expect(svc.overlayUsage!.drafts()).toEqual([])
   })
 })

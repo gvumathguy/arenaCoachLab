@@ -44,7 +44,7 @@
 .ovl-set__tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); }
 .ovl-tile { width: 100%; min-height: 96px; display: grid; gap: 2px; align-content: start; text-align: left; padding: var(--space-3); border-radius: var(--radius-m); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .ovl-tile[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.ovl-tile__name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovl-tile__name { font-weight: 600; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .ovl-code { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
 .ovl-tile__level { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); font-size: 13px; font-weight: 600; }
 .ovl-meter { display: block; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
